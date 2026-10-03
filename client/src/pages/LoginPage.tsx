@@ -1,0 +1,124 @@
+import { useState, type FormEvent } from "react";
+import { Link, useLocation } from "react-router";
+import { login } from "../features/auth/auth";
+
+function LoginPage() {
+  const location = useLocation();
+  const registrationMessage = (location.state as { message?: string } | null)?.message;
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState(registrationMessage ?? "");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSuccess("");
+    setIsSubmitting(true);
+
+    try {
+      const result = await login({ email, password });
+      const token = result.data?.token;
+      if (!token) {
+        throw new Error("Login succeeded, but the backend did not return an access token.");
+      }
+
+      try {
+        window.localStorage.setItem("authToken", token);
+      } catch {
+        throw new Error("Login succeeded, but this browser could not save your session.");
+      }
+
+      setSuccess(`Welcome back${result.data?.user?.first_name ? `, ${result.data.user.first_name}` : ""}. You are signed in.`);
+      setPassword("");
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Unable to sign in.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <main className="login-page">
+      <section className="login-intro" aria-label="About Fieldnotes">
+        <div className="intro-topline">
+          <span className="brand-mark" aria-hidden="true">F</span>
+          <span>Fieldnotes</span>
+        </div>
+        <div className="intro-copy">
+          <div className="eyebrow"><span /> YOUR RESEARCH, IN GOOD COMPANY</div>
+          <h1>Make room<br />for <em>discovery.</em></h1>
+          <p>A thoughtful home for student research, ideas, and the work that moves them forward.</p>
+        </div>
+        <div className="intro-grid" aria-hidden="true" />
+        <footer className="intro-footer">
+          <span>STUDENT RESEARCH REPOSITORY</span>
+          <span>01 / 02</span>
+        </footer>
+      </section>
+
+      <section className="login-panel">
+        <div className="login-form-wrap">
+          <div className="login-kicker">WELCOME BACK</div>
+          <div className="login-heading">
+            <h2>Sign in to your account</h2>
+            <p>Pick up where your research left off.</p>
+          </div>
+
+          <form className="login-form" onSubmit={handleSubmit}>
+            <label htmlFor="login-email">Email address</label>
+            <input
+              id="login-email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@university.edu"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+            />
+
+            <div className="password-label-row">
+              <label htmlFor="login-password">Password</label>
+            </div>
+            <div className="password-field">
+              <input
+                id="login-password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                placeholder="Enter your password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+              />
+              <button
+                className="password-toggle"
+                type="button"
+                onClick={() => setShowPassword((visible) => !visible)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? "HIDE" : "SHOW"}
+              </button>
+            </div>
+
+            {error && <p className="login-error" role="alert">{error}</p>}
+            {success && <p className="auth-success" role="status">{success}</p>}
+
+            <button className="login-submit" type="submit" disabled={isSubmitting}>
+              <span>{isSubmitting ? "Signing in..." : "Sign in"}</span>
+              {!isSubmitting && <span aria-hidden="true">→</span>}
+            </button>
+          </form>
+
+          <p className="auth-switch">
+            New to Fieldnotes? <Link to="/register">Create an account</Link>
+          </p>
+          <p className="auth-note">Registration is currently available for student accounts.</p>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+export default LoginPage;
