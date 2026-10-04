@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { useAuth } from "../../auth/useAuth";
 
 export default function SidebarShell({
   title,
@@ -7,15 +8,50 @@ export default function SidebarShell({
   title: string;
   children: ReactNode;
 }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
+  const { signOut } = useAuth();
+
+  function handleSignOut() {
+    setSignOutError("");
+    try {
+      signOut();
+    } catch (error) {
+      setSignOutError(error instanceof Error ? error.message : "Unable to sign out.");
+    }
+  }
+
   return (
-    <div className="sidebar-shell">
-      <div className="sidebar-brand">
-        <span className="brand-mark" aria-hidden="true">F</span>
-        <span>Fieldnotes</span>
+    <div className={`sidebar-shell${menuOpen ? " menu-open" : ""}`}>
+      <div className="sidebar-topline">
+        <div className="sidebar-brand">
+          <span className="brand-mark" aria-hidden="true">F</span>
+          <span>Fieldnotes</span>
+        </div>
+        <button
+          className="sidebar-menu-toggle"
+          type="button"
+          aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={menuOpen}
+          aria-controls="workspace-navigation"
+          onClick={() => setMenuOpen((isOpen) => !isOpen)}
+        >
+          <span />
+          <span />
+          <span />
+        </button>
       </div>
-      <div className="sidebar-role">{title}</div>
-      <nav className="sidebar-nav" aria-label={`${title} navigation`}>
+      <nav
+        className="sidebar-nav"
+        id="workspace-navigation"
+        aria-label={`${title} navigation`}
+        onClick={() => setMenuOpen(false)}
+      >
         {children}
+        {signOutError && <p className="sidebar-error" role="alert">{signOutError}</p>}
+        <button className="sidebar-signout" type="button" onClick={handleSignOut}>
+          Sign out
+        </button>
       </nav>
     </div>
   );

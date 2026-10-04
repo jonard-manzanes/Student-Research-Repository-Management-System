@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Outlet } from "react-router";
 import { useAuth } from "../auth/useAuth";
 
@@ -7,18 +7,11 @@ type WorkspaceLayoutProps = {
   sidebar: ReactNode;
 };
 
-export default function WorkspaceLayout({ roleLabel, sidebar }: WorkspaceLayoutProps) {
-  const { user, signOut } = useAuth();
-  const [error, setError] = useState("");
-
-  function handleSignOut() {
-    setError("");
-    try {
-      signOut();
-    } catch (signOutError) {
-      setError(signOutError instanceof Error ? signOutError.message : "Unable to sign out.");
-    }
-  }
+export default function WorkspaceLayout({
+  roleLabel,
+  sidebar,
+}: WorkspaceLayoutProps) {
+  const { user } = useAuth();
 
   return (
     <div className="workspace">
@@ -27,15 +20,23 @@ export default function WorkspaceLayout({ roleLabel, sidebar }: WorkspaceLayoutP
         <header className="workspace-header">
           <div>
             <span className="workspace-role">{roleLabel} workspace</span>
-            <span className="workspace-user">
-              {user ? `${user.first_name} ${user.last_name}` : ""}
-            </span>
           </div>
-          <button className="workspace-signout" type="button" onClick={handleSignOut}>
-            Sign out
-          </button>
+          <div className="workspace-profile">
+            <span className="profile-avatar" aria-hidden="true">
+              {user
+                ? `${user.first_name?.[0] ?? ""}${user.last_name?.[0] ?? ""}`.toUpperCase()
+                : ""}
+            </span>
+            <div className="profile-details">
+              <span className="profile-name">
+                {user ? `${user.first_name} ${user.last_name}` : ""}
+              </span>
+              <span className="profile-email">
+                {user ? `${user.email}` : ""}
+              </span>
+            </div>
+          </div>
         </header>
-        {error && <p className="workspace-error" role="alert">{error}</p>}
         <section className="workspace-content">
           <Outlet />
         </section>
