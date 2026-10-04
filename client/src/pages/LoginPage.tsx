@@ -1,9 +1,13 @@
 import { useState, type FormEvent } from "react";
-import { Link, useLocation } from "react-router";
-import { login } from "../features/auth/auth";
+import { Link, useLocation, useNavigate } from "react-router";
+import { login as submitLogin } from "../features/auth/auth";
+import { getRoleHomePath, getUserRole } from "../auth/roles";
+import { useAuth } from "../auth/useAuth";
 
 function LoginPage() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { signIn } = useAuth();
   const registrationMessage = (location.state as { message?: string } | null)?.message;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -19,20 +23,22 @@ function LoginPage() {
     setIsSubmitting(true);
 
     try {
-      const result = await login({ email, password });
+      const result = await submitLogin({ email, password });
       const token = result.data?.token;
       if (!token) {
         throw new Error("Login succeeded, but the backend did not return an access token.");
       }
 
-      try {
-        window.localStorage.setItem("authToken", token);
-      } catch {
-        throw new Error("Login succeeded, but this browser could not save your session.");
+      const user = result.data?.user;
+      if (!user || !getUserRole(user.role)) {
+        throw new Error("Login succeeded, but the backend did not return a supported user role.");
+      }
+      if (!user.is_active) {
+        throw new Error("This account is inactive. Contact your department administrator.");
       }
 
-      setSuccess(`Welcome back${result.data?.user?.first_name ? `, ${result.data.user.first_name}` : ""}. You are signed in.`);
-      setPassword("");
+      signIn(token, user);
+      navigate(getRoleHomePath(user.role), { replace: true });
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to sign in.");
     } finally {

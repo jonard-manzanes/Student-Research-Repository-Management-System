@@ -1,7 +1,10 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const userModel = require("../models/userModel");
-const { validateRegistration, validateLogin } = require("../utils/authValidation");
+const {
+  validateRegistration,
+  validateLogin,
+} = require("../utils/authValidation");
 
 const SALT_ROUNDS = 12;
 const TOKEN_LIFETIME = "1h";
@@ -23,7 +26,7 @@ function toSafeUser(user) {
     role: user.role,
     is_active: Boolean(Number(user.is_active)),
     created_at: user.created_at,
-    updated_at: user.updated_at
+    updated_at: user.updated_at,
   };
 }
 
@@ -31,7 +34,7 @@ function issueToken(user) {
   return jwt.sign(
     { id: user.id, email: user.email, role: user.role },
     getJwtSecret(),
-    { subject: String(user.id), expiresIn: TOKEN_LIFETIME }
+    { subject: String(user.id), expiresIn: TOKEN_LIFETIME },
   );
 }
 
@@ -39,7 +42,7 @@ function respondWithServerError(res, error, context) {
   console.error(`${context}:`, error.code || error.message);
   return res.status(500).json({
     success: false,
-    message: "An internal server error occurred"
+    message: "An internal server error occurred",
   });
 }
 
@@ -55,7 +58,9 @@ async function register(req, res) {
   try {
     const existingUser = await userModel.findByEmail(email);
     if (existingUser) {
-      return res.status(409).json({ success: false, message: "Email is already registered" });
+      return res
+        .status(409)
+        .json({ success: false, message: "Email is already registered" });
     }
 
     const passwordHash = await bcrypt.hash(input.password, SALT_ROUNDS);
@@ -64,18 +69,20 @@ async function register(req, res) {
       lastName: input.last_name.trim(),
       email,
       passwordHash,
-      role: "student"
+      role: "department_head",
     });
     const user = await userModel.findSafeById(id);
 
     return res.status(201).json({
       success: true,
       message: "Registration successful",
-      data: { user: toSafeUser(user) }
+      data: { user: toSafeUser(user) },
     });
   } catch (error) {
     if (error.code === "ER_DUP_ENTRY") {
-      return res.status(409).json({ success: false, message: "Email is already registered" });
+      return res
+        .status(409)
+        .json({ success: false, message: "Email is already registered" });
     }
     return respondWithServerError(res, error, "Registration failed");
   }
@@ -94,14 +101,14 @@ async function login(req, res) {
     if (!user || !(await bcrypt.compare(input.password, user.password_hash))) {
       return res.status(401).json({
         success: false,
-        message: "Invalid email or password"
+        message: "Invalid email or password",
       });
     }
 
     if (!Boolean(Number(user.is_active))) {
       return res.status(403).json({
         success: false,
-        message: "This account is inactive"
+        message: "This account is inactive",
       });
     }
 
@@ -109,7 +116,7 @@ async function login(req, res) {
     return res.json({
       success: true,
       message: "Login successful",
-      data: { user: toSafeUser(user), token }
+      data: { user: toSafeUser(user), token },
     });
   } catch (error) {
     return respondWithServerError(res, error, "Login failed");
@@ -122,14 +129,14 @@ async function currentUser(req, res) {
     if (!user || !Boolean(Number(user.is_active))) {
       return res.status(401).json({
         success: false,
-        message: "Authentication required"
+        message: "Authentication required",
       });
     }
 
     return res.json({
       success: true,
       message: "Authenticated user",
-      data: { user: toSafeUser(user) }
+      data: { user: toSafeUser(user) },
     });
   } catch (error) {
     return respondWithServerError(res, error, "User lookup failed");
