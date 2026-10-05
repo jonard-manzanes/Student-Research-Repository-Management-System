@@ -48,15 +48,15 @@ function LoginPage() {
 
   return (
     <main className="login-page">
-      <section className="login-intro" aria-label="About Fieldnotes">
+      <section className="login-intro" aria-label="University Research Repository">
         <div className="intro-topline">
-          <span className="brand-mark" aria-hidden="true">F</span>
-          <span>Fieldnotes</span>
+          <span className="brand-mark" aria-hidden="true">R</span>
+          <span>Research Repository</span>
         </div>
         <div className="intro-copy">
-          <div className="eyebrow"><span /> YOUR RESEARCH, IN GOOD COMPANY</div>
-          <h1>Make room<br />for <em>discovery.</em></h1>
-          <p>A thoughtful home for student research, ideas, and the work that moves them forward.</p>
+          <div className="eyebrow"><span /> UNIVERSITY RESEARCH REPOSITORY</div>
+          <h1>Student research,<br /><em>well managed.</em></h1>
+          <p>Access the tools you need to submit, review, and manage university research.</p>
         </div>
         <div className="intro-grid" aria-hidden="true" />
         <footer className="intro-footer">
@@ -118,7 +118,7 @@ function LoginPage() {
           </form>
 
           <p className="auth-switch">
-            New to Fieldnotes? <Link to="/register">Create an account</Link>
+            New to the repository? <Link to="/register">Create an account</Link>
           </p>
           <p className="auth-note">Registration is currently available for student accounts.</p>
         </div>

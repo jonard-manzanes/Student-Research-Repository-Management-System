@@ -69,7 +69,7 @@ async function register(req, res) {
       lastName: input.last_name.trim(),
       email,
       passwordHash,
-      role: "department_head",
+      role: "student", // Default role for new users
     });
     const user = await userModel.findSafeById(id);
 

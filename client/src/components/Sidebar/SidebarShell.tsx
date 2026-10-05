@@ -25,8 +25,8 @@ export default function SidebarShell({
     <div className={`sidebar-shell${menuOpen ? " menu-open" : ""}`}>
       <div className="sidebar-topline">
         <div className="sidebar-brand">
-          <span className="brand-mark" aria-hidden="true">F</span>
-          <span>Fieldnotes</span>
+          <span className="brand-mark" aria-hidden="true">R</span>
+          <span>Research Repository</span>
         </div>
         <button
           className="sidebar-menu-toggle"

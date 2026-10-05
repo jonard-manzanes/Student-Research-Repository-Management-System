@@ -43,15 +43,15 @@ function RegisterPage() {
 
   return (
     <main className="login-page register-page">
-      <section className="login-intro" aria-label="About Fieldnotes">
+      <section className="login-intro" aria-label="University Research Repository">
         <div className="intro-topline">
-          <span className="brand-mark" aria-hidden="true">F</span>
-          <span>Fieldnotes</span>
+          <span className="brand-mark" aria-hidden="true">R</span>
+          <span>Research Repository</span>
         </div>
         <div className="intro-copy">
-          <div className="eyebrow"><span /> A SPACE FOR STUDENT RESEARCH</div>
-          <h1>Your next<br />idea starts <em>here.</em></h1>
-          <p>Bring your research journey into focus. Create an account to organize and share the work you are proud of.</p>
+          <div className="eyebrow"><span /> STUDENT ACCESS</div>
+          <h1>Manage your<br /><em>research work.</em></h1>
+          <p>Create a student account to submit manuscripts and follow their review progress.</p>
         </div>
         <div className="intro-grid" aria-hidden="true" />
         <footer className="intro-footer">
