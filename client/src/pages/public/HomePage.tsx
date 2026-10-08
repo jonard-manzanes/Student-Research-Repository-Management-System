@@ -2,7 +2,7 @@
 import { Link, useNavigate } from "react-router";
 import { Button, Card } from "../../components/ui";
 import { ResearchCard } from "../../components/public/RepositoryUI";
-import { featuredResearch, publicResearch } from "./publicResearch";
+import { featuredResearch } from "./publicResearch";
 
 export default function PublicHomePage() {
   const [query, setQuery] = useState("");
@@ -71,24 +71,6 @@ export default function PublicHomePage() {
           </Link>
         </aside>
       </Card>
-      <div
-        className="repository-stats"
-        aria-label="Sample repository statistics"
-      >
-        {[
-          [publicResearch.length, "Sample manuscripts"],
-          [
-            new Set(publicResearch.map((record) => record.department)).size,
-            "Departments",
-          ],
-          ["2024–2026", "Research years"],
-        ].map(([value, label]) => (
-          <Card key={label}>
-            <strong>{value}</strong>
-            <span>{label}</span>
-          </Card>
-        ))}
-      </div>
       <section>
         <div className="repository-section-heading repository-between">
           <div>

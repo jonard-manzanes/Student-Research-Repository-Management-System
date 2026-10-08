@@ -2071,7 +2071,7 @@ a {
   }
 
   .workspace-header {
-    display: flex;
+    display: none;
     min-height: 52px;
     padding: 8px 18px;
   }
@@ -2186,6 +2186,18 @@ a {
 }
 
 /* Shared interaction colors for CSS primitives and Tailwind role-page controls. */
+[class~="bg-primary"] {
+  color: var(--on-primary);
+}
+
+a[class~="text-primary"] {
+  color: var(--primary);
+}
+
+a[class~="text-primary-hover"] {
+  color: var(--primary-hover);
+}
+
 :is(.button-primary, .login-submit, [class~="bg-primary"]):hover:not(:disabled) {
   background-color: var(--primary-hover);
 }

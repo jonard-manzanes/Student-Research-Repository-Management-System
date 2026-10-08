@@ -22,7 +22,7 @@ function PublicLinks({ onNavigate }: { onNavigate?: () => void }) {
             `repository-nav-link ${isActive ? "repository-nav-active" : ""}`
           }
         >
-          {item.label}
+          <span className="repository-nav-label">{item.label}</span>
         </NavLink>
       ))}
     </>
@@ -48,7 +48,7 @@ export default function PublicLayout() {
           >
             <span aria-hidden="true">R</span>
             <div>
-              Research Repository<small>University research archive</small>
+              Research Repository<small>EVSU - Ormoc research archive</small>
             </div>
           </Link>
           <nav className="repository-desktop-nav" aria-label="Main navigation">
@@ -67,7 +67,6 @@ export default function PublicLayout() {
             aria-controls="public-mobile-navigation"
             onClick={() => setOpen(!open)}
           >
-            {open ? "Close" : "Menu"}{" "}
             <span aria-hidden="true">{open ? "×" : "☰"}</span>
           </Button>
         </div>
