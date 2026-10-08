@@ -1,6 +1,5 @@
 import { createContext } from "react";
-import type { AuthUser } from "../features/auth/auth";
-import type { UserRole } from "./roles";
+import type { AuthUser, UserRole } from "../types/User";
 
 export type AuthContextValue = {
   user: AuthUser | null;

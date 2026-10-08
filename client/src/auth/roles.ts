@@ -1,4 +1,6 @@
-export type UserRole = "student" | "adviser" | "department_head" | "administrator";
+import type { UserRole } from "../types/User";
+
+export type { UserRole } from "../types/User";
 
 export function getUserRole(role: string | null | undefined): UserRole | null {
   const normalizedRole = role?.trim().toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ");

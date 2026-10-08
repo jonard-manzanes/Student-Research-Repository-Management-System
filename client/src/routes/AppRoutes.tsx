@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes } from "react-router";
 import { getRoleHomePath } from "../auth/roles";
-import { useAuth } from "../auth/useAuth";
+import { useAuth } from "../hooks/useAuth";
 import ProtectedRoute from "../auth/ProtectedRoute";
 import AdminLayout from "../layouts/AdminLayout";
 import AdviserLayout from "../layouts/AdviserLayout";

@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { login as submitLogin } from "../features/auth/auth";
+import { login as submitLogin } from "../services/authService";
 import { getRoleHomePath, getUserRole } from "../auth/roles";
-import { useAuth } from "../auth/useAuth";
+import { useAuth } from "../hooks/useAuth";
 
 function LoginPage() {
   const location = useLocation();

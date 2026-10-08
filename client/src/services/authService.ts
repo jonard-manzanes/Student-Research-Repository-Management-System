@@ -1,13 +1,6 @@
-const AUTH_API_URL = "http://localhost:5000/api/auth";
+import type { AuthUser, LoginInput, RegisterInput } from "../types/User";
 
-export interface AuthUser {
-  id: number;
-  first_name: string;
-  last_name: string;
-  email: string;
-  role: string;
-  is_active: boolean;
-}
+const AUTH_API_URL = "http://localhost:5000/api/auth";
 
 interface AuthResponse {
   success: boolean;
@@ -16,18 +9,6 @@ interface AuthResponse {
     user?: AuthUser;
     token?: string;
   };
-}
-
-export interface RegisterInput {
-  first_name: string;
-  last_name: string;
-  email: string;
-  password: string;
-}
-
-export interface LoginInput {
-  email: string;
-  password: string;
 }
 
 async function postAuth<T extends RegisterInput | LoginInput>(

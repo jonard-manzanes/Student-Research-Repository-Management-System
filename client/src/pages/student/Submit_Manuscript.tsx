@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
-import { useAuth } from "../../auth/useAuth";
+import { useAuth } from "../../hooks/useAuth";
 import { Button, Card, Modal } from "../../components/ui";
 import {
   getManuscriptSubmissionOptions,
   saveManuscriptDraft,
   submitManuscript,
-  type SubmissionOptions,
-} from "../../features/manuscripts/manuscript";
+} from "../../services/manuscriptService";
+import type { SubmissionOptions } from "../../types/manuscript";
 
 type Author = {
   id: number;

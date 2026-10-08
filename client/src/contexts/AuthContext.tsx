@@ -1,11 +1,14 @@
 import {
+  useCallback,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
-import type { AuthUser } from "../features/auth/auth";
-import { getUserRole } from "./roles";
+import type { AuthUser } from "../types/User";
+import { getUserRole } from "../auth/roles";
 import { AuthContext, type AuthContextValue } from "./AuthContextStore";
+import { AUTH_SESSION_EXPIRED_EVENT } from "./sessionEvents";
 
 type AuthSession = {
   token: string;
@@ -40,6 +43,28 @@ function readStoredSession(): AuthSession | null {
   }
 }
 
+function getTokenExpiration(token: string): number | null {
+  try {
+    const payload = token.split(".")[1];
+    if (!payload) return null;
+
+    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const decoded: unknown = JSON.parse(window.atob(base64));
+    if (
+      typeof decoded !== "object" ||
+      decoded === null ||
+      !("exp" in decoded) ||
+      typeof decoded.exp !== "number"
+    ) {
+      return null;
+    }
+
+    return decoded.exp * 1000;
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(readStoredSession);
 
@@ -58,15 +83,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession({ token, user });
   }
 
-  function signOut() {
+  const signOut = useCallback(() => {
     try {
       window.localStorage.removeItem("authToken");
       window.localStorage.removeItem("authUser");
     } catch {
+      setSession(null);
       throw new Error("Unable to clear the saved session from this browser.");
     }
     setSession(null);
-  }
+  }, []);
+
+  useEffect(() => {
+    if (!session) return;
+
+    const expiration = getTokenExpiration(session.token);
+    if (expiration === null) {
+      const timeout = window.setTimeout(signOut, 0);
+      return () => window.clearTimeout(timeout);
+    }
+
+    const expireIfNeeded = () => {
+      if (Date.now() >= expiration) signOut();
+    };
+    const timeout = window.setTimeout(expireIfNeeded, Math.max(0, expiration - Date.now()));
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") expireIfNeeded();
+    };
+
+    window.addEventListener(AUTH_SESSION_EXPIRED_EVENT, signOut);
+    window.addEventListener("focus", expireIfNeeded);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      window.clearTimeout(timeout);
+      window.removeEventListener(AUTH_SESSION_EXPIRED_EVENT, signOut);
+      window.removeEventListener("focus", expireIfNeeded);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [session, signOut]);
 
   const value = useMemo<AuthContextValue>(() => ({
     user: session?.user ?? null,
@@ -75,7 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isAuthenticated: session !== null,
     signIn,
     signOut,
-  }), [session]);
+  }), [session, signOut]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

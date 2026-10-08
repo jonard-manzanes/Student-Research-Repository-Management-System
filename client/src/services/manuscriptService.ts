@@ -1,61 +1,11 @@
+import { notifyAuthSessionExpired } from "../contexts/sessionEvents";
+import type {
+  ManuscriptSubmissionInput,
+  ManuscriptSubmissionResponse,
+  SubmissionOptions,
+} from "../types/manuscript";
+
 const MANUSCRIPT_API_URL = "http://localhost:5000/api/manuscripts";
-
-export type ManuscriptSubmissionInput = {
-  title: string;
-  abstract?: string;
-  keywords?: string[];
-  authorIds?: number[];
-  programId?: number;
-  departmentId?: number;
-  adviserId?: number;
-  manuscriptId?: number;
-  pdf?: File;
-};
-
-export type StudentOption = {
-  id: number;
-  first_name: string;
-  last_name: string;
-};
-
-export type DepartmentOption = {
-  id: number;
-  name: string;
-};
-
-export type ProgramOption = {
-  id: number;
-  department_id: number;
-  name: string;
-  code: string;
-};
-
-export type AdviserOption = StudentOption & {
-  department_id: number | null;
-  program_id: number | null;
-};
-
-export type SubmissionOptions = {
-  student: {
-    id: number;
-    program_id: number | null;
-    department_id: number | null;
-  };
-  students: StudentOption[];
-  departments: DepartmentOption[];
-  programs: ProgramOption[];
-  advisers: AdviserOption[];
-};
-
-export type ManuscriptSubmissionResponse = {
-  success: boolean;
-  message: string;
-  data?: {
-    manuscriptId?: number;
-    fileName?: string;
-    fileUrl?: string;
-  };
-};
 
 function parseSubmissionResponse<T>(
   responseText: string,
@@ -83,6 +33,7 @@ export async function getManuscriptSubmissionOptions(
   }
 
   const result = parseSubmissionResponse<SubmissionOptions>(await response.text());
+  if (response.status === 401) notifyAuthSessionExpired();
   if (!response.ok || !result.success || !result.data) {
     throw new Error(result.message || "Unable to load manuscript submission options.");
   }
@@ -132,6 +83,7 @@ async function saveManuscript(
 
     xhr.onload = () => {
       const payload = parseSubmissionResponse<ManuscriptSubmissionResponse["data"]>(xhr.responseText);
+      if (xhr.status === 401) notifyAuthSessionExpired();
       if (xhr.status >= 200 && xhr.status < 300 && payload.success) {
         resolve(payload);
         return;

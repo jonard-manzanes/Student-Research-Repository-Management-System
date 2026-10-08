@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
-import { useAuth } from "../../auth/useAuth";
+import { useAuth } from "../../hooks/useAuth";
 import {
   Card,
   DataTable,
@@ -13,8 +13,8 @@ import {
 } from "../../components/ui";
 import {
   getReviewableManuscripts,
-  type AdviserManuscriptRow,
-} from "../../features/adviserReviews/adviserReviews";
+} from "../../services/adviserReviewService";
+import type { AdviserManuscriptRow } from "../../types/adviserReview";
 
 function formatDate(value: string | null) {
   if (!value) return "—";

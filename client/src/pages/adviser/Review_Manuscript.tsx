@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
-import { useAuth } from "../../auth/useAuth";
+import { useAuth } from "../../hooks/useAuth";
 import { Button, Card, ErrorState, LoadingState, Modal } from "../../components/ui";
 import {
   approveManuscript,
   getManuscriptPdf,
   getReviewableManuscript,
   requestManuscriptRevision,
-  type AdviserReviewDetail,
-} from "../../features/adviserReviews/adviserReviews";
+} from "../../services/adviserReviewService";
+import type { AdviserReviewDetail } from "../../types/adviserReview";
 
 const STOP_WORDS = new Set([
   "about", "after", "also", "among", "been", "being", "between", "could", "from",

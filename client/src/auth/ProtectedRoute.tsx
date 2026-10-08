@@ -1,5 +1,5 @@
 import { Navigate, Outlet } from "react-router";
-import { useAuth } from "./useAuth";
+import { useAuth } from "../hooks/useAuth";
 import { getRoleHomePath, type UserRole } from "./roles";
 
 export default function ProtectedRoute({ allowedRoles }: { allowedRoles: UserRole[] }) {
