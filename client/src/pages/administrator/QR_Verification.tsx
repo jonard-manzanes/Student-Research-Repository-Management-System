@@ -8,7 +8,7 @@ export default function QR_Verification() {
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">QR verification</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">QR verification</p>
         <h1 className="text-3xl font-bold text-slate-900">QR validation management</h1>
       </header>
 

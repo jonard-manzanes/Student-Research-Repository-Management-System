@@ -12,7 +12,7 @@ export default function My_Manuscript() {
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">My manuscripts</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">My manuscripts</p>
         <h1 className="text-3xl font-bold text-slate-900">Manuscript tracking</h1>
       </header>
 
@@ -20,7 +20,7 @@ export default function My_Manuscript() {
         {tabs.map((tab) => (
           <button
             key={tab}
-            className={tab === "All manuscripts" ? "rounded-full bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white" : "rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600"}
+            className={tab === "All manuscripts" ? "rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-white" : "rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600"}
             type="button"
           >
             {tab}
@@ -39,7 +39,7 @@ export default function My_Manuscript() {
               <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">{manuscript.status}</span>
             </div>
             <div className="mt-4 flex gap-3">
-              <Link className="rounded-md bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800" to={`/student/manuscripts/${manuscript.id}`}>
+              <Link className="rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary-hover" to={`/student/manuscripts/${manuscript.id}`}>
                 Open details
               </Link>
               <Link className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50" to="/student/submit">

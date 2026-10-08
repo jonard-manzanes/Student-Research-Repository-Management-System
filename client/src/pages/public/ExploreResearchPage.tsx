@@ -1,99 +1,208 @@
-import { useMemo, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router";
+﻿import { useSearchParams } from "react-router";
+import { Button, Card, EmptyState } from "../../components/ui";
+import {
+  PageHeading,
+  ResearchCard,
+} from "../../components/public/RepositoryUI";
 import { publicResearch } from "./publicResearch";
 
+const pageSize = 6;
+const filters = ["department", "program", "year", "category"] as const;
+
 export default function ExploreResearchPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const initialQuery = searchParams.get("q") ?? "";
-
-  const matchingResearch = useMemo(() => {
-    const normalizedQuery = initialQuery.trim().toLowerCase();
-    if (!normalizedQuery) return publicResearch;
-
-    return publicResearch.filter((record) =>
-      [record.title, record.department, record.abstract, String(record.year)]
-        .join(" ")
-        .toLowerCase()
-        .includes(normalizedQuery),
-    );
-  }, [initialQuery]);
-
-  function handleSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const submittedQuery = new FormData(event.currentTarget).get("q");
-    const trimmedQuery = typeof submittedQuery === "string" ? submittedQuery.trim() : "";
-    setSearchParams(trimmedQuery ? { q: trimmedQuery } : {});
+  const [params, setParams] = useSearchParams();
+  const query = params.get("q") ?? "";
+  const sort = params.get("sort") ?? "newest";
+  function update(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    if (key === "department") next.delete("program");
+    next.delete("page");
+    setParams(next, { replace: true });
   }
-
+  const matching = publicResearch
+    .filter((record) => {
+      const text = [
+        record.title,
+        ...record.authors,
+        ...record.keywords,
+        record.abstract,
+        record.department,
+        record.program,
+      ]
+        .join(" ")
+        .toLowerCase();
+      return (
+        query
+          .trim()
+          .toLowerCase()
+          .split(/\s+/)
+          .every((term) => text.includes(term)) &&
+        filters.every(
+          (key) => !params.get(key) || String(record[key]) === params.get(key),
+        )
+      );
+    })
+    .sort((a, b) =>
+      sort === "title"
+        ? a.title.localeCompare(b.title)
+        : sort === "oldest"
+          ? a.year - b.year || a.title.localeCompare(b.title)
+          : b.year - a.year || a.title.localeCompare(b.title),
+    );
+  const pages = Math.max(1, Math.ceil(matching.length / pageSize));
+  const requestedPage = Number(params.get("page") ?? 1);
+  const page = Number.isInteger(requestedPage)
+    ? Math.max(1, Math.min(pages, requestedPage))
+    : 1;
+  const visible = matching.slice((page - 1) * pageSize, page * pageSize);
+  function changePage(value: number) {
+    const next = new URLSearchParams(params);
+    next.set("page", String(value));
+    setParams(next);
+    document
+      .getElementById("repository-results")
+      ?.scrollIntoView({ block: "start" });
+  }
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
-      <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">Explore research</p>
-        <h1 className="text-3xl font-bold text-slate-900">Browse public research</h1>
-        <p className="max-w-2xl text-sm text-slate-600">
-          Search university research records by title, department, year, or topic.
-        </p>
-      </header>
-
-      <form
-        className="mt-6 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row"
-        role="search"
-        onSubmit={handleSearch}
+    <div className="repository-container repository-page">
+      <PageHeading
+        label="Explore research"
+        title="Discover university research"
       >
-        <label className="sr-only" htmlFor="explore-research-search">Search repository</label>
-        <input
-          id="explore-research-search"
-          key={initialQuery}
-          name="q"
-          className="w-full rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:border-emerald-500 sm:flex-1"
-          placeholder="Search by keyword, project title, or department"
-          defaultValue={initialQuery}
-        />
-        <button
-          className="rounded-md bg-emerald-700 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-800"
-          type="submit"
-        >
-          Search
-        </button>
-      </form>
-
-      <div className="mt-6 flex items-center justify-between">
-        <p className="text-sm text-slate-600" aria-live="polite">
-          {matchingResearch.length} {matchingResearch.length === 1 ? "record" : "records"}
-          {initialQuery ? ` matching “${initialQuery}”` : ""}
-        </p>
-      </div>
-
-      {matchingResearch.length > 0 ? (
-        <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {matchingResearch.map((record) => (
-            <article key={record.id} className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
-                    {record.department} · {record.year}
-                  </p>
-                  <h2 className="mt-2 text-lg font-semibold text-slate-900">{record.title}</h2>
-                </div>
-                <span className="inline-flex shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                  {record.status}
-                </span>
+        Browse manuscripts, explore ideas, and find your next reference.
+      </PageHeading>
+      <Card className="repository-search-panel">
+        <div className="repository-section-heading">
+          <span className="submit-section-step">01</span>
+          <div>
+            <h2>Search the repository</h2>
+            <p>
+              Search by title, author, or keywords. Results update as you type.
+            </p>
+          </div>
+        </div>
+        <div role="search" className="repository-field">
+          <label htmlFor="repository-query">Search manuscripts</label>
+          <input
+            id="repository-query"
+            type="search"
+            placeholder="Try energy, Maria Santos, or learning analytics"
+            value={query}
+            onChange={(event) => update("q", event.target.value)}
+          />
+        </div>
+        <div className="repository-filter-grid">
+          {filters.map((key) => {
+            const options = [
+              ...new Set(
+                publicResearch
+                  .filter(
+                    (record) =>
+                      key !== "program" ||
+                      !params.get("department") ||
+                      record.department === params.get("department"),
+                  )
+                  .map((record) => String(record[key])),
+              ),
+            ].sort((a, b) =>
+              key === "year" ? Number(b) - Number(a) : a.localeCompare(b),
+            );
+            return (
+              <div className="repository-field" key={key}>
+                <label htmlFor={`filter-${key}`}>
+                  {key === "category"
+                    ? "Research type"
+                    : key[0].toUpperCase() + key.slice(1)}
+                </label>
+                <select
+                  id={`filter-${key}`}
+                  value={params.get(key) ?? ""}
+                  onChange={(event) => update(key, event.target.value)}
+                >
+                  <option value="">
+                    All {key === "category" ? "research types" : `${key}s`}
+                  </option>
+                  {options.map((value) => (
+                    <option key={value}>{value}</option>
+                  ))}
+                </select>
               </div>
-              <p className="mt-3 flex-1 text-sm text-slate-600">{record.abstract}</p>
-              <Link
-                className="mt-5 inline-flex w-fit items-center justify-center rounded-md border border-emerald-600 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50"
-                to={`/explore/${record.id}`}
-              >
-                View details
-              </Link>
-            </article>
+            );
+          })}
+        </div>
+        {(query || filters.some((key) => params.get(key))) && (
+          <div className="repository-filter-summary">
+            <span>Search and filters applied</span>
+            <Button
+              variant="quiet"
+              onClick={() => setParams(sort !== "newest" ? { sort } : {})}
+            >
+              Clear search & filters
+            </Button>
+          </div>
+        )}
+      </Card>
+      <div id="repository-results" className="repository-results-heading">
+        <p role="status">
+          {matching.length
+            ? `${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, matching.length)} of ${matching.length} manuscripts`
+            : "0 manuscripts"}
+        </p>
+        <div className="repository-field repository-sort">
+          <label htmlFor="repository-sort">Sort by</label>
+          <select
+            id="repository-sort"
+            value={sort}
+            onChange={(event) => update("sort", event.target.value)}
+          >
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="title">Title A–Z</option>
+          </select>
+        </div>
+      </div>
+      {visible.length ? (
+        <div className="repository-grid">
+          {visible.map((record) => (
+            <ResearchCard key={record.id} record={record} />
           ))}
         </div>
       ) : (
-        <div className="mt-4 rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <h2 className="font-semibold text-slate-900">No research found</h2>
-          <p className="mt-2 text-sm text-slate-600">Try another title, department, keyword, or year.</p>
-        </div>
+        <Card>
+          <EmptyState
+            title="No manuscripts found"
+            description="Try a broader search or clear a filter to discover more research."
+            action={<Button onClick={() => setParams({})}>Reset search</Button>}
+          />
+        </Card>
+      )}
+      {pages > 1 && (
+        <nav className="repository-pagination" aria-label="Research pagination">
+          <Button disabled={page === 1} onClick={() => changePage(page - 1)}>
+            Previous
+          </Button>
+          <div>
+            {Array.from({ length: pages }, (_, index) => (
+              <Button
+                key={index}
+                variant={page === index + 1 ? "primary" : "quiet"}
+                aria-label={`Page ${index + 1}`}
+                aria-current={page === index + 1 ? "page" : undefined}
+                onClick={() => changePage(index + 1)}
+              >
+                {index + 1}
+              </Button>
+            ))}
+          </div>
+          <Button
+            disabled={page === pages}
+            onClick={() => changePage(page + 1)}
+          >
+            Next
+          </Button>
+        </nav>
       )}
     </div>
   );

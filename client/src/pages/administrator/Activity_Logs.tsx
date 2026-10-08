@@ -10,7 +10,7 @@ export default function Activity_Logs() {
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">Activity logs</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Activity logs</p>
         <h1 className="text-3xl font-bold text-slate-900">System activity</h1>
       </header>
 

@@ -11,7 +11,7 @@ export default function Analytics() {
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">Analytics</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Analytics</p>
         <h1 className="text-3xl font-bold text-slate-900">Department analytics</h1>
       </header>
 

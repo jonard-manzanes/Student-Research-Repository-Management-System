@@ -12,7 +12,7 @@ export default function System_Settings() {
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">System settings</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">System settings</p>
         <h1 className="text-3xl font-bold text-slate-900">Repository configuration</h1>
       </header>
 

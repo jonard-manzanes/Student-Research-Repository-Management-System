@@ -11,7 +11,7 @@ export default function User_Management() {
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">User management</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">User management</p>
         <h1 className="text-3xl font-bold text-slate-900">Account roles and permissions</h1>
       </header>
 

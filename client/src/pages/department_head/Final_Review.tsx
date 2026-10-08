@@ -7,7 +7,7 @@ export default function Final_Review() {
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">Final review</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Final review</p>
         <h1 className="text-3xl font-bold text-slate-900">Pending final approvals</h1>
       </header>
 

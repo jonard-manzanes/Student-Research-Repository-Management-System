@@ -3,9 +3,9 @@ import { Link } from "react-router";
 export default function HeadManuscriptDetail() {
   return (
     <div className="space-y-6">
-      <Link className="text-sm font-medium text-emerald-700 hover:text-emerald-800" to="/head/manuscripts">← Back to manuscripts</Link>
+      <Link className="text-sm font-medium text-primary hover:text-primary-hover" to="/head/manuscripts">← Back to manuscripts</Link>
       <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">Final review</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Final review</p>
         <h1 className="text-3xl font-bold text-slate-900">Institutional impact and community health systems</h1>
       </header>
 
@@ -33,7 +33,7 @@ export default function HeadManuscriptDetail() {
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <h2 className="text-lg font-semibold text-slate-900">Decision actions</h2>
             <div className="mt-4 space-y-3">
-              <button className="w-full rounded-md bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800" type="button">Final approve</button>
+              <button className="w-full rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover" type="button">Final approve</button>
               <button className="w-full rounded-md border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50" type="button">Return for revision</button>
             </div>
           </div>

@@ -1,33 +1,113 @@
+﻿import { useState, type FormEvent } from "react";
+import { Link, useSearchParams } from "react-router";
+import { Button, Card, EmptyState } from "../../components/ui";
+import { PageHeading } from "../../components/public/RepositoryUI";
+import { publicResearch } from "./publicResearch";
+
 export default function QrVerificationPage() {
+  const [params] = useSearchParams();
+  const [code, setCode] = useState(params.get("code") ?? "");
+  const [submitted, setSubmitted] = useState<string | null>(null);
+  const record = publicResearch.find(
+    (item) => item.verificationCode === submitted,
+  );
+  function verify(event: FormEvent) {
+    event.preventDefault();
+    setSubmitted(code.trim().toUpperCase());
+  }
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
-      <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">QR verification</p>
-        <h1 className="text-3xl font-bold text-slate-900">Verify QR code authenticity</h1>
-      </header>
-
-      <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <label className="mb-2 block text-sm font-medium text-slate-700" htmlFor="qr-code-input">QR code value</label>
-          <input
-            id="qr-code-input"
-            className="w-full rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:border-emerald-500"
-            placeholder="Paste the QR verification code"
-          />
-          <button className="mt-4 rounded-md bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800" type="button">
-            Verify authenticity
-          </button>
-        </section>
-
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-slate-900">Verification result</h2>
-          <div className="mt-4 space-y-3 text-sm text-slate-600">
-            <p><span className="font-semibold text-slate-800">Status:</span> Approved / archived copy verified</p>
-            <p><span className="font-semibold text-slate-800">Approved version:</span> v3.1</p>
-            <p><span className="font-semibold text-slate-800">Archive metadata:</span> Publicly archived and linked to the approved record</p>
+    <div className="repository-container repository-page">
+      <PageHeading label="QR verification" title="Look up a manuscript code">
+        Match a printed verification code to a sample repository record.
+      </PageHeading>
+      <div className="repository-detail-grid">
+        <Card>
+          <div className="repository-section-heading">
+            <span className="submit-section-step">01</span>
+            <div>
+              <h2>Enter the verification code</h2>
+              <p>
+                Use the text value printed alongside the manuscript QR code.
+              </p>
+            </div>
           </div>
-        </section>
+          <form className="repository-stack" onSubmit={verify}>
+            <div className="repository-field">
+              <label htmlFor="verification-code">Verification code</label>
+              <input
+                required
+                id="verification-code"
+                value={code}
+                placeholder="RR-2026-0001"
+                aria-describedby="verification-help"
+                onChange={(event) => {
+                  setCode(event.target.value);
+                  setSubmitted(null);
+                }}
+              />
+            </div>
+            <p id="verification-help">
+              Try the sample code{" "}
+              <button
+                type="button"
+                className="repository-text-button"
+                onClick={() => {
+                  setCode(publicResearch[0].verificationCode);
+                  setSubmitted(null);
+                }}
+              >
+                {publicResearch[0].verificationCode}
+              </button>
+              .
+            </p>
+            <Button type="submit" variant="primary">
+              Look up code
+            </Button>
+          </form>
+        </Card>
+        <Card>
+          <h2>Verification result</h2>
+          {submitted === null ? (
+            <EmptyState
+              title="Ready to look up a code"
+              description="Enter a code to view the matching sample record."
+            />
+          ) : record ? (
+            <div
+              className="repository-stack repository-verification-result"
+              role="status"
+            >
+              <span className="repository-badge">Sample record found</span>
+              <h3>{record.title}</h3>
+              <p>{record.authors.join(" · ")}</p>
+              <p>
+                {record.department} · {record.year}
+              </p>
+              <p>Code: {record.verificationCode}</p>
+              <Link
+                className="button button-secondary"
+                to={`/explore/${record.id}`}
+              >
+                View manuscript details →
+              </Link>
+            </div>
+          ) : (
+            <div role="status">
+              <EmptyState
+                title="No matching code"
+                description="Check the code and try again. This preview searches sample records only."
+              />
+            </div>
+          )}
+        </Card>
       </div>
+      <Card className="repository-access-note">
+        <h2>About this preview</h2>
+        <p>
+          Verification uses local mock data. A matching sample code does not
+          confirm the authenticity of a real manuscript.
+        </p>
+      </Card>
     </div>
   );
 }

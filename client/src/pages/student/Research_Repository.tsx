@@ -10,17 +10,17 @@ export default function Research_Repository() {
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">Research repository</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Research repository</p>
         <h1 className="text-3xl font-bold text-slate-900">Browse and search research</h1>
       </header>
 
       <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:flex-row">
         <input
           aria-label="Search repository"
-          className="w-full rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:border-emerald-500"
+          className="w-full rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:border-focus"
           placeholder="Search by title, keyword, author, or domain"
         />
-        <button className="rounded-md bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800" type="button">
+        <button className="rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover" type="button">
           Advanced search
         </button>
       </div>
@@ -39,7 +39,7 @@ export default function Research_Repository() {
               <Link className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50" to="/student/manuscripts">
                 Related research
               </Link>
-              <Link className="rounded-md bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800" to="/student/submit">
+              <Link className="rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary-hover" to="/student/submit">
                 View details
               </Link>
             </div>

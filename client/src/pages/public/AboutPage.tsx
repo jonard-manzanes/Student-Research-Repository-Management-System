@@ -1,34 +1,75 @@
-const policies = [
-  "Only published and archived studies approved for public release are listed in the public repository.",
-  "Draft manuscripts, confidential review remarks, and similarity reports remain restricted to authorized users.",
-  "Public downloads are permitted only when the record is explicitly marked as public and approved for archive distribution.",
-];
+﻿import { Link } from "react-router";
+import { Card } from "../../components/ui";
+import { PageHeading } from "../../components/public/RepositoryUI";
 
 export default function AboutPage() {
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
-      <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">About</p>
-        <h1 className="text-3xl font-bold text-slate-900">About the repository</h1>
-      </header>
-
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <p className="text-sm text-slate-600">
-          This repository preserves and provides access to university-approved research output, while keeping sensitive review materials and student information restricted to authorized roles.
+    <div className="repository-container repository-page">
+      <PageHeading
+        label="About the repository"
+        title="Preserving knowledge. Connecting ideas."
+      >
+        A shared home for university research and academic discovery.
+      </PageHeading>
+      <Card>
+        <div className="repository-section-heading">
+          <span className="submit-section-step">01</span>
+          <div>
+            <h2>Our purpose</h2>
+            <p>Make research easier to discover and understand.</p>
+          </div>
+        </div>
+        <p>
+          The University Research Repository brings together student manuscripts
+          across disciplines. Explore research summaries, authors, and academic
+          metadata to build on the work of our university community.
         </p>
-      </section>
-
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-semibold text-slate-900">Repository policies</h2>
-        <ul className="mt-4 space-y-3 text-sm text-slate-600">
-          {policies.map((policy) => (
-            <li key={policy} className="flex gap-3">
-              <span className="mt-1 h-2.5 w-2.5 rounded-full bg-emerald-600" aria-hidden="true" />
-              <span>{policy}</span>
-            </li>
-          ))}
+      </Card>
+      <div className="repository-grid">
+        {[
+          [
+            "Discover",
+            "Search by title, author, or keyword, then narrow your results by department, program, year, or research type.",
+          ],
+          [
+            "Understand",
+            "Read abstracts and manuscript metadata, explore related research, and copy a reference citation.",
+          ],
+          [
+            "Verify",
+            "Look up a manuscript verification code and review its matching sample archive record.",
+          ],
+        ].map(([title, description]) => (
+          <Card key={title}>
+            <h2>{title}</h2>
+            <p className="repository-spaced">{description}</p>
+          </Card>
+        ))}
+      </div>
+      <Card>
+        <h2>Access and responsible use</h2>
+        <ul className="repository-policy-list">
+          <li>
+            Public records include research summaries and metadata approved for
+            sharing.
+          </li>
+          <li>
+            Records marked “Abstract only” provide a public summary with limited
+            access to the full study.
+          </li>
+          <li>
+            Credit the authors when referencing their work. Drafts and private
+            review materials are outside the public repository.
+          </li>
+          <li>
+            This frontend preview contains fictional sample data; manuscript
+            files and real authenticity verification are unavailable.
+          </li>
         </ul>
-      </section>
+        <Link className="button button-primary" to="/explore">
+          Explore the research →
+        </Link>
+      </Card>
     </div>
   );
 }

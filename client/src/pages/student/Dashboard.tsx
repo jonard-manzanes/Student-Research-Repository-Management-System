@@ -21,7 +21,7 @@ export default function StudentDashboard() {
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">Overview</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Overview</p>
         <h1 className="text-3xl font-bold text-slate-900">Student dashboard</h1>
       </header>
 
@@ -38,7 +38,7 @@ export default function StudentDashboard() {
         <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-lg font-semibold text-slate-900">Required actions</h2>
-            <Link className="text-sm font-semibold text-emerald-700" to="/student/manuscripts">Open manuscripts</Link>
+            <Link className="text-sm font-semibold text-primary" to="/student/manuscripts">Open manuscripts</Link>
           </div>
           <ul className="space-y-3 text-sm text-slate-600">
             {actions.map((action) => (

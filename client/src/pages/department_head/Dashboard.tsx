@@ -17,7 +17,7 @@ export default function HeadDashboard() {
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">Overview</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Overview</p>
         <h1 className="text-3xl font-bold text-slate-900">Department head dashboard</h1>
       </header>
 
@@ -43,7 +43,7 @@ export default function HeadDashboard() {
         <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <h2 className="text-lg font-semibold text-slate-900">Quick access</h2>
           <div className="mt-4 space-y-3">
-            <Link className="block rounded-md bg-emerald-700 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-emerald-800" to="/head/manuscripts">
+            <Link className="block rounded-md bg-primary px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-primary-hover" to="/head/manuscripts">
               Open department manuscripts
             </Link>
             <Link className="block rounded-md border border-slate-300 px-4 py-2.5 text-center text-sm font-semibold text-slate-700 hover:bg-slate-50" to="/head/analytics">
