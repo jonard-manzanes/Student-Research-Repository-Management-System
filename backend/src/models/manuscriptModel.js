@@ -140,6 +140,18 @@ async function saveManuscript({
         throw error;
       }
 
+      if (status === "submitted" && !fileUrl) {
+        const [savedFiles] = await connection.execute(
+          `SELECT id FROM manuscript_versions WHERE manuscript_id = ? AND version_number = 1 LIMIT 1`,
+          [savedManuscriptId],
+        );
+        if (!savedFiles.length) {
+          const error = new Error("Please attach a PDF manuscript.");
+          error.statusCode = 400;
+          throw error;
+        }
+      }
+
       await connection.execute(
         `UPDATE manuscripts
          SET adviser_id = ?, title = ?, abstract = ?, keywords = ?,

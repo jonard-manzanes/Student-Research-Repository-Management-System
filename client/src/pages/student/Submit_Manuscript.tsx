@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
+import { useSearchParams } from "react-router";
 import { useAuth } from "../../hooks/useAuth";
 import { Button, Card, Modal } from "../../components/ui";
 import {
   getManuscriptSubmissionOptions,
+  getStudentManuscript,
   saveManuscriptDraft,
   submitManuscript,
 } from "../../services/manuscriptService";
@@ -31,6 +33,10 @@ function formatFileSize(size: number) {
 
 export default function Submit_Manuscript() {
   const { token } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedDraftId = searchParams.get("draft");
+  const [savedFileName, setSavedFileName] = useState<string | null>(null);
+  const [loadedDraftId, setLoadedDraftId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [authors, setAuthors] = useState<Author[]>([]);
@@ -55,7 +61,7 @@ export default function Submit_Manuscript() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [draftId, setDraftId] = useState<number | null>(null);
-  const isLoadingOptions = Boolean(token) && !submissionOptions && !optionsError;
+  const isLoadingOptions = Boolean(token) && (!submissionOptions || loadedDraftId !== requestedDraftId) && !optionsError;
   const availablePrograms = submissionOptions?.programs.filter(
     (option) => option.department_id === Number(department),
   ) ?? [];
@@ -70,28 +76,45 @@ export default function Submit_Manuscript() {
 
     if (!token) return;
 
-    getManuscriptSubmissionOptions(token)
-      .then((options) => {
+    Promise.resolve().then(() => {
+      if (!isCurrent) return null;
+      setOptionsError("");
+      setSubmissionOptions(null);
+      setFile(null);
+      return getManuscriptSubmissionOptions(token);
+    })
+      .then(async (options) => {
+        if (!options || !isCurrent) return;
+        const draft = requestedDraftId ? await getStudentManuscript(token, requestedDraftId) : null;
         if (!isCurrent) return;
+        if (draft && !draft.permissions.canEditDraft) throw new Error("This draft is not editable by your account.");
         setSubmissionOptions(options);
         setOptionsError("");
-        setDepartment(options.student.department_id ? String(options.student.department_id) : "");
-        setProgram(options.student.program_id ? String(options.student.program_id) : "");
-        setAuthors([{ id: 1, userId: String(options.student.id) }]);
+        setDepartment(String(draft?.department_id ?? options.student.department_id ?? ""));
+        setProgram(String(draft?.program_id ?? options.student.program_id ?? ""));
+        setAdviser(draft?.adviser_id ? String(draft.adviser_id) : "");
+        setAuthors(draft?.members.length ? draft.members.map((member, index) => ({ id: index + 1, userId: String(member.id) })) : [{ id: 1, userId: String(options.student.id) }]);
+        setNextAuthorId((draft?.members.length || 1) + 1);
+        setDraftId(draft?.id ?? null);
+        setTitle(draft?.title ?? "");
+        setAbstractText(draft?.abstract ?? "");
+        setKeywords(draft?.keywords?.split(",").map(keyword => keyword.trim()).filter(Boolean) ?? []);
+        setSavedFileName(draft?.file_name ?? null);
+        setLoadedDraftId(requestedDraftId);
       })
       .catch((error: unknown) => {
         if (!isCurrent) return;
-        setOptionsError(
-          error instanceof Error ? error.message : "Unable to load database options.",
-        );
+        setOptionsError(error instanceof Error ? error.message : "Unable to load database options.");
       });
 
     return () => {
       isCurrent = false;
     };
-  }, [token]);
+  }, [token, requestedDraftId]);
 
   function clearForm() {
+    setSavedFileName(null);
+    if (requestedDraftId) setSearchParams({}, { replace: true });
     setFile(null);
     setAuthors(
       submissionOptions ? [{ id: 1, userId: String(submissionOptions.student.id) }] : [],
@@ -172,7 +195,7 @@ export default function Submit_Manuscript() {
 
   function validateForm() {
     const nextErrors: FormErrors = {};
-    if (!file) nextErrors.pdf = "Please attach the manuscript PDF.";
+    if (!file && !savedFileName) nextErrors.pdf = "Please attach the manuscript PDF.";
     if (!title.trim()) nextErrors.title = "Enter a title for your manuscript.";
     if (authors.length === 0 || authors.some((author) => !author.userId)) {
       nextErrors.authors = "Select at least one author for the manuscript.";
@@ -274,7 +297,7 @@ export default function Submit_Manuscript() {
           departmentId: Number(department),
           adviserId: Number(adviser),
           manuscriptId: draftId ?? undefined,
-          pdf: file,
+          pdf: file ?? undefined,
         },
         token,
         (percent) => setUploadProgress(percent),
@@ -347,7 +370,8 @@ export default function Submit_Manuscript() {
         </div>
       )}
 
-      <form className="submit-form" onSubmit={handleSubmit} noValidate>
+      <form onSubmit={handleSubmit} noValidate>
+        <fieldset className="submit-form" disabled={isLoadingOptions || Boolean(optionsError) || !token}>
         <Card className="submit-section submit-upload-section">
           <div className="submit-section-heading">
             <div>
@@ -359,6 +383,7 @@ export default function Submit_Manuscript() {
             </div>
           </div>
 
+          {savedFileName && !file && <p className="submit-field-hint">Saved PDF: {savedFileName}. This file will be retained unless you attach a replacement.</p>}
           {file ? (
             <div className="selected-file">
               <span className="selected-file-icon" aria-hidden="true">PDF</span>
@@ -705,6 +730,7 @@ export default function Submit_Manuscript() {
             </Button>
           </div>
         </div>
+        </fieldset>
       </form>
 
       <Modal

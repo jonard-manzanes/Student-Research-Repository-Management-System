@@ -1,34 +1,26 @@
-﻿import { Link } from "react-router";
-import { Card } from "../../components/ui";
+import { Link } from "react-router";
+import { useCallback } from "react";
+import { useAuth } from "../../hooks/useAuth";
+import { useStudentResource } from "../../hooks/useStudentResource";
+import { getStudentDashboard } from "../../services/manuscriptService";
+import { formatManuscriptDate, manuscriptStatusLabels } from "../../utils/studentManuscript";
+import { Button, ErrorState, LoadingState, Card } from "../../components/ui";
 import {
+  StudentEmptyState,
   StudentPage,
   StudentSection,
 } from "../../components/student/StudentUI";
 
-const overview = [
-  { label: "Submission status", value: "Awaiting adviser review" },
-  { label: "Workflow stage", value: "Initial review" },
-  { label: "Required actions", value: "2 items" },
-  { label: "Recent notifications", value: "3 unread" },
-];
-
-const actions = [
-  "Complete the revised abstract summary for the AI modeling manuscript.",
-  "Upload the final PDF version before the review deadline.",
-];
-
-const notifications = [
-  {
-    title: "Adviser feedback received",
-    detail: "Revision notes were posted for the campus services manuscript.",
-  },
-  {
-    title: "Document review update",
-    detail: "Your manuscript was moved to the adviser review queue.",
-  },
-];
-
 export default function StudentDashboard() {
+  const { token } = useAuth();
+  const load = useCallback((signal: AbortSignal) => getStudentDashboard(token, signal), [token]);
+  const { data, error, isLoading, refresh } = useStudentResource(load);
+  const overview = data ? [
+    { label: "Total manuscripts", value: data.summary.total, helper: `${data.summary.submitted} submitted · ${data.summary.drafts} drafts` },
+    { label: "Pending reviews", value: data.summary.pendingReviews, helper: "Awaiting adviser or department review." },
+    { label: "Requiring revision", value: data.summary.requiringRevision, helper: "Manuscripts with requested changes." },
+    { label: "Approved manuscripts", value: data.summary.approved, helper: `${data.summary.archived} archived manuscripts` },
+  ] : [];
   return (
     <StudentPage
       title="My Dashboard"
@@ -39,29 +31,15 @@ export default function StudentDashboard() {
         </Link>
       }
     >
-      <div className="student-page-actions">
-        <Link className="button button-secondary" to="/student/manuscripts">
-          View my manuscripts
-        </Link>
-        <Link className="button button-secondary" to="/student/repository">
-          Browse repository
-        </Link>
-      </div>
+      {isLoading ? <Card><LoadingState label="Loading your manuscript dashboard" /></Card> : error ? (
+        <Card><ErrorState description={error} /><Button onClick={refresh}>Try again</Button></Card>
+      ) : data && (<>
       <div className="student-summary-grid">
-        {overview.map((item, index) => (
+        {overview.map((item) => (
           <Card key={item.label}>
             <p className="student-summary-label">{item.label}</p>
             <strong className="student-summary-value">{item.value}</strong>
-            <p className="student-summary-helper">
-              {
-                [
-                  "Current state of your submission.",
-                  "Latest step in the review process.",
-                  "Items that need your attention.",
-                  "Updates from your research workflow.",
-                ][index]
-              }
-            </p>
+            <p className="student-summary-helper">{item.helper}</p>
           </Card>
         ))}
       </div>
@@ -75,11 +53,15 @@ export default function StudentDashboard() {
             </Link>
           }
         >
+          {data.requiredActions.length === 0 && <StudentEmptyState title="No required actions">You have no drafts or manuscripts requiring revision.</StudentEmptyState>}
           <ul className="student-list">
-            {actions.map((action) => (
-              <li key={action}>
-                <Link className="student-action-row" to="/student/manuscripts">
-                  {action}
+            {data.requiredActions.map((action) => (
+              <li key={action.id}>
+                <Link className="student-action-row" to={action.permissions.canEditDraft ? `/student/submit?draft=${action.id}` : `/student/manuscripts/${action.id}${action.status === "draft" ? "" : "#revision-requests"}`}>
+                  <strong>{action.title}</strong>
+                  <p>{manuscriptStatusLabels[action.status]}</p>
+                  {action.remarks && <p>{action.remarks}</p>}
+                  {action.due_date && <p>Due {formatManuscriptDate(action.due_date)}</p>}
                 </Link>
               </li>
             ))}
@@ -88,24 +70,23 @@ export default function StudentDashboard() {
         <StudentSection
           title="Recent updates"
           description="The latest updates from your manuscript workflow."
-          action={
-            <Link className="student-text-link" to="/student/notifications">
-              All notifications
-            </Link>
-          }
         >
+          {data.updates.length === 0 && <StudentEmptyState title="No updates yet">Your recorded submission and review activity will appear here.</StudentEmptyState>}
           <ul className="student-list">
-            {notifications.map((item) => (
-              <li key={item.title}>
+            {data.updates.map((item) => (
+              <li key={item.event_id}>
                 <div className="student-list-row">
-                  <h3>{item.title}</h3>
-                  <p>{item.detail}</p>
+                  <h3>{item.manuscript_id ? <Link to={`/student/manuscripts/${item.manuscript_id}`}>{item.title}</Link> : item.title}</h3>
+                  <p>{item.description}</p>
+                  <p>{formatManuscriptDate(item.created_at)}</p>
                 </div>
               </li>
             ))}
           </ul>
         </StudentSection>
       </div>
+
+      </>)}
     </StudentPage>
   );
 }

@@ -4,8 +4,53 @@ import type {
   ManuscriptSubmissionResponse,
   SubmissionOptions,
 } from "../types/manuscript";
+import type { ManuscriptListQuery, StudentDashboardData, StudentManuscriptDetail, StudentManuscriptList } from "../types/studentManuscript";
 
 const MANUSCRIPT_API_URL = "http://localhost:5000/api/manuscripts";
+export const MANUSCRIPTS_CHANGED_EVENT = "manuscripts-changed";
+
+async function getStudentData<T>(path: string, token: string | null, signal?: AbortSignal): Promise<T> {
+  if (!token) throw new Error("Your session is no longer active. Please sign in again.");
+  let response: Response;
+  try {
+    response = await fetch(MANUSCRIPT_API_URL + path, {
+      headers: { Authorization: `Bearer ${token}` }, signal, cache: "no-store",
+    });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new Error("Could not connect to the backend. Please try again.", { cause: error });
+  }
+  if (response.status === 401) notifyAuthSessionExpired();
+  const result = parseSubmissionResponse<T>(await response.text());
+  if (!response.ok || !result.success || result.data === undefined) {
+    throw new Error(result.message || "Unable to load manuscript data.");
+  }
+  return result.data;
+}
+
+export function getStudentDashboard(token: string | null, signal?: AbortSignal) {
+  return getStudentData<StudentDashboardData>("/dashboard", token, signal);
+}
+export function getStudentManuscripts(token: string | null, query: ManuscriptListQuery, signal?: AbortSignal) {
+  const params = new URLSearchParams({ search: query.search, status: query.status, sort: query.sort, page: String(query.page), pageSize: String(query.pageSize) });
+  return getStudentData<StudentManuscriptList>("?" + params.toString(), token, signal);
+}
+export function getStudentManuscript(token: string | null, id: string, signal?: AbortSignal) {
+  return getStudentData<StudentManuscriptDetail>("/" + encodeURIComponent(id), token, signal);
+}
+export async function getStudentManuscriptPdf(token: string | null, id: number) {
+  if (!token) throw new Error("Please sign in again.");
+  let response: Response;
+  try {
+    response = await fetch(`${MANUSCRIPT_API_URL}/${id}/file`, { headers: { Authorization: `Bearer ${token}` } });
+  } catch { throw new Error("Could not connect to the backend while downloading the PDF."); }
+  if (response.status === 401) notifyAuthSessionExpired();
+  if (!response.ok) {
+    const result = parseSubmissionResponse<never>(await response.text());
+    throw new Error(result.message || "Unable to download the PDF.");
+  }
+  return response.blob();
+}
 
 function parseSubmissionResponse<T>(
   responseText: string,
@@ -85,6 +130,7 @@ async function saveManuscript(
       const payload = parseSubmissionResponse<ManuscriptSubmissionResponse["data"]>(xhr.responseText);
       if (xhr.status === 401) notifyAuthSessionExpired();
       if (xhr.status >= 200 && xhr.status < 300 && payload.success) {
+        window.dispatchEvent(new Event(MANUSCRIPTS_CHANGED_EVENT));
         resolve(payload);
         return;
       }

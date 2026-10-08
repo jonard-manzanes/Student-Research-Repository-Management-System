@@ -1,6 +1,8 @@
 const express = require("express");
 const multer = require("multer");
 const authenticateToken = require("../middleware/authMiddleware");
+const requireRoles = require("../middleware/roleMiddleware");
+const studentController = require("../controllers/studentManuscriptController");
 const {
   getSubmissionOptions,
   createManuscript,
@@ -25,6 +27,10 @@ const upload = multer({
 });
 
 router.get("/options", authenticateToken, getSubmissionOptions);
+router.get("/dashboard", authenticateToken, requireRoles("student"), studentController.dashboard);
+router.get("/", authenticateToken, requireRoles("student"), studentController.list);
+router.get("/:id/file", authenticateToken, requireRoles("student"), studentController.file);
+router.get("/:id", authenticateToken, requireRoles("student"), studentController.detail);
 router.post("/drafts", authenticateToken, upload.single("pdf"), saveDraft);
 router.post("/", authenticateToken, upload.single("pdf"), createManuscript);
 

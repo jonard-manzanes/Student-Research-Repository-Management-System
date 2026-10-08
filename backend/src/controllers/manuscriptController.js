@@ -90,7 +90,7 @@ async function saveManuscript(req, res, status) {
     return res.status(403).json({ success: false, message: "Only students can submit manuscripts" });
   }
 
-  if (status === "submitted" && !req.file) {
+  if (status === "submitted" && !req.file && !req.body.manuscriptId) {
     return res.status(400).json({ success: false, message: "Please attach a PDF manuscript." });
   }
 
