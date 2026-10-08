@@ -1,6 +1,6 @@
 import HeadSidebar from "../components/Sidebar/HeadSidebar";
-import WorkspaceLayout from "./WorkspaceLayout";
+import DashboardLayout from "./DashboardLayout";
 
 export default function HeadLayout() {
-  return <WorkspaceLayout roleLabel="Department Head" sidebar={<HeadSidebar />} />;
+  return <DashboardLayout roleLabel="Department Head" sidebar={<HeadSidebar />} />;
 }

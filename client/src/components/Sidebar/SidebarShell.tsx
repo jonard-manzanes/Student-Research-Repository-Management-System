@@ -4,9 +4,11 @@ import { useAuth } from "../../hooks/useAuth";
 export default function SidebarShell({
   title,
   children,
+  showSignOut = true,
 }: {
   title: string;
   children: ReactNode;
+  showSignOut?: boolean;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [signOutError, setSignOutError] = useState("");
@@ -48,10 +50,12 @@ export default function SidebarShell({
         onClick={() => setMenuOpen(false)}
       >
         {children}
-        {signOutError && <p className="sidebar-error" role="alert">{signOutError}</p>}
-        <button className="sidebar-signout" type="button" onClick={handleSignOut}>
-          Sign out
-        </button>
+        {showSignOut && signOutError && <p className="sidebar-error" role="alert">{signOutError}</p>}
+        {showSignOut && (
+          <button className="sidebar-signout" type="button" onClick={handleSignOut}>
+            Sign out
+          </button>
+        )}
       </nav>
     </div>
   );

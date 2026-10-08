@@ -2,15 +2,15 @@ import type { ReactNode } from "react";
 import { Outlet } from "react-router";
 import { useAuth } from "../hooks/useAuth";
 
-type WorkspaceLayoutProps = {
+type DashboardLayoutProps = {
   roleLabel: string;
   sidebar: ReactNode;
 };
 
-export default function WorkspaceLayout({
+export default function DashboardLayout({
   roleLabel,
   sidebar,
-}: WorkspaceLayoutProps) {
+}: DashboardLayoutProps) {
   const { user } = useAuth();
 
   return (

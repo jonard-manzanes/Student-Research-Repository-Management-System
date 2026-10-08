@@ -1,6 +1,6 @@
 import AdminSidebar from "../components/Sidebar/AdminSidebar";
-import WorkspaceLayout from "./WorkspaceLayout";
+import DashboardLayout from "./DashboardLayout";
 
 export default function AdminLayout() {
-  return <WorkspaceLayout roleLabel="Administrator" sidebar={<AdminSidebar />} />;
+  return <DashboardLayout roleLabel="Administrator" sidebar={<AdminSidebar />} />;
 }

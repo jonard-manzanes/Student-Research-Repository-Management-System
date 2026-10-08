@@ -1,6 +1,6 @@
 import StudentSidebar from "../components/Sidebar/StudentSidebar";
-import WorkspaceLayout from "./WorkspaceLayout";
+import DashboardLayout from "./DashboardLayout";
 
 export default function StudentLayout() {
-  return <WorkspaceLayout roleLabel="Student" sidebar={<StudentSidebar />} />;
+  return <DashboardLayout roleLabel="Student" sidebar={<StudentSidebar />} />;
 }
