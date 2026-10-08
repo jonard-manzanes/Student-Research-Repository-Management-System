@@ -1,5 +1,4 @@
-
-
+import { WorkspacePage } from "../../components/workspace/WorkspaceUI";
 const reports = [
   { title: "Accreditation reports", detail: "Annual quality and research output summary for the current academic cycle." },
   { title: "Research output reports", detail: "Departmental progress and publication activity assessment across programs." },
@@ -8,20 +7,16 @@ const reports = [
 
 export default function Reports() {
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Reports</p>
-        <h1 className="text-3xl font-bold text-slate-900">Department reports</h1>
-      </header>
+    <WorkspacePage title="Department reports" description="Review accreditation and research output reporting information.">
 
-      <div className="space-y-4">
+      <div className="space-y-3.5">
         {reports.map((report) => (
-          <article key={report.title} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <article key={report.title} className="surface-card role-card">
             <h2 className="text-lg font-semibold text-slate-900">{report.title}</h2>
             <p className="mt-2 text-sm text-slate-600">{report.detail}</p>
           </article>
         ))}
       </div>
-    </div>
+    </WorkspacePage>
   );
 }

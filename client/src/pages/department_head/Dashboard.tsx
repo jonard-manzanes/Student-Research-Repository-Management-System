@@ -1,3 +1,4 @@
+import { WorkspacePage } from "../../components/workspace/WorkspaceUI";
 import { Link } from "react-router";
 
 const stats = [
@@ -13,45 +14,49 @@ const items = [
   "Monitor adviser workload and review completion across assigned students.",
 ];
 
+const summaryDescriptions = [
+  "Active research tracks",
+  "Awaiting department decisions",
+  "Approved research output",
+  "Current adviser capacity"
+];
+
 export default function HeadDashboard() {
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Overview</p>
-        <h1 className="text-3xl font-bold text-slate-900">Department head dashboard</h1>
-      </header>
+    <WorkspacePage title="Department head dashboard" description="Monitor department research output, final reviews, and adviser workload.">
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {stats.map((stat) => (
-          <div key={stat.label} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-4">
+        {stats.map((stat, index) => (
+          <div key={stat.label} className="surface-card role-card">
             <p className="text-sm text-slate-500">{stat.label}</p>
             <p className="mt-3 text-lg font-semibold text-slate-900">{stat.value}</p>
+            <span className="role-summary-helper">{summaryDescriptions[index]}</span>
           </div>
         ))}
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="grid gap-3.5 xl:grid-cols-[1.1fr_0.9fr]">
+        <section className="surface-card role-card">
           <h2 className="text-lg font-semibold text-slate-900">Department priorities</h2>
           <ul className="mt-4 space-y-3 text-sm text-slate-600">
             {items.map((item) => (
-              <li key={item} className="rounded-lg border border-slate-200 bg-slate-50 p-3">{item}</li>
+              <li key={item} className="role-list-item">{item}</li>
             ))}
           </ul>
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="surface-card role-card">
           <h2 className="text-lg font-semibold text-slate-900">Quick access</h2>
           <div className="mt-4 space-y-3">
-            <Link className="block rounded-md bg-primary px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-primary-hover" to="/head/manuscripts">
+            <Link className="button button-primary button-md w-full" to="/head/manuscripts">
               Open department manuscripts
             </Link>
-            <Link className="block rounded-md border border-slate-300 px-4 py-2.5 text-center text-sm font-semibold text-slate-700 hover:bg-slate-50" to="/head/analytics">
+            <Link className="button button-secondary button-md w-full" to="/head/analytics">
               Review analytics
             </Link>
           </div>
         </section>
       </div>
-    </div>
+    </WorkspacePage>
   );
 }

@@ -1,25 +1,53 @@
+﻿import {
+  StudentEmptyState,
+  StudentPage,
+  StudentSection,
+} from "../../components/student/StudentUI";
+
 const notifications = [
-  { title: "Adviser feedback posted", detail: "The revision request for your campus services manuscript is now visible." },
-  { title: "Submission acknowledgement", detail: "Your latest manuscript version has been received by the repository workflow." },
-  { title: "System reminder", detail: "One required action remains before final review completion." },
+  {
+    title: "Adviser feedback posted",
+    detail:
+      "The revision request for your campus services manuscript is now visible.",
+  },
+  {
+    title: "Submission acknowledgement",
+    detail:
+      "Your latest manuscript version has been received by the repository workflow.",
+  },
+  {
+    title: "System reminder",
+    detail: "One required action remains before final review completion.",
+  },
 ];
 
 export default function Notification() {
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Notifications</p>
-        <h1 className="text-3xl font-bold text-slate-900">Recent notifications</h1>
-      </header>
-
-      <div className="space-y-4">
-        {notifications.map((item) => (
-          <article key={item.title} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="text-lg font-semibold text-slate-900">{item.title}</h2>
-            <p className="mt-2 text-sm text-slate-600">{item.detail}</p>
-          </article>
-        ))}
-      </div>
-    </div>
+    <StudentPage
+      title="Notifications"
+      description="Follow manuscript feedback, submission acknowledgements, and reminders in one place."
+    >
+      <StudentSection
+        title="Recent notifications"
+        description="Updates from your research workflow."
+      >
+        {notifications.length === 0 ? (
+          <StudentEmptyState title="No notifications">
+            Your manuscript updates and reminders will appear here.
+          </StudentEmptyState>
+        ) : (
+          <ul className="student-notification-list">
+            {notifications.map((item) => (
+              <li key={item.title}>
+                <article className="student-notification-item">
+                  <h3>{item.title}</h3>
+                  <p>{item.detail}</p>
+                </article>
+              </li>
+            ))}
+          </ul>
+        )}
+      </StudentSection>
+    </StudentPage>
   );
 }

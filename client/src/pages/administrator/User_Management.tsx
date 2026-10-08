@@ -1,5 +1,4 @@
-
-
+import { WorkspacePage } from "../../components/workspace/WorkspaceUI";
 const users = [
   { role: "Students", count: "852" },
   { role: "Advisers", count: "64" },
@@ -9,20 +8,16 @@ const users = [
 
 export default function User_Management() {
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">User management</p>
-        <h1 className="text-3xl font-bold text-slate-900">Account roles and permissions</h1>
-      </header>
+    <WorkspacePage title="Account roles and permissions" description="Review account totals across the existing system roles.">
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-4">
         {users.map((user) => (
-          <div key={user.role} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div key={user.role} className="surface-card role-card">
             <p className="text-sm text-slate-500">{user.role}</p>
             <p className="mt-3 text-2xl font-bold text-slate-900">{user.count}</p>
           </div>
         ))}
       </div>
-    </div>
+    </WorkspacePage>
   );
 }

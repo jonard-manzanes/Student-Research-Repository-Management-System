@@ -1,3 +1,4 @@
+import "../../components/workspace/workspace-pages.css";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
@@ -175,7 +176,7 @@ export default function Review_Manuscript() {
       return <LoadingState label="Loading assigned manuscript and current PDF" />;
     }
     return (
-      <div className="adviser-review-page">
+      <div className="role-page adviser-review-page">
         <Link className="review-back-link" to="/adviser/reviews">← Back to manuscript reviews</Link>
         <ErrorState title="Manuscript unavailable" description={requestError || error || "This manuscript is not available for adviser review."} />
       </div>
@@ -203,12 +204,15 @@ export default function Review_Manuscript() {
   const themes = getPreliminaryThemes(detail);
 
   return (
-    <div className="adviser-review-page">
+    <div className="role-page adviser-review-page">
       <Link className="review-back-link" to="/adviser/reviews">← Back to manuscript reviews</Link>
       <header className="review-page-header review-detail-header">
-        <div className="review-title-line">
-          <h1>{detail.title}</h1>
-          <span className="review-status-pill">Under adviser review</span>
+        <div>
+          <div className="review-title-line">
+            <h1>{detail.title}</h1>
+            <span className="review-status-pill">Under adviser review</span>
+          </div>
+          <p>Review the current PDF, manuscript information, and previous feedback before making a decision.</p>
         </div>
       </header>
 

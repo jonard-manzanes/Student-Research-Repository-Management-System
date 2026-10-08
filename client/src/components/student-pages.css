@@ -1,0 +1,28 @@
+/* Student content follows the Submit Manuscript spacing and shared palette. */
+.student-page { display: flex; width: 100%; min-width: 0; flex-direction: column; gap: 14px; margin: 0 auto; }
+.student-page-heading p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+.student-page .student-card { padding: 17px 18px; }
+.student-page .student-card h2 { margin: 0; font-size: 16px; line-height: 1.4; }
+.student-page .student-card p { font-size: 13px; }
+.student-page .student-summary > p:first-child { font-size: 12px; }
+.student-page .student-summary > p:last-child { margin-top: 8px; color: var(--ink); font-size: 18px; line-height: 1.4; }
+.student-actions, .student-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.student-section-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.student-text-link { color: var(--primary); font-size: 12px; font-weight: 600; }
+.student-text-link:hover { color: var(--primary-hover); text-decoration: underline; text-underline-offset: 3px; }
+.student-list-row { display: block; border: 1px solid var(--line); border-radius: 4px; padding: 12px; color: var(--text-secondary); background: var(--surface-subtle); font-size: 13px; overflow-wrap: anywhere; }
+a.student-list-row:hover { border-color: var(--accent-border); background: var(--accent-soft); }
+.student-search { display: flex; align-items: center; gap: 12px; padding: 17px 18px; }
+.student-search-input { width: 100%; min-width: 0; min-height: 38px; border: 1px solid var(--border-control); border-radius: 4px; padding: 8px 10px; background: var(--surface); font-size: 13px; }
+.student-search-input:focus { border-color: var(--focus); box-shadow: 0 0 0 2px var(--focus-halo); outline: none; }
+.student-search .button { flex-shrink: 0; }
+.student-page dd { margin-top: 4px; overflow-wrap: anywhere; }
+.student-page dt { font-size: 12px; }
+.student-page .student-card h2 { overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  .student-page .student-card, .student-search { padding: 14px; }
+  .student-search { align-items: stretch; flex-direction: column; }
+  .student-actions .button { flex: 1 1 auto; }
+}
+
+.student-summary-hint { display: block; margin-top: 6px; color: var(--muted); font-size: 11px; }

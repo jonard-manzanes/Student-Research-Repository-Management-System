@@ -1,3 +1,4 @@
+import { WorkspacePage } from "../../components/workspace/WorkspaceUI";
 const checks = [
   { name: "Archived files", status: "Healthy" },
   { name: "PDF/A conversion", status: "In progress" },
@@ -7,20 +8,16 @@ const checks = [
 
 export default function Digital_Preservation() {
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Digital preservation</p>
-        <h1 className="text-3xl font-bold text-slate-900">Archive integrity overview</h1>
-      </header>
+    <WorkspacePage title="Archive integrity overview" description="Review archived files, conversion progress, and preservation integrity.">
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-3.5 md:grid-cols-2">
         {checks.map((check) => (
-          <div key={check.name} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div key={check.name} className="surface-card role-card">
             <p className="text-sm text-slate-500">{check.name}</p>
             <p className="mt-3 text-lg font-semibold text-slate-900">{check.status}</p>
           </div>
         ))}
       </div>
-    </div>
+    </WorkspacePage>
   );
 }

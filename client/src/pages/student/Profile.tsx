@@ -1,32 +1,51 @@
+﻿import { Card } from "../../components/ui";
+import {
+  StudentPage,
+  StudentSection,
+} from "../../components/student/StudentUI";
+
 export default function StudentProfile() {
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">My profile</p>
-        <h1 className="text-3xl font-bold text-slate-900">Student profile</h1>
-      </header>
-
-      <div className="grid gap-6 lg:grid-cols-[0.8fr_1.2fr]">
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center gap-4">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-accent-soft text-lg font-bold text-primary-hover">JS</div>
+    <StudentPage
+      title="My Profile"
+      description="Review your student information and academic details."
+    >
+      <div className="student-profile-grid">
+        <Card>
+          <div className="student-profile-summary">
+            <span className="student-profile-initials" aria-hidden="true">
+              JS
+            </span>
             <div>
-              <h2 className="text-xl font-semibold text-slate-900">Jane Student</h2>
-              <p className="text-sm text-slate-600">Computer Science · 2026</p>
+              <h2>Jane Student</h2>
+              <p>Computer Science · 2026</p>
             </div>
           </div>
-        </section>
-
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-slate-900">Profile details</h2>
-          <dl className="mt-4 grid gap-4 text-sm text-slate-600 sm:grid-cols-2">
-            <div><dt className="font-medium text-slate-800">Student ID</dt><dd>2026-1182</dd></div>
-            <div><dt className="font-medium text-slate-800">Program</dt><dd>BS Computer Science</dd></div>
-            <div><dt className="font-medium text-slate-800">Department</dt><dd>College of Computing</dd></div>
-            <div><dt className="font-medium text-slate-800">Adviser</dt><dd>Prof. Lina Santos</dd></div>
+        </Card>
+        <StudentSection
+          title="Profile details"
+          description="Your academic information and assigned adviser."
+        >
+          <dl className="student-profile-details">
+            <div>
+              <dt>Student ID</dt>
+              <dd>2026-1182</dd>
+            </div>
+            <div>
+              <dt>Program</dt>
+              <dd>BS Computer Science</dd>
+            </div>
+            <div>
+              <dt>Department</dt>
+              <dd>College of Computing</dd>
+            </div>
+            <div>
+              <dt>Adviser</dt>
+              <dd>Prof. Lina Santos</dd>
+            </div>
           </dl>
-        </section>
+        </StudentSection>
       </div>
-    </div>
+    </StudentPage>
   );
 }

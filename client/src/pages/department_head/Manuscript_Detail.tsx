@@ -1,17 +1,14 @@
+import { WorkspacePage } from "../../components/workspace/WorkspaceUI";
 import { Link } from "react-router";
 
 export default function HeadManuscriptDetail() {
   return (
-    <div className="space-y-6">
+    <WorkspacePage title="Institutional impact and community health systems" description="Review researcher information, research insights, and final decision options.">
       <Link className="text-sm font-medium text-primary hover:text-primary-hover" to="/head/manuscripts">← Back to manuscripts</Link>
-      <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Final review</p>
-        <h1 className="text-3xl font-bold text-slate-900">Institutional impact and community health systems</h1>
-      </header>
 
-      <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-        <section className="space-y-6">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="grid gap-3.5 lg:grid-cols-[1.2fr_0.8fr]">
+        <section className="space-y-3.5">
+          <div className="surface-card role-card">
             <h2 className="text-lg font-semibold text-slate-900">Student and adviser information</h2>
             <dl className="mt-4 grid gap-3 text-sm text-slate-600 sm:grid-cols-2">
               <div><dt className="font-medium text-slate-800">Student</dt><dd>Jane Student</dd></div>
@@ -21,7 +18,7 @@ export default function HeadManuscriptDetail() {
             </dl>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="surface-card role-card">
             <h2 className="text-lg font-semibold text-slate-900">AI research insights</h2>
             <p className="mt-3 text-sm text-slate-600">
               The manuscript demonstrates strong alignment with institutional digital transformation priorities and clear research impact on community programs.
@@ -29,21 +26,21 @@ export default function HeadManuscriptDetail() {
           </div>
         </section>
 
-        <aside className="space-y-6">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <aside className="space-y-3.5">
+          <div className="surface-card role-card">
             <h2 className="text-lg font-semibold text-slate-900">Decision actions</h2>
             <div className="mt-4 space-y-3">
-              <button className="w-full rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover" type="button">Final approve</button>
-              <button className="w-full rounded-md border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50" type="button">Return for revision</button>
+              <button className="button button-primary button-md w-full" type="button">Final approve</button>
+              <button className="button button-secondary button-md w-full" type="button">Return for revision</button>
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="surface-card role-card">
             <h2 className="text-lg font-semibold text-slate-900">Similarity report</h2>
             <p className="mt-3 text-sm text-slate-600">Overall similarity: 8.4% · acceptable threshold</p>
           </div>
         </aside>
       </div>
-    </div>
+    </WorkspacePage>
   );
 }

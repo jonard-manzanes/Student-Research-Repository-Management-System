@@ -1,4 +1,9 @@
-import { Link } from "react-router";
+﻿import { Link } from "react-router";
+import { Card } from "../../components/ui";
+import {
+  StudentPage,
+  StudentSection,
+} from "../../components/student/StudentUI";
 
 const overview = [
   { label: "Submission status", value: "Awaiting adviser review" },
@@ -13,52 +18,94 @@ const actions = [
 ];
 
 const notifications = [
-  { title: "Adviser feedback received", detail: "Revision notes were posted for the campus services manuscript." },
-  { title: "Document review update", detail: "Your manuscript was moved to the adviser review queue." },
+  {
+    title: "Adviser feedback received",
+    detail: "Revision notes were posted for the campus services manuscript.",
+  },
+  {
+    title: "Document review update",
+    detail: "Your manuscript was moved to the adviser review queue.",
+  },
 ];
 
 export default function StudentDashboard() {
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Overview</p>
-        <h1 className="text-3xl font-bold text-slate-900">Student dashboard</h1>
-      </header>
-
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {overview.map((item) => (
-          <div key={item.label} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <p className="text-sm text-slate-500">{item.label}</p>
-            <p className="mt-3 text-lg font-semibold text-slate-900">{item.value}</p>
-          </div>
+    <StudentPage
+      title="My Dashboard"
+      description="Track your manuscript progress, review required actions, and follow recent updates."
+      action={
+        <Link className="button button-primary" to="/student/submit">
+          Submit a manuscript
+        </Link>
+      }
+    >
+      <div className="student-page-actions">
+        <Link className="button button-secondary" to="/student/manuscripts">
+          View my manuscripts
+        </Link>
+        <Link className="button button-secondary" to="/student/repository">
+          Browse repository
+        </Link>
+      </div>
+      <div className="student-summary-grid">
+        {overview.map((item, index) => (
+          <Card key={item.label}>
+            <p className="student-summary-label">{item.label}</p>
+            <strong className="student-summary-value">{item.value}</strong>
+            <p className="student-summary-helper">
+              {
+                [
+                  "Current state of your submission.",
+                  "Latest step in the review process.",
+                  "Items that need your attention.",
+                  "Updates from your research workflow.",
+                ][index]
+              }
+            </p>
+          </Card>
         ))}
       </div>
-
-      <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-slate-900">Required actions</h2>
-            <Link className="text-sm font-semibold text-primary" to="/student/manuscripts">Open manuscripts</Link>
-          </div>
-          <ul className="space-y-3 text-sm text-slate-600">
+      <div className="student-dashboard-grid">
+        <StudentSection
+          title="Required actions"
+          description="Review the next steps for your manuscript."
+          action={
+            <Link className="student-text-link" to="/student/manuscripts">
+              View manuscripts
+            </Link>
+          }
+        >
+          <ul className="student-list">
             {actions.map((action) => (
-              <li key={action} className="rounded-lg border border-slate-200 bg-slate-50 p-3">{action}</li>
+              <li key={action}>
+                <Link className="student-action-row" to="/student/manuscripts">
+                  {action}
+                </Link>
+              </li>
             ))}
           </ul>
-        </section>
-
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-slate-900">Recent notifications</h2>
-          <div className="mt-4 space-y-3">
+        </StudentSection>
+        <StudentSection
+          title="Recent updates"
+          description="The latest updates from your manuscript workflow."
+          action={
+            <Link className="student-text-link" to="/student/notifications">
+              All notifications
+            </Link>
+          }
+        >
+          <ul className="student-list">
             {notifications.map((item) => (
-              <div key={item.title} className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <p className="font-medium text-slate-900">{item.title}</p>
-                <p className="mt-1 text-sm text-slate-600">{item.detail}</p>
-              </div>
+              <li key={item.title}>
+                <div className="student-list-row">
+                  <h3>{item.title}</h3>
+                  <p>{item.detail}</p>
+                </div>
+              </li>
             ))}
-          </div>
-        </section>
+          </ul>
+        </StudentSection>
       </div>
-    </div>
+    </StudentPage>
   );
 }

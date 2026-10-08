@@ -1,10 +1,10 @@
+import { WorkspaceEmptyState } from "../../components/workspace/WorkspaceUI";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../../hooks/useAuth";
 import {
   Card,
   DataTable,
-  EmptyState,
   ErrorState,
   LoadingState,
   StatusBadge,
@@ -100,7 +100,7 @@ export default function Manuscript_Reviews() {
   }, [loadManuscripts]);
 
   return (
-    <div className="adviser-review-page">
+    <div className="role-page adviser-review-page">
       <header className="review-page-header">
         <div>
           <h1>Manuscript reviews</h1>
@@ -115,7 +115,7 @@ export default function Manuscript_Reviews() {
         ) : error ? (
           <ErrorState title="Could not load manuscripts" description={error} />
         ) : manuscripts.length === 0 ? (
-          <EmptyState
+          <WorkspaceEmptyState
             title="No manuscripts awaiting review"
             description="Only manuscripts assigned to you and submitted for adviser review appear here."
             action={<Button onClick={() => void loadManuscripts()}>Refresh</Button>}

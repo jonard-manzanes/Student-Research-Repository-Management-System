@@ -1,3 +1,4 @@
+import { WorkspacePage, WorkspaceStatus } from "../../components/workspace/WorkspaceUI";
 const reviews = [
   { title: "Institutional impact and community health systems", status: "Ready for final review" },
   { title: "Learning analytics for retention forecasting", status: "Awaiting adviser remarks" },
@@ -5,20 +6,16 @@ const reviews = [
 
 export default function Final_Review() {
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Final review</p>
-        <h1 className="text-3xl font-bold text-slate-900">Pending final approvals</h1>
-      </header>
+    <WorkspacePage title="Pending final approvals" description="Review manuscript readiness for final department approval.">
 
-      <div className="space-y-4">
+      <div className="space-y-3.5">
         {reviews.map((item) => (
-          <article key={item.title} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <article key={item.title} className="surface-card role-card">
             <h2 className="text-lg font-semibold text-slate-900">{item.title}</h2>
-            <p className="mt-2 text-sm text-slate-600">{item.status}</p>
+            <div className="mt-2"><WorkspaceStatus status={item.status} /></div>
           </article>
         ))}
       </div>
-    </div>
+    </WorkspacePage>
   );
 }
