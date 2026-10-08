@@ -1,9 +1,133 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router";
+import { useAuth } from "../../auth/useAuth";
+import {
+  Card,
+  DataTable,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  StatusBadge,
+  Button,
+  type TableColumn,
+} from "../../components/ui";
+import {
+  getReviewableManuscripts,
+  type AdviserManuscriptRow,
+} from "../../features/adviserReviews/adviserReviews";
 
-
-const Manuscript_Reviews = () => {
-  return (
-    <div>Manuscript_Reviews</div>
-  )
+function formatDate(value: string | null) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric" }).format(date);
 }
 
-export default Manuscript_Reviews
+const columns: TableColumn<AdviserManuscriptRow>[] = [
+  {
+    key: "title",
+    header: "Research title",
+    render: (row) => <strong>{row.title}</strong>,
+  },
+  {
+    key: "student",
+    header: "Student / lead researcher",
+    render: (row) => row.student_name,
+  },
+  {
+    key: "program",
+    header: "Program / department",
+    render: (row) => (
+      <span>
+        {row.program_name || "—"}
+        <small className="review-table-subtitle">{row.department_name || "Department not set"}</small>
+      </span>
+    ),
+  },
+  {
+    key: "version",
+    header: "Version",
+    render: (row) => `v${row.current_version}`,
+  },
+  {
+    key: "submitted",
+    header: "Submitted",
+    render: (row) => formatDate(row.submitted_at),
+  },
+  {
+    key: "status",
+    header: "Status",
+    render: () => <StatusBadge status="In review" />,
+  },
+  {
+    key: "action",
+    header: "Action",
+    render: (row) => (
+      <Link className="button button-primary button-sm" to={`/adviser/reviews/${row.id}`}>
+        Review
+      </Link>
+    ),
+  },
+];
+
+export default function Manuscript_Reviews() {
+  const { token } = useAuth();
+  const [manuscripts, setManuscripts] = useState<AdviserManuscriptRow[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadManuscripts = useCallback(async () => {
+    if (!token) {
+      setError("Your session is no longer active. Please sign in again.");
+      setIsLoading(false);
+      return;
+    }
+
+    setIsLoading(true);
+    setError("");
+    try {
+      setManuscripts(await getReviewableManuscripts(token));
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : "Unable to load reviewable manuscripts.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    void Promise.resolve().then(loadManuscripts);
+  }, [loadManuscripts]);
+
+  return (
+    <div className="adviser-review-page">
+      <header className="review-page-header">
+        <div>
+          <h1>Manuscript reviews</h1>
+          <p>Manuscripts currently waiting for your adviser review.</p>
+        </div>
+        <span className="review-count">{manuscripts.length} waiting</span>
+      </header>
+
+      <Card className="review-list-card">
+        {isLoading ? (
+          <LoadingState label="Loading manuscripts assigned to you" />
+        ) : error ? (
+          <ErrorState title="Could not load manuscripts" description={error} />
+        ) : manuscripts.length === 0 ? (
+          <EmptyState
+            title="No manuscripts awaiting review"
+            description="Only manuscripts assigned to you and submitted for adviser review appear here."
+            action={<Button onClick={() => void loadManuscripts()}>Refresh</Button>}
+          />
+        ) : (
+          <DataTable
+            columns={columns}
+            rows={manuscripts}
+            caption="Manuscripts assigned to you that are waiting for adviser review"
+          />
+        )}
+      </Card>
+    </div>
+  );
+}

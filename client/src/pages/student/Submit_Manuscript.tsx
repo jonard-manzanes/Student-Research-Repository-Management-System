@@ -1,13 +1,20 @@
-import { useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
+import { useAuth } from "../../auth/useAuth";
 import { Button, Card, Modal } from "../../components/ui";
+import {
+  getManuscriptSubmissionOptions,
+  saveManuscriptDraft,
+  submitManuscript,
+  type SubmissionOptions,
+} from "../../features/manuscripts/manuscript";
 
 type Author = {
   id: number;
-  name: string;
+  userId: string;
 };
 
 type FormErrors = Partial<
-  Record<"pdf" | "title" | "authors" | "program" | "department" | "adviser", string>
+  Record<"pdf" | "title" | "authors" | "program" | "department" | "adviser" | "options", string>
 >;
 
 type Notice = {
@@ -15,25 +22,7 @@ type Notice = {
   message: string;
 };
 
-const programs = [
-  "Bachelor of Science in Information Technology",
-  "Bachelor of Science in Computer Science",
-  "Bachelor of Science in Information Systems",
-  "Associate in Computer Technology",
-];
-
-const departments = [
-  "Information Technology",
-  "Computer Science",
-  "Information Systems",
-];
-
-const advisers = [
-  "Dr. Andrea Santos",
-  "Prof. Miguel Reyes",
-  "Dr. Camille Mendoza",
-  "Prof. Daniel Cruz",
-];
+const MAX_PDF_FILE_SIZE = 20 * 1024 * 1024;
 
 function formatFileSize(size: number) {
   if (size < 1024 * 1024) return `${Math.max(1, Math.round(size / 1024))} KB`;
@@ -41,14 +30,17 @@ function formatFileSize(size: number) {
 }
 
 export default function Submit_Manuscript() {
+  const { token } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [authors, setAuthors] = useState<Author[]>([{ id: 1, name: "" }]);
+  const [authors, setAuthors] = useState<Author[]>([]);
   const [nextAuthorId, setNextAuthorId] = useState(2);
   const [title, setTitle] = useState("");
   const [program, setProgram] = useState("");
   const [department, setDepartment] = useState("");
   const [adviser, setAdviser] = useState("");
+  const [submissionOptions, setSubmissionOptions] = useState<SubmissionOptions | null>(null);
+  const [optionsError, setOptionsError] = useState("");
   const [keywords, setKeywords] = useState<string[]>([]);
   const [keywordInput, setKeywordInput] = useState("");
   const [abstractText, setAbstractText] = useState("");
@@ -59,8 +51,65 @@ export default function Submit_Manuscript() {
   const [isDragging, setIsDragging] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [draftId, setDraftId] = useState<number | null>(null);
+  const isLoadingOptions = Boolean(token) && !submissionOptions && !optionsError;
+  const availablePrograms = submissionOptions?.programs.filter(
+    (option) => option.department_id === Number(department),
+  ) ?? [];
+  const availableAdvisers = submissionOptions?.advisers.filter(
+    (option) =>
+      option.department_id === Number(department) &&
+      option.program_id === Number(program),
+  ) ?? [];
+
+  useEffect(() => {
+    let isCurrent = true;
+
+    if (!token) return;
+
+    getManuscriptSubmissionOptions(token)
+      .then((options) => {
+        if (!isCurrent) return;
+        setSubmissionOptions(options);
+        setOptionsError("");
+        setDepartment(options.student.department_id ? String(options.student.department_id) : "");
+        setProgram(options.student.program_id ? String(options.student.program_id) : "");
+        setAuthors([{ id: 1, userId: String(options.student.id) }]);
+      })
+      .catch((error: unknown) => {
+        if (!isCurrent) return;
+        setOptionsError(
+          error instanceof Error ? error.message : "Unable to load database options.",
+        );
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [token]);
+
+  function clearForm() {
+    setFile(null);
+    setAuthors(
+      submissionOptions ? [{ id: 1, userId: String(submissionOptions.student.id) }] : [],
+    );
+    setNextAuthorId(2);
+    setTitle("");
+    setProgram("");
+    setDepartment("");
+    setAdviser("");
+    setKeywords([]);
+    setKeywordInput("");
+    setAbstractText("");
+    setResearchType("");
+    setAcademicYear("");
+    setErrors({});
+    setUploadProgress(0);
+    setDraftId(null);
+  }
 
   function selectPdf(selectedFile: File) {
     const isPdf =
@@ -72,7 +121,13 @@ export default function Submit_Manuscript() {
       return;
     }
 
+    if (selectedFile.size > MAX_PDF_FILE_SIZE) {
+      setErrors((current) => ({ ...current, pdf: "The PDF must be 20 MB or smaller." }));
+      return;
+    }
+
     setFile(selectedFile);
+    setUploadProgress(0);
     setErrors((current) => ({ ...current, pdf: undefined }));
     setNotice(null);
     setSubmitted(false);
@@ -92,15 +147,16 @@ export default function Submit_Manuscript() {
   }
 
   function addAuthor() {
-    setAuthors((current) => [...current, { id: nextAuthorId, name: "" }]);
+    setAuthors((current) => [...current, { id: nextAuthorId, userId: "" }]);
     setNextAuthorId((current) => current + 1);
     setErrors((current) => ({ ...current, authors: undefined }));
   }
 
-  function updateAuthor(id: number, name: string) {
+  function updateAuthor(id: number, userId: string) {
     setAuthors((current) =>
-      current.map((author) => (author.id === id ? { ...author, name } : author)),
+      current.map((author) => (author.id === id ? { ...author, userId } : author)),
     );
+    setErrors((current) => ({ ...current, authors: undefined }));
     setNotice(null);
     setSubmitted(false);
   }
@@ -118,12 +174,13 @@ export default function Submit_Manuscript() {
     const nextErrors: FormErrors = {};
     if (!file) nextErrors.pdf = "Please attach the manuscript PDF.";
     if (!title.trim()) nextErrors.title = "Enter a title for your manuscript.";
-    if (!authors.some((author) => author.name.trim())) {
-      nextErrors.authors = "Add at least one author.";
+    if (authors.length === 0 || authors.some((author) => !author.userId)) {
+      nextErrors.authors = "Select at least one author for the manuscript.";
     }
-    if (!program) nextErrors.program = "Select a program.";
     if (!department) nextErrors.department = "Select a department.";
+    if (!program) nextErrors.program = "Select a program.";
     if (!adviser) nextErrors.adviser = "Select an adviser.";
+    if (!submissionOptions) nextErrors.options = "Database options are not available.";
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   }
@@ -134,23 +191,107 @@ export default function Submit_Manuscript() {
     if (validateForm()) setConfirmOpen(true);
   }
 
-  function saveDraft() {
+  async function saveDraft() {
     setNotice(null);
+    setErrors((current) => ({ ...current, title: undefined, options: undefined }));
+
+    if (!token) {
+      setNotice({ kind: "error", message: "Your session is no longer active. Please sign in again." });
+      return;
+    }
+    if (!title.trim()) {
+      setErrors((current) => ({ ...current, title: "Enter a title before saving your draft." }));
+      return;
+    }
+    if (!submissionOptions) {
+      setNotice({ kind: "error", message: "Submission options are not available. Please try again." });
+      return;
+    }
+    if (Boolean(program) !== Boolean(department)) {
+      setNotice({
+        kind: "error",
+        message: "Select both a department and program, or leave both unselected, before saving.",
+      });
+      return;
+    }
+
     setIsSaving(true);
-    window.setTimeout(() => {
+    setUploadProgress(0);
+    try {
+      const result = await saveManuscriptDraft(
+        {
+          manuscriptId: draftId ?? undefined,
+          title,
+          abstract: abstractText,
+          keywords,
+          authorIds: authors
+            .map((author) => Number(author.userId))
+            .filter((id) => Number.isSafeInteger(id) && id > 0),
+          programId: program ? Number(program) : undefined,
+          departmentId: department ? Number(department) : undefined,
+          adviserId: adviser ? Number(adviser) : undefined,
+          pdf: file ?? undefined,
+        },
+        token,
+        (percent) => setUploadProgress(percent),
+      );
+      clearForm();
+      setSubmitted(false);
+      setNotice({ kind: "success", message: result.message || "Draft saved successfully." });
+    } catch (error) {
+      setNotice({
+        kind: "error",
+        message: error instanceof Error ? error.message : "Unable to save draft.",
+      });
+    } finally {
       setIsSaving(false);
-      setNotice({ kind: "success", message: "Draft saved successfully." });
-    }, 650);
+    }
   }
 
-  function confirmSubmission() {
+  async function confirmSubmission() {
+    if (!file) {
+      setErrors((current) => ({ ...current, pdf: "Please attach the manuscript PDF." }));
+      return;
+    }
+
+    if (!token) {
+      setNotice({ kind: "error", message: "Your session is no longer active. Please sign in again." });
+      return;
+    }
+
     setIsSubmitting(true);
-    window.setTimeout(() => {
-      setIsSubmitting(false);
+    setUploadProgress(0);
+    setNotice(null);
+
+    try {
+      await submitManuscript(
+        {
+          title,
+          abstract: abstractText,
+          keywords,
+          authorIds: authors.map((author) => Number(author.userId)),
+          programId: Number(program),
+          departmentId: Number(department),
+          adviserId: Number(adviser),
+          manuscriptId: draftId ?? undefined,
+          pdf: file,
+        },
+        token,
+        (percent) => setUploadProgress(percent),
+      );
+
       setConfirmOpen(false);
+      clearForm();
       setSubmitted(true);
+      window.setTimeout(() => setSubmitted(false), 5000);
       setNotice(null);
-    }, 800);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unable to submit manuscript.";
+      setNotice({ kind: "error", message });
+      setErrors((current) => ({ ...current, pdf: message }));
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   function updateField<K extends "title" | "program" | "department" | "adviser">(
@@ -158,8 +299,17 @@ export default function Submit_Manuscript() {
     value: string,
   ) {
     if (field === "title") setTitle(value);
-    if (field === "program") setProgram(value);
-    if (field === "department") setDepartment(value);
+    if (field === "program") {
+      setProgram(value);
+      setAdviser("");
+      setErrors((current) => ({ ...current, adviser: undefined }));
+    }
+    if (field === "department") {
+      setDepartment(value);
+      setProgram("");
+      setAdviser("");
+      setErrors((current) => ({ ...current, program: undefined, adviser: undefined }));
+    }
     if (field === "adviser") setAdviser(value);
     setErrors((current) => ({ ...current, [field]: undefined }));
     setNotice(null);
@@ -190,6 +340,13 @@ export default function Submit_Manuscript() {
         </div>
       )}
 
+      {(optionsError || !token) && (
+        <div className="submit-notice submit-notice-error" role="alert">
+          <span className="submit-notice-mark" aria-hidden="true">!</span>
+          {optionsError || "Your session is no longer active. Please sign in again."}
+        </div>
+      )}
+
       <form className="submit-form" onSubmit={handleSubmit} noValidate>
         <Card className="submit-section submit-upload-section">
           <div className="submit-section-heading">
@@ -214,8 +371,10 @@ export default function Submit_Manuscript() {
                 variant="quiet"
                 size="sm"
                 className="remove-file-button"
+                disabled={isSaving || isSubmitting}
                 onClick={() => {
                   setFile(null);
+                  setUploadProgress(0);
                   setErrors((current) => ({ ...current, pdf: undefined }));
                   setNotice(null);
                   setSubmitted(false);
@@ -223,6 +382,27 @@ export default function Submit_Manuscript() {
               >
                 Remove
               </Button>
+              {(isSubmitting || isSaving) && (
+                <div className="upload-progress">
+                  <div className="upload-progress-label">
+                    <span>{isSaving ? "Saving draft" : "Uploading PDF"}</span>
+                    <strong>{uploadProgress}%</strong>
+                  </div>
+                  <div
+                    className="upload-progress-track"
+                    role="progressbar"
+                    aria-label={isSaving ? "Saving manuscript draft" : "Uploading manuscript PDF"}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={uploadProgress}
+                  >
+                    <div
+                      className="upload-progress-value"
+                      style={{ width: `${uploadProgress}%` }}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <div
@@ -289,7 +469,7 @@ export default function Submit_Manuscript() {
             <div className="submit-field submit-field-full">
               <div className="submit-label-row">
                 <label>Authors <span className="required-mark">*</span></label>
-                <span className="submit-field-hint">Add all manuscript authors in order.</span>
+                <span className="submit-field-hint">Select the students who authored this manuscript.</span>
               </div>
               <div className="author-list">
                 {authors.map((author, index) => (
@@ -297,20 +477,37 @@ export default function Submit_Manuscript() {
                     <label className="visually-hidden" htmlFor={`author-${author.id}`}>
                       Author {index + 1} name
                     </label>
-                    <input
+                    <select
                       id={`author-${author.id}`}
-                      type="text"
-                      value={author.name}
-                      placeholder={`Author ${index + 1} full name`}
-                      aria-invalid={Boolean(errors.authors && !author.name.trim())}
+                      value={author.userId}
+                      aria-invalid={Boolean(errors.authors && !author.userId)}
+                      disabled={isLoadingOptions || !submissionOptions}
                       onChange={(event) => updateAuthor(author.id, event.target.value)}
-                    />
+                    >
+                      <option value="">Select student author</option>
+                      {submissionOptions?.students.map((student) => {
+                        const alreadySelected = authors.some(
+                          (selected) => selected.id !== author.id && selected.userId === String(student.id),
+                        );
+                        return (
+                          <option
+                            key={student.id}
+                            value={student.id}
+                            disabled={alreadySelected}
+                          >
+                            {student.first_name} {student.last_name}
+                            {student.id === submissionOptions.student.id ? " (You)" : ""}
+                          </option>
+                        );
+                      })}
+                    </select>
                     <Button
                       type="button"
                       variant="quiet"
                       size="sm"
                       className="remove-author-button"
                       aria-label={`Remove author ${index + 1}`}
+                      disabled={Number(author.userId) === submissionOptions?.student.id}
                       onClick={() => {
                         setAuthors((current) => current.filter((item) => item.id !== author.id));
                         setErrors((current) => ({ ...current, authors: undefined }));
@@ -324,7 +521,14 @@ export default function Submit_Manuscript() {
                 ))}
               </div>
               {errors.authors && <p className="submit-field-error">{errors.authors}</p>}
-              <Button type="button" variant="quiet" size="sm" className="add-author-button" onClick={addAuthor}>
+              <Button
+                type="button"
+                variant="quiet"
+                size="sm"
+                className="add-author-button"
+                disabled={isLoadingOptions || !submissionOptions}
+                onClick={addAuthor}
+              >
                 <span aria-hidden="true">+</span> Add Author
               </Button>
             </div>
@@ -335,10 +539,13 @@ export default function Submit_Manuscript() {
                 id="manuscript-program"
                 value={program}
                 aria-invalid={Boolean(errors.program)}
+                disabled={isLoadingOptions || !department || !submissionOptions}
                 onChange={(event) => updateField("program", event.target.value)}
               >
-                <option value="">Select Program</option>
-                {programs.map((option) => <option key={option}>{option}</option>)}
+                <option value="">{isLoadingOptions ? "Loading programs..." : "Select Program"}</option>
+                {availablePrograms.map((option) => (
+                  <option key={option.id} value={option.id}>{option.code} — {option.name}</option>
+                ))}
               </select>
               {errors.program && <p className="submit-field-error">{errors.program}</p>}
             </div>
@@ -349,10 +556,13 @@ export default function Submit_Manuscript() {
                 id="manuscript-department"
                 value={department}
                 aria-invalid={Boolean(errors.department)}
+                disabled={isLoadingOptions || !submissionOptions}
                 onChange={(event) => updateField("department", event.target.value)}
               >
-                <option value="">Select Department</option>
-                {departments.map((option) => <option key={option}>{option}</option>)}
+                <option value="">{isLoadingOptions ? "Loading departments..." : "Select Department"}</option>
+                {submissionOptions?.departments.map((option) => (
+                  <option key={option.id} value={option.id}>{option.name}</option>
+                ))}
               </select>
               {errors.department && <p className="submit-field-error">{errors.department}</p>}
             </div>
@@ -363,10 +573,21 @@ export default function Submit_Manuscript() {
                 id="manuscript-adviser"
                 value={adviser}
                 aria-invalid={Boolean(errors.adviser)}
+                disabled={isLoadingOptions || !department || !submissionOptions}
                 onChange={(event) => updateField("adviser", event.target.value)}
               >
-                <option value="">Select Adviser</option>
-                {advisers.map((option) => <option key={option}>{option}</option>)}
+                <option value="">
+                  {isLoadingOptions
+                    ? "Loading advisers..."
+                    : availableAdvisers.length
+                      ? "Select Adviser"
+                      : "No advisers available for this program and department"}
+                </option>
+                {availableAdvisers.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.first_name} {option.last_name}
+                  </option>
+                ))}
               </select>
               {errors.adviser && <p className="submit-field-error">{errors.adviser}</p>}
             </div>

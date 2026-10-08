@@ -1,0 +1,196 @@
+const manuscriptModel = require("../models/manuscriptModel");
+const { uploadPdf } = require("../services/r2Service");
+const { randomUUID } = require("node:crypto");
+
+const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024;
+
+function parseKeywords(rawValue) {
+  if (!rawValue) return [];
+
+  if (Array.isArray(rawValue)) {
+    return rawValue
+      .map((entry) => String(entry || "").trim())
+      .filter(Boolean);
+  }
+
+  if (typeof rawValue === "string") {
+    try {
+      const parsed = JSON.parse(rawValue);
+      if (Array.isArray(parsed)) {
+        return parsed
+          .map((entry) => String(entry || "").trim())
+          .filter(Boolean);
+      }
+    } catch {
+      // fall through to comma-separated parsing
+    }
+
+    return rawValue
+      .split(",")
+      .map((entry) => entry.trim())
+      .filter(Boolean);
+  }
+
+  return [];
+}
+
+function parseIdList(rawValue) {
+  if (!rawValue) return [];
+
+  let parsedValue = rawValue;
+  if (typeof rawValue === "string") {
+    try {
+      parsedValue = JSON.parse(rawValue);
+    } catch {
+      return null;
+    }
+  }
+
+  if (!Array.isArray(parsedValue)) return null;
+  const ids = parsedValue.map(Number);
+  return ids.every((id) => Number.isSafeInteger(id) && id > 0) ? ids : null;
+}
+
+function parseId(rawValue) {
+  const id = Number(rawValue);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+async function getSubmissionOptions(req, res) {
+  if (!req.user || !req.user.id) {
+    return res.status(401).json({ success: false, message: "Authentication required" });
+  }
+
+  if (req.user.role !== "student") {
+    return res.status(403).json({ success: false, message: "Only students can submit manuscripts" });
+  }
+
+  try {
+    const options = await manuscriptModel.getSubmissionOptions(req.user.id);
+    if (!options) {
+      return res.status(403).json({ success: false, message: "An active student account is required." });
+    }
+
+    return res.json({ success: true, data: options });
+  } catch (error) {
+    console.error("Loading manuscript submission options failed:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to load manuscript submission options.",
+    });
+  }
+}
+
+async function saveManuscript(req, res, status) {
+  if (!req.user || !req.user.id) {
+    return res.status(401).json({ success: false, message: "Authentication required" });
+  }
+
+  if (req.user.role !== "student") {
+    return res.status(403).json({ success: false, message: "Only students can submit manuscripts" });
+  }
+
+  if (status === "submitted" && !req.file) {
+    return res.status(400).json({ success: false, message: "Please attach a PDF manuscript." });
+  }
+
+  const title = String(req.body.title || "").trim();
+  const abstract = String(req.body.abstract || "").trim();
+  const keywords = parseKeywords(req.body.keywords);
+  const authorIds = parseIdList(req.body.authorIds);
+  const programId = parseId(req.body.programId);
+  const departmentId = parseId(req.body.departmentId);
+  const adviserId = parseId(req.body.adviserId);
+  const manuscriptId = req.body.manuscriptId ? parseId(req.body.manuscriptId) : null;
+
+  if (!title) {
+    return res.status(400).json({ success: false, message: "Manuscript title is required." });
+  }
+
+  if (!authorIds || (status === "submitted" && authorIds.length === 0)) {
+    return res.status(400).json({ success: false, message: "Select at least one student author." });
+  }
+
+  if (status === "submitted" && (!programId || !departmentId || !adviserId)) {
+    return res.status(400).json({
+      success: false,
+      message: "Select a program, department, and adviser.",
+    });
+  }
+
+  if (req.body.manuscriptId && !manuscriptId) {
+    return res.status(400).json({ success: false, message: "Invalid draft identifier." });
+  }
+
+  if (req.file) {
+    const fileName = String(req.file.originalname || "manuscript.pdf");
+    if (!fileName.toLowerCase().endsWith(".pdf")) {
+      return res.status(400).json({ success: false, message: "Only PDF files are allowed." });
+    }
+
+    if (req.file.size > MAX_FILE_SIZE_BYTES) {
+      return res.status(400).json({ success: false, message: "PDF file must be 20 MB or smaller." });
+    }
+
+    if (!req.file.buffer || !Buffer.isBuffer(req.file.buffer)) {
+      return res.status(400).json({ success: false, message: "The uploaded PDF could not be read." });
+    }
+  }
+
+  try {
+    let fileName = null;
+    let fileUrl = null;
+    if (req.file) {
+      fileName = String(req.file.originalname || "manuscript.pdf");
+      const objectKey = `students/${req.user.id}/manuscripts/${randomUUID()}.pdf`;
+      fileUrl = await uploadPdf(req.file, objectKey);
+    }
+
+    const savedManuscriptId = await manuscriptModel.saveManuscript({
+      studentId: req.user.id,
+      title,
+      abstract: abstract || null,
+      keywords: keywords.length ? keywords.join(", ") : null,
+      programId,
+      departmentId,
+      adviserId,
+      authorIds,
+      fileName,
+      fileUrl,
+      manuscriptId,
+      status,
+    });
+
+    return res.status(manuscriptId ? 200 : 201).json({
+      success: true,
+      message: status === "draft" ? "Draft saved successfully." : "Manuscript submitted successfully.",
+      data: {
+        manuscriptId: savedManuscriptId,
+        fileName,
+        fileUrl,
+      },
+    });
+  } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({ success: false, message: error.message });
+    }
+
+    console.error(status === "draft" ? "Saving manuscript draft failed:" : "Manuscript submission failed:", error);
+    return res.status(500).json({
+      success: false,
+      message: status === "draft"
+        ? "Unable to save draft at the moment. Please try again."
+        : "Unable to submit manuscript at the moment. Please try again.",
+    });
+  }
+}
+
+async function createManuscript(req, res) {
+  return saveManuscript(req, res, "submitted");
+}
+
+async function saveDraft(req, res) {
+  return saveManuscript(req, res, "draft");
+}
+
+module.exports = { getSubmissionOptions, createManuscript, saveDraft };

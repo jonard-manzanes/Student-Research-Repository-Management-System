@@ -31,7 +31,7 @@ The system currently includes:
 - Department head approval and reporting
 - Administrator user and system management
 
-The backend is built with Node.js, Express, MySQL, and JWT-based authentication. The frontend is a Vite + React application. No Firebase, Cloudflare R2, or other storage provider is configured in the current project.
+The backend is built with Node.js, Express, MySQL, and JWT-based authentication. The frontend is a Vite + React application. Manuscript PDFs are uploaded to Cloudflare R2 by the backend; submission authors, programs, departments, and advisers are loaded from the existing MySQL records.
 
 ## Requirements
 
@@ -112,6 +112,15 @@ Required variables for the current project:
 - `DB_NAME` - database name (`research_repository_system`)
 - `DB_PORT` - MySQL port (`3306`)
 - `JWT_SECRET` - secret key used for JWT authentication
+- `R2_ACCOUNT_ID` - Cloudflare account ID used by the R2 bucket
+- `R2_ACCESS_KEY_ID` - Cloudflare R2 access key
+- `R2_SECRET_ACCESS_KEY` - Cloudflare R2 secret key
+- `R2_BUCKET_NAME` - Cloudflare R2 bucket name (`research-repository-pdfs`)
+- `R2_ENDPOINT` - Cloudflare R2 S3 endpoint
+
+The manuscript upload flow stores the PDF in Cloudflare R2 and keeps its file name and R2 reference in the existing `manuscript_versions` table. Author selections are saved to `manuscript_members`, and the selected adviser is saved to `manuscripts.adviser_id`. The selected program and department update the submitting student's existing `users.program_id` and `users.department_id` profile fields; no new database or tables are created. Students can save and update drafts, then submit a saved draft without creating a duplicate manuscript record.
+
+Adviser review endpoints require an authenticated adviser and scope manuscript lists, details, PDFs, and review actions to that adviser's assigned manuscripts in `under_adviser_review`. Approvals and revision requests use the existing review, revision request, notification, and activity log tables. Student submissions enter `under_adviser_review`; drafts remain in `draft`.
 
 Do not commit your real `.env` file. Keep secrets only on your local machine.
 
@@ -123,20 +132,14 @@ This project uses MySQL and expects the database name:
 research_repository_system
 ```
 
-The repository does not currently include a SQL dump file. Obtain the database export from the project owner or create the schema in MySQL Workbench before starting the app.
+The repository includes the existing schema dump at `backend/research_repository_system`. Use it as the source of truth for the existing `research_repository_system` database. Do not create a replacement database or import the dump over a database containing data you need to keep.
 
-To set up MySQL locally:
+To connect the app to the existing database:
 
 1. Install MySQL and MySQL Workbench.
 2. Open MySQL Workbench and connect to your local MySQL server.
-3. Create the database if it does not already exist:
-
-```sql
-CREATE DATABASE research_repository_system;
-```
-
-4. Import the project SQL dump if you have one.
-5. Verify the database exists and the tables were created.
+3. Verify the existing `research_repository_system` database and its tables are present.
+4. Set `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, and `DB_PORT` in `backend/.env` to match that database.
 
 The app configuration in `backend/src/db/database.js` reads values from `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, and `DB_PORT`.
 
@@ -185,4 +188,4 @@ There are currently no project-wide automated test scripts defined in the fronte
 
 ## Notes
 
-This repository does not currently include Firebase or other cloud storage configuration. If storage is added later, it should be documented in the project environment variables and setup steps.
+The manuscript submission choices come from active student/adviser users and the existing `programs` and `departments` tables. The program list is filtered by the selected department, and the adviser list is filtered to that department.

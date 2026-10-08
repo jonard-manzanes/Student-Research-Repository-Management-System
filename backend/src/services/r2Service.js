@@ -1,0 +1,81 @@
+const { S3Client, GetObjectCommand, PutObjectCommand } = require("@aws-sdk/client-s3");
+
+function getR2Config() {
+  const endpoint = (process.env.R2_ENDPOINT || "").replace(/\/$/, "");
+  const accountId = process.env.R2_ACCOUNT_ID;
+  const accessKeyId = process.env.R2_ACCESS_KEY_ID;
+  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
+  const bucketName = process.env.R2_BUCKET_NAME;
+
+  if (!endpoint || !accountId || !accessKeyId || !secretAccessKey || !bucketName) {
+    throw new Error("Cloudflare R2 environment variables are not configured.");
+  }
+
+  return { endpoint, accountId, accessKeyId, secretAccessKey, bucketName };
+}
+
+function getPublicUrl(key) {
+  const { endpoint, bucketName } = getR2Config();
+  return `${endpoint}/${bucketName}/${key}`;
+}
+
+async function uploadPdf(file, objectKey) {
+  if (!file || !Buffer.isBuffer(file.buffer)) {
+    throw new Error("A PDF file buffer is required for upload");
+  }
+
+  const { endpoint, accessKeyId, secretAccessKey, bucketName } = getR2Config();
+  const r2Client = new S3Client({
+    region: "auto",
+    endpoint,
+    credentials: {
+      accessKeyId,
+      secretAccessKey,
+    },
+    forcePathStyle: true,
+  });
+
+  await r2Client.send(
+    new PutObjectCommand({
+      Bucket: bucketName,
+      Key: objectKey,
+      Body: file.buffer,
+      ContentType: file.mimetype || "application/pdf",
+      ACL: "private",
+    }),
+  );
+
+  return getPublicUrl(objectKey);
+}
+
+function getObjectKey(fileUrl) {
+  const { endpoint, bucketName } = getR2Config();
+  const parsedEndpoint = new URL(endpoint);
+  const parsedFileUrl = new URL(fileUrl);
+  const prefix = `/${bucketName}/`;
+
+  if (parsedFileUrl.origin !== parsedEndpoint.origin || !parsedFileUrl.pathname.startsWith(prefix)) {
+    throw new Error("The stored manuscript file URL is not a valid object in the configured R2 bucket.");
+  }
+
+  return decodeURIComponent(parsedFileUrl.pathname.slice(prefix.length));
+}
+
+async function getPdfObject(fileUrl) {
+  const { endpoint, accessKeyId, secretAccessKey, bucketName } = getR2Config();
+  const r2Client = new S3Client({
+    region: "auto",
+    endpoint,
+    credentials: { accessKeyId, secretAccessKey },
+    forcePathStyle: true,
+  });
+
+  return r2Client.send(
+    new GetObjectCommand({
+      Bucket: bucketName,
+      Key: getObjectKey(fileUrl),
+    }),
+  );
+}
+
+module.exports = { uploadPdf, getPublicUrl, getPdfObject };

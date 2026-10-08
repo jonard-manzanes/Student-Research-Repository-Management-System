@@ -71,6 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(() => ({
     user: session?.user ?? null,
     role: session ? getUserRole(session.user.role) : null,
+    token: session?.token ?? null,
     isAuthenticated: session !== null,
     signIn,
     signOut,

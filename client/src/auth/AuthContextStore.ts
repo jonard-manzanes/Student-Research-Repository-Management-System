@@ -5,6 +5,7 @@ import type { UserRole } from "./roles";
 export type AuthContextValue = {
   user: AuthUser | null;
   role: UserRole | null;
+  token: string | null;
   isAuthenticated: boolean;
   signIn: (token: string, user: AuthUser) => void;
   signOut: () => void;

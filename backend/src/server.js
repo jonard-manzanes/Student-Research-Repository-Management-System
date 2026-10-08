@@ -1,9 +1,12 @@
 const express = require("express");
 const cors = require("cors");
+const multer = require("multer");
 require("dotenv").config();
 
 const db = require("./db/database");
 const authRoutes = require("./routes/authRoutes");
+const manuscriptRoutes = require("./routes/manuscriptRoutes");
+const adviserReviewRoutes = require("./routes/adviserReviewRoutes");
 
 const app = express();
 
@@ -11,6 +14,33 @@ app.use(cors());
 app.use(express.json());
 
 app.use("/api/auth", authRoutes);
+app.use("/api/manuscripts", manuscriptRoutes);
+app.use("/api/adviser", adviserReviewRoutes);
+
+app.use((error, req, res, next) => {
+  if (error instanceof multer.MulterError) {
+    if (error.code === "LIMIT_FILE_SIZE") {
+      return res.status(400).json({ success: false, message: "The PDF must be 20 MB or smaller." });
+    }
+
+    if (error.code === "LIMIT_UNEXPECTED_FILE") {
+      return res.status(400).json({ success: false, message: "Only one PDF file may be uploaded." });
+    }
+
+    return res.status(400).json({ success: false, message: error.message || "File upload failed." });
+  }
+
+  if (error && error.message === "Only PDF files are allowed.") {
+    return res.status(400).json({ success: false, message: error.message });
+  }
+
+  if (error) {
+    console.error("Unhandled server error:", error);
+    return res.status(500).json({ success: false, message: "An internal server error occurred" });
+  }
+
+  return next();
+});
 
 app.get("/", (req, res) => {
   res.json({

@@ -1,0 +1,215 @@
+const db = require("../db/database");
+
+async function getSubmissionOptions(studentId) {
+  const [[students], [departments], [programs], [advisers]] = await Promise.all([
+    db.execute(
+      `SELECT id, first_name, last_name
+       FROM users
+       WHERE role = 'student' AND is_active = 1
+       ORDER BY last_name, first_name`,
+    ),
+    db.execute(
+      `SELECT id, name
+       FROM departments
+       ORDER BY name`,
+    ),
+    db.execute(
+      `SELECT id, department_id, name, code
+       FROM programs
+       ORDER BY name`,
+    ),
+    db.execute(
+      `SELECT id, first_name, last_name, department_id, program_id
+       FROM users
+       WHERE role = 'adviser' AND is_active = 1
+       ORDER BY last_name, first_name`,
+    ),
+  ]);
+  const [studentRows] = await db.execute(
+    `SELECT id, program_id, department_id
+     FROM users
+     WHERE id = ? AND role = 'student' AND is_active = 1
+     LIMIT 1`,
+    [studentId],
+  );
+
+  if (!studentRows[0]) return null;
+
+  return {
+    student: studentRows[0],
+    students,
+    departments,
+    programs,
+    advisers,
+  };
+}
+
+async function saveManuscript({
+  studentId,
+  title,
+  abstract,
+  keywords,
+  programId,
+  departmentId,
+  adviserId,
+  authorIds,
+  fileName,
+  fileUrl,
+  manuscriptId,
+  status,
+}) {
+  const connection = await db.getConnection();
+  const manuscriptStatus = status === "submitted" ? "under_adviser_review" : "draft";
+
+  try {
+    await connection.beginTransaction();
+
+    if (programId || departmentId) {
+      if (!programId || !departmentId) {
+        const error = new Error("Select both a department and program.");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      const [programRows] = await connection.execute(
+        `SELECT id FROM programs WHERE id = ? AND department_id = ? LIMIT 1`,
+        [programId, departmentId],
+      );
+      if (programRows.length === 0) {
+        const error = new Error("The selected program does not belong to the selected department.");
+        error.statusCode = 400;
+        throw error;
+      }
+    }
+
+    if (status === "submitted" && (!programId || !departmentId || !adviserId)) {
+      const error = new Error("Select a department, program, and adviser before submitting.");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    if (adviserId) {
+      if (!programId || !departmentId) {
+        const error = new Error("Select a department and program before choosing an adviser.");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      const [adviserRows] = await connection.execute(
+        `SELECT id
+         FROM users
+         WHERE id = ? AND role = 'adviser' AND is_active = 1
+           AND department_id = ? AND program_id = ?
+         LIMIT 1`,
+        [adviserId, departmentId, programId],
+      );
+      if (adviserRows.length === 0) {
+        const error = new Error("Select an active adviser from the selected department and program.");
+        error.statusCode = 400;
+        throw error;
+      }
+    }
+
+    const uniqueAuthorIds = [...new Set([studentId, ...(authorIds || [])])];
+    const placeholders = uniqueAuthorIds.map(() => "?").join(", ");
+    const [authorRows] = await connection.execute(
+      `SELECT id
+       FROM users
+       WHERE id IN (${placeholders}) AND role = 'student' AND is_active = 1`,
+      uniqueAuthorIds,
+    );
+    if (authorRows.length !== uniqueAuthorIds.length) {
+      const error = new Error("One or more selected authors are not active student accounts.");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    let savedManuscriptId = manuscriptId;
+    if (savedManuscriptId) {
+      const [existingRows] = await connection.execute(
+        `SELECT id
+         FROM manuscripts
+         WHERE id = ? AND student_id = ? AND status = 'draft'
+         LIMIT 1
+         FOR UPDATE`,
+        [savedManuscriptId, studentId],
+      );
+      if (existingRows.length === 0) {
+        const error = new Error("The saved draft could not be found or is no longer editable.");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      await connection.execute(
+        `UPDATE manuscripts
+         SET adviser_id = ?, title = ?, abstract = ?, keywords = ?,
+             status = ?, submitted_at = ${status === "submitted" ? "NOW()" : "NULL"}
+         WHERE id = ? AND student_id = ? AND status = 'draft'`,
+        [adviserId || null, title, abstract || null, keywords || null, manuscriptStatus, savedManuscriptId, studentId],
+      );
+    } else {
+      const [manuscriptResult] = await connection.execute(
+        `INSERT INTO manuscripts
+           (student_id, adviser_id, title, abstract, keywords, status, current_version, submitted_at)
+         VALUES (?, ?, ?, ?, ?, ?, 1, ${status === "submitted" ? "NOW()" : "NULL"})`,
+        [studentId, adviserId || null, title, abstract || null, keywords || null, manuscriptStatus],
+      );
+      savedManuscriptId = manuscriptResult.insertId;
+    }
+
+    if (programId && departmentId) {
+      await connection.execute(
+        `UPDATE users
+         SET program_id = ?, department_id = ?
+         WHERE id = ? AND role = 'student' AND is_active = 1`,
+        [programId, departmentId, studentId],
+      );
+    }
+
+    await connection.execute(
+      `DELETE FROM manuscript_members WHERE manuscript_id = ?`,
+      [savedManuscriptId],
+    );
+    const memberValues = uniqueAuthorIds
+      .map((authorId) => [savedManuscriptId, authorId, authorId === studentId ? 1 : 0])
+      .flat();
+    const memberPlaceholders = uniqueAuthorIds.map(() => "(?, ?, ?)").join(", ");
+    await connection.execute(
+      `INSERT INTO manuscript_members (manuscript_id, student_id, is_lead)
+       VALUES ${memberPlaceholders}`,
+      memberValues,
+    );
+
+    if (fileName && fileUrl) {
+      const [versionRows] = await connection.execute(
+        `SELECT id FROM manuscript_versions WHERE manuscript_id = ? AND version_number = 1 LIMIT 1`,
+        [savedManuscriptId],
+      );
+      if (versionRows.length > 0) {
+        await connection.execute(
+          `UPDATE manuscript_versions
+           SET file_name = ?, file_url = ?, uploaded_by = ?, status = 'submitted'
+           WHERE id = ?`,
+          [fileName, fileUrl, studentId, versionRows[0].id],
+        );
+      } else {
+        await connection.execute(
+          `INSERT INTO manuscript_versions
+             (manuscript_id, version_number, file_name, file_url, uploaded_by, status, created_at)
+           VALUES (?, 1, ?, ?, ?, 'submitted', NOW())`,
+          [savedManuscriptId, fileName, fileUrl, studentId],
+        );
+      }
+    }
+
+    await connection.commit();
+    return savedManuscriptId;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+module.exports = { getSubmissionOptions, saveManuscript };
