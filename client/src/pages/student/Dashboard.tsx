@@ -15,6 +15,7 @@ export default function StudentDashboard() {
   const { token } = useAuth();
   const load = useCallback((signal: AbortSignal) => getStudentDashboard(token, signal), [token]);
   const { data, error, isLoading, refresh } = useStudentResource(load);
+  const actionsWithDueDates = data?.requiredActions.filter((action) => action.due_date) ?? [];
   const overview = data ? [
     { label: "Total manuscripts", value: data.summary.total, helper: `${data.summary.submitted} submitted · ${data.summary.drafts} drafts` },
     { label: "Pending reviews", value: data.summary.pendingReviews, helper: "Awaiting adviser or department review." },
@@ -48,9 +49,17 @@ export default function StudentDashboard() {
           title="Required actions"
           description="Review the next steps for your manuscript."
           action={
-            <Link className="student-text-link" to="/student/manuscripts">
-              View manuscripts
-            </Link>
+            <div className="student-dashboard-due-dates">
+              <strong>Due Date</strong>
+              {actionsWithDueDates.length === 0 ? <span>Not yet recorded</span> : (
+                actionsWithDueDates.map((action) => (
+                  <span key={action.id}>
+                    {actionsWithDueDates.length > 1 && `${action.title}: `}
+                    <time dateTime={action.due_date ?? undefined}>{formatManuscriptDate(action.due_date)}</time>
+                  </span>
+                ))
+              )}
+            </div>
           }
         >
           {data.requiredActions.length === 0 && <StudentEmptyState title="No required actions">You have no drafts or manuscripts requiring revision.</StudentEmptyState>}
@@ -61,7 +70,6 @@ export default function StudentDashboard() {
                   <strong>{action.title}</strong>
                   <p>{manuscriptStatusLabels[action.status]}</p>
                   {action.remarks && <p>{action.remarks}</p>}
-                  {action.due_date && <p>Due {formatManuscriptDate(action.due_date)}</p>}
                 </Link>
               </li>
             ))}
@@ -73,7 +81,7 @@ export default function StudentDashboard() {
         >
           {data.updates.length === 0 && <StudentEmptyState title="No updates yet">Your recorded submission and review activity will appear here.</StudentEmptyState>}
           <ul className="student-list">
-            {data.updates.map((item) => (
+            {data.updates.slice(0, 3).map((item) => (
               <li key={item.event_id}>
                 <div className="student-list-row">
                   <h3>{item.manuscript_id ? <Link to={`/student/manuscripts/${item.manuscript_id}`}>{item.title}</Link> : item.title}</h3>

@@ -38,12 +38,15 @@ export function getStudentManuscripts(token: string | null, query: ManuscriptLis
 export function getStudentManuscript(token: string | null, id: string, signal?: AbortSignal) {
   return getStudentData<StudentManuscriptDetail>("/" + encodeURIComponent(id), token, signal);
 }
-export async function getStudentManuscriptPdf(token: string | null, id: number) {
+export async function getStudentManuscriptPdf(token: string | null, id: number, signal?: AbortSignal) {
   if (!token) throw new Error("Please sign in again.");
   let response: Response;
   try {
-    response = await fetch(`${MANUSCRIPT_API_URL}/${id}/file`, { headers: { Authorization: `Bearer ${token}` } });
-  } catch { throw new Error("Could not connect to the backend while downloading the PDF."); }
+    response = await fetch(`${MANUSCRIPT_API_URL}/${id}/file`, { headers: { Authorization: `Bearer ${token}` }, signal, cache: "no-store" });
+  } catch (failure) {
+    if (signal?.aborted) throw failure;
+    throw new Error("Could not connect to the backend while loading the PDF.", { cause: failure });
+  }
   if (response.status === 401) notifyAuthSessionExpired();
   if (!response.ok) {
     const result = parseSubmissionResponse<never>(await response.text());
@@ -67,11 +70,13 @@ function parseSubmissionResponse<T>(
 
 export async function getManuscriptSubmissionOptions(
   token: string,
+  signal?: AbortSignal,
 ): Promise<SubmissionOptions> {
   let response: Response;
   try {
     response = await fetch(`${MANUSCRIPT_API_URL}/options`, {
       headers: { Authorization: `Bearer ${token}` },
+      signal,
     });
   } catch {
     throw new Error("Could not connect to the backend. Make sure it is running at http://localhost:5000.");

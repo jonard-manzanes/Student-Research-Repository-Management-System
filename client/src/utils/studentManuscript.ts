@@ -19,3 +19,17 @@ export function formatManuscriptDate(value: string | null) {
   const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? value + "T00:00:00" : value);
   return Number.isNaN(date.getTime()) ? "Not yet recorded" : new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric" }).format(date);
 }
+
+// Compact card presentation; workflow values and detailed labels stay unchanged.
+export const manuscriptCardStatusLabels: Record<ManuscriptStatus, string> = {
+  draft: "Draft", submitted: "Submitted", under_adviser_review: "In review",
+  revision_required: "For revision", adviser_approved: "In review",
+  under_department_head_review: "In review", department_head_revision_required: "For revision",
+  approved: "Approved", archived: "Archived", rejected: "Rejected",
+};
+export const manuscriptReviewStages: Record<ManuscriptStatus, string> = {
+  draft: "Not submitted", submitted: "Awaiting review", under_adviser_review: "Adviser",
+  revision_required: "Adviser revisions", adviser_approved: "Awaiting department head",
+  under_department_head_review: "Department head", department_head_revision_required: "Department head revisions",
+  approved: "Review complete", archived: "Review complete", rejected: "Review closed",
+};

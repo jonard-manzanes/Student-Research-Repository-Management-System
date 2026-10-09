@@ -1,0 +1,12 @@
+.notification-filters { margin-bottom: 16px; }
+.notification-result-count { margin: 0 0 12px; font-size: 12px; color: var(--muted); }
+.notification-heading, .notification-footer { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+.notification-heading h3 { flex: 1 1 220px; min-width: 0; }
+.notification-read-state, .notification-timestamp { font-size: 12px; color: var(--muted); }
+.notification-unread { border-left: 3px solid var(--primary); padding-left: 12px; }
+.notification-unread .notification-read-state { color: var(--primary); font-weight: 600; }
+.student-notification-item p { white-space: pre-wrap; }
+.notification-footer { margin-top: 8px; }
+.notification-footer a { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.notification-filters button:focus-visible, .notification-footer a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+@media (max-width: 600px) { .notification-heading, .notification-footer { flex-direction: column; align-items: flex-start; gap: 4px; } .notification-heading h3 { flex: auto; } }

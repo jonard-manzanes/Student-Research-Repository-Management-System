@@ -58,3 +58,15 @@ export type StudentDashboardData = {
   recentManuscripts: StudentManuscript[];
   updates: { event_id: string; manuscript_id: number | null; title: string; description: string; created_at: string | null; is_read: number | null }[];
 };
+
+export type NotificationFilter = "all" | "unread" | "read";
+
+export type ManuscriptProgressStep = {
+  label: string;
+  state: "completed" | "current" | "upcoming";
+};
+export type ManuscriptFeedbackEntry = {
+  key: string;
+  review?: StudentManuscriptDetail["reviews"][number];
+  revision?: StudentRevision;
+};

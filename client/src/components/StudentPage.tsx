@@ -3,7 +3,8 @@ import "./student/student-pages.css";
 
 type StudentPageProps = {
   title: string;
-  description: string;
+  description?: string;
+  headerContent?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
 };
@@ -11,6 +12,7 @@ type StudentPageProps = {
 export default function StudentPage({
   title,
   description,
+  headerContent,
   action,
   children,
 }: StudentPageProps) {
@@ -19,7 +21,8 @@ export default function StudentPage({
       <header className="student-page-header">
         <div>
           <h1>{title}</h1>
-          <p>{description}</p>
+          {description && <p>{description}</p>}
+          {headerContent}
         </div>
         {action && <div className="student-page-actions">{action}</div>}
       </header>
