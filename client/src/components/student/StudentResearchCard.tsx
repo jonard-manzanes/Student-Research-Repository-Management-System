@@ -4,7 +4,7 @@ import { StudentStatus } from "./StudentUI";
 import type { StudentResearchRecord } from "../../types/studentResearch";
 import { studentResearchAccess } from "../../utils/studentResearch";
 
-export function StudentResearchCard({ record }: { record: StudentResearchRecord }) {
+export function StudentResearchCard({ record, actionLabel }: { record: StudentResearchRecord; actionLabel?: string }) {
   const authors = (record.authors ?? []).map(author => author.trim()).filter(Boolean);
   const keywords = [...new Set((record.keywords ?? []).map(keyword => keyword.trim()).filter(Boolean))].slice(0, 3);
   const summary = [record.year, record.domain?.trim()].filter(value => value !== undefined && value !== null && value !== "");
@@ -27,6 +27,7 @@ export function StudentResearchCard({ record }: { record: StudentResearchRecord 
         {keywords.length > 0 && <ul className="student-research-keywords" aria-label="Research keywords">
           {keywords.map(keyword => <li key={keyword}>{keyword}</li>)}
         </ul>}
+        {actionLabel && <span className="student-research-action">{actionLabel}</span>}
       </Card>
     </Link>
   );

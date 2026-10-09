@@ -19,7 +19,7 @@ export type StudentManuscript = {
   program_name: string | null;
   program_id: number | null;
   file_name: string | null;
-  permissions: { canEditDraft: boolean };
+  permissions: { canEditDraft: boolean; canResubmit?: boolean; revisionRequestId?: number | null };
 };
 export type ManuscriptListQuery = {
   search: string;
@@ -32,7 +32,13 @@ export type StudentManuscriptList = {
   items: StudentManuscript[];
   pagination: { page: number; pageSize: number; total: number; totalPages: number };
 };
+export type ManuscriptRevisionInput = { pdf: File; response: string; revisionId: number; currentVersion: number };
+export type ManuscriptRevisionResult = { manuscriptId: number; current_version: number; status: ManuscriptStatus };
+
 export type StudentRevision = {
+  manuscript_version_id?: number;
+  requested_by?: number;
+  reviewer_name?: string | null;
   id: number;
   reviewer_role: "adviser" | "department_head";
   remarks: string;
@@ -47,7 +53,7 @@ export type StudentManuscriptDetail = StudentManuscript & {
   archived_at: string | null;
   members: { id: number; first_name: string; last_name: string; is_lead: number }[];
   versions: { id: number; version_number: number; file_name: string; status: string; change_summary: string | null; created_at: string | null }[];
-  reviews: { id: number; reviewer_role: "adviser" | "department_head"; reviewer_name: string; decision: string; remarks: string | null; reviewed_at: string | null; created_at: string | null; version_number: number }[];
+  reviews: { id: number; reviewer_id?: number; reviewer_role: "adviser" | "department_head"; reviewer_name: string; decision: string; remarks: string | null; reviewed_at: string | null; created_at: string | null; version_number: number }[];
   revisions: StudentRevision[];
 };
 export type StudentDashboardData = {

@@ -4,7 +4,7 @@ import type {
   ManuscriptSubmissionResponse,
   SubmissionOptions,
 } from "../types/manuscript";
-import type { ManuscriptListQuery, StudentDashboardData, StudentManuscriptDetail, StudentManuscriptList } from "../types/studentManuscript";
+import type { ManuscriptRevisionInput, ManuscriptRevisionResult, ManuscriptListQuery, StudentDashboardData, StudentManuscriptDetail, StudentManuscriptList } from "../types/studentManuscript";
 
 const MANUSCRIPT_API_URL = "http://localhost:5000/api/manuscripts";
 export const MANUSCRIPTS_CHANGED_EVENT = "manuscripts-changed";
@@ -169,4 +169,26 @@ export function saveManuscriptDraft(
   onProgress?: (percent: number) => void,
 ) {
   return saveManuscript(input, token, "drafts", onProgress);
+}
+
+export async function submitManuscriptRevision(token: string | null, id: number, input: ManuscriptRevisionInput): Promise<ManuscriptRevisionResult> {
+  if (!token) throw new Error("Your session is no longer active. Please sign in again.");
+  const body = new FormData();
+  body.append("pdf", input.pdf, input.pdf.name);
+  body.append("response", input.response.trim());
+  body.append("revisionId", String(input.revisionId));
+  body.append("currentVersion", String(input.currentVersion));
+  let response: Response;
+  try {
+    response = await fetch(MANUSCRIPT_API_URL + "/" + id + "/revisions", {
+      method: "POST", headers: { Authorization: "Bearer " + token }, body,
+    });
+  } catch (failure) {
+    throw new Error("Could not connect to the backend. Refresh to check whether your revision was received before retrying.", { cause: failure });
+  }
+  if (response.status === 401) notifyAuthSessionExpired();
+  const result = parseSubmissionResponse<ManuscriptRevisionResult>(await response.text());
+  if (!response.ok || !result.success || !result.data) throw new Error(result.message || "Unable to submit revision.");
+  window.dispatchEvent(new Event(MANUSCRIPTS_CHANGED_EVENT));
+  return result.data;
 }

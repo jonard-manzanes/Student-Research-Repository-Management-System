@@ -1,4 +1,4 @@
-const { S3Client, GetObjectCommand, PutObjectCommand } = require("@aws-sdk/client-s3");
+const { S3Client, GetObjectCommand, PutObjectCommand, DeleteObjectCommand } = require("@aws-sdk/client-s3");
 
 function getR2Config() {
   const endpoint = (process.env.R2_ENDPOINT || "").replace(/\/$/, "");
@@ -78,4 +78,10 @@ async function getPdfObject(fileUrl) {
   );
 }
 
-module.exports = { uploadPdf, getPublicUrl, getPdfObject };
+async function deletePdf(objectKey) {
+  const { endpoint, accessKeyId, secretAccessKey, bucketName } = getR2Config();
+  const client = new S3Client({ region: "auto", endpoint, credentials: { accessKeyId, secretAccessKey }, forcePathStyle: true });
+  await client.send(new DeleteObjectCommand({ Bucket: bucketName, Key: objectKey }));
+}
+
+module.exports = { uploadPdf, getPublicUrl, getPdfObject, deletePdf };

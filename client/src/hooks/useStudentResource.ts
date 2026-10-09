@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MANUSCRIPTS_CHANGED_EVENT } from "../services/manuscriptService";
 
 // No cached private data: refresh on mount, mutations, and return to this tab.
-export function useStudentResource<T>(load: (signal: AbortSignal) => Promise<T>) {
+export function useStudentResource<T>(load: (signal: AbortSignal) => Promise<T>, preserveDataOnRefresh = false) {
+  const previousLoad = useRef(load);
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
@@ -10,11 +11,13 @@ export function useStudentResource<T>(load: (signal: AbortSignal) => Promise<T>)
   const refresh = useCallback(() => setRefreshKey(value => value + 1), []);
   useEffect(() => {
     const controller = new AbortController();
+    const changedResource = previousLoad.current !== load;
+    previousLoad.current = load;
     void Promise.resolve().then(async () => {
       if (controller.signal.aborted) return;
       setIsLoading(true);
       setError("");
-      setData(null);
+      if (!preserveDataOnRefresh || changedResource) setData(null);
       try {
         const result = await load(controller.signal);
         if (!controller.signal.aborted) setData(result);
@@ -25,7 +28,7 @@ export function useStudentResource<T>(load: (signal: AbortSignal) => Promise<T>)
       }
     });
     return () => controller.abort();
-  }, [load, refreshKey]);
+  }, [load, refreshKey, preserveDataOnRefresh]);
   useEffect(() => {
     const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
     window.addEventListener("focus", refresh);

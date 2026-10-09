@@ -1,3 +1,5 @@
+const adviserAdviseeService = require("../services/adviserAdviseeService");
+const adviserDashboardService = require("../services/adviserDashboardService");
 const adviserReviewModel = require("../models/adviserReviewModel");
 const { getPdfObject } = require("../services/r2Service");
 
@@ -10,6 +12,28 @@ function requireAdviser(req, res) {
   if (req.user?.role === "adviser" && req.user.id) return true;
   res.status(403).json({ success: false, message: "Adviser access is required." });
   return false;
+}
+
+async function getAdvisees(req, res, next) {
+  if (!requireAdviser(req, res)) return;
+  try {
+    res.setHeader("Cache-Control", "private, no-store");
+    return res.json({ success: true, data: await adviserAdviseeService.list(req.user.id) });
+  } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
+    return next(error);
+  }
+}
+
+async function getDashboard(req, res, next) {
+  if (!requireAdviser(req, res)) return;
+  try {
+    res.setHeader("Cache-Control", "private, no-store");
+    return res.json({ success: true, data: await adviserDashboardService.dashboard(req.user.id) });
+  } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
+    return next(error);
+  }
 }
 
 async function listManuscripts(req, res) {
@@ -147,6 +171,8 @@ async function applyDecision(req, res, decision, remarks, dueDate = null) {
 }
 
 module.exports = {
+  getAdvisees,
+  getDashboard,
   listManuscripts,
   getManuscript,
   getManuscriptPdf,

@@ -1,7 +1,9 @@
+import { MANUSCRIPTS_CHANGED_EVENT } from "./manuscriptService";
 import { notifyAuthSessionExpired } from "../contexts/sessionEvents";
-import type { AdviserManuscriptRow, AdviserReviewDetail } from "../types/adviserReview";
+import type { AdviserHistoryQuery, AdviserHistoryList, AdviserHistoryDetail, AdviserAdviseeList, AdviserDashboardData, AdviserManuscriptRow, AdviserReviewDetail } from "../types/adviserReview";
 
-const ADVISER_API_URL = "http://localhost:5000/api/adviser/manuscripts";
+const ADVISER_API_BASE = "http://localhost:5000/api/adviser";
+const ADVISER_API_URL = ADVISER_API_BASE + "/manuscripts";
 
 type ApiResponse<T> = {
   success: boolean;
@@ -17,22 +19,32 @@ async function parseResponse<T>(response: Response): Promise<ApiResponse<T>> {
   }
 }
 
-async function getJson<T>(url: string, token: string): Promise<T> {
+async function getJson<T>(url: string, token: string, signal?: AbortSignal): Promise<T> {
+  if (!token) throw new Error("Your session is no longer active. Please sign in again.");
   let response: Response;
   try {
     response = await fetch(url, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${token}` }, signal, cache: "no-store",
     });
-  } catch {
-    throw new Error("Could not connect to the backend. Make sure it is running at http://localhost:5000.");
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new Error("Could not connect to the backend. Make sure it is running at http://localhost:5000.", { cause: error });
   }
 
-  const result = await parseResponse<T>(response);
   if (response.status === 401) notifyAuthSessionExpired();
+  const result = await parseResponse<T>(response);
   if (!response.ok || !result.success || result.data === undefined) {
     throw new Error(result.message || "The request could not be completed.");
   }
   return result.data;
+}
+
+export function getAdviserAdvisees(token: string | null, signal?: AbortSignal) {
+  return getJson<AdviserAdviseeList>(ADVISER_API_BASE + "/advisees", token ?? "", signal);
+}
+
+export function getAdviserDashboard(token: string | null, signal?: AbortSignal) {
+  return getJson<AdviserDashboardData>(ADVISER_API_BASE + "/dashboard", token ?? "", signal);
 }
 
 export function getReviewableManuscripts(token: string) {
@@ -87,6 +99,7 @@ async function postAction(
   if (!response.ok || !result.success) {
     throw new Error(result.message || "The review action could not be completed.");
   }
+  window.dispatchEvent(new Event(MANUSCRIPTS_CHANGED_EVENT));
   return result.message || "Review action completed.";
 }
 
@@ -101,4 +114,25 @@ export function requestManuscriptRevision(
   dueDate: string,
 ) {
   return postAction(token, manuscriptId, "request-revision", { remarks, dueDate });
+}
+
+export function getAdviserReviewHistory(token: string | null, query: AdviserHistoryQuery, signal?: AbortSignal) {
+  const params = new URLSearchParams({ search: query.search, decision: query.decision, sort: query.sort, page: String(query.page), pageSize: String(query.pageSize) });
+  return getJson<AdviserHistoryList>(ADVISER_API_BASE + "/reviews?" + params, token ?? "", signal);
+}
+export function getHistoricalAdviserReview(token: string | null, id: string, signal?: AbortSignal) {
+  return getJson<AdviserHistoryDetail>(ADVISER_API_BASE + "/reviews/" + encodeURIComponent(id), token ?? "", signal);
+}
+export async function getHistoricalReviewPdf(token: string | null, reviewId: number, signal?: AbortSignal) {
+  if (!token) throw new Error("Please sign in again.");
+  let response: Response;
+  try {
+    response = await fetch(ADVISER_API_BASE + "/reviews/" + reviewId + "/file", { headers: { Authorization: `Bearer ${token}` }, signal, cache: "no-store" });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new Error("Could not load the reviewed PDF.", { cause: error });
+  }
+  if (response.status === 401) notifyAuthSessionExpired();
+  if (!response.ok) { const result = await parseResponse<never>(response); throw new Error(result.message || "Reviewed PDF unavailable."); }
+  return response.blob();
 }

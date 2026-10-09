@@ -1,0 +1,20 @@
+.adviser-dashboard-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.adviser-dashboard-stat-label { margin: 0; color: var(--muted); font-size: 12px; }
+.adviser-dashboard-stat-value { display: block; margin: 8px 0 0; font-size: 20px; line-height: 1.4; }
+.adviser-dashboard-section-title { margin: 0 0 12px; font-size: 16px; }
+.adviser-dashboard-queue { margin: 0; padding: 0; list-style: none; }
+.adviser-dashboard-queue > li + li { border-top: 1px solid var(--line); }
+.adviser-dashboard-review { display: block; padding: 14px 10px; border-radius: 4px; color: inherit; text-decoration: none; }
+.adviser-dashboard-review:hover { background: var(--surface-subtle); }
+.adviser-dashboard-review:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.adviser-dashboard-review-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
+.adviser-dashboard-review-heading h3 { flex: 1 1 240px; min-width: 0; margin: 0; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.adviser-dashboard-review-metadata { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 16px; margin: 10px 0 0; }
+.role-page .adviser-dashboard-review-metadata > div { min-width: 0; border: 0; padding: 0; }
+.adviser-dashboard-review-metadata dt { color: var(--muted); font-size: 12px; }
+.adviser-dashboard-review-metadata dd { margin: 2px 0 0; font-size: 13px; overflow-wrap: anywhere; }
+@media (max-width: 1100px) { .adviser-dashboard-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .adviser-dashboard-review-metadata { grid-template-columns: 1fr; } .adviser-dashboard-review { padding: 12px 4px; } }
+@media (max-width: 420px) { .adviser-dashboard-stats { grid-template-columns: 1fr; } }
+
+.adviser-dashboard-stats .role-summary-helper { display: block; }

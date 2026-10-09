@@ -1,14 +1,16 @@
 const db = require("../db/database");
 
-async function listForAdviser(adviserId) {
-  const [rows] = await db.execute(
+async function listForAdviser(adviserId, connection = db) {
+  const [rows] = await connection.execute(
     `SELECT m.id, m.title, m.student_id, m.current_version, m.submitted_at, m.status,
+            version.created_at AS version_created_at,
             CONCAT(student.first_name, ' ', student.last_name) AS student_name,
             program.name AS program_name, department.name AS department_name
      FROM manuscripts AS m
      INNER JOIN users AS student ON student.id = m.student_id
      LEFT JOIN programs AS program ON program.id = student.program_id
      LEFT JOIN departments AS department ON department.id = student.department_id
+     LEFT JOIN manuscript_versions AS version ON version.manuscript_id = m.id AND version.version_number = m.current_version
      WHERE m.adviser_id = ? AND m.status = 'under_adviser_review'
      ORDER BY m.submitted_at ASC, m.id ASC`,
     [adviserId],

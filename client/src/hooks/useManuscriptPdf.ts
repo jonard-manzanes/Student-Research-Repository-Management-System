@@ -3,7 +3,7 @@ import { getStudentManuscriptPdf } from "../services/manuscriptService";
 
 // One private PDF resource is shared by the detail page's document controls.
 // It is discarded on document/session changes, refresh, or unmount.
-export function useManuscriptPdf(token: string | null, manuscriptId: number, fileName: string, versionNumber?: number) {
+export function useManuscriptPdf(token: string | null, manuscriptId: number, fileName: string, versionNumber?: number, loadFile = getStudentManuscriptPdf) {
   const key = JSON.stringify([token, manuscriptId, fileName, versionNumber]);
   const [state, setState] = useState({ key, previewUrl: "", loading: null as "preview" | "download" | null, error: "" });
   const controller = useRef<AbortController | null>(null);
@@ -18,7 +18,7 @@ export function useManuscriptPdf(token: string | null, manuscriptId: number, fil
       activeUrls.clear();
       cachedPdf.current = null;
     };
-  }, [key]);
+  }, [key, loadFile]);
   function closePreview() {
     if (previewUrl) {
       URL.revokeObjectURL(previewUrl);
@@ -33,7 +33,7 @@ export function useManuscriptPdf(token: string | null, manuscriptId: number, fil
     controller.current = request;
     setState(current => ({ key, previewUrl: current.key === key ? current.previewUrl : "", loading: action, error: "" }));
     try {
-      const blob = cachedPdf.current?.key === key ? cachedPdf.current.blob : await getStudentManuscriptPdf(token, manuscriptId, request.signal);
+      const blob = cachedPdf.current?.key === key ? cachedPdf.current.blob : await loadFile(token, manuscriptId, request.signal);
       if (request.signal.aborted) return;
       if (blob.type !== "application/pdf") throw new Error("The file response is not a PDF. Please try again.");
       cachedPdf.current = { key, blob };

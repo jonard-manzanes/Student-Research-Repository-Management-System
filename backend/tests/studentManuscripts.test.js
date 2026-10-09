@@ -230,3 +230,396 @@ test('unexpected database errors reach the error handler without exposing databa
     assert(!JSON.stringify(result.body).includes('private database'));
   } finally { service.dashboard = previous; }
 });
+
+
+test('adviser dashboard counts actual scoped requests, distinct approvals and assigned authors', async () => {
+  for (const [id, active] of [[9,1],[10,1],[11,0]]) {
+    await connection.execute("INSERT INTO users (id,first_name,last_name,email,password_hash,role,is_active) VALUES (?,'Dashboard','Adviser',?,'unused','adviser',?)", [id,'adviser' + id + '@example.invalid',active]);
+  }
+  for (const [id, status, adviser] of [[201,'under_adviser_review',9],[202,'revision_required',9],[203,'under_department_head_review',9],[204,'archived',9],[205,'under_adviser_review',5]]) {
+    await connection.execute("INSERT INTO manuscripts (id,student_id,adviser_id,title,status,current_version,submitted_at) VALUES (?,4,?,?,?,2,'2026-10-01 10:00:00')", [id,adviser,'Dashboard manuscript ' + id,status]);
+    for (const number of [1,2]) await connection.execute("INSERT INTO manuscript_versions (id,manuscript_id,version_number,file_name,file_url,uploaded_by,status,created_at) VALUES (?,?,?,'test.pdf','https://storage.invalid/test.pdf',4,'submitted',?)", [id * 10 + number,id,number,number === 1 ? '2026-10-01 10:00:00' : '2026-10-09 10:00:00']);
+  }
+  await connection.query('INSERT INTO manuscript_members (manuscript_id,student_id,is_lead) VALUES (201,4,1),(201,2,0),(202,2,0),(203,3,0),(204,7,0)');
+  for (const [manuscript, requestedBy, role, state] of [[202,9,'adviser','pending'],[202,9,'adviser','overdue'],[202,9,'adviser','resolved'],[202,5,'adviser','pending'],[202,6,'department_head','pending'],[205,9,'adviser','pending']]) {
+    await connection.execute("INSERT INTO revision_requests (manuscript_id,manuscript_version_id,requested_by,reviewer_role,remarks,status,due_date) VALUES (?,?,?,?,'Actual request',?,'2026-12-01')", [manuscript,manuscript * 10 + 2,requestedBy,role,state]);
+  }
+  for (const [version, reviewer] of [[2031,9],[2032,9],[2042,5]]) await connection.execute("INSERT INTO reviews (manuscript_version_id,reviewer_id,reviewer_role,decision,reviewed_at) VALUES (?,?,'adviser','approved',NOW())", [version,reviewer]);
+  const result = await request('/api/adviser/dashboard?adviserId=5', {}, token(9,'adviser'));
+  assert.equal(result.response.status, 200);
+  assert.equal(result.response.headers.get('cache-control'), 'private, no-store');
+  assert.deepEqual(result.body.data.summary, { pendingReviews: 1, revisionRequests: 2, approvedManuscripts: 1, assignedStudents: 3 });
+  assert.deepEqual(result.body.data.manuscripts.map(item => item.id), [201]);
+  assert.equal(result.body.data.manuscripts[0].current_version, 2);
+  assert.equal(result.body.data.manuscripts[0].review_date_kind, 'uploaded');
+  assert.equal(result.body.data.manuscripts[0].review_date, result.body.data.manuscripts[0].version_created_at);
+  assert(!JSON.stringify(result.body.data).includes('file_url'));
+  const queue = await request('/api/adviser/manuscripts', {}, token(9,'adviser'));
+  assert.equal(result.body.data.summary.pendingReviews, queue.body.data.length);
+  const empty = await request('/api/adviser/dashboard', {}, token(10,'adviser'));
+  assert.deepEqual(empty.body.data.summary, { pendingReviews: 0, revisionRequests: 0, approvedManuscripts: 0, assignedStudents: 0 });
+  assert.deepEqual(empty.body.data.manuscripts, []);
+});
+
+test('adviser dashboard protects identity and forwards database failures safely', async () => {
+  assert.equal((await request('/api/adviser/dashboard', {}, null)).response.status, 401);
+  assert.equal((await request('/api/adviser/dashboard', {}, 'invalid')).response.status, 401);
+  for (const role of ['student','department_head','admin']) assert.equal((await request('/api/adviser/dashboard', {}, token(9,role))).response.status, 403);
+  assert.equal((await request('/api/adviser/dashboard', {}, token(11,'adviser'))).response.status, 403);
+  assert.equal((await request('/api/adviser/dashboard', {}, token(99999,'adviser'))).response.status, 403);
+  const dashboardService = require('../src/services/adviserDashboardService');
+  const original = dashboardService.dashboard;
+  dashboardService.dashboard = async () => { throw new Error('private SQL details'); };
+  try {
+    const result = await request('/api/adviser/dashboard', {}, token(9,'adviser'));
+    assert.equal(result.response.status, 500);
+    assert(!JSON.stringify(result.body).includes('private SQL'));
+  } finally { dashboardService.dashboard = original; }
+});
+
+
+test('adviser dashboard refresh reflects actual approvals and revision workflow transitions', async () => {
+  const approved = await request('/api/adviser/manuscripts/201/approve', { method: 'POST' }, token(9,'adviser'));
+  assert.equal(approved.response.status, 200);
+  let dashboard = (await request('/api/adviser/dashboard', {}, token(9,'adviser'))).body.data;
+  assert.equal(dashboard.summary.pendingReviews, 0);
+  assert.equal(dashboard.summary.approvedManuscripts, 2);
+  assert.deepEqual(dashboard.manuscripts, []);
+  await connection.query("INSERT INTO manuscripts (id,student_id,adviser_id,title,status,current_version,submitted_at) VALUES (206,4,9,'New review','under_adviser_review',1,NOW())");
+  await connection.query("INSERT INTO manuscript_versions (id,manuscript_id,version_number,file_name,file_url,uploaded_by,status) VALUES (2061,206,1,'review.pdf','https://storage.invalid/review.pdf',4,'submitted')");
+  dashboard = (await request('/api/adviser/dashboard', {}, token(9,'adviser'))).body.data;
+  assert.equal(dashboard.summary.pendingReviews, 1);
+  assert.equal(dashboard.manuscripts[0].review_date_kind, 'submitted');
+  assert.equal(dashboard.manuscripts[0].review_date, dashboard.manuscripts[0].submitted_at);
+  const revision = await request('/api/adviser/manuscripts/206/request-revision', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ remarks: 'Clarify the methodology.', dueDate: '2026-12-01' }) }, token(9,'adviser'));
+  assert.equal(revision.response.status, 200);
+  dashboard = (await request('/api/adviser/dashboard', {}, token(9,'adviser'))).body.data;
+  assert.equal(dashboard.summary.pendingReviews, 0);
+  assert.equal(dashboard.summary.revisionRequests, 3);
+  assert.deepEqual(dashboard.manuscripts, []);
+});
+
+test('actual adviser frontend dashboard service reads authenticated database results end to end', async () => {
+  const fs = require('node:fs');
+  const ts = require('../../client/node_modules/typescript');
+  const oldExtension = require.extensions['.ts'];
+  const originalFetch = global.fetch;
+  require.extensions['.ts'] = (module, filename) => module._compile(ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText, filename);
+  global.fetch = (url, options) => originalFetch(String(url).replace('http://localhost:5000', base), options);
+  try {
+    const api = require('../../client/src/services/adviserReviewService.ts');
+    const result = await api.getAdviserDashboard(token(9,'adviser'));
+    assert.deepEqual(result.summary, { pendingReviews: 0, revisionRequests: 3, approvedManuscripts: 2, assignedStudents: 3 });
+    assert.deepEqual(result.manuscripts, []);
+  } finally {
+    global.fetch = originalFetch;
+    if (oldExtension) require.extensions['.ts'] = oldExtension;
+    else delete require.extensions['.ts'];
+  }
+});
+
+
+test('advisees include only active assigned lead and group authors, with all scoped manuscripts', async () => {
+  const result = await request('/api/adviser/advisees?adviserId=5', {}, token(9,'adviser'));
+  assert.equal(result.response.status, 200);
+  assert.equal(result.response.headers.get('cache-control'), 'private, no-store');
+  const { total, students } = result.body.data;
+  assert.equal(total, 3);
+  assert.deepEqual(students.map(student => student.id).sort(), [2,3,4]);
+  const lead = students.find(student => student.id === 4);
+  assert.equal(lead.manuscripts.filter(manuscript => manuscript.id === 201).length, 1);
+  assert(lead.manuscripts.length > 1);
+  assert(lead.manuscripts.every(manuscript => manuscript.author_role === 'lead'));
+  assert(!lead.manuscripts.some(manuscript => manuscript.id === 205));
+  const member = students.find(student => student.id === 2);
+  assert.deepEqual(member.manuscripts.map(manuscript => manuscript.id).sort(), [201,202]);
+  assert(member.manuscripts.every(manuscript => manuscript.author_role === 'member'));
+  assert.equal(member.manuscripts.find(manuscript => manuscript.id === 201).latest_version, 2);
+  assert.equal(students.find(student => student.id === 3).manuscripts[0].status, 'under_department_head_review');
+  assert.equal(total, (await request('/api/adviser/dashboard', {}, token(9,'adviser'))).body.data.summary.assignedStudents);
+  assert(!JSON.stringify(students).includes('file_url'));
+  assert.deepEqual((await request('/api/adviser/advisees', {}, token(10,'adviser'))).body.data, { total: 0, students: [] });
+});
+
+test('advisee endpoint rejects unauthorized identities and sanitizes database failures', async () => {
+  assert.equal((await request('/api/adviser/advisees', {}, null)).response.status, 401);
+  assert.equal((await request('/api/adviser/advisees', {}, 'invalid')).response.status, 401);
+  for (const role of ['student','department_head','admin']) assert.equal((await request('/api/adviser/advisees', {}, token(9,role))).response.status, 403);
+  assert.equal((await request('/api/adviser/advisees', {}, token(11,'adviser'))).response.status, 403);
+  const service = require('../src/services/adviserAdviseeService');
+  const original = service.list;
+  service.list = async () => { throw new Error('private query details'); };
+  try {
+    const result = await request('/api/adviser/advisees', {}, token(9,'adviser'));
+    assert.equal(result.response.status, 500);
+    assert(!JSON.stringify(result.body).includes('private query'));
+  } finally { service.list = original; }
+});
+
+
+test('review history preserves separate version decisions, filters and real pagination', async () => {
+  const result = await request('/api/adviser/reviews', {}, token(9,'adviser'));
+  assert.equal(result.response.status, 200);
+  assert.equal(result.body.data.pagination.total, 4);
+  assert.equal(result.response.headers.get('cache-control'), 'private, no-store');
+  const versionEvents = result.body.data.items.filter(item => item.manuscript_id === 203);
+  assert.equal(versionEvents.length, 2);
+  assert.deepEqual(versionEvents.map(item => item.version_number).sort(), [1,2]);
+  assert.equal(new Set(versionEvents.map(item => item.id)).size, 2);
+  assert(versionEvents.every(item => item.decision === 'approved'));
+  const revision = await request('/api/adviser/reviews?decision=revision_required', {}, token(9,'adviser'));
+  assert.equal(revision.body.data.pagination.total, 1);
+  assert.equal((await request('/api/adviser/reviews?search=Test%20User%203', {}, token(9,'adviser'))).body.data.pagination.total, 2);
+  assert.equal((await request('/api/adviser/reviews?search=Dashboard%20manuscript%20203', {}, token(9,'adviser'))).body.data.pagination.total, 2);
+  assert.equal((await request('/api/adviser/reviews?search=%25', {}, token(9,'adviser'))).body.data.pagination.total, 0);
+  const first = (await request('/api/adviser/reviews?pageSize=1', {}, token(9,'adviser'))).body.data;
+  const second = (await request('/api/adviser/reviews?pageSize=1&page=2', {}, token(9,'adviser'))).body.data;
+  assert.notEqual(first.items[0].id, second.items[0].id);
+  assert.equal(first.pagination.totalPages, 4);
+  const oldest = (await request('/api/adviser/reviews?sort=oldest', {}, token(9,'adviser'))).body.data.items;
+  assert.deepEqual(oldest.map(item => item.id), [...result.body.data.items].reverse().map(item => item.id));
+  const detail = (await request('/api/adviser/reviews/' + revision.body.data.items[0].id, {}, token(9,'adviser'))).body.data;
+  assert.equal(detail.remarks, 'Clarify the methodology.');
+  assert.equal(detail.version_number, 1);
+  assert.equal(detail.revisions.length, 1);
+  assert.equal(detail.revisions[0].due_date, '2026-12-01');
+  assert.equal(detail.can_access_pdf, 0);
+  assert(!JSON.stringify(detail).includes('file_url'));
+  assert.equal((await request('/api/adviser/reviews', {}, token(10,'adviser'))).body.data.pagination.total, 0);
+});
+
+test('historical PDF reads preserve exact-version access and reviews are immutable', async () => {
+  await connection.query("INSERT INTO manuscripts (id,student_id,adviser_id,title,status,current_version,submitted_at) VALUES (207,4,9,'Returned manuscript','under_adviser_review',1,NOW())");
+  await connection.query("INSERT INTO manuscript_versions (id,manuscript_id,version_number,file_name,file_url,uploaded_by,status) VALUES (2071,207,1,'reviewed.pdf','https://storage.invalid/reviewed.pdf',4,'submitted')");
+  const [insert] = await connection.query("INSERT INTO reviews (manuscript_version_id,reviewer_id,reviewer_role,decision,remarks,reviewed_at) VALUES (2071,9,'adviser','revision_required','Original feedback',NOW())");
+  const id = insert.insertId;
+  const detail = (await request('/api/adviser/reviews/' + id, {}, token(9,'adviser'))).body.data;
+  assert.equal(detail.can_access_pdf, 1);
+  const pdf = await fetch(base + '/api/adviser/reviews/' + id + '/file', { headers: { Authorization: 'Bearer ' + token(9,'adviser') } });
+  assert.equal(pdf.status, 200);
+  assert.equal(await pdf.text(), '%PDF-test');
+  const beforeReads = reads;
+  assert.equal((await request('/api/adviser/reviews/' + id + '/file', {}, token(10,'adviser'))).response.status, 404);
+  await connection.query('UPDATE manuscripts SET current_version=2 WHERE id=207');
+  assert.equal((await request('/api/adviser/reviews/' + id + '/file', {}, token(9,'adviser'))).response.status, 404);
+  assert.equal(reads, beforeReads, 'storage is not accessed for forbidden or mismatched versions');
+  assert.equal((await request('/api/adviser/reviews/' + id, {}, token(10,'adviser'))).response.status, 404);
+  assert.equal((await request('/api/adviser/reviews', {}, null)).response.status, 401);
+  assert.equal((await request('/api/adviser/reviews', {}, token(4,'student'))).response.status, 403);
+  assert.equal((await request('/api/adviser/reviews', {}, token(11,'adviser'))).response.status, 403);
+  for (const query of ['decision=unknown','sort=constructor','page=0','pageSize=51']) assert.equal((await request('/api/adviser/reviews?' + query, {}, token(9,'adviser'))).response.status, 400);
+  assert.equal((await request('/api/adviser/reviews/bad-id', {}, token(9,'adviser'))).response.status, 400);
+  const mutation = await fetch(base + '/api/adviser/reviews/' + id, { method: 'POST', headers: { Authorization: 'Bearer ' + token(9,'adviser') } });
+  assert.equal(mutation.status, 404);
+  const [rows] = await connection.execute('SELECT decision,remarks FROM reviews WHERE id=?', [id]);
+  assert.equal(rows[0].decision, 'revision_required');
+  assert.equal(rows[0].remarks, 'Original feedback');
+});
+
+
+test('history retains orphaned review events without granting PDF access', async () => {
+  // Deliberately simulate existing-data corruption only in the isolated test database.
+  await connection.query('SET FOREIGN_KEY_CHECKS=0');
+  try {
+    await connection.query("INSERT INTO manuscript_versions (id,manuscript_id,version_number,file_name,file_url,uploaded_by,status) VALUES (9991,999,7,'orphan.pdf','https://storage.invalid/orphan.pdf',4,'approved')");
+  } finally { await connection.query('SET FOREIGN_KEY_CHECKS=1'); }
+  const [insert] = await connection.query("INSERT INTO reviews (manuscript_version_id,reviewer_id,reviewer_role,decision,remarks,reviewed_at) VALUES (9991,9,'adviser','approved','Preserved decision',NOW())");
+  const id = insert.insertId;
+  const history = (await request('/api/adviser/reviews', {}, token(9,'adviser'))).body.data;
+  const event = history.items.find(item => item.id === id);
+  assert(event);
+  assert.equal(event.title, null);
+  assert.equal(event.version_number, 7);
+  assert.equal(event.decision, 'approved');
+  assert.equal(event.can_access_pdf, 0);
+  const detail = (await request('/api/adviser/reviews/' + id, {}, token(9,'adviser'))).body.data;
+  assert.equal(detail.remarks, 'Preserved decision');
+  const beforeReads = reads;
+  assert.equal((await request('/api/adviser/reviews/' + id + '/file', {}, token(9,'adviser'))).response.status, 404);
+  assert.equal(reads, beforeReads);
+});
+
+function revisionForm(revisionId, currentVersion = 1, content = '%PDF-1.7\nrevision content', response = '') {
+  const form = new FormData();
+  form.append('revisionId', String(revisionId));
+  form.append('currentVersion', String(currentVersion));
+  form.append('response', response);
+  if (content !== null) form.append('pdf', new Blob([content], { type: 'application/pdf' }), 'revision.pdf');
+  return form;
+}
+async function revisionFixture(id, role = 'adviser', state = 'pending') {
+  const status = role === 'adviser' ? 'revision_required' : 'department_head_revision_required';
+  await connection.execute("INSERT INTO manuscripts (id,student_id,adviser_id,department_head_id,title,status,current_version,submitted_at) VALUES (?,1,5,6,'Revision integration',?,1,'2026-10-01 10:00:00')", [id,status]);
+  await connection.execute("INSERT INTO manuscript_versions (id,manuscript_id,version_number,file_name,file_url,uploaded_by,status) VALUES (?,?,1,'original.pdf','https://storage.invalid/original.pdf',1,'revision_required')", [id * 10,id]);
+  await connection.execute('INSERT INTO manuscript_members (manuscript_id,student_id,is_lead) VALUES (?,2,0)', [id]);
+  if (role === 'department_head') await connection.execute("INSERT INTO reviews (manuscript_version_id,reviewer_id,reviewer_role,decision,remarks,reviewed_at) VALUES (?,5,'adviser','approved','Original approval',NOW())", [id*10]);
+  const [review] = await connection.execute("INSERT INTO reviews (manuscript_version_id,reviewer_id,reviewer_role,decision,remarks,reviewed_at) VALUES (?,?,?,'revision_required','Specific requested changes',NOW())", [id*10,role==='adviser'?5:6,role]);
+  const [revision] = await connection.execute("INSERT INTO revision_requests (manuscript_id,manuscript_version_id,requested_by,reviewer_role,remarks,due_date,status) VALUES (?,?,?,?,'Specific requested changes','2026-10-01',?)", [id,id*10,role==='adviser'?5:6,role,state]);
+  return { revisionId: revision.insertId, reviewId: review.insertId };
+}
+
+test('adviser revision creates a new version, retains original data, resolves request and refreshes dashboard', async () => {
+  const { revisionId, reviewId } = await revisionFixture(301, 'adviser', 'overdue');
+  const before = (await request('/api/manuscripts/dashboard')).body.data.summary;
+  assert.equal((await request('/api/manuscripts/301')).body.data.permissions.canResubmit, true);
+  assert.equal((await request('/api/manuscripts/301', {}, token(2))).body.data.permissions.canResubmit, false);
+  const result = await request('/api/manuscripts/301/revisions', { method: 'POST', body: revisionForm(revisionId,1,undefined,'  Addressed the requested changes.  ') });
+  assert.equal(result.response.status, 201);
+  assert.deepEqual(result.body.data, { manuscriptId:301,current_version:2,status:'under_adviser_review' });
+  const detail = (await request('/api/manuscripts/301')).body.data;
+  assert.equal(detail.permissions.canResubmit, false);
+  assert.equal(detail.versions.length, 2);
+  assert.equal(detail.versions[1].file_name, 'original.pdf');
+  assert.equal(detail.versions[0].change_summary, 'Addressed the requested changes.');
+  assert.equal(detail.reviews.find(item=>item.id===reviewId).remarks, 'Specific requested changes');
+  assert.equal(detail.revisions[0].status,'resolved');
+  assert.equal(detail.revisions[0].reviewer_name,'Test User 5');
+  assert.equal(detail.revisions[0].manuscript_version_id,3010);
+  const [rows] = await connection.execute('SELECT submitted_at FROM manuscripts WHERE id=301');
+  assert.equal(rows[0].submitted_at.toISOString().slice(0,10),'2026-10-01');
+  const dashboard = (await request('/api/manuscripts/dashboard')).body.data;
+  assert.equal(dashboard.summary.requiringRevision, before.requiringRevision-1);
+  assert.equal(dashboard.summary.pendingReviews,before.pendingReviews+1);
+  assert(!dashboard.requiredActions.some(item=>item.id===301));
+  assert(dashboard.updates.some(item=>item.description?.includes('Submitted version 2')));
+  assert((await request('/api/adviser/manuscripts',{},token(5,'adviser'))).body.data.some(item=>item.id===301));
+  assert.equal((await request('/api/manuscripts/301/revisions',{method:'POST',body:revisionForm(revisionId)})).response.status,409);
+  assert.equal((await request('/api/manuscripts/301')).body.data.versions.length,2);
+});
+
+test('department head revision returns directly to the head without inventing a new adviser decision', async () => {
+  const { revisionId }=await revisionFixture(302,'department_head');
+  const result=await request('/api/manuscripts/302/revisions',{method:'POST',body:revisionForm(revisionId)});
+  assert.equal(result.response.status,201);
+  assert.equal(result.body.data.status,'under_department_head_review');
+  const detail=(await request('/api/manuscripts/302')).body.data;
+  assert.equal(detail.current_version,2);
+  assert.equal(detail.reviews.length,2);
+  assert(detail.reviews.every(review=>review.version_number===1));
+  assert.equal(detail.revisions[0].status,'resolved');
+  assert(!(await request('/api/adviser/manuscripts',{},token(5,'adviser'))).body.data.some(item=>item.id===302));
+  const [notifications]=await connection.execute("SELECT user_id FROM notifications WHERE manuscript_id=302 AND title='Manuscript revision submitted'");
+  assert.deepEqual(notifications.map(item=>item.user_id),[6]);
+});
+
+test('revision authorization and validation reject unrelated users, members, stale requests and invalid PDFs before storage', async () => {
+  const { revisionId }=await revisionFixture(303);
+  const storage=require('../src/services/r2Service');
+  const original=storage.uploadPdf;
+  let uploads=0;
+  storage.uploadPdf=async(...args)=>{uploads++;return original(...args);};
+  try {
+    const post=(body,identity=token())=>request('/api/manuscripts/303/revisions',{method:'POST',body},identity);
+    assert.equal((await post(revisionForm(revisionId),null)).response.status,401);
+    assert.equal((await post(revisionForm(revisionId),token(5,'adviser'))).response.status,403);
+    for(const id of [2,3]) assert.equal((await post(revisionForm(revisionId),token(id))).response.status,404);
+    assert.equal((await post(revisionForm(revisionId),token(7))).response.status,403);
+    for(const [rid,version,content] of [[revisionId,1,null],[revisionId,1,'not a PDF'],['bad',1,undefined]]) {
+      assert.equal((await post(revisionForm(rid,version,content))).response.status,400);
+    }
+    assert.equal((await post(revisionForm(revisionId+1))).response.status,409);
+    assert.equal((await post(revisionForm(revisionId,2))).response.status,409);
+    assert.equal((await post(revisionForm(revisionId,1,undefined,'x'.repeat(10001)))).response.status,400);
+    await connection.query("UPDATE revision_requests SET status='resolved' WHERE manuscript_id=303");
+    assert.equal((await post(revisionForm(revisionId))).response.status,409);
+    assert.equal(uploads,0);
+    assert.equal((await request('/api/manuscripts/303')).body.data.versions.length,1);
+  } finally {storage.uploadPdf=original;}
+});
+
+test('head revisions require a matching assigned requester and recorded adviser approval', async()=>{
+  const { revisionId }=await revisionFixture(304,'department_head');
+  await connection.query("DELETE r FROM reviews r INNER JOIN manuscript_versions v ON v.id=r.manuscript_version_id WHERE v.manuscript_id=304 AND r.reviewer_role='adviser'");
+  assert.equal((await request('/api/manuscripts/304')).body.data.permissions.canResubmit,false);
+  assert.equal((await request('/api/manuscripts/304/revisions',{method:'POST',body:revisionForm(revisionId)})).response.status,409);
+  const fixture=await revisionFixture(305);
+  await connection.query('UPDATE revision_requests SET requested_by=9 WHERE manuscript_id=305');
+  assert.equal((await request('/api/manuscripts/305/revisions',{method:'POST',body:revisionForm(fixture.revisionId)})).response.status,409);
+});
+
+test('upload and database failures roll back resubmission and clean up newly uploaded objects', async()=>{
+  const {revisionId}=await revisionFixture(306);
+  const storage=require('../src/services/r2Service');
+  const model=require('../src/models/manuscriptRevisionModel');
+  const originalUpload=storage.uploadPdf,originalDelete=storage.deletePdf,originalCreate=model.createVersion;
+  let removed=0;
+  try {
+    storage.uploadPdf=async()=>{throw new Error('private storage failure');};
+    let result=await request('/api/manuscripts/306/revisions',{method:'POST',body:revisionForm(revisionId)});
+    assert.equal(result.response.status,500);
+    assert(!JSON.stringify(result.body).includes('private storage'));
+    assert.equal((await request('/api/manuscripts/306')).body.data.current_version,1);
+    storage.uploadPdf=originalUpload;
+    storage.deletePdf=async()=>{removed++;};
+    model.createVersion=async(...args)=>{await originalCreate(...args);throw new Error('private SQL failure');};
+    result=await request('/api/manuscripts/306/revisions',{method:'POST',body:revisionForm(revisionId)});
+    assert.equal(result.response.status,500);
+    assert.equal(removed,1);
+    const detail=(await request('/api/manuscripts/306')).body.data;
+    assert.equal(detail.current_version,1);
+    assert.equal(detail.versions.length,1);
+    assert.equal(detail.revisions[0].status,'pending');
+  } finally {storage.uploadPdf=originalUpload;storage.deletePdf=originalDelete;model.createVersion=originalCreate;}
+});
+
+test('simultaneous revision requests serialize to exactly one new version and one upload', async()=>{
+  const {revisionId}=await revisionFixture(307);
+  const database=require('../src/db/database');
+  const originalGet=database.getConnection;
+  const storage=require('../src/services/r2Service'),originalUpload=storage.uploadPdf;
+  const leases=[];
+  let uploads=0;
+  database.getConnection=async()=>{
+    const lease=await pool.getConnection();
+    await lease.query('USE '+testDatabase);
+    leases.push(lease);
+    return {execute:(...args)=>lease.execute(...args),beginTransaction:()=>lease.beginTransaction(),commit:()=>lease.commit(),rollback:()=>lease.rollback(),release(){}};
+  };
+  storage.uploadPdf=async(...args)=>{uploads++;await new Promise(resolve=>setTimeout(resolve,40));return originalUpload(...args);};
+  try {
+    const results=await Promise.all([1,2].map(()=>request('/api/manuscripts/307/revisions',{method:'POST',body:revisionForm(revisionId)})));
+    assert.deepEqual(results.map(item=>item.response.status).sort(),[201,409]);
+    assert.equal(uploads,1);
+    const [versions]=await connection.execute('SELECT version_number FROM manuscript_versions WHERE manuscript_id=307 ORDER BY version_number');
+    assert.deepEqual(versions.map(item=>item.version_number),[1,2]);
+  } finally {
+    database.getConnection=originalGet;
+    storage.uploadPdf=originalUpload;
+    for(const lease of leases) {await lease.query('USE '+connection.config.database);lease.release();}
+  }
+});
+
+test('actual client revision service creates and reads the new database version and emits one refresh event',async()=>{
+  const {revisionId}=await revisionFixture(308);
+  const oldFetch=global.fetch,oldWindow=global.window;
+  global.window=new EventTarget();
+  let changes=0;
+  window.addEventListener('manuscripts-changed',()=>changes++);
+  global.fetch=(url,options)=>oldFetch(String(url).replace('http://localhost:5000',base),options);
+  try {
+    const api=require('../../client/src/services/manuscriptService.ts');
+    const input={pdf:new File(['%PDF-1.7\nclient integration'],'updated.pdf',{type:'application/pdf'}),response:'Methods clarified',revisionId,currentVersion:1};
+    const result=await api.submitManuscriptRevision(token(),308,input);
+    assert.equal(result.current_version,2);
+    const detail=await api.getStudentManuscript(token(),'308');
+    assert.equal(detail.versions[0].file_name,'updated.pdf');
+    assert.equal(detail.versions[0].change_summary,'Methods clarified');
+    assert.equal(changes,1);
+    await assert.rejects(()=>api.submitManuscriptRevision(token(),308,input),/no active revision/);
+    assert.equal(changes,1);
+    const decision=await request('/api/adviser/manuscripts/308/request-revision',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({remarks:'Second cycle',dueDate:'2099-12-01'})},token(5,'adviser'));
+    assert.equal(decision.response.status,200);
+    const next=await api.getStudentManuscript(token(),'308');
+    assert.equal(next.permissions.canResubmit,true);
+    assert(next.permissions.revisionRequestId!==revisionId);
+    const second=await api.submitManuscriptRevision(token(),308,{...input,revisionId:next.permissions.revisionRequestId,currentVersion:2});
+    assert.equal(second.current_version,3);
+    const history=await api.getStudentManuscript(token(),'308');
+    assert.equal(history.versions.length,3);
+    assert.deepEqual(history.reviews.map(item=>item.version_number).sort(),[1,2]);
+    assert(history.revisions.every(item=>item.status==='resolved'));
+    assert.equal(changes,2);
+  } finally {global.fetch=oldFetch;global.window=oldWindow;}
+});

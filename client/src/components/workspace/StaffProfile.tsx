@@ -1,0 +1,35 @@
+import { Card } from "../ui";
+import { StudentPage, StudentSection } from "../student/StudentUI";
+import { useAuth } from "../../hooks/useAuth";
+import "../../pages/student/profile.css";
+
+export default function StaffProfile({ role }: { role: "Adviser" | "Department Head" }) {
+  const { user } = useAuth();
+  const name = user ? [user.first_name, user.last_name].filter(Boolean).join(" ") || "Name unavailable" : "Name unavailable";
+  const initials = user ? ((user.first_name?.[0] ?? "") + (user.last_name?.[0] ?? "")).toUpperCase() : "";
+
+  return (
+    <StudentPage title="My Profile" description="Review your account and university-managed academic information.">
+      <div className="student-profile-overview">
+        <Card className="student-section">
+          <div className="student-profile-summary">
+            <span className="student-profile-initials" aria-hidden="true">{initials}</span>
+            <div><h2>{name}</h2><p>{user?.email || "Email unavailable"}</p></div>
+          </div>
+        </Card>
+        <StudentSection title="Account information" description={"Your signed-in " + role.toLowerCase() + " account."}>
+          <dl className="student-profile-details">
+            <div><dt>Full name</dt><dd>{name}</dd></div>
+            <div><dt>Email</dt><dd>{user?.email || "Not available"}</dd></div>
+            <div><dt>Account role</dt><dd>{role}</dd></div>
+          </dl>
+        </StudentSection>
+        <StudentSection title="Academic information" description="University-managed fields are read-only. Contact your department if these details need correction.">
+          <dl className="student-profile-details">
+            <div><dt>Department</dt><dd>Not available in your profile</dd></div>
+          </dl>
+        </StudentSection>
+      </div>
+    </StudentPage>
+  );
+}

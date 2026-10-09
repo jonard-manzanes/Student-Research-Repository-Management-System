@@ -1,4 +1,5 @@
 const model = require('../models/studentManuscriptModel');
+const revisionModel = require('../models/manuscriptRevisionModel');
 const { STATUS_GROUPS } = require('../validators/studentManuscriptValidation');
 function permissions(manuscript, studentId) {
   return { canEditDraft: Number(manuscript.student_id) === Number(studentId) && manuscript.status === 'draft' };
@@ -34,7 +35,8 @@ async function detail(studentId, manuscriptId) {
     await model.assertActiveStudent(studentId, connection);
     const manuscript = await model.detail(studentId, manuscriptId, connection);
     if (!manuscript) { const error = new Error('Manuscript not found.'); error.statusCode = 404; throw error; }
-    return withPermissions(manuscript, studentId);
+    const revisionContext = await revisionModel.context(studentId, manuscriptId, connection);
+    return { ...withPermissions(manuscript, studentId), permissions: { ...permissions(manuscript, studentId), canResubmit: Boolean(revisionContext?.revision), revisionRequestId: revisionContext?.revision?.id ?? null } };
   });
 }
 module.exports = { list, dashboard, detail, summarize, permissions };

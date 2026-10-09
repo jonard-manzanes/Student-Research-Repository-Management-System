@@ -24,3 +24,13 @@ export function isRevisionDueSoon(dueDate: string | null, today = new Date()) {
   const threshold = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 3);
   return date >= dayStart && date <= threshold;
 }
+
+export async function validateRevisionPdf(file: File | null) {
+  if (!file) throw new Error("Please select a revised PDF manuscript.");
+  if (!file.name.toLowerCase().endsWith(".pdf") || (file.type && file.type !== "application/pdf")) {
+    throw new Error("Please select a PDF file.");
+  }
+  if (!file.size || file.size > 20 * 1024 * 1024) throw new Error("The PDF must be 20 MB or smaller.");
+  const header = new TextDecoder().decode(await file.slice(0, 5).arrayBuffer());
+  if (header !== "%PDF-") throw new Error("The selected file is not a valid PDF.");
+}

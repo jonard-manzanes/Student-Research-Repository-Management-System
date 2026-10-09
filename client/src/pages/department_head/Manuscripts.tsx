@@ -1,31 +1,11 @@
-import { WorkspacePage, WorkspaceStatus } from "../../components/workspace/WorkspaceUI";
-import { Link } from "react-router";
+import { HeadPage } from "../../components/workspace/HeadUI";
+import { HeadManuscriptCollection } from "../../components/workspace/HeadManuscriptCollection";
+import { StudentSection } from "../../components/student/StudentUI";
+import type { HeadResource } from "../../types/headWorkspace";
+import type { StudentManuscriptDetail } from "../../types/studentManuscript";
 
-const manuscripts = [
-  { id: 1, title: "Institutional impact and community health systems", status: "Pending final review" },
-  { id: 2, title: "Learning analytics for retention forecasting", status: "Revision requested" },
-  { id: 3, title: "Sustainable design in local communities", status: "Approved" },
-];
-
-export default function Manuscripts() {
-  return (
-    <WorkspacePage title="Department manuscripts" description="Review department manuscripts and their current approval status.">
-
-      <div className="space-y-3.5">
-        {manuscripts.map((manuscript) => (
-          <article key={manuscript.id} className="surface-card role-card">
-            <div className="role-record-heading">
-              <h2 className="text-lg font-semibold text-slate-900">{manuscript.title}</h2>
-              <WorkspaceStatus status={manuscript.status} />
-            </div>
-            <div className="mt-4">
-              <Link className="button button-secondary button-md" to={`/head/manuscripts/${manuscript.id}`}>
-                Open final review
-              </Link>
-            </div>
-          </article>
-        ))}
-      </div>
-    </WorkspacePage>
-  );
+export default function Manuscripts({ resource }: { resource?: HeadResource<StudentManuscriptDetail[]> }) {
+  return <HeadPage title="Department manuscripts" description="Review manuscript progress and department decisions.">
+    <StudentSection title="Manuscripts"><HeadManuscriptCollection resource={resource} /></StudentSection>
+  </HeadPage>;
 }

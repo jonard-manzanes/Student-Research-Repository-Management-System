@@ -26,9 +26,14 @@ export function getManuscriptProgress(data: StudentManuscriptDetail): Manuscript
 
 // Merge only unambiguous records of the same revision decision. Missing dates,
 // different remarks, roles, or multiple candidates stay separate to retain history.
-export function getManuscriptFeedback(data: Pick<StudentManuscriptDetail, "reviews" | "revisions">): ManuscriptFeedbackEntry[] {
+export function getManuscriptFeedback(data: Pick<StudentManuscriptDetail, "reviews" | "revisions"> & Partial<Pick<StudentManuscriptDetail, "versions">>): ManuscriptFeedbackEntry[] {
   const matches = (review: StudentManuscriptDetail["reviews"][number], revision: StudentManuscriptDetail["revisions"][number]) => {
     const reviewedAt = review.reviewed_at || review.created_at;
+    if (revision.manuscript_version_id && review.reviewer_id && revision.requested_by) {
+      const version = data.versions?.find(item => item.id === revision.manuscript_version_id);
+      if (version) return review.decision === "revision_required" && review.reviewer_role === revision.reviewer_role &&
+        review.reviewer_id === revision.requested_by && review.version_number === version.version_number && review.remarks === revision.remarks;
+    }
     if (!reviewedAt || !revision.created_at) return false;
     return review.decision === "revision_required" && review.reviewer_role === revision.reviewer_role &&
       review.remarks === revision.remarks &&
@@ -68,7 +73,7 @@ export const manuscriptDetailTabs = [
 ] as const;
 
 export function getManuscriptDetailTab(hash: string) {
-  if (hash === "#revision-requests" || hash === "#feedback-revisions") return "feedback";
+  if (hash === "#resubmit-manuscript" || hash === "#revision-requests" || hash === "#feedback-revisions") return "feedback";
   if (hash === "#version-history" || hash === "#manuscript-pdf-actions") return "versions";
   return "overview";
 }

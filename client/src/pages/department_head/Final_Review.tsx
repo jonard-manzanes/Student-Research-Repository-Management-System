@@ -1,21 +1,13 @@
-import { WorkspacePage, WorkspaceStatus } from "../../components/workspace/WorkspaceUI";
-const reviews = [
-  { title: "Institutional impact and community health systems", status: "Ready for final review" },
-  { title: "Learning analytics for retention forecasting", status: "Awaiting adviser remarks" },
-];
+import { Link } from "react-router";
+import { HeadPage } from "../../components/workspace/HeadUI";
+import { HeadManuscriptCollection } from "../../components/workspace/HeadManuscriptCollection";
+import { StudentSection } from "../../components/student/StudentUI";
+import type { HeadResource } from "../../types/headWorkspace";
+import type { StudentManuscriptDetail } from "../../types/studentManuscript";
 
-export default function Final_Review() {
-  return (
-    <WorkspacePage title="Pending final approvals" description="Review manuscript readiness for final department approval.">
-
-      <div className="space-y-3.5">
-        {reviews.map((item) => (
-          <article key={item.title} className="surface-card role-card">
-            <h2 className="text-lg font-semibold text-slate-900">{item.title}</h2>
-            <div className="mt-2"><WorkspaceStatus status={item.status} /></div>
-          </article>
-        ))}
-      </div>
-    </WorkspacePage>
-  );
+export default function Final_Review({ resource }: { resource?: HeadResource<StudentManuscriptDetail[]> }) {
+  return <HeadPage title="Pending final approvals" description="Manuscripts awaiting department head review."
+    action={<Link className="student-text-link" to="/head/manuscripts">All manuscripts</Link>}>
+    <StudentSection title="Final review queue"><HeadManuscriptCollection resource={resource} finalReviewsOnly /></StudentSection>
+  </HeadPage>;
 }

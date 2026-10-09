@@ -1,3 +1,5 @@
+import type { ManuscriptStatus } from "./studentManuscript";
+
 export type AdviserManuscriptRow = {
   id: number;
   title: string;
@@ -69,3 +71,24 @@ export type AdviserReviewDetail = {
     created_at: string | null;
   }>;
 };
+
+export type AdviserDashboardData = {
+  summary: { pendingReviews: number; revisionRequests: number; approvedManuscripts: number; assignedStudents: number };
+  manuscripts: (AdviserManuscriptRow & { status: "under_adviser_review"; version_created_at: string | null; review_date: string | null; review_date_kind: "submitted" | "uploaded" })[];
+};
+
+export type AdviserAdvisee = {
+  id: number;
+  name: string;
+  program_name: string | null;
+  department_name: string | null;
+  manuscripts: { id: number; title: string; status: ManuscriptStatus; latest_version: number | null; author_role: "lead" | "member" }[];
+};
+export type AdviserAdviseeList = { total: number; students: AdviserAdvisee[] };
+export type AdviseeStatusFilter = "all" | "none" | ManuscriptStatus;
+
+export type AdviserHistoryDecision = "approved" | "revision_required";
+export type AdviserHistoryQuery = { search: string; decision: "all" | AdviserHistoryDecision; sort: "newest" | "oldest"; page: number; pageSize: number };
+export type AdviserHistoryRecord = { id: number; reviewed_version_id: number; manuscript_id: number | null; title: string | null; student_name: string | null; version_number: number | null; review_date: string | null; decision: AdviserHistoryDecision; remarks: string | null; file_name: string | null; version_created_at: string | null; can_access_pdf: boolean | 0 | 1 };
+export type AdviserHistoryList = { items: AdviserHistoryRecord[]; pagination: { page: number; pageSize: number; total: number; totalPages: number } };
+export type AdviserHistoryDetail = AdviserHistoryRecord & { revisions: { id: number; due_date: string | null; status: string }[] };

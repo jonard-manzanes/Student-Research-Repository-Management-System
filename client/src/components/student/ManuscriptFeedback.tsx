@@ -3,10 +3,11 @@ import type { StudentManuscriptDetail } from "../../types/studentManuscript";
 import { getManuscriptFeedback, getRevisionDeadline } from "../../utils/manuscriptDetail";
 import { formatManuscriptDate } from "../../utils/studentManuscript";
 
-export function ManuscriptFeedback({ manuscript, today = new Date() }: { manuscript: StudentManuscriptDetail; today?: Date }) {
+export function ManuscriptFeedback({ manuscript, today = new Date(), excludeRevisionId }: { manuscript: StudentManuscriptDetail; today?: Date; excludeRevisionId?: number }) {
   const allEntries = getManuscriptFeedback(manuscript);
-  const latestRevisionId = allEntries.find(entry => entry.revision)?.revision?.id;
-  const entries = allEntries;
+  const latestRevisionId = allEntries.filter(entry => entry.revision?.id !== excludeRevisionId || excludeRevisionId === undefined).find(entry => entry.revision)?.revision?.id;
+  const entries = allEntries.filter(entry => entry.revision?.id !== excludeRevisionId || excludeRevisionId === undefined);
+  if (allEntries.length && !entries.length) return null;
   if (!allEntries.length) return <StudentEmptyState title="No revision requests">No review feedback has been recorded yet.</StudentEmptyState>;
   return <>
     {!manuscript.revisions.length && <p className="manuscript-detail-note">No revision requests. Recorded review feedback is shown below.</p>}

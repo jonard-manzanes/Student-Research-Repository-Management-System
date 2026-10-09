@@ -4,6 +4,7 @@ import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, Card, ErrorState, LoadingState } from "../../components/ui";
 import { StudentEmptyState, StudentPage, StudentSection } from "../../components/student/StudentUI";
 import { ManuscriptFeedback } from "../../components/student/ManuscriptFeedback";
+import { ManuscriptResubmission } from "../../components/student/ManuscriptResubmission";
 import { ManuscriptResearch } from "../../components/student/ManuscriptResearch";
 import { useManuscriptPdf } from "../../hooks/useManuscriptPdf";
 import { ManuscriptPdf } from "../../components/student/ManuscriptPdf";
@@ -21,10 +22,13 @@ export default function Manuscript_Detail() {
   const navigate = useNavigate();
   const { token } = useAuth();
   const load = useCallback((signal: AbortSignal) => getStudentManuscript(token, id || "", signal), [token, id]);
-  const { data, error, isLoading, refresh } = useStudentResource(load);
+  const { data, error, isLoading, refresh } = useStudentResource(load, true);
+  const showLoading = isLoading && !data;
   const pdf = useManuscriptPdf(token, data?.id ?? 0, data?.file_name ?? "", data?.current_version);
   const activeTab = getManuscriptDetailTab(location.hash);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const lastFocusedNavigation = useRef("");
+  const [submissionMessage, setSubmissionMessage] = useState<{ id: number; revisionId: number; text: string } | null>(null);
   const [today, setToday] = useState(() => new Date());
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -35,10 +39,14 @@ export default function Manuscript_Detail() {
   }, []);
   useEffect(() => {
     if (!data || isLoading || error || !location.hash) return;
+    const navigationKey = data.id + ":" + location.key + ":" + location.hash;
+    if (lastFocusedNavigation.current === navigationKey) return;
+    lastFocusedNavigation.current = navigationKey;
     const index = manuscriptDetailTabs.findIndex(tab => tab.key === activeTab);
-    const target = location.hash === "#manuscript-pdf-actions" ? document.getElementById("version-history") : tabRefs.current[index];
+    const target = location.hash === "#resubmit-manuscript" ? document.getElementById("resubmit-manuscript") : location.hash === "#manuscript-pdf-actions" ? document.getElementById("version-history") : tabRefs.current[index];
     target?.scrollIntoView({ block: "start" });
-  }, [data, error, isLoading, location.hash, activeTab]);
+    if (location.hash === "#resubmit-manuscript") target?.focus({ preventScroll: true });
+  }, [data, error, isLoading, location.hash, location.key, activeTab]);
   function selectTab(index: number) {
     navigate({ pathname: location.pathname, search: location.search, hash: manuscriptDetailTabs[index].hash });
   }
@@ -55,7 +63,8 @@ export default function Manuscript_Detail() {
   }
   const needsRevision = data?.status === "revision_required" || data?.status === "department_head_revision_required";
   const reviewerRole = data?.status === "department_head_revision_required" ? "department_head" : "adviser";
-  const revision = needsRevision ? getCurrentRevision(data?.revisions ?? [], reviewerRole) : undefined;
+  const revision = needsRevision ? data?.revisions.find(request => request.id === data.permissions.revisionRequestId) ?? getCurrentRevision(data?.revisions ?? [], reviewerRole) : undefined;
+  const canResubmit = Boolean(needsRevision && revision && data?.permissions.canResubmit && submissionMessage?.revisionId !== revision.id);
   const deadline = revision ? getRevisionDeadline(revision.due_date, today) : null;
   const progress = data ? getManuscriptProgress(data) : [];
   const versions = data ? getManuscriptVersions(data) : [];
@@ -63,16 +72,14 @@ export default function Manuscript_Detail() {
   return (
     <div className="manuscript-details-page">
       <Breadcrumbs items={[{ label: "My Manuscripts", to: "/student/manuscripts" }, { label: "Manuscript Details" }]} />
-      <StudentPage title={data && !isLoading && !error ? data.title : "Manuscript Details"}
-        headerContent={data && !isLoading && !error ? <div className="manuscript-header-metadata">
+      <StudentPage title={data && !showLoading && !error ? data.title : "Manuscript Details"}
+        headerContent={data && !showLoading && !error ? <div className="manuscript-header-metadata">
           <span className={"status-badge status-" + manuscriptStatusTone(data.status)}>{manuscriptCardStatusLabels[data.status]}</span>
           <span>Latest version: v{data.current_version}</span>
-          {deadline && <span className={"manuscript-deadline-" + deadline.tone}>
-            <time dateTime={deadline.date}>{deadline.label}</time> · {deadline.remaining}
-          </span>}
         </div> : undefined}>
         <div className="manuscript-detail">
-          {isLoading ? <Card><LoadingState label="Loading manuscript details" /></Card> : error ? <Card><ErrorState title="Could not load manuscript details" description={error} /><Button onClick={refresh}>Try again</Button></Card> : data ? <>
+          {submissionMessage && submissionMessage.id === data?.id && <p role="status" className="manuscript-submission-success">{submissionMessage?.text}</p>}
+          {showLoading ? <Card><LoadingState label="Loading manuscript details" /></Card> : error ? <Card><ErrorState title="Could not load manuscript details" description={error} /><Button onClick={refresh}>Try again</Button></Card> : data ? <>
             <div className="manuscript-tabs" role="tablist" aria-label="Manuscript details">
               {manuscriptDetailTabs.map((tab, index) => <button key={tab.key} type="button" role="tab"
                 id={"manuscript-tab-" + tab.key} aria-controls={tab.panelId} aria-selected={activeTab === tab.key}
@@ -81,6 +88,12 @@ export default function Manuscript_Detail() {
             </div>
             <section id="manuscript-overview" role="tabpanel" aria-labelledby="manuscript-tab-overview" tabIndex={0}
               hidden={activeTab !== "overview"} className="manuscript-tab-panel">
+              {needsRevision && <div className="manuscript-revision-notice">
+                <div><p>Review the requested changes before uploading your revised manuscript.</p>
+                  {deadline ? <p className={"manuscript-detail-note manuscript-deadline-" + deadline.tone}><time dateTime={deadline.date}>{deadline.label}</time> · {deadline.remaining}</p> : needsRevision && <p className="manuscript-detail-note">No deadline recorded.</p>}
+                </div>
+                {canResubmit && <Button onClick={() => navigate({ pathname: location.pathname, search: location.search, hash: "#resubmit-manuscript" })}>Resubmit Manuscript</Button>}
+              </div>}
               <StudentSection title="Review progress" className="manuscript-progress-section">
                 {data.status === "draft" && <p className="manuscript-detail-note">This draft has not been submitted for review.</p>}
                 {data.status === "rejected" && <p className="manuscript-detail-note">Review closed: this manuscript was rejected.</p>}
@@ -109,8 +122,10 @@ export default function Manuscript_Detail() {
             <section id="revision-requests" role="tabpanel" aria-labelledby="manuscript-tab-feedback" tabIndex={0}
               hidden={activeTab !== "feedback"} className="manuscript-tab-panel">
               <StudentSection title="Feedback & Revisions">
-                {needsRevision && <p className="manuscript-detail-note manuscript-submission-note">Revised manuscript submission is not available yet.</p>}
-                <ManuscriptFeedback key={data.id} manuscript={data} today={today} />
+                {canResubmit && revision && <ManuscriptResubmission key={data.id + ":" + revision.id} manuscript={data} revision={revision} token={token} today={today}
+                  onSubmitted={() => { setSubmissionMessage({ id: data.id, revisionId: revision.id, text: "Revision submitted successfully. Your manuscript has returned to review." }); selectTab(0); tabRefs.current[0]?.focus(); }} />}
+                {needsRevision && !canResubmit && <p className="manuscript-detail-note">Only the submitting student can resubmit an eligible active revision request.</p>}
+                <ManuscriptFeedback key={data.id} manuscript={data} today={today} excludeRevisionId={canResubmit ? revision?.id : undefined} />
               </StudentSection>
             </section>
             <section id="version-history" role="tabpanel" aria-labelledby="manuscript-tab-versions" tabIndex={0}

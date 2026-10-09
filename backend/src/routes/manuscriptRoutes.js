@@ -9,6 +9,8 @@ const {
   saveDraft,
 } = require("../controllers/manuscriptController");
 
+const revisionController = require("../controllers/manuscriptRevisionController");
+
 const router = express.Router();
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -31,6 +33,7 @@ router.get("/dashboard", authenticateToken, requireRoles("student"), studentCont
 router.get("/", authenticateToken, requireRoles("student"), studentController.list);
 router.get("/:id/file", authenticateToken, requireRoles("student"), studentController.file);
 router.get("/:id", authenticateToken, requireRoles("student"), studentController.detail);
+router.post("/:id/revisions", authenticateToken, requireRoles("student"), upload.single("pdf"), revisionController.resubmit);
 router.post("/drafts", authenticateToken, upload.single("pdf"), saveDraft);
 router.post("/", authenticateToken, upload.single("pdf"), createManuscript);
 

@@ -126,3 +126,21 @@
   .manuscript-version-row { grid-template-columns: minmax(0, 1fr); }
   .manuscript-version-row > [id$="-pdf-actions"] > .student-page-actions { grid-column: 1; grid-row: auto; justify-content: flex-start; }
 }
+
+.manuscript-revision-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 12px; border-left: 3px solid var(--warning); background: var(--surface-subtle); }
+.manuscript-revision-notice[hidden] { display: none; }
+.manuscript-revision-notice p { margin: 0; font-size: 13px; }
+.manuscript-resubmission { min-width: 0; margin-bottom: 16px; scroll-margin-top: 16px; }
+.manuscript-resubmission h2 { font-size: 16px; margin: 0 0 10px; }
+.manuscript-resubmission h3 { font-size: 13px; margin: 0 0 4px; }
+.manuscript-resubmission-feedback { padding: 10px 12px; background: var(--surface-subtle); border-left: 3px solid var(--primary); margin-bottom: 12px; }
+.manuscript-revision-form { display: grid; gap: 12px; min-width: 0; }
+.manuscript-revision-form .form-field { display: grid; gap: 6px; min-width: 0; }
+.manuscript-revision-form label { color: var(--text); font-size: 13px; font-weight: 600; }
+.manuscript-revision-form input, .manuscript-revision-form textarea { box-sizing: border-box; width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 4px; color: var(--text); background: var(--surface); font: inherit; font-size: 13px; }
+.manuscript-revision-form textarea { resize: vertical; }
+.manuscript-revision-form p { margin: 0; overflow-wrap: anywhere; }
+.manuscript-revision-error { color: var(--danger); font-size: 13px; }
+.manuscript-submission-success { color: var(--success); font-size: 13px; margin: 0; }
+.manuscript-resubmission:focus-visible, .manuscript-revision-form :is(input, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+@media (max-width: 600px) { .manuscript-revision-notice .button { width: 100%; } }

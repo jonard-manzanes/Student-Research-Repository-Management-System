@@ -93,12 +93,12 @@ async function detail(studentId, manuscriptId, connection = db) {
      INNER JOIN users u ON u.id = mm.student_id WHERE mm.manuscript_id = ? ORDER BY mm.is_lead DESC, u.last_name, u.id`, [manuscriptId]);
   const [versions] = await connection.execute('SELECT id, version_number, file_name, status, change_summary, created_at FROM manuscript_versions WHERE manuscript_id = ? ORDER BY version_number DESC', [manuscriptId]);
   const [reviews] = await connection.execute(
-    `SELECT r.id, r.reviewer_role, r.decision, r.remarks, r.reviewed_at, r.created_at, v.version_number,
+    `SELECT r.id, r.reviewer_id, r.reviewer_role, r.decision, r.remarks, r.reviewed_at, r.created_at, v.version_number,
       CONCAT(u.first_name, ' ', u.last_name) AS reviewer_name FROM reviews r
      INNER JOIN manuscript_versions v ON v.id = r.manuscript_version_id
      INNER JOIN users u ON u.id = r.reviewer_id WHERE v.manuscript_id = ?
      ORDER BY COALESCE(r.reviewed_at, r.created_at) DESC, r.id DESC`, [manuscriptId]);
-  const [revisions] = await connection.execute("SELECT id, reviewer_role, remarks, DATE_FORMAT(due_date, '%Y-%m-%d') AS due_date, status, created_at FROM revision_requests WHERE manuscript_id = ? ORDER BY created_at DESC, id DESC", [manuscriptId]);
+  const [revisions] = await connection.execute("SELECT id, manuscript_version_id, requested_by, (SELECT CONCAT(u.first_name, ' ', u.last_name) FROM users u WHERE u.id = requested_by) AS reviewer_name, reviewer_role, remarks, DATE_FORMAT(due_date, '%Y-%m-%d') AS due_date, status, created_at FROM revision_requests WHERE manuscript_id = ? ORDER BY created_at DESC, id DESC", [manuscriptId]);
   return { ...rows[0], members, versions, reviews, revisions };
 }
 async function currentPdf(studentId, manuscriptId) {

@@ -1,62 +1,46 @@
-import { WorkspacePage } from "../../components/workspace/WorkspaceUI";
 import { Link } from "react-router";
+import { HeadContentState, HeadPage, HeadSummary } from "../../components/workspace/HeadUI";
+import { StudentEmptyState, StudentSection } from "../../components/student/StudentUI";
+import type { HeadResource } from "../../types/headWorkspace";
+import type { StudentDashboardData, StudentManuscriptDetail } from "../../types/studentManuscript";
+import { formatNotificationTimestamp } from "../../utils/studentNotifications";
+import { manuscriptStatusLabels, manuscriptStatusTone } from "../../utils/studentManuscript";
 
-const stats = [
-  { label: "Research overview", value: "24 active tracks" },
-  { label: "Pending final reviews", value: "12" },
-  { label: "Research output", value: "94 approved" },
-  { label: "Adviser workload", value: "Moderate" },
-];
-
-const items = [
-  "Review the final approval queue and resolve pending department decisions.",
-  "Check research output across programs and departments for accreditation reporting.",
-  "Monitor adviser workload and review completion across assigned students.",
-];
-
-const summaryDescriptions = [
-  "Active research tracks",
-  "Awaiting department decisions",
-  "Approved research output",
-  "Current adviser capacity"
-];
-
-export default function HeadDashboard() {
-  return (
-    <WorkspacePage title="Department head dashboard" description="Monitor department research output, final reviews, and adviser workload.">
-
-      <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-4">
-        {stats.map((stat, index) => (
-          <div key={stat.label} className="surface-card role-card">
-            <p className="text-sm text-slate-500">{stat.label}</p>
-            <p className="mt-3 text-lg font-semibold text-slate-900">{stat.value}</p>
-            <span className="role-summary-helper">{summaryDescriptions[index]}</span>
-          </div>
-        ))}
-      </div>
-
-      <div className="grid gap-3.5 xl:grid-cols-[1.1fr_0.9fr]">
-        <section className="surface-card role-card">
-          <h2 className="text-lg font-semibold text-slate-900">Department priorities</h2>
-          <ul className="mt-4 space-y-3 text-sm text-slate-600">
-            {items.map((item) => (
-              <li key={item} className="role-list-item">{item}</li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="surface-card role-card">
-          <h2 className="text-lg font-semibold text-slate-900">Quick access</h2>
-          <div className="mt-4 space-y-3">
-            <Link className="button button-primary button-md w-full" to="/head/manuscripts">
-              Open department manuscripts
+export default function HeadDashboard({ resource, activity }: {
+  resource?: HeadResource<StudentManuscriptDetail[]>;
+  activity?: StudentDashboardData["updates"];
+}) {
+  const manuscripts = !resource?.isLoading && !resource?.error ? resource?.data : undefined;
+  const attention = manuscripts?.filter(item => item.status === "under_department_head_review" || item.status === "department_head_revision_required") ?? [];
+  return <HeadPage title="Department head dashboard" description="Monitor research progress and final reviews.">
+    <HeadSummary items={[
+      { label: "Research overview", value: manuscripts?.length },
+      { label: "Pending final reviews", value: manuscripts?.filter(item => item.status === "under_department_head_review").length },
+      { label: "Approved manuscripts", value: manuscripts?.filter(item => item.status === "approved").length },
+      { label: "Adviser workload" },
+    ]} />
+    <StudentSection title="Manuscripts Requiring Attention" action={<Link className="student-text-link" to="/head/manuscripts">All manuscripts</Link>}>
+      <HeadContentState resource={resource} unavailable="The department review queue is not available in this workspace.">
+        {attention.length === 0 ? <StudentEmptyState title="No manuscripts requiring attention">No pending final reviews or department revision requests were returned.</StudentEmptyState> :
+          <ul className="head-compact-list">{attention.map(item => <li key={item.id}>
+            <Link className="head-attention-row" to={"/head/manuscripts/" + item.id}>
+              <strong>{item.title}</strong><span className={"status-badge status-" + manuscriptStatusTone(item.status)}>{manuscriptStatusLabels[item.status]}</span>
             </Link>
-            <Link className="button button-secondary button-md w-full" to="/head/analytics">
-              Review analytics
-            </Link>
-          </div>
-        </section>
-      </div>
-    </WorkspacePage>
-  );
+          </li>)}</ul>}
+      </HeadContentState>
+    </StudentSection>
+    {activity !== undefined && <StudentSection title="Recent Activity">
+      {activity.length === 0 ? <StudentEmptyState title="No recent activity">No recorded department activity was returned.</StudentEmptyState> :
+        <ul className="head-compact-list">{activity.slice(0, 5).map(item => <li key={item.event_id}>
+          <div className="head-activity-row"><h3>{item.manuscript_id ? <Link to={"/head/manuscripts/" + item.manuscript_id}>{item.title}</Link> : item.title}</h3>
+            <p>{item.description}</p><span>{formatNotificationTimestamp(item.created_at)}</span></div>
+        </li>)}</ul>}
+    </StudentSection>}
+    <StudentSection title="Quick access">
+      <nav className="head-quick-access" aria-label="Department quick access">
+        <Link className="student-text-link" to="/head/manuscripts">Department manuscripts</Link>
+        <Link className="student-text-link" to="/head/analytics">Department analytics</Link>
+      </nav>
+    </StudentSection>
+  </HeadPage>;
 }

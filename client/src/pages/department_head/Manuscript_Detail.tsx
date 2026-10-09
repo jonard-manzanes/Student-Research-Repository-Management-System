@@ -1,46 +1,38 @@
-import { WorkspacePage } from "../../components/workspace/WorkspaceUI";
 import { Link } from "react-router";
+import { Breadcrumbs } from "../../components/Breadcrumbs";
+import { HeadContentState, HeadPage } from "../../components/workspace/HeadUI";
+import { StudentSection } from "../../components/student/StudentUI";
+import { ManuscriptResearch } from "../../components/student/ManuscriptResearch";
+import type { HeadResource } from "../../types/headWorkspace";
+import type { StudentManuscriptDetail } from "../../types/studentManuscript";
+import { headManuscriptAuthors } from "../../utils/headWorkspace";
+import { formatManuscriptDate, manuscriptStatusLabels, manuscriptStatusTone } from "../../utils/studentManuscript";
 
-export default function HeadManuscriptDetail() {
-  return (
-    <WorkspacePage title="Institutional impact and community health systems" description="Review researcher information, research insights, and final decision options.">
-      <Link className="text-sm font-medium text-primary hover:text-primary-hover" to="/head/manuscripts">← Back to manuscripts</Link>
-
-      <div className="grid gap-3.5 lg:grid-cols-[1.2fr_0.8fr]">
-        <section className="space-y-3.5">
-          <div className="surface-card role-card">
-            <h2 className="text-lg font-semibold text-slate-900">Student and adviser information</h2>
-            <dl className="mt-4 grid gap-3 text-sm text-slate-600 sm:grid-cols-2">
-              <div><dt className="font-medium text-slate-800">Student</dt><dd>Jane Student</dd></div>
-              <div><dt className="font-medium text-slate-800">Adviser</dt><dd>Prof. Lina Santos</dd></div>
-              <div><dt className="font-medium text-slate-800">Program</dt><dd>BS Computer Science</dd></div>
-              <div><dt className="font-medium text-slate-800">Department</dt><dd>College of Computing</dd></div>
-            </dl>
-          </div>
-
-          <div className="surface-card role-card">
-            <h2 className="text-lg font-semibold text-slate-900">AI research insights</h2>
-            <p className="mt-3 text-sm text-slate-600">
-              The manuscript demonstrates strong alignment with institutional digital transformation priorities and clear research impact on community programs.
-            </p>
-          </div>
-        </section>
-
-        <aside className="space-y-3.5">
-          <div className="surface-card role-card">
-            <h2 className="text-lg font-semibold text-slate-900">Decision actions</h2>
-            <div className="mt-4 space-y-3">
-              <button className="button button-primary button-md w-full" type="button">Final approve</button>
-              <button className="button button-secondary button-md w-full" type="button">Return for revision</button>
-            </div>
-          </div>
-
-          <div className="surface-card role-card">
-            <h2 className="text-lg font-semibold text-slate-900">Similarity report</h2>
-            <p className="mt-3 text-sm text-slate-600">Overall similarity: 8.4% · acceptable threshold</p>
-          </div>
-        </aside>
-      </div>
-    </WorkspacePage>
-  );
+export default function HeadManuscriptDetail({ resource }: { resource?: HeadResource<StudentManuscriptDetail> }) {
+  const manuscript = !resource?.isLoading && !resource?.error ? resource?.data : undefined;
+  return <HeadPage title={manuscript?.title ?? "Manuscript Details"}
+    headerContent={manuscript ? <div className="head-detail-metadata">
+      <span className={"status-badge status-" + manuscriptStatusTone(manuscript.status)}>{manuscriptStatusLabels[manuscript.status]}</span>
+      <span>Latest version: v{manuscript.current_version}</span>
+    </div> : undefined}>
+    <Breadcrumbs items={[{ label: "Department manuscripts", to: "/head/manuscripts" }, { label: "Manuscript Details" }]} />
+    <HeadContentState resource={resource} unavailable="This manuscript's details and review actions are not available in the department workspace.">
+      {manuscript && <>
+        <StudentSection title="Manuscript information">
+          <dl className="head-detail-grid">
+            <div className="head-detail-authors"><dt>Research members</dt><dd>{headManuscriptAuthors(manuscript) || "No member records available"}</dd></div>
+            <div><dt>Adviser</dt><dd>{manuscript.adviser_name || "Not recorded"}</dd></div>
+            <div><dt>Program</dt><dd>{manuscript.program_name || "Not recorded"}</dd></div>
+            <div><dt>Department</dt><dd>{manuscript.department_name || "Not recorded"}</dd></div>
+            <div><dt>Original submission</dt><dd>{formatManuscriptDate(manuscript.submitted_at)}</dd></div>
+          </dl>
+        </StudentSection>
+        <StudentSection title="Research information"><ManuscriptResearch abstract={manuscript.abstract} keywords={manuscript.keywords} /></StudentSection>
+        <StudentSection title="Department review">
+          <p className="head-note">PDF access, similarity reports, and final decision actions are not available in this workspace.</p>
+        </StudentSection>
+      </>}
+    </HeadContentState>
+    <Link className="student-text-link" to="/head/manuscripts">Back to manuscripts</Link>
+  </HeadPage>;
 }

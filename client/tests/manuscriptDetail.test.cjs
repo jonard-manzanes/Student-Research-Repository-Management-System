@@ -41,7 +41,7 @@ function renderDetail(hash = '', value = manuscript, resource = {}) {
         React.createElement(Routes, null, React.createElement(Route, { path: '/student/manuscripts/:id', element: React.createElement(Detail) })))));
   } finally { resources.useStudentResource = original; }
 }
-test('details use full title, breadcrumbs, three accessible tabs and one header deadline', () => {
+test('details use full title, breadcrumbs, three accessible tabs and one Overview deadline', () => {
   const markup = renderDetail();
   assert.match(markup, /<h1>The complete manuscript title<\/h1>/);
   assert.match(markup, /aria-label="Breadcrumb"/);
@@ -54,10 +54,11 @@ test('details use full title, breadcrumbs, three accessible tabs and one header 
   const header = markup.slice(0, markup.indexOf('role="tablist"'));
   assert.doesNotMatch(header, /Review stage:/);
   assert.match(header, /Latest version: v2/);
-  assert.equal((header.match(/Due Oct 16, 2026/g) || []).length, 1);
+  assert.equal((header.match(/Due Oct 16, 2026/g) || []).length, 0);
   const overview = markup.slice(markup.indexOf('<section id="manuscript-overview"'), markup.indexOf('<section id="revision-requests"'));
   assert.doesNotMatch(overview, /Latest revision request|View requested changes/);
-  assert.doesNotMatch(overview, /Detailed feedback belongs in its tab|Latest version|Last updated|Review stage:|Due Oct 16/);
+  assert.doesNotMatch(overview, /Detailed feedback belongs in its tab|Latest version|Last updated|Review stage:/);
+  assert.match(overview, /Due Oct 16, 2026/);
   assert.match(overview, /Original submission/);
   assert.doesNotMatch(header, /Review manuscript information|Edit and submit draft/);
   assert.equal((markup.match(/Due Oct 16, 2026/g) || []).length, 2);
@@ -86,10 +87,11 @@ test('versions sort newest first without mutation and expose file actions only f
   const ids = [...markup.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
   assert.equal(new Set(ids).size, ids.length, 'PDF controls and tab panels have unique IDs');
 });
-test('revision submission stays explicitly unavailable and historical feedback is retained', () => {
+test('resubmission requires server permission and retains historical feedback', () => {
   const markup = renderDetail('#revision-requests');
   assert.doesNotMatch(markup, /Submit Revised Manuscript/);
-  assert.match(markup, /Revised manuscript submission is not available yet/);
+  assert.match(markup, /Only the submitting student can resubmit/);
+  assert.doesNotMatch(markup, />Submit Revision<|>Resubmit Manuscript<|type="file"/);
   assert.match(markup, /Historical feedback remains available/);
   assert.match(markup, /Version 1/);
   assert.match(markup, /Detailed feedback belongs in its tab/);
@@ -120,7 +122,7 @@ test('permission-aware draft editing and loading and error states remain availab
   assert.match(renderDetail('', null, { error: 'Access denied' }), /Try again/);
 });
 
-test('header and revision records retain their deadlines while older requests keep contextual dates', () => {
+test('Overview and revision records retain their deadlines while older requests keep contextual dates', () => {
   const older = { ...manuscript.revisions[0], id: 19, status: 'resolved', due_date: '2026-10-05', created_at: '2026-10-03' };
   const markup = renderDetail('#revision-requests', { ...manuscript, revisions: [older, ...manuscript.revisions] });
   assert.equal((markup.match(/Due Oct 16, 2026/g) || []).length, 2);
@@ -204,4 +206,37 @@ test('empty revision requests keep actual review feedback available without inve
   assert.match(markup, /Submitter names and later submission dates are not recorded/);
   const empty = renderDetail('#revision-requests', { ...manuscript, revisions: [], reviews: [] });
   assert.match(empty, /No review feedback has been recorded yet/);
+});
+
+test('eligible resubmission opens the feedback panel and displays active feedback once above the PDF form', () => {
+  const active = {
+    ...manuscript,
+    permissions: { canEditDraft:false, canResubmit:true, revisionRequestId:20 },
+    revisions: [{ ...manuscript.revisions[0], manuscript_version_id:2, requested_by:5, reviewer_name:'Active Reviewer' }],
+    reviews: [
+      ...manuscript.reviews,
+      { id:11,reviewer_id:5,reviewer_role:'adviser',reviewer_name:'Active Reviewer',version_number:2,decision:'revision_required',remarks:manuscript.revisions[0].remarks,reviewed_at:'2026-10-09',created_at:'2026-10-09' },
+    ],
+  };
+  const markup=renderDetail('#resubmit-manuscript',active);
+  assert.equal(getManuscriptDetailTab('#resubmit-manuscript'),'feedback');
+  assert(markup.includes('id="resubmit-manuscript" tabindex="-1"'));
+  const overview=markup.split('<section id="manuscript-overview"')[1].split('<section id="revision-requests"')[0];
+  assert(overview.includes('>Resubmit Manuscript<'));
+  assert(overview.includes('Due Oct 16, 2026'));
+  const feedback=markup.split('<section id="revision-requests"')[1].split('<section id="version-history"')[0];
+  assert(feedback.includes('type="file"'));
+  assert(feedback.includes('accept=".pdf,application/pdf"'));
+  assert(feedback.includes('Response to reviewer'));
+  assert(feedback.includes('>Submit Revision<'));
+  assert(feedback.indexOf('Detailed feedback belongs in its tab.')<feedback.indexOf('type="file"'));
+  assert.equal(feedback.split('Detailed feedback belongs in its tab.').length-1,1);
+  assert(feedback.includes('Active Reviewer'));
+  assert(feedback.includes('Historical feedback remains available'));
+  assert.equal(feedback.split('Due Oct 16, 2026').length-1,1);
+  for (const status of ['draft','under_adviser_review','under_department_head_review','approved','archived','rejected']) {
+    const value=renderDetail('',{...active,status});
+    assert(!value.includes('>Resubmit Manuscript<'));
+    assert(!value.includes('type="file"'));
+  }
 });

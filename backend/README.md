@@ -31,6 +31,8 @@ No migration or persistent schema change was introduced by the student integrati
 - `src/routes/`: auth, manuscript, and adviser endpoint registration.
 - `src/controllers/`: HTTP requests/responses and existing mutation controllers.
 - `src/services/studentManuscriptService.js`: student aggregation and presentation permissions.
+- `src/services/adviserDashboardService.js`: authenticated adviser dashboard snapshot and queue presentation.
+- `src/models/adviserDashboardModel.js`: active-adviser checks and scoped dashboard aggregates.
 - `src/models/studentManuscriptModel.js`: authorized SQL reads and consistent read transactions.
 - `src/models/`: existing users, submissions, and adviser workflows.
 - `src/validators/studentManuscriptValidation.js`: student list query and ID validation.
@@ -58,11 +60,17 @@ Existing adviser endpoints require role `adviser`, assignment to that adviser, a
 | GET | /api/auth/me | Current active user | Bearer; any existing role |
 | GET | /api/manuscripts/options | Students, departments, programs, advisers, current student | Bearer; active student |
 | POST | /api/manuscripts/drafts | Create or update an owned draft | Bearer; student |
+| POST | /api/manuscripts/:id/revisions | Resubmit an owned manuscript awaiting revision | Bearer; active student / owner |
 | POST | /api/manuscripts | Initial submission or submission of an owned draft | Bearer; student |
 | GET | /api/manuscripts | Paginated authorized student manuscripts | Bearer; active student |
 | GET | /api/manuscripts/dashboard | Student counts, required actions, recent manuscripts and updates | Bearer; active student |
 | GET | /api/manuscripts/:id | Authorized details, members, reviews, revisions, versions | Bearer; active student |
 | GET | /api/manuscripts/:id/file | Download authorized current PDF | Bearer; active student |
+| GET | /api/adviser/advisees | Distinct assigned student authors and their scoped manuscripts | Bearer; active adviser |
+| GET | /api/adviser/dashboard | Adviser statistics and full assigned review queue | Bearer; active adviser |
+| GET | /api/adviser/reviews | Paginated own completed review events | Bearer; active adviser |
+| GET | /api/adviser/reviews/:id | Read-only historical review details | Bearer; active adviser / own review |
+| GET | /api/adviser/reviews/:id/file | Exact reviewed-version PDF under existing access rules | Bearer; active adviser / existing manuscript PDF permissions |
 | GET | /api/adviser/manuscripts | Assigned review queue | Bearer; adviser |
 | GET | /api/adviser/manuscripts/:id | Assigned manuscript details | Bearer; adviser |
 | GET | /api/adviser/manuscripts/:id/file | Assigned current PDF | Bearer; adviser |
@@ -134,8 +142,8 @@ Counts and list use the same owner/member predicate without duplicate membership
 
 - Members: id, first_name, last_name, is_lead.
 - Versions: id, version_number, file_name, status, change_summary, created_at.
-- Reviews: id, reviewer_role, reviewer_name, decision, remarks, reviewed_at, created_at, version_number.
-- Revisions: id, reviewer_role, remarks, due_date, status, created_at. Due dates are YYYY-MM-DD calendar strings.
+- Reviews: id, reviewer_id, reviewer_role, reviewer_name, decision, remarks, reviewed_at, created_at, version_number.
+- Revisions: id, manuscript_version_id, requested_by, reviewer_name, reviewer_role, remarks, due_date, status, created_at. Due dates are YYYY-MM-DD calendar strings.
 
 The detail response uses the same `{ "success": true, "data": ... }` envelope as the listing example. Its data is a single manuscript object containing all listing fields plus the fields and arrays above; empty related tables return empty arrays, and missing optional metadata returns null.
 
@@ -170,7 +178,7 @@ Queue/detail GETs return `{ success: true, data }`. Detail includes current manu
 
 Approve POST has no required body. Request-revision POST requires JSON `{ "remarks": "Clarify methodology.", "dueDate": "2026-12-01" }`: remarks must be nonblank; dueDate must be a real YYYY-MM-DD date that is not in the past. Success returns `{ success: true, message }`. In addition to common errors, 409 reports an already reviewed version, missing current version, or missing department head when forwarding.
 
-Initial submission enters under_adviser_review. Adviser approval forwards to under_department_head_review. Adviser revision requests record reviews, revision_requests, notifications, and activity_logs. The existing backend has no student revised-version upload endpoint or department-head decision endpoint; this integration does not invent those transitions. Revision feedback is readable, and unsupported revision-upload actions are not offered.
+Initial submission enters under_adviser_review. Adviser approval forwards to under_department_head_review. Adviser revision requests record reviews, revision_requests, notifications, and activity_logs. Student revision resubmission uses POST /api/manuscripts/:id/revisions as documented below. Department-head decisions still have no API endpoint; resubmission supports existing stored head requests without introducing that unrelated workflow.
 
 ## Authentication endpoints
 
@@ -200,3 +208,88 @@ Tests need MySQL connectivity and permission to create/drop an isolated test dat
 - Database failure: check DB configuration, the existing schema, and MySQL availability.
 - Test setup failure: the database user needs CREATE/DROP DATABASE permissions for the disposable test database.
 - PDF failure: check R2 variables and the stored private object; no upload credentials are returned to the client.
+
+## Adviser dashboard: GET /api/adviser/dashboard
+
+Requires a valid bearer token with role adviser and a currently active adviser database account. Identity always comes from the verified token; supplied adviserId parameters do not change scope. No path parameters, query parameters or request body are required. Successful responses use private, no-store caching and the existing JSON envelope.
+
+`data.summary` contains numeric pendingReviews, revisionRequests, approvedManuscripts and assignedStudents. Counts and queue are read in one repeatable-read transaction:
+
+- pendingReviews: manuscripts whose current adviser_id matches the signed-in adviser and whose status is under_adviser_review. This is exactly the existing reviewable queue/detail/action definition.
+- revisionRequests: pending or overdue adviser-role request records issued by this adviser (requested_by) on manuscripts still assigned to them. Submitted/resolved requests, department-head requests and requests on reassigned manuscripts are excluded. This is a count of active requests, not distinct manuscripts.
+- approvedManuscripts: distinct manuscript IDs with an approved adviser-role review decision by this adviser. Repeated approved versions count once. Recorded historical approvals remain counted even after forwarding, archival or reassignment; other reviewers' approvals do not count.
+- assignedStudents: distinct active student users who are lead authors or manuscript members of any manuscript currently assigned to this adviser, across all manuscript statuses. The schema has no separate student/adviser assignment table; duplicate membership and lead-author appearances count once.
+
+`data.manuscripts` is the full existing assigned under_adviser_review queue, sorted by the current review date then manuscript ID, oldest first. Fields: id, title, student_id, student_name, program_name, department_name, current_version, submitted_at, status, version_created_at, review_date, review_date_kind. No private file_url is returned. Latest version is the manuscript current_version pointer joined to manuscript_versions. Version 1 uses the recorded manuscript submitted_at and kind submitted; later versions use their recorded created_at and kind uploaded. The schema has no per-version resubmission timestamp, so uploads are labelled accurately rather than presented as submissions. Missing dates remain null. The reused GET /api/adviser/manuscripts query now also supplies version_created_at without removing or renaming existing fields or changing its order.
+
+Empty-account response:
+```json
+{ "success": true, "data": { "summary": { "pendingReviews": 0, "revisionRequests": 0, "approvedManuscripts": 0, "assignedStudents": 0 }, "manuscripts": [] } }
+```
+
+Errors: 401 missing/invalid/expired bearer token; 403 wrong role, inactive/missing adviser; 500 unexpected database errors through the existing central handler. Error example: `{ "success": false, "message": "An active adviser account is required." }`. No schema or existing review-action permissions changed.
+
+Database integration tests exercise distinct approvals across versions, lead/member deduplication, inactive students, other-adviser requests/approvals/queue rows, reassignment, inactive adviser accounts, empty dashboards, cache headers, request identity and sanitized failures. Tests use the existing isolated database harness. Live verification uses only read-only queries against existing records.
+
+Verification: all 15 backend database integration tests and all 46 client tests passed, alongside frontend build and lint. Independent read-only queries against the configured database matched every statistic and the pending queue for the active adviser: pendingReviews 1, revisionRequests 1, approvedManuscripts 1, assignedStudents 2. Existing database records were not modified; fixture writes were confined to the disposable test database. Browser visual checks remain unavailable.
+
+## My Advisees: GET /api/adviser/advisees
+
+Requires a valid adviser bearer token and an active adviser database account. No path/query parameters or request body. The signed token determines adviser identity; supplied adviserId parameters do not change scope. Responses use the existing success/data envelope with private, no-store caching.
+
+`data` contains total (distinct assigned students) and students. Each student has id, name, program_name, department_name and manuscripts. Each manuscript has id, title, status, latest_version (nullable), and author_role (lead or member). Program/department belong to that student; group authors are not assigned the lead author's program. latest_version is joined through manuscripts.current_version to the actual manuscript_versions row and remains null when no version exists. No private file URLs or unrelated student fields are returned.
+
+A single association query retrieves active student lead authors and manuscript members on manuscripts whose current adviser_id matches the authenticated adviser, across all statuses. EXISTS avoids duplicate lead/member associations, and the service groups multiple manuscripts into one student record. Active-adviser validation and associations share a repeatable-read transaction. Counts match Adviser Dashboard Assigned Students. No student/adviser assignment table exists: the backend cannot establish an assigned student without a manuscript relationship, and does not infer assignment from shared program or department. No schema changes were made.
+
+Empty response: `{ "success": true, "data": { "total": 0, "students": [] } }`. Missing academic fields are null; manuscripts are arrays. Errors: 401 missing/invalid/expired token; 403 wrong role or missing/inactive adviser; 500 unexpected database failure through the central sanitized handler. Example error: `{ "success": false, "message": "An active adviser account is required." }`. Existing review, PDF and mutation endpoints retain their under_adviser_review restriction.
+
+Implementation uses adviserAdviseeModel for the association query and adviserAdviseeService for grouping, reusing dashboard snapshot/account checks. Tests verify group membership, multiple manuscripts, distinct students, inactive accounts, other-adviser associations, empty rosters, cache headers and database failures. Independent read-only live queries matched 2 legitimately assigned students and 2 manuscript associations for the active adviser.
+
+## Adviser Review History
+
+GET /api/adviser/reviews requires an active adviser account and the verified bearer identity. Query parameters: search (title, lead student or member-name substring, max 200 characters; SQL wildcard characters are literal), decision (all, approved, revision_required; default all), sort (newest or oldest; default newest), page (positive integer, default 1, max 1000000) and pageSize (1–50, default 10). No request body. Reads use a repeatable-read snapshot. Stable ordering uses COALESCE(reviewed_at, created_at) then review ID. Out-of-range pages clamp to the last page.
+
+Response data is items plus pagination (page, pageSize, total, totalPages). Each item contains id (review ID), reviewed_version_id, manuscript_id (nullable), title (nullable), student_name (nullable), version_number (nullable), review_date, decision, remarks, file_name, version_created_at and can_access_pdf. Decision and version come from the review event and its version reference, never the current manuscript status. Supported completed adviser decisions are approved and revision_required; pending reviews are excluded. Separate versions and review IDs remain separate events. Left joins preserve own historical decisions even if manuscript/student/version metadata is missing; missing fields are null rather than fabricated. Names and titles are current associated metadata, as the schema has no historical snapshots of those fields.
+
+GET /api/adviser/reviews/:id requires a positive safe integer review ID and the signed-in adviser as reviewer_id with reviewer_role adviser. It returns one item plus revisions: id, due_date (YYYY-MM-DD or null), status. Revision requests match reviewer, reviewed version, exact feedback and recorded review/request timestamp. Ambiguous or missing links are not assigned another version's deadline. Feedback is the stored review remarks. No additional comment table exists. Missing or another adviser's review returns 404.
+
+GET /api/adviser/reviews/:id/file returns the actual reviewed PDF as an authenticated attachment with private, no-store caching only when existing PDF rules permit it: the manuscript must still be assigned to this adviser, under_adviser_review, and its current version must equal the reviewed version. Inaccessible old versions never fall back to the newest file. Ownership and access are rechecked before R2 access. No private file_url is returned in JSON. Storage failures use existing error handling.
+
+All history routes are GET-only: past decisions cannot be edited here. Existing live review mutation endpoints remain unchanged. Common errors are 400 invalid query/review ID, 401 missing/invalid/expired token, 403 nonadviser/inactive adviser, 404 unavailable review or forbidden/missing PDF, and 500 unexpected sanitized failures. Example empty response: `{ "success": true, "data": { "items": [], "pagination": { "page": 1, "pageSize": 10, "total": 0, "totalPages": 0 } } }`.
+
+Implementation separates history validators, model, service, controller and child routes under the existing adviser router; snapshot/account checks and R2 retrieval are reused. No schema changes or writes to existing history are introduced. Verification: frontend build and lint, 56 client tests and 20 database integration tests passed. Independent read-only live verification matched two completed review events for the active adviser; one had a missing manuscript relationship and remains visible with unavailable metadata and no PDF access. Fixture corruption tests are restricted to the disposable test database.
+
+## Student revision resubmission
+
+`POST /api/manuscripts/:id/revisions` creates a new version for an active revision request.
+
+Authentication: bearer token; role student and active database account. Only the manuscript's submitting student (`manuscripts.student_id`) can resubmit; research members retain read access. Path `:id` must be a positive safe decimal integer. There are no query parameters. Content-Type: multipart/form-data.
+
+| Field | Validation |
+|---|---|
+| pdf | Required; one PDF with .pdf filename (at most 255 characters), %PDF- file signature, nonzero size and maximum 20 MB |
+| revisionId | Required positive safe decimal integer; must identify the eligible current-version request |
+| currentVersion | Required positive safe decimal integer; must match the manuscript pointer |
+| response | Optional text, at most 10,000 characters; trimmed and stored as the new version's change_summary |
+
+Success: HTTP 201, for example:
+
+```json
+{
+  "success": true,
+  "message": "Revision submitted successfully.",
+  "data": { "manuscriptId": 12, "current_version": 2, "status": "under_adviser_review" }
+}
+```
+
+Errors: 400 invalid input/PDF or upload limits; 401 missing/invalid/expired session; 403 wrong role or inactive student; 404 absent manuscript or non-owner; 409 no eligible request, stale version/request, missing active assigned reviewer, or missing prior adviser approval for a head request; 500 database/storage failure. Unexpected errors use the existing centralized handler and do not expose private storage or SQL details.
+
+Eligibility requires revision_required (adviser) or department_head_revision_required (head), a pending/overdue request referencing the current version and the corresponding assigned active reviewer. Department-head requests also require a recorded prior approval from the assigned adviser. Expired deadlines do not prohibit resubmission; overdue requests remain eligible. GET /api/manuscripts/:id now adds permissions.canResubmit and permissions.revisionRequestId (eligible request ID, otherwise null), plus revision manuscript_version_id, requested_by and reviewer_name, and review reviewer_id.
+
+The service locks the owned manuscript row before eligibility checks, upload and database mutation. Concurrent/repeated requests therefore create exactly one new version. New PDFs use unique private R2 object keys. A new manuscript_versions row gets MAX(version_number)+1, the actual uploader and optional response; earlier PDFs, reviews, members and the original submitted_at remain unchanged. Current-version active requests become resolved with resolved_at; every request and its feedback is retained. The manuscript pointer and status return to under_adviser_review or directly to under_department_head_review for head requests. No synthetic adviser approval is added to the new version.
+
+Reviewer notifications and student activity records are created in the same transaction. Upload failures leave database state unchanged; database failures roll back changes and attempt deletion of the newly uploaded R2 object. Cleanup failures are logged for reconciliation. R2 credentials need DeleteObject permission for rollback cleanup. No schema changes or existing production record modifications are required.
+
+Verification uses the existing disposable MySQL database and mocked R2 storage, covering adviser/head routing, overdue requests, preserved versions/feedback, subsequent revision cycles, dashboard refresh, role/owner/member protection, invalid PDFs, stale request/version protection, upload/database failure rollback, object cleanup and two simultaneous requests. Live R2 uploads require separately configured storage verification.
+
+Revision verification: all 27 backend MySQL integration tests and all 60 client tests passed, along with frontend production build and ESLint. Existing database records were untouched; only the isolated fixture database received test writes. Browser interaction and live R2 uploads were not verified.

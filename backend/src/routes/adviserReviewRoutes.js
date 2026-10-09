@@ -1,6 +1,8 @@
 const express = require("express");
 const authenticateToken = require("../middleware/authMiddleware");
 const {
+  getAdvisees,
+  getDashboard,
   listManuscripts,
   getManuscript,
   getManuscriptPdf,
@@ -11,6 +13,9 @@ const {
 const router = express.Router();
 
 router.use(authenticateToken);
+router.use("/reviews", require("./adviserHistoryRoutes"));
+router.get("/dashboard", getDashboard);
+router.get("/advisees", getAdvisees);
 router.get("/manuscripts", listManuscripts);
 router.get("/manuscripts/:id/file", getManuscriptPdf);
 router.get("/manuscripts/:id", getManuscript);

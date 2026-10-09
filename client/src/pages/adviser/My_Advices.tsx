@@ -1,34 +1,69 @@
-import { WorkspacePage, WorkspaceStatus } from "../../components/workspace/WorkspaceUI";
-import { Link } from "react-router";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useLocation, useParams } from "react-router";
+import { WorkspaceEmptyState, WorkspacePage } from "../../components/workspace/WorkspaceUI";
+import { Button, Card, ErrorState, LoadingState } from "../../components/ui";
+import { useAuth } from "../../hooks/useAuth";
+import { useStudentResource } from "../../hooks/useStudentResource";
+import { getAdviserAdvisees } from "../../services/adviserReviewService";
+import type { AdviseeStatusFilter } from "../../types/adviserReview";
+import { filterAdviserAdvisees } from "../../utils/adviserAdvisees";
+import { manuscriptStatusLabels, manuscriptStatusTone } from "../../utils/studentManuscript";
+import "./my-advisees.css";
 
-const advisees = [
-  { name: "Jane Student", manuscript: "AI-assisted modeling for campus services", status: "In review" },
-  { name: "Noah Santos", manuscript: "Sustainable microgrid innovations", status: "Revision requested" },
-  { name: "Claire Lim", manuscript: "Community health systems study", status: "Approved" },
+const statuses: { value: AdviseeStatusFilter; label: string }[] = [
+  { value: "all", label: "All statuses" },
+  ...Object.entries(manuscriptStatusLabels).map(([value, label]) => ({ value: value as AdviseeStatusFilter, label })),
+  { value: "none", label: "No manuscripts" },
 ];
 
 export default function My_Advices() {
-  return (
-    <WorkspacePage title="Student list" description="View assigned students and the review status of their research.">
-
-      <div className="grid gap-3.5">
-        {advisees.map((student) => (
-          <article key={student.name} className="surface-card role-card">
-            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-              <div>
-                <h2 className="text-lg font-semibold text-slate-900">{student.name}</h2>
-                <p className="text-sm text-slate-600">{student.manuscript}</p>
-              </div>
-              <WorkspaceStatus status={student.status} />
-            </div>
-            <div className="mt-4">
-              <Link className="button button-secondary button-md" to="/adviser/reviews">
-                View manuscript
-              </Link>
-            </div>
-          </article>
-        ))}
-      </div>
-    </WorkspacePage>
-  );
+  const { token } = useAuth();
+  const { studentId } = useParams();
+  const { hash } = useLocation();
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<AdviseeStatusFilter>("all");
+  const load = useCallback((signal: AbortSignal) => getAdviserAdvisees(token, signal), [token]);
+  const { data, error, isLoading, refresh } = useStudentResource(load);
+  const selected = data?.students.find(student => String(student.id) === studentId);
+  const students = studentId ? selected ? [selected] : [] : filterAdviserAdvisees(data?.students ?? [], search, status);
+  const filtered = Boolean(search.trim() || status !== "all");
+  useEffect(() => {
+    if (studentId && /^#manuscript-[1-9][0-9]*$/.test(hash)) document.getElementById(hash.slice(1))?.scrollIntoView({ block: "nearest" });
+  }, [studentId, hash, data]);
+  return <WorkspacePage title={studentId ? "Advisee details" : "My Advisees"} description="View your assigned students and their manuscript progress.">
+    {studentId && <Link className="student-text-link" to="/adviser/advisees">Back to My Advisees</Link>}
+    {!studentId && <Card className="advisee-controls">
+      <form className="advisee-control-grid" role="search" onSubmit={event => event.preventDefault()}>
+        <div className="submit-field"><label htmlFor="advisee-search">Search students or manuscripts</label>
+          <input id="advisee-search" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Student name or manuscript title" />
+        </div>
+        <div className="submit-field"><label htmlFor="advisee-status">Manuscript status</label>
+          <select id="advisee-status" value={status} onChange={event => {
+            const option = statuses.find(item => item.value === event.target.value);
+            if (option) setStatus(option.value);
+          }}>{statuses.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
+        </div>
+      </form>
+    </Card>}
+    {isLoading ? <Card><LoadingState label="Loading your assigned students" /></Card> : error ?
+      <Card><ErrorState title="Could not load advisees" description={error} /><Button onClick={refresh}>Try again</Button></Card> : data && <>
+      {!studentId && <p className="advisee-result-count" role="status">{filtered ? "Showing " + students.length + " of " : ""}{data.total} assigned student{data.total === 1 ? "" : "s"}</p>}
+      {!students.length ? <Card><WorkspaceEmptyState title={studentId ? "Student unavailable" : filtered ? "No matching students" : "No assigned students"}
+        description={studentId ? "This student is not currently assigned to you." : filtered ? "Try another student name, manuscript title or status." : "Assigned student authors and group members will appear here."}
+        action={!studentId && filtered ? <Button onClick={() => { setSearch(""); setStatus("all"); }}>Clear filters</Button> : undefined} /></Card> :
+      <div className="advisee-records">{students.map(student => <Card key={student.id} className="advisee-card">
+        <div className="advisee-student-heading"><h2>{studentId ? student.name : <Link to={"/adviser/advisees/" + student.id}>{student.name}</Link>}</h2>
+          <p>{student.program_name || "Program not recorded"}{studentId && student.department_name ? " · " + student.department_name : ""}</p>
+        </div>
+        {!student.manuscripts.length ? <p className="advisee-empty-manuscripts">No manuscripts yet.</p> : <ul className="advisee-manuscripts">
+          {student.manuscripts.map(manuscript => <li key={manuscript.id} id={studentId ? "manuscript-" + manuscript.id : undefined}>
+            <Link className="advisee-manuscript" to={manuscript.status === "under_adviser_review" ? "/adviser/reviews/" + manuscript.id : "/adviser/advisees/" + student.id + "#manuscript-" + manuscript.id}>
+              <div><h3>{manuscript.title}</h3><p>{manuscript.author_role === "lead" ? "Lead author" : "Research group member"}{manuscript.latest_version !== null ? " · Latest version: v" + manuscript.latest_version : ""}</p></div>
+              <span className={"status-badge status-" + manuscriptStatusTone(manuscript.status)}>{manuscriptStatusLabels[manuscript.status]}</span>
+            </Link>
+          </li>)}
+        </ul>}
+      </Card>)}</div>}
+    </>}
+  </WorkspacePage>;
 }
