@@ -38,6 +38,11 @@ export default function My_Manuscript() {
   const load = useCallback((signal: AbortSignal) => getStudentManuscripts(token, query, signal), [token, query]);
   const { data, error, isLoading, refresh } = useStudentResource(load);
   const manuscripts = data?.items ?? [];
+  const hasFilters = Boolean(query.search || query.status !== "all");
+  const clearFilters = () => {
+    setSearchInput("");
+    setQuery(current => ({ ...current, search: "", status: "all", page: 1 }));
+  };
   return (
     <StudentPage
       title="My Manuscripts"
@@ -49,7 +54,10 @@ export default function My_Manuscript() {
       }
     >
       <Card className="manuscript-controls">
-        <form className="manuscript-search-controls" role="search" onSubmit={event => event.preventDefault()}>
+        <form className="manuscript-search-controls" role="search" onSubmit={event => {
+          event.preventDefault();
+          setQuery(current => ({ ...current, search: searchInput.trim(), page: 1 }));
+        }}>
           <div className="submit-field">
             <label htmlFor="manuscript-search">Search by title</label>
             <input id="manuscript-search" type="search" value={searchInput} maxLength={200}
@@ -65,7 +73,6 @@ export default function My_Manuscript() {
             </select>
           </div>
         </form>
-      </Card>
       <div
         className="student-filter-bar manuscript-status-filters"
         role="group"
@@ -83,16 +90,18 @@ export default function My_Manuscript() {
           </button>
         ))}
       </div>
-      {isLoading ? <Card><LoadingState label="Loading your manuscripts" /></Card> : error ? <Card><ErrorState description={error} /><Button onClick={refresh}>Try again</Button></Card> : data && (<>
+      </Card>
+      {isLoading ? <Card><LoadingState label="Loading your manuscripts" /></Card> : error ? <Card><ErrorState title="Unable to load your manuscripts" description={error} /><div className="student-page-actions"><Button onClick={refresh}>Try again</Button></div></Card> : data && (<>
       <p className="student-result-description" role="status">
         {data.pagination.total === 0 ? "No manuscripts found" : `${data.pagination.total} manuscript${data.pagination.total === 1 ? "" : "s"} found`}
       </p>
       <div className="student-record-list">
         {manuscripts.length === 0 ? (
           <Card>
-            <StudentEmptyState title="No manuscripts found">
-              Try another title or status filter, or submit your first manuscript.
+            <StudentEmptyState title={hasFilters ? "No matching manuscripts" : "No manuscripts yet"}>
+              {hasFilters ? "Try another title or status filter." : "Submit your first manuscript to follow its review progress here."}
             </StudentEmptyState>
+            {hasFilters && <div className="student-page-actions"><Button onClick={clearFilters}>Clear filters</Button></div>}
           </Card>
         ) : (
           manuscripts.map((manuscript) => (

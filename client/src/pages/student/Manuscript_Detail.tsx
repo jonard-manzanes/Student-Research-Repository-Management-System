@@ -4,13 +4,15 @@ import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, Card, ErrorState, LoadingState } from "../../components/ui";
 import { StudentEmptyState, StudentPage, StudentSection } from "../../components/student/StudentUI";
 import { ManuscriptFeedback } from "../../components/student/ManuscriptFeedback";
+import { ManuscriptResearch } from "../../components/student/ManuscriptResearch";
+import { useManuscriptPdf } from "../../hooks/useManuscriptPdf";
 import { ManuscriptPdf } from "../../components/student/ManuscriptPdf";
 import { useAuth } from "../../hooks/useAuth";
 import { useStudentResource } from "../../hooks/useStudentResource";
 import { getStudentManuscript } from "../../services/manuscriptService";
-import { formatManuscriptDate, manuscriptReviewStages, manuscriptStatusLabels, manuscriptStatusTone } from "../../utils/studentManuscript";
+import { formatManuscriptDate, manuscriptCardStatusLabels, manuscriptStatusTone } from "../../utils/studentManuscript";
 import { getCurrentRevision } from "../../utils/manuscriptRevision";
-import { getManuscriptDetailTab, getManuscriptProgress, getManuscriptVersions, getRevisionDeadline, manuscriptDetailTabs } from "../../utils/manuscriptDetail";
+import { getManuscriptDetailTab, getManuscriptProgress, getManuscriptVersions, getRevisionDeadline, getVersionReviewOutcome, manuscriptDetailTabs } from "../../utils/manuscriptDetail";
 import "./manuscript-detail.css";
 
 export default function Manuscript_Detail() {
@@ -20,6 +22,7 @@ export default function Manuscript_Detail() {
   const { token } = useAuth();
   const load = useCallback((signal: AbortSignal) => getStudentManuscript(token, id || "", signal), [token, id]);
   const { data, error, isLoading, refresh } = useStudentResource(load);
+  const pdf = useManuscriptPdf(token, data?.id ?? 0, data?.file_name ?? "", data?.current_version);
   const activeTab = getManuscriptDetailTab(location.hash);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [today, setToday] = useState(() => new Date());
@@ -33,7 +36,7 @@ export default function Manuscript_Detail() {
   useEffect(() => {
     if (!data || isLoading || error || !location.hash) return;
     const index = manuscriptDetailTabs.findIndex(tab => tab.key === activeTab);
-    const target = location.hash === "#manuscript-pdf-actions" ? document.getElementById("manuscript-pdf-actions") : tabRefs.current[index];
+    const target = location.hash === "#manuscript-pdf-actions" ? document.getElementById("version-history") : tabRefs.current[index];
     target?.scrollIntoView({ block: "start" });
   }, [data, error, isLoading, location.hash, activeTab]);
   function selectTab(index: number) {
@@ -62,9 +65,8 @@ export default function Manuscript_Detail() {
       <Breadcrumbs items={[{ label: "My Manuscripts", to: "/student/manuscripts" }, { label: "Manuscript Details" }]} />
       <StudentPage title={data && !isLoading && !error ? data.title : "Manuscript Details"}
         headerContent={data && !isLoading && !error ? <div className="manuscript-header-metadata">
-          <span className={"status-badge status-" + manuscriptStatusTone(data.status)}>{manuscriptStatusLabels[data.status]}</span>
+          <span className={"status-badge status-" + manuscriptStatusTone(data.status)}>{manuscriptCardStatusLabels[data.status]}</span>
           <span>Latest version: v{data.current_version}</span>
-          <span>Review stage: {manuscriptReviewStages[data.status]}</span>
           {deadline && <span className={"manuscript-deadline-" + deadline.tone}>
             <time dateTime={deadline.date}>{deadline.label}</time> · {deadline.remaining}
           </span>}
@@ -81,18 +83,12 @@ export default function Manuscript_Detail() {
               hidden={activeTab !== "overview"} className="manuscript-tab-panel">
               <StudentSection title="Review progress" className="manuscript-progress-section">
                 {data.status === "draft" && <p className="manuscript-detail-note">This draft has not been submitted for review.</p>}
-                {data.status === "rejected" && <p className="manuscript-detail-note">Review closed: this manuscript was rejected. Completed stages reflect recorded workflow data.</p>}
+                {data.status === "rejected" && <p className="manuscript-detail-note">Review closed: this manuscript was rejected.</p>}
                 <ol className="manuscript-progress" aria-label="Manuscript approval progress">
                   {progress.map(step => <li key={step.label} className={"progress-" + step.state} aria-current={step.state === "current" ? "step" : undefined}>
                     <strong>{step.label}</strong><span>{step.state === "completed" ? "Completed" : step.state === "current" ? data.status === "rejected" ? "Review closed" : "Current stage" : "Upcoming"}</span>
                   </li>)}
                 </ol>
-                {revision && <div className="manuscript-active-revision">
-                  <div><h3>Latest revision request</h3>
-                    <p className="manuscript-detail-note">Requested by your {reviewerRole === "adviser" ? "adviser" : "department head"}{revision.created_at ? " · " + formatManuscriptDate(revision.created_at) : ""}. Review the requested changes before preparing your revision.</p>
-                  </div>
-                  <Link className="student-text-link" to="#revision-requests">View requested changes</Link>
-                </div>}
               </StudentSection>
               <StudentSection title="Manuscript information">
                 <dl className="manuscript-detail-grid">
@@ -105,30 +101,33 @@ export default function Manuscript_Detail() {
                 {data.status === "draft" && data.permissions.canEditDraft && <div className="student-page-actions manuscript-draft-action">
                   <Link className="button button-primary" to={"/student/submit?draft=" + data.id}>Edit and submit draft</Link>
                 </div>}
-                {data.file_name?.trim() ? <ManuscriptPdf key={data.id + ":" + data.current_version + ":" + data.file_name} manuscriptId={data.id} fileName={data.file_name} /> : <p className="manuscript-detail-note">No PDF is attached to the latest version.</p>}
               </StudentSection>
               <StudentSection title="Research information">
-                <div className="manuscript-research-info"><h3>Abstract</h3><p>{data.abstract?.trim() || "No abstract provided."}</p><h3>Keywords</h3><p>{data.keywords?.trim() || "No keywords provided."}</p></div>
+                <ManuscriptResearch key={data.id + ":" + data.abstract} abstract={data.abstract} keywords={data.keywords} />
               </StudentSection>
             </section>
             <section id="revision-requests" role="tabpanel" aria-labelledby="manuscript-tab-feedback" tabIndex={0}
               hidden={activeTab !== "feedback"} className="manuscript-tab-panel">
               <StudentSection title="Feedback & Revisions">
                 {needsRevision && <p className="manuscript-detail-note manuscript-submission-note">Revised manuscript submission is not available yet.</p>}
-                <ManuscriptFeedback key={data.id} manuscript={data} today={today} headerRevisionId={deadline ? revision?.id : undefined} />
+                <ManuscriptFeedback key={data.id} manuscript={data} today={today} />
               </StudentSection>
             </section>
             <section id="version-history" role="tabpanel" aria-labelledby="manuscript-tab-versions" tabIndex={0}
               hidden={activeTab !== "versions"} className="manuscript-tab-panel">
               <StudentSection title="Version History">
+                {versions.length > 0 && <p className="manuscript-detail-note manuscript-version-availability">Submitter names and later submission dates are not recorded. Later dates reflect file uploads.</p>}
                 {!versions.length ? <StudentEmptyState title="No uploaded versions">No PDF versions are recorded for this manuscript.</StudentEmptyState> : <ul className="manuscript-version-list">
-                  {versions.map(version => <li key={version.id}>
-                    <div className="manuscript-detail-row"><h3>Version {version.version_number}{version.version_number === data.current_version && <span className="manuscript-latest-version">Latest</span>}</h3><span className="manuscript-version-status">{version.status.replaceAll("_", " ")}</span></div>
+                  {versions.map(version => <li key={version.id} className="manuscript-version-row">
+                    <div className="manuscript-version-information">
+                    <div className="manuscript-detail-row"><h3>Version {version.version_number}{version.version_number === data.current_version && <span className="manuscript-latest-version">Latest</span>}</h3></div>
                     <p className="manuscript-version-file">{version.file_name?.trim() || "No file recorded."}</p>
-                    <p className="manuscript-detail-note">Uploaded {formatManuscriptDate(version.created_at)}</p>
+                    <p className="manuscript-detail-note">{version.version_number === 1 && data.submitted_at ? "Submitted " + formatManuscriptDate(data.submitted_at) : "Uploaded " + formatManuscriptDate(version.created_at)}</p>
+                    <p className="manuscript-detail-note">{getVersionReviewOutcome(data, version.version_number) === "No review decision recorded" ? "Version status · " + version.status.replaceAll("_", " ") : "Review outcome · " + getVersionReviewOutcome(data, version.version_number)}</p>
                     {version.change_summary && <p className="manuscript-feedback-remarks">{version.change_summary}</p>}
+                    </div>
                     {version.version_number === data.current_version && data.file_name?.trim()
-                      ? <ManuscriptPdf key={data.id + ":" + data.current_version + ":" + data.file_name} manuscriptId={data.id} fileName={data.file_name} idPrefix={"manuscript-version-" + version.id + "-pdf"} />
+                      ? <ManuscriptPdf key={data.id + ":" + data.current_version + ":" + data.file_name} fileName={data.file_name} pdf={pdf} isActive={activeTab === "versions"} idPrefix={"manuscript-version-" + version.id + "-pdf"} />
                       : <p className="manuscript-detail-note">{version.version_number === data.current_version ? "No PDF is attached to this version." : "Preview and download are unavailable for previous versions."}</p>}
                   </li>)}
                 </ul>}

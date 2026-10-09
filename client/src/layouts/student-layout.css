@@ -1,0 +1,29 @@
+/* Keep Student navigation and identity outside the scrolling page content. */
+.student-workspace {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.student-workspace .workspace-main {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+.student-workspace .workspace-header {
+  display: flex;
+  flex-shrink: 0;
+}
+.student-workspace .workspace-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scroll-padding-top: 16px;
+}
+.student-workspace .workspace-sidebar { overflow-y: auto; }
+@media (max-width: 800px) {
+  .student-workspace .workspace-sidebar { flex-shrink: 0; max-height: 45dvh; }
+  .student-workspace .workspace-main { flex: 1; }
+  .student-workspace .workspace-header { display: none; }
+  .student-workspace .profile-email { display: block; }
+}

@@ -20,7 +20,7 @@ export function getManuscriptProgress(data: StudentManuscriptDetail): Manuscript
     fullyApproved,
   ];
   return ["Submitted", "Adviser review", "Department head review", "Approved"].map((label, index) => ({
-    label, state: current === index ? "current" : completed[index] ? "completed" : "upcoming",
+    label, state: current === index ? "current" : current !== undefined && index > current ? "upcoming" : completed[index] ? "completed" : "upcoming",
   }));
 }
 
@@ -69,7 +69,7 @@ export const manuscriptDetailTabs = [
 
 export function getManuscriptDetailTab(hash: string) {
   if (hash === "#revision-requests" || hash === "#feedback-revisions") return "feedback";
-  if (hash === "#version-history") return "versions";
+  if (hash === "#version-history" || hash === "#manuscript-pdf-actions") return "versions";
   return "overview";
 }
 
@@ -91,4 +91,22 @@ export function getRevisionDeadline(value: string | null, today = new Date()) {
 
 export function getManuscriptVersions(data: Pick<StudentManuscriptDetail, "versions">) {
   return [...data.versions].sort((a, b) => b.version_number - a.version_number || b.id - a.id);
+}
+
+export function getManuscriptKeywords(value: string | null): string[] {
+  if (!value?.trim()) return [];
+  let keywords: string[];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    keywords = Array.isArray(parsed) ? parsed.filter((keyword): keyword is string => typeof keyword === "string") : value.split(",");
+  } catch { keywords = value.split(","); }
+  return [...new Set(keywords.map(keyword => keyword.trim()).filter(Boolean))];
+}
+
+export function getVersionReviewOutcome(data: Pick<StudentManuscriptDetail, "reviews">, versionNumber: number) {
+  const reviews = data.reviews.filter(review => review.version_number === versionNumber && review.decision !== "pending")
+    .sort((a, b) => (b.reviewed_at || b.created_at || "").localeCompare(a.reviewed_at || a.created_at || "") || b.id - a.id);
+  const latest = reviews[0];
+  if (!latest) return "No review decision recorded";
+  return (latest.reviewer_role === "adviser" ? "Adviser: " : "Department head: ") + latest.decision.replaceAll("_", " ");
 }

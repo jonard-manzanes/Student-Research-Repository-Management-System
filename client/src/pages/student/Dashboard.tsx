@@ -48,7 +48,7 @@ export default function StudentDashboard() {
         <StudentSection
           title="Required actions"
           description="Review the next steps for your manuscript."
-          action={
+          action={data.requiredActions.length > 0 ? (
             <div className="student-dashboard-due-dates">
               <strong>Due Date</strong>
               {actionsWithDueDates.length === 0 ? <span>Not yet recorded</span> : (
@@ -60,7 +60,7 @@ export default function StudentDashboard() {
                 ))
               )}
             </div>
-          }
+          ) : undefined}
         >
           {data.requiredActions.length === 0 && <StudentEmptyState title="No required actions">You have no drafts or manuscripts requiring revision.</StudentEmptyState>}
           <ul className="student-list">

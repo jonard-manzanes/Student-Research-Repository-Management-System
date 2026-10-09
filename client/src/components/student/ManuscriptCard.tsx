@@ -51,7 +51,7 @@ export function ManuscriptCard({ manuscript }: { manuscript: StudentManuscript }
               <span className="manuscript-card-title-text">{manuscript.title}</span>
             </Link>
           </h2>
-          <p>Version {manuscript.current_version}</p>
+          <p>Version {manuscript.current_version} (latest)</p>
         </div>
         <div className="manuscript-card-status">
           <span className={"status-badge status-" + manuscriptStatusTone(manuscript.status)}>{manuscriptCardStatusLabels[manuscript.status]}</span>

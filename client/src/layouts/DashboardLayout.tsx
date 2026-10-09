@@ -5,16 +5,18 @@ import { useAuth } from "../hooks/useAuth";
 type DashboardLayoutProps = {
   roleLabel: string;
   sidebar: ReactNode;
+  className?: string;
 };
 
 export default function DashboardLayout({
   roleLabel,
   sidebar,
+  className = "",
 }: DashboardLayoutProps) {
   const { user } = useAuth();
 
   return (
-    <div className="workspace">
+    <div className={`workspace ${className}`}>
       <aside className="workspace-sidebar">{sidebar}</aside>
       <main className="workspace-main">
         <header className="workspace-header">

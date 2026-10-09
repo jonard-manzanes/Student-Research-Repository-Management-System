@@ -52,20 +52,20 @@ test('details use full title, breadcrumbs, three accessible tabs and one header 
   assert.match(markup, /id="manuscript-tab-overview"[^>]*aria-selected="true"[^>]*tabindex="0"/);
   assert.match(markup, /id="manuscript-tab-feedback"[^>]*aria-selected="false"[^>]*tabindex="-1"/);
   const header = markup.slice(0, markup.indexOf('role="tablist"'));
-  assert.match(header, /Review stage: Adviser revisions/);
+  assert.doesNotMatch(header, /Review stage:/);
   assert.match(header, /Latest version: v2/);
   assert.equal((header.match(/Due Oct 16, 2026/g) || []).length, 1);
   const overview = markup.slice(markup.indexOf('<section id="manuscript-overview"'), markup.indexOf('<section id="revision-requests"'));
-  assert.match(overview, /Latest revision request/);
+  assert.doesNotMatch(overview, /Latest revision request|View requested changes/);
   assert.doesNotMatch(overview, /Detailed feedback belongs in its tab|Latest version|Last updated|Review stage:|Due Oct 16/);
   assert.match(overview, /Original submission/);
   assert.doesNotMatch(header, /Review manuscript information|Edit and submit draft/);
-  assert.equal((markup.match(/Due Oct 16, 2026/g) || []).length, 1);
+  assert.equal((markup.match(/Due Oct 16, 2026/g) || []).length, 2);
   assert.match(overview, /No abstract provided/);
   assert.match(overview, /No keywords provided/);
 });
 test('legacy deep links select the corresponding panel and keep hidden panels out of keyboard navigation', () => {
-  for (const [hash, key, panel] of [['#revision-requests', 'feedback', 'revision-requests'], ['#feedback-revisions', 'feedback', 'revision-requests'], ['#version-history', 'versions', 'version-history'], ['#manuscript-pdf-actions', 'overview', 'manuscript-overview']]) {
+  for (const [hash, key, panel] of [['#revision-requests', 'feedback', 'revision-requests'], ['#feedback-revisions', 'feedback', 'revision-requests'], ['#version-history', 'versions', 'version-history'], ['#manuscript-pdf-actions', 'versions', 'version-history']]) {
     const markup = renderDetail(hash);
     assert.match(markup, new RegExp('id="manuscript-tab-' + key + '"[^>]*aria-selected="true"[^>]*tabindex="0"'));
     const selectedPanel = markup.match(new RegExp('<section id="' + panel + '"[^>]*>'))[0];
@@ -95,7 +95,8 @@ test('revision submission stays explicitly unavailable and historical feedback i
   assert.match(markup, /Detailed feedback belongs in its tab/);
   const resolved = { ...manuscript, status: 'under_adviser_review', revisions: [{ ...manuscript.revisions[0], status: 'resolved' }] };
   const changed = renderDetail('', resolved);
-  assert.doesNotMatch(changed, /Latest revision request|Submit Revised Manuscript/);
+  assert.doesNotMatch(changed.slice(0, changed.indexOf('role="tablist"')), /<time/);
+  assert.doesNotMatch(changed, /Submit Revised Manuscript/);
   assert.match(changed, /Historical feedback remains available/);
 });
 test('deadline labels use real calendar dates and urgency changes with today', () => {
@@ -119,10 +120,10 @@ test('permission-aware draft editing and loading and error states remain availab
   assert.match(renderDetail('', null, { error: 'Access denied' }), /Try again/);
 });
 
-test('current deadline has one location while older feedback keeps contextual deadlines', () => {
+test('header and revision records retain their deadlines while older requests keep contextual dates', () => {
   const older = { ...manuscript.revisions[0], id: 19, status: 'resolved', due_date: '2026-10-05', created_at: '2026-10-03' };
   const markup = renderDetail('#revision-requests', { ...manuscript, revisions: [older, ...manuscript.revisions] });
-  assert.equal((markup.match(/Due Oct 16, 2026/g) || []).length, 1);
+  assert.equal((markup.match(/Due Oct 16, 2026/g) || []).length, 2);
   assert.equal((markup.match(/Due Oct 5, 2026/g) || []).length, 1);
   assert.match(markup, /Revision resolved/);
   assert.match(markup, /Detailed feedback belongs in its tab/);
@@ -131,8 +132,76 @@ test('Overview omits current state duplicates and missing files never expose PDF
   const markup = renderDetail('', { ...manuscript, file_name: null, adviser_name: ' ', department_name: null, program_name: null, members: [] });
   const overview = markup.slice(markup.indexOf('<section id="manuscript-overview"'), markup.indexOf('<section id="revision-requests"'));
   assert.doesNotMatch(overview, /Latest version|Last updated|Download PDF|Preview PDF|Submit Revised Manuscript/);
-  assert.match(overview, /No PDF is attached/);
+  assert.doesNotMatch(overview, /No PDF is attached/);
   assert.match(overview, /No author records available/);
   assert.match(overview, /Not assigned/);
   assert.match(overview, /Not recorded/);
+});
+
+const { getManuscriptProgress, getManuscriptKeywords, getVersionReviewOutcome } = require('../src/utils/manuscriptDetail.ts');
+test('revision cycles keep later stages upcoming despite earlier approvals on the same version', () => {
+  const approvals = ['adviser', 'department_head'].map((reviewer_role, id) => ({ id, reviewer_role, decision: 'approved', version_number: 2 }));
+  for (const status of ['submitted', 'under_adviser_review', 'revision_required']) {
+    const states = getManuscriptProgress({ ...manuscript, status, reviews: approvals }).map(step => step.state);
+    assert.equal(states[2], 'upcoming', status);
+    assert.equal(states[3], 'upcoming', status);
+  }
+  assert.deepEqual(getManuscriptProgress({ ...manuscript, status: 'department_head_revision_required', reviews: approvals }).map(step => step.state), ['completed', 'completed', 'current', 'upcoming']);
+});
+test('abstract preview is shortened only for long text and keywords use real JSON or comma-separated values', () => {
+  const long = 'Research findings and methodology. '.repeat(50);
+  const markup = renderDetail('', { ...manuscript, abstract: long, keywords: '["methods", "energy", "methods"]' });
+  assert.match(markup, /aria-expanded="false"[^>]*aria-controls="manuscript-abstract"[^>]*>Show More/);
+  assert.ok(!markup.includes(long));
+  assert.match(markup, /<li>methods<\/li><li>energy<\/li>/);
+  assert.doesNotMatch(renderDetail('', { ...manuscript, abstract: 'A short abstract.' }), /Show More|Show Less/);
+  assert.deepEqual(getManuscriptKeywords(' energy, methods, energy '), ['energy', 'methods']);
+  assert.deepEqual(getManuscriptKeywords('[" valid ", null, 42, ""]'), ['valid']);
+  assert.deepEqual(getManuscriptKeywords(null), []);
+});
+test('version outcomes use the newest recorded decision for that version only', () => {
+  const reviews = [
+    { id: 3, reviewer_role: 'adviser', version_number: 2, decision: 'revision_required', reviewed_at: '2026-10-09' },
+    { id: 1, reviewer_role: 'department_head', version_number: 1, decision: 'approved', reviewed_at: '2026-10-08' },
+    { id: 2, reviewer_role: 'adviser', version_number: 2, decision: 'approved', reviewed_at: '2026-10-07' },
+    { id: 4, reviewer_role: 'department_head', version_number: 2, decision: 'pending', reviewed_at: '2026-10-10' },
+  ];
+  assert.equal(getVersionReviewOutcome({ reviews }, 2), 'Adviser: revision required');
+  assert.equal(getVersionReviewOutcome({ reviews }, 1), 'Department head: approved');
+  assert.equal(getVersionReviewOutcome({ reviews }, 3), 'No review decision recorded');
+  assert.deepEqual(reviews.map(review => review.id), [3, 1, 2, 4]);
+  const versions = renderDetail('#version-history').split('<section id="version-history"')[1];
+  assert.match(versions, />Latest</);
+  assert.match(versions, /Review outcome/);
+});
+test('revision records identify requesting role and request date without inventing absent deadlines', () => {
+  const markup = renderDetail('#revision-requests', { ...manuscript, status: 'department_head_revision_required', revisions: [{ ...manuscript.revisions[0], reviewer_role: 'department_head', due_date: null }] });
+  assert.match(markup, /Department head revision request/);
+  assert.match(markup, /Requested Oct 9, 2026/);
+  assert.match(markup, /Deadline not recorded/);
+  assert.doesNotMatch(markup.split('role="tablist"')[0], /<time/);
+});
+
+test('detail sections own their metadata and document actions without duplicated stage or manuscript badges', () => {
+  const markup = renderDetail();
+  const header = markup.slice(0, markup.indexOf('role="tablist"'));
+  const overview = markup.split('<section id="manuscript-overview"')[1].split('<section id="revision-requests"')[0];
+  const feedback = markup.split('<section id="revision-requests"')[1].split('<section id="version-history"')[0];
+  assert.doesNotMatch(header, /Review stage:/);
+  assert.equal((header.match(/status-badge/g) || []).length, 1);
+  assert.equal((overview.match(/manuscript-progress"/g) || []).length, 1);
+  assert.equal((overview.match(/>Download PDF</g) || []).length, 0);
+  assert.equal((overview.match(/>Preview PDF</g) || []).length, 0);
+  assert.doesNotMatch(overview, /Document actions/);
+  assert.doesNotMatch(feedback, /Feedback filters|>All feedback<|>Revision requests<|>Review decisions</);
+  assert.doesNotMatch(feedback, /status-badge|manuscript-progress|<dt>Authors|<dt>Program|<dt>Department/);
+  assert.equal((feedback.match(/Latest revision request/g) || []).length, 1);
+});
+test('empty revision requests keep actual review feedback available without inventing version submitters', () => {
+  const markup = renderDetail('#revision-requests', { ...manuscript, revisions: [] });
+  assert.match(markup, /No revision requests/);
+  assert.match(markup, /Historical feedback remains available/);
+  assert.match(markup, /Submitter names and later submission dates are not recorded/);
+  const empty = renderDetail('#revision-requests', { ...manuscript, revisions: [], reviews: [] });
+  assert.match(empty, /No review feedback has been recorded yet/);
 });

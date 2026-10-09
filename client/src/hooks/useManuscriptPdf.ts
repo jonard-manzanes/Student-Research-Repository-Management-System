@@ -1,44 +1,47 @@
 import { useEffect, useRef, useState } from "react";
 import { getStudentManuscriptPdf } from "../services/manuscriptService";
 
-// The caller keys its file controls by manuscript/version so private URLs never
-// carry over to a different document. All URLs and pending reads are cleaned up.
-export function useManuscriptPdf(token: string | null, manuscriptId: number, fileName: string) {
-  const [previewUrl, setPreviewUrl] = useState("");
-  const [loading, setLoading] = useState<"preview" | "download" | null>(null);
-  const [error, setError] = useState("");
+// One private PDF resource is shared by the detail page's document controls.
+// It is discarded on document/session changes, refresh, or unmount.
+export function useManuscriptPdf(token: string | null, manuscriptId: number, fileName: string, versionNumber?: number) {
+  const key = JSON.stringify([token, manuscriptId, fileName, versionNumber]);
+  const [state, setState] = useState({ key, previewUrl: "", loading: null as "preview" | "download" | null, error: "" });
   const controller = useRef<AbortController | null>(null);
   const urls = useRef(new Set<string>());
+  const cachedPdf = useRef<{ key: string; blob: Blob } | null>(null);
+  const previewUrl = state.key === key ? state.previewUrl : "";
   useEffect(() => {
     const activeUrls = urls.current;
     return () => {
       controller.current?.abort();
       activeUrls.forEach(url => URL.revokeObjectURL(url));
       activeUrls.clear();
+      cachedPdf.current = null;
     };
-  }, []);
+  }, [key]);
   function closePreview() {
     if (previewUrl) {
       URL.revokeObjectURL(previewUrl);
       urls.current.delete(previewUrl);
     }
-    setPreviewUrl("");
+    setState(current => ({ ...current, key, previewUrl: "" }));
   }
   async function loadPdf(action: "preview" | "download") {
-    if (controller.current && !controller.current.signal.aborted) controller.current.abort();
+    // Ignore another control's click while the shared request is in flight.
+    if (controller.current && !controller.current.signal.aborted) return;
     const request = new AbortController();
     controller.current = request;
-    setLoading(action);
-    setError("");
+    setState(current => ({ key, previewUrl: current.key === key ? current.previewUrl : "", loading: action, error: "" }));
     try {
-      const blob = await getStudentManuscriptPdf(token, manuscriptId, request.signal);
+      const blob = cachedPdf.current?.key === key ? cachedPdf.current.blob : await getStudentManuscriptPdf(token, manuscriptId, request.signal);
       if (request.signal.aborted) return;
       if (blob.type !== "application/pdf") throw new Error("The file response is not a PDF. Please try again.");
+      cachedPdf.current = { key, blob };
       const url = URL.createObjectURL(blob);
       urls.current.add(url);
       if (action === "preview") {
         closePreview();
-        setPreviewUrl(url);
+        setState(current => ({ ...current, key, previewUrl: url }));
       } else {
         const anchor = document.createElement("a");
         anchor.href = url;
@@ -51,10 +54,11 @@ export function useManuscriptPdf(token: string | null, manuscriptId: number, fil
         }, 1000);
       }
     } catch (failure) {
-      if (!request.signal.aborted) setError(failure instanceof Error ? failure.message : "Unable to load the PDF.");
+      if (!request.signal.aborted) setState(current => ({ ...current, error: failure instanceof Error ? failure.message : "Unable to load the PDF." }));
     } finally {
-      if (!request.signal.aborted) setLoading(null);
+      if (!request.signal.aborted) setState(current => ({ ...current, loading: null }));
+      if (controller.current === request) controller.current = null;
     }
   }
-  return { previewUrl, loading, error, loadPdf, closePreview };
+  return { previewUrl, loading: state.key === key ? state.loading : null, error: state.key === key ? state.error : "", loadPdf, closePreview };
 }
