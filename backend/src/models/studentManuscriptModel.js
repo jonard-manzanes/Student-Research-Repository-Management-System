@@ -85,13 +85,17 @@ async function recentUpdates(studentId, connection = db) {
     [studentId, studentId, studentId, studentId, studentId, studentId, studentId, studentId, studentId]);
   return rows;
 }
-async function detail(studentId, manuscriptId, connection = db) {
+async function detail(studentId, manuscriptId, connection = db, { includeUploaders = false, storedMemberOrder = false } = {}) {
   const [rows] = await connection.execute('SELECT ' + FIELDS + ', m.abstract, m.keywords, m.approved_at, m.archived_at ' + JOINS + ' WHERE m.id = ? AND ' + ACCESS + ' LIMIT 1', [manuscriptId, studentId, studentId]);
   if (!rows.length) return null;
   const [members] = await connection.execute(
     `SELECT u.id, u.first_name, u.last_name, mm.is_lead FROM manuscript_members mm
-     INNER JOIN users u ON u.id = mm.student_id WHERE mm.manuscript_id = ? ORDER BY mm.is_lead DESC, u.last_name, u.id`, [manuscriptId]);
-  const [versions] = await connection.execute('SELECT id, version_number, file_name, status, change_summary, created_at FROM manuscript_versions WHERE manuscript_id = ? ORDER BY version_number DESC', [manuscriptId]);
+     INNER JOIN users u ON u.id = mm.student_id WHERE mm.manuscript_id = ? ORDER BY mm.is_lead DESC, ${storedMemberOrder ? "mm.id" : "u.last_name, u.id"}`, [manuscriptId]);
+  const [versions] = await connection.execute(
+    'SELECT v.id, v.version_number, v.file_name, v.status, v.change_summary, v.created_at' +
+    (includeUploaders ? ", CONCAT(u.first_name, ' ', u.last_name) AS uploaded_by_name" : '') +
+    ' FROM manuscript_versions v' + (includeUploaders ? ' LEFT JOIN users u ON u.id=v.uploaded_by' : '') +
+    ' WHERE v.manuscript_id = ? ORDER BY v.version_number DESC', [manuscriptId]);
   const [reviews] = await connection.execute(
     `SELECT r.id, r.reviewer_id, r.reviewer_role, r.decision, r.remarks, r.reviewed_at, r.created_at, v.version_number,
       CONCAT(u.first_name, ' ', u.last_name) AS reviewer_name FROM reviews r

@@ -1,32 +1,49 @@
+import { useCallback } from "react";
 import { HeadContentState, HeadPage, HeadSummary } from "../../components/workspace/HeadUI";
+import { HeadReportFilters } from "../../components/workspace/HeadReportFilters";
 import { StudentEmptyState, StudentSection } from "../../components/student/StudentUI";
-import type { HeadResource } from "../../types/headWorkspace";
-import type { StudentManuscriptDetail } from "../../types/studentManuscript";
-import { headManuscriptGroups } from "../../utils/headWorkspace";
+import { useAuth } from "../../hooks/useAuth";
+import { useHeadResource } from "../../hooks/useHeadResource";
+import { useHeadQuery } from "../../hooks/useHeadQuery";
+import { getHeadAnalytics } from "../../services/headWorkspaceService";
+import type { HeadAnalyticsData, HeadResource } from "../../types/headWorkspace";
+import { manuscriptStatusLabels } from "../../utils/studentManuscript";
+import type { ManuscriptStatus } from "../../types/studentManuscript";
 
-export default function Analytics({ resource }: { resource?: HeadResource<StudentManuscriptDetail[]> }) {
-  const manuscripts = !resource?.isLoading && !resource?.error ? resource?.data : undefined;
+export default function Analytics({ resource: supplied }: { resource?: HeadResource<HeadAnalyticsData> }) {
+  const { token } = useAuth();
+  const { query, requestQuery, update, clear } = useHeadQuery();
+  const load = useCallback((signal: AbortSignal) => getHeadAnalytics(token, requestQuery, signal), [token, requestQuery]);
+  const resource = useHeadResource(load, supplied);
+  const data = !resource.isLoading && !resource.error ? resource.data : undefined;
   return <HeadPage title="Department analytics" description="Research distribution by program, submission year, and review status.">
+    <StudentSection title="Analytics filters"><HeadReportFilters filters={resource.data?.filters} query={query} update={update} clear={clear} /></StudentSection>
     <HeadSummary items={[
-      { label: "Manuscripts", value: manuscripts?.length },
-      { label: "Programs represented", value: manuscripts ? new Set(manuscripts.map(item => item.program_name?.trim()).filter(Boolean)).size : undefined },
-      { label: "Awaiting final review", value: manuscripts?.filter(item => item.status === "under_department_head_review").length },
-      { label: "Approved", value: manuscripts?.filter(item => item.status === "approved").length },
+      { label: "Manuscripts", value: data?.summary.totalManuscripts },
+      { label: "Programs represented", value: data?.byProgram.filter(row => row.label !== "Program not recorded").length },
+      { label: "Awaiting final review", value: data?.summary.pendingFinalReviews },
+      { label: "Approved", value: data?.summary.approvedManuscripts },
     ]} />
-    <HeadContentState resource={resource} unavailable="Department analytics are unavailable because research records have not been provided.">
-      {!manuscripts?.length ? <StudentSection title="Research distribution"><StudentEmptyState title="No research data">No manuscript records are available to summarize.</StudentEmptyState></StudentSection> :
-        <div className="head-analytics-grid">{([
-          { key: "program", title: "Research by program" }, { key: "year", title: "Research by submission year" }, { key: "status", title: "Manuscript status" },
-        ] as const).map(group => {
-          const rows = headManuscriptGroups(manuscripts, group.key);
-          const maximum = Math.max(...rows.map(row => row.count));
-          return <StudentSection key={group.key} title={group.title}>
-            <ul className="head-chart" aria-label={group.title}>{rows.map(row => <li key={row.label}>
-              <div className="head-chart-label"><span>{row.label}</span><strong>{row.count}</strong></div>
-              <div className="head-chart-track" aria-hidden="true"><span style={{ width: (row.count / maximum * 100) + "%" }} /></div>
-            </li>)}</ul>
+    <HeadContentState resource={resource} unavailable="Department analytics are unavailable.">
+      {!data?.summary.totalManuscripts ? <StudentSection title="Research distribution"><StudentEmptyState title="No research data">No manuscript records match the selected filters.</StudentEmptyState></StudentSection> : <>
+        <div className="head-analytics-grid">{[
+          { title: "Research by program", rows: data.byProgram }, { title: "Research by submission year", rows: data.byYear },
+          { title: "Manuscript status", rows: data.byStatus.map(row => ({ ...row, label: manuscriptStatusLabels[row.label as ManuscriptStatus] ?? row.label })) },
+          { title: "Department research", rows: data.byDepartment }, { title: "Research keywords", rows: data.byKeyword },
+          { title: "Submission trend", rows: data.submissionTrend }, { title: "Approval trend", rows: data.approvalTrend },
+          { title: "Adviser pending reviews", rows: data.adviserWorkload.map(adviser => ({ id: adviser.id, label: adviser.name, count: adviser.pendingReviews })) },
+        ].map(group => {
+          const maximum = Math.max(1, ...group.rows.map(row => row.count));
+          return <StudentSection key={group.title} title={group.title}>
+            {!group.rows.length ? <p className="head-note">No recorded data for this metric.</p> :
+              <ul className="head-chart" aria-label={group.title}>{group.rows.map(row => <li key={row.id ?? row.label}>
+                <div className="head-chart-label"><span>{row.label}</span><strong>{row.count}</strong></div>
+                <div className="head-chart-track" aria-hidden="true"><span style={{ width: (row.count / maximum * 100) + "%" }} /></div>
+              </li>)}</ul>}
           </StudentSection>;
-        })}</div>}
+        })}</div>
+        <p className="head-note">{data.missingMetrics.join(" ")}</p>
+      </>}
     </HeadContentState>
   </HeadPage>;
 }

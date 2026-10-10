@@ -19,8 +19,9 @@ async function context(studentId, manuscriptId, connection = db, lock = false) {
      INNER JOIN users reviewer ON reviewer.id = rr.requested_by AND reviewer.is_active = 1 AND reviewer.role = rr.reviewer_role
      WHERE rr.manuscript_id = ? AND v.manuscript_id = ? AND v.version_number = ?
        AND rr.reviewer_role = ? AND rr.requested_by = ? AND rr.status IN ('pending', 'overdue')
+       AND (rr.reviewer_role <> 'department_head' OR reviewer.department_id = (SELECT student.department_id FROM users student WHERE student.id = ?))
      ORDER BY rr.created_at DESC, rr.id DESC LIMIT 1`,
-    [manuscriptId, manuscriptId, manuscript.current_version, role, reviewerId],
+    [manuscriptId, manuscriptId, manuscript.current_version, role, reviewerId, studentId],
   );
   let revision = requests[0] || null;
   if (revision && role === "department_head") {

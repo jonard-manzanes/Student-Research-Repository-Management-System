@@ -1,0 +1,269 @@
+const {test,before,after}=require("node:test");
+const assert=require("node:assert/strict");
+const express=require("express");
+const jwt=require("jsonwebtoken");
+const {Readable}=require("node:stream");
+require("dotenv").config({quiet:true});
+const pool=require("../src/db/database");
+const database="rrms_head_test_"+require("node:crypto").randomBytes(8).toString("hex");
+let connection,server,base,created=false,reads=0,proxy,workflowId;
+const token=(id=6,role="department_head")=>jwt.sign({id,role,email:"head@example.invalid"},process.env.JWT_SECRET,{expiresIn:"20m"});
+async function request(path,options={},identity=token()){
+  const response=await fetch(base+path,{...options,headers:{...(identity?{Authorization:"Bearer "+identity}:{}),...options.headers}});
+  return {response,body:await response.json()};
+}
+before(async()=>{
+  connection=await pool.getConnection();
+  const definitions=[];
+  for(const table of ["departments","programs","users","manuscripts","manuscript_members","manuscript_versions","reviews","revision_requests","notifications","activity_logs","similarity_reports"]){
+    const [rows]=await connection.query("SHOW CREATE TABLE "+table);definitions.push(rows[0]["Create Table"]);
+  }
+  await connection.query("CREATE DATABASE "+database);created=true;await connection.query("USE "+database);
+  for(const definition of definitions)await connection.query(definition);
+  await connection.query("INSERT INTO departments(id,name) VALUES (1,'Test Department'),(2,'Other Department')");
+  await connection.query("INSERT INTO programs(id,department_id,name,code) VALUES (1,1,'Engineering','ENG'),(2,1,'Education','EDU'),(3,2,'Private Program','PRIVATE')");
+  for(const [id,role,department,active] of [[1,"student",1,1],[2,"student",1,1],[3,"student",2,1],[4,"adviser",1,1],[5,"adviser",2,1],[6,"department_head",1,1],[7,"department_head",2,1],[8,"department_head",1,0],[9,"department_head",null,1],[10,"department_head",1,1]]){
+    await connection.execute("INSERT INTO users(id,first_name,last_name,email,password_hash,role,is_active,department_id,program_id) VALUES (?,'Test',?,?,'unused',?,?,?,?)",
+      [id,"User "+id,id+"@example.invalid",role,active,department,department===2?3:1]);
+  }
+  const fixtures=[[101,1,4,6,"under_adviser_review","Energy 100%_study"],[102,1,4,6,"under_department_head_review","Education study"],[103,3,5,7,"under_department_head_review","Other private research"],[104,1,4,6,"draft","Private student draft"],[105,1,4,6,"approved","Approved research"],[106,1,4,6,"archived","Archived research"],[107,1,4,6,"approved","Incomplete approval evidence"]];
+  for(const [id,student,adviser,head,status,title] of fixtures){
+    await connection.execute("INSERT INTO manuscripts(id,student_id,adviser_id,department_head_id,title,status,current_version,submitted_at,approved_at,archived_at,academic_year,keywords,abstract) VALUES (?,?,?,?,?,?,1,?,?,?,?,?,?)",
+      [id,student,adviser,head,title,status,status==="draft"?null:"2026-10-01",["approved","archived"].includes(status)?"2026-10-08":null,status==="archived"?"2026-10-09":null,"2026-2027",'["energy","methods","energy"]',"Stored abstract"]);
+    await connection.execute("INSERT INTO manuscript_versions(id,manuscript_id,version_number,file_name,file_url,uploaded_by,status) VALUES (?,?,1,'file.pdf','https://storage.invalid/file.pdf',?,'submitted')",[id,id,student]);
+    await connection.execute("INSERT INTO manuscript_members(manuscript_id,student_id,is_lead) VALUES (?,?,1)",[id,student]);
+  }
+  await connection.query("INSERT INTO manuscript_members(manuscript_id,student_id,is_lead) VALUES (105,2,0)");
+  for(const id of [102,105,106])await connection.execute("INSERT INTO reviews(manuscript_version_id,reviewer_id,reviewer_role,decision,reviewed_at) VALUES (?,4,'adviser','approved',NOW())",[id]);
+  for(const id of [105,106])await connection.execute("INSERT INTO reviews(manuscript_version_id,reviewer_id,reviewer_role,decision,reviewed_at) VALUES (?,6,'department_head','approved',NOW())",[id]);
+  await connection.query("INSERT INTO notifications(user_id,manuscript_id,title,message,is_read) VALUES (6,102,'Unread notice','Stored message',0),(6,105,'Read notice','Stored read',1),(7,103,'Other head notice','Private',0),(6,103,'Stale private notice','Do not expose',0),(6,NULL,'Account notice','General',0)");
+  proxy={execute:(...args)=>connection.execute(...args),getConnection:async()=>({execute:(...args)=>connection.execute(...args),query:(...args)=>connection.query(...args),beginTransaction:()=>connection.beginTransaction(),commit:()=>connection.commit(),rollback:()=>connection.rollback(),release(){}})};
+  require.cache[require.resolve("../src/db/database")].exports=proxy;
+  require.cache[require.resolve("../src/services/r2Service")]={id:require.resolve("../src/services/r2Service"),filename:require.resolve("../src/services/r2Service"),loaded:true,
+    exports:{getPdfObject:async()=>{reads++;return{Body:Readable.from(["%PDF-test"])};},uploadPdf:async()=>"https://storage.invalid/revision.pdf",deletePdf:async()=>{}}};
+  process.env.JWT_SECRET="head-integration-test-secret";
+  const app=express();app.use(express.json());
+  app.use("/api/head",require("../src/routes/headWorkspaceRoutes"));
+  app.use("/api/manuscripts",require("../src/routes/manuscriptRoutes"));
+  app.use("/api/adviser",require("../src/routes/adviserReviewRoutes"));
+  app.use((error,req,res,next)=>res.status(500).json({success:false,message:"An internal server error occurred"}));
+  server=app.listen(0,"127.0.0.1");await new Promise(resolve=>server.once("listening",resolve));base="http://127.0.0.1:"+server.address().port;
+});
+after(async()=>{
+  if(server)await new Promise(resolve=>server.close(resolve));
+  if(created&&/^rrms_head_test_[a-f0-9]{16}$/.test(database))await connection.query("DROP DATABASE "+database);
+  if(connection)connection.release();await pool.end();
+});
+test("head endpoints reject invalid roles, inactive and unassigned heads and cross-department resources",async()=>{
+  for(const path of ["/dashboard","/manuscripts","/repository","/analytics","/reports","/notifications","/profile"]){
+    assert.equal((await request("/api/head"+path,{},null)).response.status,401);
+    for(const role of ["student","adviser","admin"])assert.equal((await request("/api/head"+path,{},token(6,role))).response.status,403);
+    for(const id of [8,9,999])assert.equal((await request("/api/head"+path,{},token(id))).response.status,403);
+  }
+  assert.equal((await request("/api/head/manuscripts/103")).response.status,404);
+  assert.equal((await request("/api/head/manuscripts/104")).response.status,404);
+  assert.equal((await request("/api/head/manuscripts/102",{},token(7))).response.status,404);
+  assert.equal((await request("/api/head/manuscripts?programId=3")).response.status,400);
+  const before=reads;
+  assert.equal((await request("/api/head/manuscripts/103/file")).response.status,404);
+  assert.equal((await request("/api/head/repository/107/file")).response.status,404);
+  assert.equal(reads,before);
+});
+test("dashboard, listing, SQL filters, members, pagination and analytics reflect only submitted department records",async()=>{
+  const dashboard=(await request("/api/head/dashboard?departmentId=2")).body.data;
+  assert.deepEqual(dashboard.summary,{totalManuscripts:5,activeManuscripts:2,pendingFinalReviews:1,approvedManuscripts:2,archivedManuscripts:1,revisionRequests:0});
+  assert.equal(dashboard.department.id,1);
+  assert.equal(dashboard.adviserWorkload[0].pendingReviews,1);
+  assert.equal(dashboard.unreadCount,2);
+  const listing=(await request("/api/head/manuscripts")).body.data;
+  assert.equal(listing.pagination.total,5);
+  assert(!listing.items.some(item=>[103,104].includes(item.id)));
+  assert.equal(listing.items.find(item=>item.id===105).members.length,2);
+  assert(!JSON.stringify(listing).includes("file_url"));
+  assert.equal((await request("/api/head/manuscripts?search=100%25_study")).body.data.pagination.total,1);
+  assert.equal((await request("/api/head/manuscripts?status=approved")).body.data.pagination.total,2);
+  const first=(await request("/api/head/manuscripts?pageSize=1&page=1")).body.data;
+  const second=(await request("/api/head/manuscripts?pageSize=1&page=2")).body.data;
+  assert.notEqual(first.items[0].id,second.items[0].id);
+  assert.equal((await request("/api/head/manuscripts?page=999&pageSize=2")).body.data.pagination.page,3);
+  const analytics=(await request("/api/head/analytics")).body.data;
+  assert.equal(analytics.byProgram.reduce((sum,row)=>sum+row.count,0),5);
+  assert.equal(analytics.byStatus.reduce((sum,row)=>sum+row.count,0),5);
+  assert.deepEqual(analytics.byDepartment,[{label:"Test Department",count:5}]);
+  assert.equal(analytics.byKeyword.find(item=>item.label==="energy").count,5);
+  assert.equal(analytics.approvalTrend[0].count,3);
+  assert.equal((await request("/api/head/analytics?from=2026-11-01")).body.data.summary.totalManuscripts,0);
+  for(const query of ["page=0","pageSize=51","status=draft","status=constructor","search="+encodeURIComponent("x".repeat(201)),"from=2026-02-30","from=2026-11-01&to=2026-10-01","academicYear=2026-2029"])
+    assert.equal((await request("/api/head/manuscripts?"+query)).response.status,400,query);
+});
+test("repository requires completed review evidence, is private and searches member names and keywords",async()=>{
+  const result=await request("/api/head/repository");
+  assert.equal(result.response.headers.get("cache-control"),"private, no-store");
+  assert.equal(result.body.data.pagination.total,2);
+  assert.deepEqual(result.body.data.items.map(item=>item.id).sort(),[105,106]);
+  assert.equal((await request("/api/head/repository?search=User%202")).body.data.pagination.total,1);
+  assert.equal((await request("/api/head/repository?search=methods")).body.data.pagination.total,2);
+  assert.equal((await request("/api/head/repository?year=2025")).body.data.pagination.total,0);
+  assert.equal((await request("/api/head/repository?status=archived")).body.data.pagination.total,1);
+  assert.equal((await request("/api/head/repository/102")).response.status,404);
+  assert.equal((await request("/api/head/repository/105")).body.data.repositoryAccess,"Department only");
+  assert.equal((await request("/api/head/repository/105")).body.data.publicationStatus,null);
+  const file=await fetch(base+"/api/head/repository/105/file",{headers:{Authorization:"Bearer "+token()}});
+  assert.equal(file.status,200);assert.equal(await file.text(),"%PDF-test");
+  assert.equal((await request("/api/head/manuscripts/105/file?versionId=103")).response.status,404);
+});
+test("notification filters, counts and idempotent read actions stay user- and department-scoped",async()=>{
+  const all=(await request("/api/head/notifications")).body.data;
+  assert.equal(all.pagination.total,3);assert.equal(all.unreadCount,2);
+  assert.equal((await request("/api/head/notifications?state=unread")).body.data.pagination.total,2);
+  assert.equal((await request("/api/head/notifications?state=read")).body.data.pagination.total,1);
+  assert.equal((await request("/api/head/notifications/3/read",{method:"PATCH"})).response.status,404);
+  const unread=all.items.find(item=>item.is_read===0);
+  assert.equal((await request("/api/head/notifications/"+unread.id+"/read",{method:"PATCH"})).body.data.updated,1);
+  assert.equal((await request("/api/head/notifications/"+unread.id+"/read",{method:"PATCH"})).body.data.updated,0);
+  const marked=await request("/api/head/notifications/read-all",{method:"PATCH"});
+  assert.equal(marked.body.data.unreadCount,0);
+  assert.equal((await request("/api/head/notifications?state=read")).body.data.pagination.total,3);
+  const [rows]=await connection.query("SELECT is_read FROM notifications WHERE (user_id=7 OR (user_id=6 AND manuscript_id=103))");
+  assert(rows.every(row=>row.is_read===0));
+});
+test("real submission forwards to head, requests revision, returns new version directly to head and completes approval",async()=>{
+  const submission=new FormData();
+  for(const [key,value]of Object.entries({title:"Full workflow manuscript",abstract:"Stored workflow abstract",keywords:'["workflow"]',authorIds:"[1,2]",departmentId:"1",programId:"1",adviserId:"4"}))submission.append(key,value);
+  submission.append("pdf",new Blob(["%PDF-1.7\noriginal"],{type:"application/pdf"}),"original.pdf");
+  const studentToken=token(1,"student"),adviserToken=token(4,"adviser");
+  const created=await request("/api/manuscripts",{method:"POST",body:submission},studentToken);
+  assert.equal(created.response.status,201);workflowId=created.body.data.manuscriptId;
+  const approved=await request("/api/adviser/manuscripts/"+workflowId+"/approve",{method:"POST"},adviserToken);
+  assert.equal(approved.response.status,200);
+  let notifications=(await request("/api/head/notifications?state=unread")).body.data;
+  assert.equal(notifications.items.filter(item=>item.manuscript_id===workflowId).length,1);
+  const headDetail=(await request("/api/head/manuscripts/"+workflowId)).body.data;
+  assert.equal(headDetail.permissions.canReview,true);
+  const revision=await request("/api/head/manuscripts/"+workflowId+"/request-revision",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({currentVersion:1,remarks:"Clarify the final analysis",dueDate:"2099-12-01"})});
+  assert.equal(revision.response.status,200);
+  const requested=(await request("/api/manuscripts/"+workflowId,{},studentToken)).body.data;
+  assert.equal(requested.status,"department_head_revision_required");
+  assert.equal(requested.permissions.canResubmit,true);
+  assert.equal(requested.revisions[0].reviewer_role,"department_head");
+  const revised=new FormData();revised.append("revisionId",String(requested.permissions.revisionRequestId));revised.append("currentVersion","1");revised.append("response","Analysis clarified");revised.append("pdf",new Blob(["%PDF-1.7\nupdated"],{type:"application/pdf"}),"revised.pdf");
+  const resubmission=await request("/api/manuscripts/"+workflowId+"/revisions",{method:"POST",body:revised},studentToken);
+  assert.equal(resubmission.response.status,201);
+  assert.equal(resubmission.body.data.status,"under_department_head_review");
+  assert(!(await request("/api/adviser/manuscripts",{},adviserToken)).body.data.some(item=>item.id===workflowId));
+  const latest=(await request("/api/head/manuscripts/"+workflowId)).body.data;
+  assert.equal(latest.current_version,2);assert.equal(latest.versions.length,2);
+  assert.equal(latest.revisions[0].status,"resolved");assert.equal(latest.reviews.length,2);
+  const json={method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({currentVersion:2})};
+  const final=await request("/api/head/manuscripts/"+workflowId+"/approve",json);
+  assert.equal(final.response.status,200);assert.equal(final.body.data.status,"approved");
+  assert.equal((await request("/api/head/manuscripts/"+workflowId+"/approve",json)).response.status,409);
+  const history=(await request("/api/head/manuscripts/"+workflowId)).body.data;
+  assert.equal(history.reviews.length,3);assert.equal(history.permissions.canReview,false);
+  assert.equal(history.versions[0].status,"approved");assert(history.approved_at);
+  assert.equal((await request("/api/head/repository?search=Full%20workflow")).body.data.pagination.total,1);
+  notifications=(await request("/api/head/notifications")).body.data;
+  assert.equal(notifications.items.filter(item=>item.manuscript_id===workflowId).length,4);
+});
+test("final review rejects other assigned heads, stale versions, invalid deadlines and missing adviser evidence",async()=>{
+  const post=(id,body,identity=token())=>request("/api/head/manuscripts/"+id+"/request-revision",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)},identity);
+  assert.equal((await post(102,{currentVersion:1,remarks:"Changes",dueDate:"2099-12-01"},token(10))).response.status,403);
+  assert.equal((await post(102,{currentVersion:9,remarks:"Changes",dueDate:"2099-12-01"})).response.status,409);
+  for(const body of [{currentVersion:1,remarks:"",dueDate:"2099-12-01"},{currentVersion:1,remarks:"Changes",dueDate:"2026-02-30"},{currentVersion:[1],remarks:"Changes",dueDate:"2099-12-01"}])assert.equal((await post(102,body)).response.status,400);
+  assert.equal((await post(103,{currentVersion:1,remarks:"Changes",dueDate:"2099-12-01"})).response.status,404);
+  await connection.query("UPDATE manuscripts SET status='under_department_head_review' WHERE id=107");
+  assert.equal((await post(107,{currentVersion:1,remarks:"Changes",dueDate:"2099-12-01"})).response.status,409);
+});
+test("report aggregates and both export formats respect filters and department permission",async()=>{
+  const report=(await request("/api/head/reports?academicYear=2026-2027&status=archived")).body.data;
+  assert.equal(report.summary.totalManuscripts,1);assert.equal(report.approvedByProgram[0].count,1);
+  const ExcelJS=require("exceljs");
+  const response=await fetch(base+"/api/head/reports/export/xlsx?academicYear=2026-2027&status=archived",{headers:{Authorization:"Bearer "+token()}});
+  assert.equal(response.status,200);assert(response.headers.get("content-type").includes("spreadsheetml"));
+  const book=new ExcelJS.Workbook();await book.xlsx.load(Buffer.from(await response.arrayBuffer()));
+  assert.equal(book.getWorksheet("Report scope").getCell("B2").value,"Test Department");
+  assert(!JSON.stringify(book.model).includes("Other private research"));
+  const file=await fetch(base+"/api/head/reports/export/pdf?type=program",{headers:{Authorization:"Bearer "+token()}});
+  assert.equal(file.status,200);const bytes=Buffer.from(await file.arrayBuffer());assert.equal(bytes.subarray(0,5).toString(),"%PDF-");assert(bytes.includes(Buffer.from("%%EOF")));
+  assert.equal((await request("/api/head/reports?type=unknown")).response.status,400);
+  assert.equal((await request("/api/head/reports/export/xlsx",{},token(7,"student"))).response.status,403);
+});
+test("parallel approvals record one final decision and one pair of notifications",async()=>{
+  const original=proxy.getConnection,leases=[];
+  proxy.getConnection=async()=>{
+    const lease=await pool.getConnection();await lease.query("USE "+database);leases.push(lease);
+    return{execute:(...args)=>lease.execute(...args),query:(...args)=>lease.query(...args),beginTransaction:()=>lease.beginTransaction(),commit:()=>lease.commit(),rollback:()=>lease.rollback(),release(){}};
+  };
+  try{
+    const options={method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({currentVersion:1})};
+    const results=await Promise.all([1,2].map(()=>request("/api/head/manuscripts/102/approve",options)));
+    assert.deepEqual(results.map(result=>result.response.status).sort(),[200,409]);
+    const [rows]=await connection.query("SELECT COUNT(*) AS count FROM reviews WHERE manuscript_version_id=102 AND reviewer_role='department_head' AND decision='approved'");
+    assert.equal(rows[0].count,1);
+    const [notices]=await connection.query("SELECT COUNT(*) AS count FROM notifications WHERE manuscript_id=102 AND title='Manuscript approved'");
+    assert.equal(notices[0].count,2);
+  }finally{proxy.getConnection=original;for(const lease of leases){await lease.query("USE "+connection.config.database);lease.release();}}
+});
+test("database failures during a final review roll back records and sanitize the error",async()=>{
+  const review=require("../src/models/headReviewModel"),original=review.canReview;
+  review.canReview=async()=>{throw new Error("private SQL credentials");};
+  try{
+    await connection.query("UPDATE manuscripts SET status='under_department_head_review' WHERE id=101");
+    const result=await request("/api/head/manuscripts/101/approve",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({currentVersion:1})});
+    assert.equal(result.response.status,500);assert(!JSON.stringify(result.body).includes("private SQL"));
+    const [rows]=await connection.query("SELECT status FROM manuscripts WHERE id=101");assert.equal(rows[0].status,"under_department_head_review");
+  }finally{review.canReview=original;}
+});
+
+test("actual head client services retrieve real SQL data and authenticated exact-version PDFs",async()=>{
+  const fs=require("node:fs"),ts=require("../../client/node_modules/typescript");
+  const originalExtension=require.extensions[".ts"],previousFetch=global.fetch,oldWindow=global.window;
+  require.extensions[".ts"]=(module,filename)=>module._compile(ts.transpileModule(fs.readFileSync(filename,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,filename);
+  global.window=new EventTarget();
+  global.fetch=(url,options)=>previousFetch(String(url).replace("http://localhost:5000",base),options);
+  try{
+    const api=require("../../client/src/services/headWorkspaceService.ts");
+    const dashboard=await api.getHeadDashboard(token());
+    const listing=await api.getHeadManuscripts(token(),{pageSize:50});
+    assert.equal(dashboard.summary.totalManuscripts,listing.pagination.total);
+    const research=await api.getHeadRepository(token(),{status:"archived"});
+    assert.equal(research.items[0].id,106);
+    const detail=await api.getHeadManuscript(token(),String(workflowId),false);
+    assert.equal(detail.versions.length,2);
+    assert.equal(detail.versions[0].uploaded_by_name,"Test User 1");
+    const pdf=await api.getHeadManuscriptPdf(token(),workflowId,detail.versions[1].id);
+    assert.equal(await pdf.text(),"%PDF-test");
+    const analytics=await api.getHeadAnalytics(token(),{});
+    assert.equal(analytics.summary.totalManuscripts,listing.pagination.total);
+    const report=await api.getHeadReports(token(),{status:"archived"});
+    assert.equal(report.summary.archivedManuscripts,1);
+    const exported=await api.getHeadReportExport(token(),{type:"program"},"xlsx");
+    assert(exported.size>1000);
+    const profile=await api.getHeadProfile(token());
+    assert.equal(profile.department_name,"Test Department");
+    const notices=await api.getHeadNotifications(token(),"all",1);
+    if(notices.items.length)await api.markHeadNotificationsRead(token(),notices.items[0].id);
+  }finally{global.fetch=previousFetch;global.window=oldWindow;if(originalExtension)require.extensions[".ts"]=originalExtension;else delete require.extensions[".ts"];}
+});
+test("a write failure after final-review inserts rolls back the decision, status and notifications together",async()=>{
+  await connection.query("INSERT INTO manuscripts(id,student_id,adviser_id,department_head_id,title,status,current_version,submitted_at) VALUES (500,1,4,6,'Rollback review','under_department_head_review',1,NOW())");
+  await connection.query("INSERT INTO manuscript_versions(id,manuscript_id,version_number,file_name,file_url,uploaded_by,status) VALUES(500,500,1,'rollback.pdf','https://storage.invalid/rollback.pdf',1,'under_review')");
+  await connection.query("INSERT INTO reviews(manuscript_version_id,reviewer_id,reviewer_role,decision,reviewed_at) VALUES(500,4,'adviser','approved',NOW())");
+  const original=proxy.getConnection;
+  proxy.getConnection=async()=>{
+    const lease=await original();
+    return {...lease,execute:async(sql,...args)=>{
+      if(sql.startsWith("INSERT INTO notifications"))throw new Error("private mutation failure");
+      return lease.execute(sql,...args);
+    }};
+  };
+  try{
+    const result=await request("/api/head/manuscripts/500/approve",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({currentVersion:1})});
+    assert.equal(result.response.status,500);
+    const [manuscripts]=await connection.query("SELECT status FROM manuscripts WHERE id=500");
+    assert.equal(manuscripts[0].status,"under_department_head_review");
+    const [reviews]=await connection.query("SELECT COUNT(*) AS count FROM reviews WHERE manuscript_version_id=500 AND reviewer_role='department_head'");
+    assert.equal(reviews[0].count,0);
+    const [notices]=await connection.query("SELECT COUNT(*) AS count FROM notifications WHERE manuscript_id=500");assert.equal(notices[0].count,0);
+  }finally{proxy.getConnection=original;}
+});

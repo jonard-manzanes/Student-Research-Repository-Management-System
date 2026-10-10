@@ -179,19 +179,17 @@ async function applyReviewDecision({ adviserId, manuscriptId, decision, remarks,
         [adviserId, manuscriptId, `Due ${dueDate}. ${remarks}`],
       );
     } else {
+      const [studentDepartments] = await connection.execute("SELECT department_id FROM users WHERE id = ? LIMIT 1", [manuscript.student_id]);
+      const studentDepartmentId = studentDepartments[0]?.department_id;
       const [assignedHeads] = await connection.execute(
         `SELECT id
          FROM users
-         WHERE id = ? AND role = 'department_head' AND is_active = 1
+         WHERE id = ? AND role = 'department_head' AND is_active = 1 AND department_id = ?
          LIMIT 1`,
-        [manuscript.department_head_id],
+        [manuscript.department_head_id, studentDepartmentId ?? null],
       );
       let departmentHeadId = assignedHeads[0]?.id;
       if (!departmentHeadId) {
-        const [studentDepartments] = await connection.execute(
-          `SELECT department_id FROM users WHERE id = ? LIMIT 1`,
-          [manuscript.student_id],
-        );
         if (studentDepartments[0]?.department_id) {
           const [heads] = await connection.execute(
             `SELECT id FROM users

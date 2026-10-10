@@ -1,71 +1,54 @@
-import { useState } from "react";
-import { useSearchParams } from "react-router";
-import { HeadContentState, HeadPage } from "../../components/workspace/HeadUI";
+import { useCallback, useState } from "react";
+import { HeadContentState, HeadPage, HeadPaginationControls } from "../../components/workspace/HeadUI";
 import { StudentEmptyState, StudentSection } from "../../components/student/StudentUI";
 import { StudentResearchCard } from "../../components/student/StudentResearchCard";
 import { Button } from "../../components/ui";
-import type { HeadResource } from "../../types/headWorkspace";
-import type { StudentResearchFilters, StudentResearchRecord } from "../../types/studentResearch";
-import { filterStudentResearch, studentResearchFilterOptions } from "../../utils/studentResearch";
+import { useAuth } from "../../hooks/useAuth";
+import { useHeadResource } from "../../hooks/useHeadResource";
+import { useHeadQuery } from "../../hooks/useHeadQuery";
+import { getHeadRepository } from "../../services/headWorkspaceService";
+import type { HeadManuscriptList, HeadResource } from "../../types/headWorkspace";
+import { getManuscriptKeywords } from "../../utils/manuscriptDetail";
+import { manuscriptStatusLabels } from "../../utils/studentManuscript";
 import "../student/research-repository.css";
 
-export default function HeadRepository({ resource }: { resource?: HeadResource<StudentResearchRecord[]> }) {
-  const [params, setParams] = useSearchParams();
-  const [advanced, setAdvanced] = useState(() => ["program", "year", "access"].some(key => Boolean(params.get(key))));
-  const query = params.get("q") ?? "";
-  const filters: StudentResearchFilters = {
-    program: params.get("program") ?? "", year: params.get("year") ?? "", access: params.get("access") ?? "",
-    department: "", domain: "",
-  };
-  const available = resource?.data !== undefined && !resource.isLoading && !resource.error;
-  const records = resource?.data ?? [];
-  const matches = filterStudentResearch(records, query, filters);
-  const hasFilters = Boolean(query || filters.program || filters.year || filters.access);
-  function update(key: string, value: string) {
-    const next = new URLSearchParams(params);
-    if (value) next.set(key, value); else next.delete(key);
-    setParams(next, { replace: true });
-  }
-  function clear() {
-    const next = new URLSearchParams(params);
-    ["q", "program", "year", "access"].forEach(key => next.delete(key));
-    setParams(next, { replace: true });
-  }
-  return <HeadPage title="Departmental research repository" description="Discover published research and its available metadata.">
+export default function HeadRepository({ resource: supplied }: { resource?: HeadResource<HeadManuscriptList> }) {
+  const { token } = useAuth();
+  const { query, requestQuery, update, clear } = useHeadQuery();
+  const [advanced, setAdvanced] = useState(Boolean(query.programId || query.year || query.status !== "all"));
+  const load = useCallback((signal: AbortSignal) => getHeadRepository(token, requestQuery, signal), [token, requestQuery]);
+  const resource = useHeadResource(load, supplied);
+  const records = resource.data?.items ?? [];
+  return <HeadPage title="Departmental research repository" description="Browse approved and archived research within your department.">
     <StudentSection title="Search research">
       <form role="search" onSubmit={event => event.preventDefault()}>
         <div className="head-controls">
           <div className="head-field head-search-field"><label htmlFor="head-research-search">Title, author, or keyword</label>
-            <input id="head-research-search" type="search" placeholder="Search published research" value={query} disabled={!available}
-              aria-describedby={!available ? "head-research-availability" : undefined} onChange={event => update("q", event.target.value)} /></div>
-          <Button aria-expanded={advanced} aria-controls="head-research-filters" disabled={!available} onClick={() => setAdvanced(value => !value)}>Advanced search</Button>
-          {available && hasFilters && <Button variant="quiet" onClick={clear}>Clear filters</Button>}
+            <input id="head-research-search" type="search" placeholder="Search department research" value={query.search ?? ""} onChange={event => update("search", event.target.value)} /></div>
+          <Button aria-expanded={advanced} aria-controls="head-research-filters" onClick={() => setAdvanced(value => !value)}>Advanced search</Button>
+          {(query.search || query.programId || query.year || query.status !== "all") && <Button variant="quiet" onClick={clear}>Clear filters</Button>}
         </div>
         <fieldset id="head-research-filters" className="head-controls head-research-filters" hidden={!advanced}>
           <legend className="sr-only">Research filters</legend>
-          {([
-            { key: "program", label: "Program", all: "All programs" },
-            { key: "year", label: "Publication year", all: "All years" },
-            { key: "access", label: "Access level", all: "All access levels" },
-          ] as const).map(field => {
-            const options = studentResearchFilterOptions(records, field.key);
-            return <div className="head-field" key={field.key}><label htmlFor={"head-research-" + field.key}>{field.label}</label>
-              <select id={"head-research-" + field.key} value={filters[field.key]} disabled={!available || !options.length} onChange={event => update(field.key, event.target.value)}>
-                <option value="">{field.all}</option>{options.map(option => <option value={option} key={option}>{option}</option>)}
-              </select>
-            </div>;
-          })}
+          <div className="head-field"><label htmlFor="head-research-program">Program</label><select id="head-research-program" value={query.programId ?? ""} onChange={event => update("programId", event.target.value)}>
+            <option value="">All programs</option>{resource.data?.filters.programs.map(program => <option key={program.id} value={program.id}>{program.name}</option>)}</select></div>
+          <div className="head-field"><label htmlFor="head-research-year">Research year</label><select id="head-research-year" value={query.year ?? ""} onChange={event => update("year", event.target.value)}>
+            <option value="">All years</option>{resource.data?.filters.years.map(year => <option key={year} value={year}>{year}</option>)}</select></div>
+          <div className="head-field"><label htmlFor="head-research-status">Status</label><select id="head-research-status" value={query.status ?? "all"} onChange={event => update("status", event.target.value)}>
+            <option value="all">All statuses</option>{resource.data?.filters.statuses.map(status => <option key={status} value={status}>{manuscriptStatusLabels[status]}</option>)}</select></div>
         </fieldset>
       </form>
-      {!available && <p className="head-note" id="head-research-availability">Search requires available published research records.</p>}
+      <p className="head-note">Department-only access. Research year uses the recorded approval date, or archive/submission date when unavailable.</p>
     </StudentSection>
-    <HeadContentState resource={resource} unavailable="Published department research is not available in this workspace. Manuscript approval does not establish publication access.">
-      <p className="head-result-count" role="status">{matches.length} research {matches.length === 1 ? "record" : "records"} found</p>
-      {!matches.length ? <StudentEmptyState title={hasFilters ? "No matching research" : "No published research"}>
-        {hasFilters ? "Try another search or clear the filters." : "No authorized research records were returned."}
-      </StudentEmptyState> : <div className="student-research-grid head-research-grid">
-        {matches.map(record => <StudentResearchCard key={record.id} record={record} actionLabel="View Research" />)}
-      </div>}
+    <HeadContentState resource={resource} unavailable="Department research is unavailable.">
+      <p className="head-result-count" role="status">{resource.data?.pagination.total ?? 0} research records found</p>
+      {!records.length ? <StudentEmptyState title="No matching research">No research with completed approval evidence matches these filters.</StudentEmptyState> :
+        <div className="student-research-grid head-research-grid">{records.map(record => <StudentResearchCard key={record.id}
+          record={{ id: String(record.id), title: record.title, authors: record.members.map(member => member.first_name + " " + member.last_name), program: record.program_name ?? undefined,
+            year: record.research_year ?? undefined, abstract: record.abstract ?? undefined, keywords: getManuscriptKeywords(record.keywords), status: "Restricted" }}
+          detailsTo={"/head/repository/" + record.id} accessLabel="Department only" actionLabel="View Research"
+          metadata={<p className="head-note">{manuscriptStatusLabels[record.status]}{record.department_name ? " · " + record.department_name : ""}</p>} />)}</div>}
+      {resource.data && <HeadPaginationControls pagination={resource.data.pagination} onPage={page => update("page", page)} />}
     </HeadContentState>
   </HeadPage>;
 }

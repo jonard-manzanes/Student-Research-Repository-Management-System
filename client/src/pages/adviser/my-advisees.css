@@ -21,3 +21,15 @@
   .advisee-control-grid :is(input, select) { min-height: 44px; font-size: 16px; }
   .advisee-manuscript { padding: 10px 0; }
 }
+.advisee-group-card { display: block; color: inherit; text-decoration: none; min-width: 0; }
+.advisee-group-card:hover { border-color: var(--primary); background: var(--surface-subtle); }
+.advisee-group-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.advisee-group-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+.advisee-group-heading h2 { flex: 1 1 240px; margin: 0; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+.advisee-group-metadata { margin: 6px 0 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.advisee-group-members { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.advisee-group-members h3 { margin: 0 0 6px; font-size: 12px; font-weight: 600; }
+.advisee-group-members ul, .advisee-unlinked-students { list-style: none; margin: 0; padding: 0; }
+.advisee-group-members li { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 3px 0; font-size: 13px; overflow-wrap: anywhere; }
+.advisee-lead { color: var(--muted); font-size: 12px; }
+.advisee-unlinked-heading { margin: 0 0 10px; font-size: 14px; }

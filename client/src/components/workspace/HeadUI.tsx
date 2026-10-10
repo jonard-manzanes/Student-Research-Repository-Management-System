@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { StudentEmptyState, StudentPage } from "../student/StudentUI";
 import { Button, Card, ErrorState, LoadingState } from "../ui";
-import type { HeadResource } from "../../types/headWorkspace";
+import type { HeadPagination, HeadResource } from "../../types/headWorkspace";
 import "../../pages/department_head/head-pages.css";
 
 export function HeadPage(props: ComponentProps<typeof StudentPage>) {
@@ -22,9 +22,19 @@ export function HeadContentState<T>({ resource, unavailable, children }: {
   return <>{children}</>;
 }
 
-export function HeadSummary({ items }: { items: { label: string; value?: number | string }[] }) {
+export function HeadSummary({ items }: { items: { label: string; value?: number | string; helper?: string }[] }) {
   return <div className="head-summary-grid">{items.map(item => <Card key={item.label} className="head-summary-card">
     <p className="student-summary-label">{item.label}</p>
     <strong className={"head-summary-value" + (item.value === undefined ? " head-summary-unavailable" : "")}>{item.value ?? "Unavailable"}</strong>
+    {item.helper && <p className="student-summary-helper">{item.helper}</p>}
   </Card>)}</div>;
+}
+
+export function HeadPaginationControls({ pagination, onPage }: { pagination: HeadPagination; onPage: (page: number) => void }) {
+  if (pagination.totalPages <= 1) return null;
+  return <nav className="head-pagination" aria-label="Results pagination">
+    <Button disabled={pagination.page <= 1} onClick={() => onPage(pagination.page - 1)}>Previous</Button>
+    <span>Page {pagination.page} of {pagination.totalPages}</span>
+    <Button disabled={pagination.page >= pagination.totalPages} onClick={() => onPage(pagination.page + 1)}>Next</Button>
+  </nav>;
 }

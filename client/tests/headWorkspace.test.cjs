@@ -8,147 +8,140 @@ require.extensions['.css'] = () => {};
 require.extensions['.svg'] = module => { module.exports = ''; };
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
-const { MemoryRouter } = require('react-router');
+const { MemoryRouter,Routes,Route } = require('react-router');
 const { AuthContext } = require('../src/contexts/AuthContextStore.ts');
 const AppRoutes = require('../src/routes/AppRoutes.tsx').default;
 const pages = Object.fromEntries(['Dashboard','Manuscripts','Final_Review','Repository','Analytics','Reports','Notifications','Manuscript_Detail','Profile']
   .map(name => [name,require('../src/pages/department_head/' + name + '.tsx').default]));
-const { filterHeadManuscripts, headManuscriptGroups } = require('../src/utils/headWorkspace.ts');
-const { filterStudentUpdates } = require('../src/utils/studentNotifications.ts');
-const { HeadContentState } = require('../src/components/workspace/HeadUI.tsx');
-const auth = {
-  user:{id:21,first_name:'Authenticated',last_name:'Head',email:'head@example.invalid',role:'department_head',is_active:true},
-  role:'department_head',token:'head-token',isAuthenticated:true,signOut(){},
-};
+const auth = { user:{id:21,first_name:'Authenticated',last_name:'Head',email:'head@example.invalid',role:'department_head',is_active:true},role:'department_head',token:'head-token',isAuthenticated:true,signOut(){} };
 function render(component,props={},path='/head') {
   return renderToStaticMarkup(React.createElement(MemoryRouter,{initialEntries:[path]},
     React.createElement(AuthContext.Provider,{value:auth},React.createElement(component,props))));
 }
 const records=[
-  { id:101,title:'Stored energy manuscript',student_id:1,status:'under_department_head_review',current_version:2,submitted_at:'2025-02-10',program_name:'Engineering',
-    adviser_name:'Assigned adviser',members:[{id:1,first_name:'Lead',last_name:'Author'},{id:2,first_name:'Group',last_name:'Member'}],abstract:'Recorded abstract',keywords:'energy',permissions:{canEditDraft:false} },
-  { id:102,title:'Stored education manuscript',student_id:2,status:'approved',current_version:1,submitted_at:'2026-03-02',program_name:'Education',members:[{id:3,first_name:'Other',last_name:'Author'}],permissions:{canEditDraft:false} },
-  { id:103,title:'Stored revised manuscript',student_id:1,status:'department_head_revision_required',current_version:3,submitted_at:null,program_name:null,members:[],permissions:{canEditDraft:false} },
+  { id:101,title:'Stored energy manuscript',student_id:1,status:'under_department_head_review',current_version:2,submitted_at:'2025-02-10',program_name:'Engineering',adviser_name:'Assigned adviser',
+    members:[{id:1,first_name:'Lead',last_name:'Author'},{id:2,first_name:'Group',last_name:'Member'}],abstract:'Recorded abstract',keywords:'energy',permissions:{canEditDraft:false,canReview:true} },
+  { id:102,title:'Stored education manuscript',student_id:2,status:'approved',current_version:1,submitted_at:'2026-03-02',program_name:'Education',research_year:2026,
+    members:[{id:3,first_name:'Other',last_name:'Author'}],abstract:'Stored approved abstract',keywords:'["methods"]',permissions:{canEditDraft:false,canReview:false} },
 ];
-test('all existing Department Head routes render the matching page within unchanged authorized navigation',()=>{
+const filters={programs:[{id:1,name:'Engineering'},{id:2,name:'Education'}],statuses:['under_department_head_review','approved'],academicYears:['2025-2026'],years:[2026]};
+const pagination={page:1,pageSize:10,total:2,totalPages:1};
+const listing={items:records,pagination,filters};
+const summary={totalManuscripts:2,activeManuscripts:1,pendingFinalReviews:1,approvedManuscripts:1,archivedManuscripts:0,revisionRequests:0};
+const dashboard={department:{id:1,name:'Department'},summary,attention:[records[0]],activity:[],unreadCount:2,adviserWorkload:[{id:9,name:'Stored Adviser',totalManuscripts:2,pendingReviews:1,revisionRequests:0}]};
+const analytics={department:dashboard.department,summary,filters,byProgram:[{label:'Engineering',count:1},{label:'Education',count:1}],byYear:[{label:'2025',count:1},{label:'2026',count:1}],
+  byStatus:[{label:'approved',count:1},{label:'under_department_head_review',count:1}],byDepartment:[{label:'Department',count:2}],byKeyword:[{label:'methods',count:1}],
+  submissionTrend:[{label:'2025-02',count:1}],approvalTrend:[{label:'2026-10',count:1}],adviserWorkload:dashboard.adviserWorkload,missingMetrics:['Domains not recorded']};
+const report={...analytics,approvedByProgram:[{label:'Education',count:1}],generatedAt:'2026-10-10T10:00:00Z',appliedFilters:{}};
+const detail={...records[0],academic_year:null,research_type:null,reviews:[{id:1,reviewer_role:'adviser',reviewer_name:'Actual Adviser',decision:'approved',remarks:'Stored review feedback',version_number:1,reviewed_at:'2026-10-01'}],revisions:[],
+  versions:[{id:10,version_number:2,file_name:'new.pdf',status:'submitted',created_at:'2026-10-10',uploaded_by_name:'Lead Author'},
+    {id:9,version_number:1,file_name:'old.pdf',status:'submitted',created_at:'2026-10-01',uploaded_by_name:'Lead Author'}],similarityReports:[],repositoryAccess:null,publicationStatus:null};
+test('all existing head routes and the private research details route retain navigation and authenticated identity',()=>{
   for (const [path,heading] of [
     ['/head','Department head dashboard'],['/head/manuscripts','Department manuscripts'],['/head/approvals','Pending final approvals'],
-    ['/head/manuscripts/101','Manuscript Details'],['/head/repository','Departmental research repository'],
+    ['/head/manuscripts/101','Manuscript Details'],['/head/repository','Departmental research repository'],['/head/repository/102','Manuscript Details'],
     ['/head/analytics','Department analytics'],['/head/reports','Department reports'],['/head/notifications','Department notifications'],['/head/profile','My Profile'],
   ]) {
     const markup=render(AppRoutes,{},path);
     assert(markup.includes('<h1>' + heading + '</h1>'),path);
     assert(markup.includes('Department Head workspace'),path);
-    for(const destination of ['/head/manuscripts','/head/repository','/head/analytics','/head/reports','/head/notifications','/head/profile']) assert(markup.includes('href="' + destination + '"'),path);
+    for(const destination of ['/head/manuscripts','/head/repository','/head/analytics','/head/reports','/head/notifications','/head/profile'])assert(markup.includes('href="' + destination + '"'),path);
     assert(!markup.includes('Institutional impact and community health systems'));
     assert(!markup.includes('Jane Student'));
     assert(!markup.includes('24 active tracks'));
     assert(!markup.includes('8.4%'));
   }
-  const profile=render(pages.Profile);
-  assert(profile.includes('Authenticated Head'));
-  assert(profile.includes('head@example.invalid'));
+  assert(render(pages.Profile,{resource:{data:{department_name:'Real Department'}}}).includes('Real Department'));
 });
-test('unavailable sources are explicit and never render mock records, zero totals or supported export claims',()=>{
-  const dashboard=render(pages.Dashboard);
-  assert.equal(dashboard.split('head-summary-unavailable').length-1,4);
-  assert(dashboard.includes('Manuscripts Requiring Attention'));
-  assert(!dashboard.includes('Department priorities'));
-  assert(!dashboard.includes('Recent Activity'));
-  assert(dashboard.includes('href="/head/manuscripts"'));
-  for(const name of ['Manuscripts','Final_Review','Repository','Analytics','Notifications','Manuscript_Detail']) {
+test('all pages fetch through loading state without invented statistics or records',()=>{
+  for(const name of ['Dashboard','Manuscripts','Final_Review','Repository','Analytics','Reports','Notifications','Manuscript_Detail']) {
     const markup=render(pages[name]);
-    assert(markup.includes('Information unavailable'),name);
-    assert(!markup.includes('No department manuscripts'),name);
+    assert(markup.includes('Loading department information'),name);
+    assert(!markup.includes('Stored energy manuscript'),name);
     assert(!markup.includes('0 research records found'),name);
-    assert(!markup.includes('>Final approve<'),name);
   }
-  const reports=render(pages.Reports);
-  assert(reports.includes('Accreditation Reports'));
-  assert(reports.includes('Research Output Reports'));
-  assert(reports.includes('No academic years available'));
-  assert(!reports.includes('Export PDF / XLSX'));
-  assert(!reports.includes('Download'));
-  const repository=render(pages.Repository);
-  assert(repository.includes('Search published research'));
-  assert(!repository.includes('View in manuscript list'));
-  assert(!repository.includes('href="/head/manuscripts"'));
 });
-test('loading, database errors and true empty datasets use distinct states without stale statistics',()=>{
-  for(const name of ['Dashboard','Manuscripts','Final_Review','Repository','Analytics','Notifications']) {
-    const pending=render(pages[name],{resource:{data:records,isLoading:true}});
+test('loading, errors and empty successful datasets remain distinct',()=>{
+  for(const name of ['Dashboard','Manuscripts','Final_Review','Repository','Analytics','Reports','Notifications']) {
+    const pending=render(pages[name],{resource:{isLoading:true}});
     assert(pending.includes('Loading department information'),name);
-    assert(!pending.includes('Stored energy manuscript'),name);
-    const failed=render(pages[name],{resource:{data:records,error:'Connection unavailable',onRetry(){}}});
-    assert(failed.includes('Connection unavailable'),name);
-    assert(failed.includes('Try again'),name);
-    assert(!failed.includes('Stored energy manuscript'),name);
+    const failed=render(pages[name],{resource:{error:'Connection unavailable',onRetry(){}}});
+    assert(failed.includes('Connection unavailable'),name);assert(failed.includes('Try again'),name);
   }
-  assert(render(pages.Manuscripts,{resource:{data:[]}}).includes('No department manuscripts'));
-  assert(render(pages.Notifications,{resource:{data:[]}}).includes('No notifications'));
-  assert(render(pages.Repository,{resource:{data:[]}}).includes('No published research'));
-  assert(render(pages.Analytics,{resource:{data:[]}}).includes('No research data'));
+  const emptyList={...listing,items:[],pagination:{...pagination,total:0,totalPages:0}};
+  assert(render(pages.Manuscripts,{resource:{data:emptyList}}).includes('No department manuscripts'));
+  assert(render(pages.Repository,{resource:{data:emptyList}}).includes('No matching research'));
+  assert(render(pages.Notifications,{resource:{data:{items:[],pagination:emptyList.pagination,unreadCount:0}}}).includes('No notifications'));
+  assert(render(pages.Analytics,{resource:{data:{...analytics,summary:{...summary,totalManuscripts:0}}}}).includes('No research data'));
 });
-test('manuscript table preserves titles, all authors, metadata and one details action per record',()=>{
-  const markup=render(pages.Manuscripts,{resource:{data:records}});
-  assert(markup.includes('<table class="head-manuscript-table">'));
+test('manuscript table displays server records with one details action each and server pagination',()=>{
+  const markup=render(pages.Manuscripts,{resource:{data:{...listing,pagination:{...pagination,total:21,totalPages:3}}}});
   assert(markup.includes('Lead Author, Group Member'));
-  assert(markup.includes('Engineering'));
-  assert(markup.includes('Stored energy manuscript'));
-  assert.equal(markup.split('>View Details<').length-1,3);
-  for(const record of records) assert(markup.includes('href="/head/manuscripts/' + record.id + '"'));
+  assert.equal(markup.split('>View Details<').length-1,2);
+  assert(markup.includes('href="/head/manuscripts/101"'));
+  assert(markup.includes('21 manuscripts'));
+  assert(markup.includes('Page 1 of 3'));
+  assert(markup.includes('Program'));
   assert(!markup.includes('Open final review'));
-  const approvals=render(pages.Final_Review,{resource:{data:records}});
-  assert(approvals.includes('Stored energy manuscript'));
-  assert(!approvals.includes('Stored education manuscript'));
-  assert(!approvals.includes('Stored revised manuscript'));
-  assert.deepEqual(filterHeadManuscripts(records,'Group Member','all').map(record=>record.id),[101]);
-  assert.deepEqual(filterHeadManuscripts(records,'education','approved').map(record=>record.id),[102]);
-  assert.deepEqual(filterHeadManuscripts(records,'education','under_department_head_review'),[]);
+  const queue=render(pages.Final_Review,{resource:{data:{...listing,items:[records[0]]}}});
+  assert(queue.includes('Stored energy manuscript'));
+  assert(!queue.includes('Stored education manuscript'));
 });
-test('analytics derives every bar and dashboard count from supplied records and omits unavailable activity',()=>{
-  assert.deepEqual(headManuscriptGroups(records,'year').map(item=>item.label).sort(),['2025','2026','Submission year not recorded']);
-  for(const field of ['program','year','status']) assert.equal(headManuscriptGroups(records,field).reduce((sum,item)=>sum+item.count,0),3);
-  const markup=render(pages.Analytics,{resource:{data:records}});
-  assert(markup.includes('Research by submission year'));
-  assert(markup.includes('Submission year not recorded'));
-  assert(markup.includes('head-chart-track'));
-  const dashboard=render(pages.Dashboard,{resource:{data:records}});
-  assert(dashboard.includes('head-summary-value">3<'));
-  assert(dashboard.includes('Stored energy manuscript'));
-  assert(dashboard.includes('Stored revised manuscript'));
-  assert(!dashboard.includes('Stored education manuscript'));
+test('dashboard and analytics use server aggregates rather than counting one page of records',()=>{
+  const markup=render(pages.Dashboard,{resource:{data:{...dashboard,summary:{...summary,activeManuscripts:27}}}});
+  assert(markup.includes('head-summary-value">27<'));
+  assert(markup.includes('Stored Adviser'));
+  assert(markup.includes('2 unread'));
+  assert(markup.includes('Recent Activity'));
+  const charts=render(pages.Analytics,{resource:{data:analytics}});
+  for(const label of ['Research by program','Research by submission year','Manuscript status','Approval trend','Research keywords'])assert(charts.includes(label));
+  assert(charts.includes('head-chart-track'));
+  assert(charts.includes('Domains not recorded'));
 });
-test('repository renders only supplied research metadata and uses existing discovery details rather than review actions',()=>{
-  const records=[{id:'published-id',title:'Recorded published research',authors:['Recorded Author'],program:'Recorded Program',year:2024,status:'Public',abstract:'Stored abstract',keywords:['keyword']}];
-  const markup=render(pages.Repository,{resource:{data:records}},'/head/repository');
-  assert(markup.includes('Recorded published research'));
-  assert(markup.includes('Recorded Author'));
-  assert(markup.includes('2024'));
-  assert(markup.includes('href="/explore/published-id"'));
-  assert.equal(markup.split('View Research').length-1,1);
-  assert(!markup.includes('Open final review'));
-  const filtered=render(pages.Repository,{resource:{data:records}},'/head/repository?q=nonexistent');
-  assert(filtered.includes('No matching research'));
-  assert(!filtered.includes('Recorded published research'));
+test('private repository cards navigate to authenticated research details and show recorded approval year',()=>{
+  const markup=render(pages.Repository,{resource:{data:{...listing,items:[records[1]]}}});
+  assert(markup.includes('Stored education manuscript'));
+  assert(markup.includes('href="/head/repository/102"'));
+  assert(markup.includes('Department only'));
+  assert(markup.includes('2026'));
+  assert(markup.includes('Approved'));
+  assert(markup.includes('View Research'));
+  assert(!markup.includes('href="/explore/'));
 });
-test('notifications retain recorded read states, messages, timestamps and manuscript navigation without mutation controls',()=>{
-  const updates=[
-    {event_id:'1',title:'Stored unread notice',description:'Stored message',is_read:0,created_at:'2026-10-10',manuscript_id:101},
-    {event_id:'2',title:'Stored read notice',description:'Read message',is_read:1,created_at:null,manuscript_id:null},
-    {event_id:'3',title:'Stored unknown state',description:'Unknown message',is_read:null,created_at:null,manuscript_id:null},
-  ];
-  assert.deepEqual(filterStudentUpdates(updates,'unread').map(item=>item.event_id),['1']);
-  assert.deepEqual(filterStudentUpdates(updates,'read').map(item=>item.event_id),['2']);
-  const markup=render(pages.Notifications,{resource:{data:updates}});
+test('notifications preserve real read states and expose supported idempotent read controls',()=>{
+  const items=[{id:1,event_id:'notification-1',title:'Unread notice',description:'Stored message',is_read:0,created_at:'2026-10-10',manuscript_id:101},
+    {id:2,event_id:'notification-2',title:'Read notice',description:'Read message',is_read:1,created_at:null,manuscript_id:null}];
+  const markup=render(pages.Notifications,{resource:{data:{items,pagination,unreadCount:1}}});
   assert(markup.includes('head-notification-unread'));
   assert(markup.includes('Stored message'));
-  assert(markup.includes('Read state not recorded'));
   assert(markup.includes('href="/head/manuscripts/101"'));
-  assert(!markup.includes('Mark as read'));
-  assert(markup.includes('>All<')&&markup.includes('>Unread<')&&markup.includes('>Read<'));
+  assert.equal(markup.split('>Mark as read<').length-1,1);
+  assert(markup.includes('Mark all as read'));
+  assert(markup.includes('1 unread'));
 });
-test('resource state does not fabricate a retry action when no fetch integration exists',()=>{
-  const markup=render(HeadContentState,{resource:{error:'Unavailable'},unavailable:'Missing data',children:'Content'});
-  assert(!markup.includes('Try again'));
+test('head detail preserves history and actual version PDF actions; repository mode has no review actions',()=>{
+  const markup=render(pages.Manuscript_Detail,{resource:{data:detail}});
+  assert(markup.includes('Final approve'));
+  assert(markup.includes('Return for revision'));
+  assert(markup.includes('Stored review feedback'));
+  assert.equal(markup.split('>Download PDF<').length-1,2);
+  assert.equal(markup.split('>Preview PDF<').length-1,2);
+  assert(markup.includes('old.pdf'));
+  assert(markup.includes('Lead Author'));
+  const readonly=render(pages.Manuscript_Detail,{resource:{data:{...detail,permissions:{canEditDraft:false,canReview:false}}}});
+  assert(!readonly.includes('>Final approve<'));
+  const research=render(pages.Manuscript_Detail,{resource:{data:detail},repository:true});
+  assert(!research.includes('>Final approve<'));
+  assert(!research.includes('Return for revision'));
+  assert(research.includes('Department only'));
+});
+test('reports retain compact sections and expose real PDF/XLSX controls with supported filters',()=>{
+  const markup=render(pages.Reports,{resource:{data:report}});
+  assert(markup.includes('Accreditation Reports'));
+  assert(markup.includes('Research Output Reports'));
+  assert(markup.includes('Export PDF'));
+  assert(markup.includes('Export XLSX'));
+  assert(markup.includes('2025-2026'));
+  assert(markup.includes('Submitted from'));
+  assert(markup.includes('not certify accreditation compliance'));
 });

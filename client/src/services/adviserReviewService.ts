@@ -120,6 +120,19 @@ export function getAdviserReviewHistory(token: string | null, query: AdviserHist
   const params = new URLSearchParams({ search: query.search, decision: query.decision, sort: query.sort, page: String(query.page), pageSize: String(query.pageSize) });
   return getJson<AdviserHistoryList>(ADVISER_API_BASE + "/reviews?" + params, token ?? "", signal);
 }
+// Fetch complete timelines before filtering/paginating manuscript groups.
+export async function getCompleteAdviserReviewHistory(token: string | null, search: string, signal?: AbortSignal): Promise<AdviserHistoryList> {
+  const query: AdviserHistoryQuery = { search, decision: "all", sort: "newest", page: 1, pageSize: 50 };
+  const first = await getAdviserReviewHistory(token, query, signal);
+  const records = new Map(first.items.map(review => [review.id, review]));
+  for (let page = 2; page <= first.pagination.totalPages; page++) {
+    signal?.throwIfAborted();
+    const result = await getAdviserReviewHistory(token, { ...query, page }, signal);
+    for (const review of result.items) records.set(review.id, review);
+  }
+  const items = [...records.values()];
+  return { items, pagination: { page: 1, pageSize: items.length, total: items.length, totalPages: items.length ? 1 : 0 } };
+}
 export function getHistoricalAdviserReview(token: string | null, id: string, signal?: AbortSignal) {
   return getJson<AdviserHistoryDetail>(ADVISER_API_BASE + "/reviews/" + encodeURIComponent(id), token ?? "", signal);
 }

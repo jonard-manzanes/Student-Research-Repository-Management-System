@@ -93,3 +93,33 @@
   .head-page .head-table-action .student-text-link { min-height: 44px; }
 }
 @media (max-width: 420px) { .head-summary-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.head-pagination { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: flex-end; margin-top: 12px; font-size: 12px; color: var(--muted); }
+.head-manuscript-table td { overflow-wrap: anywhere; }
+.head-action-error { color: var(--danger); font-size: 13px; }
+.head-action-success { color: var(--success); font-size: 13px; }
+.head-review-form { display: grid; gap: 12px; margin-top: 12px; }
+.head-review-form textarea { width: 100%; min-width: 0; padding: 10px; font: inherit; font-size: 13px; border: 1px solid var(--border-control); border-radius: 4px; resize: vertical; }
+.head-version-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; padding: 12px 0; align-items: start; }
+.head-version-row h3 { margin: 0; font-size: 14px; }
+.head-version-row [id$="-actions"] { display: contents; }
+.head-version-row [id$="-actions"] > .student-page-actions { grid-column: 2; grid-row: 1; }
+.head-version-row [id$="-actions"] > :not(.student-page-actions) { grid-column: 1 / -1; }
+.head-page .manuscript-pdf-preview iframe { display: block; width: 100%; height: min(75vh, 800px); border: 1px solid var(--line); margin-top: 8px; }
+.head-page .manuscript-feedback-list { padding: 0; list-style: none; margin: 0; }
+.head-page .manuscript-feedback-list > li + li { border-top: 1px solid var(--line); }
+.head-page .manuscript-feedback-list article { padding: 12px 0; }
+.head-page .manuscript-feedback-remarks { white-space: pre-wrap; font-size: 13px; line-height: 1.7; }
+.head-page .manuscript-detail-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline; }
+.head-page .manuscript-detail-row h3 { margin: 0; font-size: 14px; }
+.head-page .manuscript-detail-note, .head-page .manuscript-feedback-status { font-size: 12px; color: var(--muted); }
+.head-page .manuscript-feedback-label { font-size: 12px; color: var(--primary); font-weight: 600; }
+.head-page .manuscript-deadline-danger { color: var(--danger); }
+.head-page .manuscript-deadline-warning { color: var(--warning); }
+.head-report-values { margin: 12px 0 0; font-size: 13px; }
+.head-report-values > div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.head-report-values dd { margin: 0; font-weight: 600; }
+@media (max-width: 600px) {
+  .head-version-row { grid-template-columns: minmax(0, 1fr); }
+  .head-version-row [id$="-actions"] > .student-page-actions { grid-column: 1; grid-row: auto; }
+}

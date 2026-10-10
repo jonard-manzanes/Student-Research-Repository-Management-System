@@ -85,10 +85,26 @@ export type AdviserAdvisee = {
   manuscripts: { id: number; title: string; status: ManuscriptStatus; latest_version: number | null; author_role: "lead" | "member" }[];
 };
 export type AdviserAdviseeList = { total: number; students: AdviserAdvisee[] };
+export type AdviserResearchGroup = {
+  id: number;
+  title: string | null;
+  status: ManuscriptStatus | null;
+  latest_version: number | null;
+  program_name: string | null;
+  members: (Pick<AdviserAdvisee, "id" | "name"> & {
+    author_role: AdviserAdvisee["manuscripts"][number]["author_role"] | null;
+  })[];
+};
 export type AdviseeStatusFilter = "all" | "none" | ManuscriptStatus;
 
 export type AdviserHistoryDecision = "approved" | "revision_required";
 export type AdviserHistoryQuery = { search: string; decision: "all" | AdviserHistoryDecision; sort: "newest" | "oldest"; page: number; pageSize: number };
 export type AdviserHistoryRecord = { id: number; reviewed_version_id: number; manuscript_id: number | null; title: string | null; student_name: string | null; version_number: number | null; review_date: string | null; decision: AdviserHistoryDecision; remarks: string | null; file_name: string | null; version_created_at: string | null; can_access_pdf: boolean | 0 | 1 };
 export type AdviserHistoryList = { items: AdviserHistoryRecord[]; pagination: { page: number; pageSize: number; total: number; totalPages: number } };
+export type AdviserHistoryGroup = {
+  key: string;
+  manuscript_id: number | null;
+  title: string | null;
+  reviews: AdviserHistoryRecord[];
+};
 export type AdviserHistoryDetail = AdviserHistoryRecord & { revisions: { id: number; due_date: string | null; status: string }[] };

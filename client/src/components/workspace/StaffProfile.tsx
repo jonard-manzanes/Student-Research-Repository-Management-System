@@ -1,9 +1,10 @@
+import type { ReactNode } from "react";
 import { Card } from "../ui";
 import { StudentPage, StudentSection } from "../student/StudentUI";
 import { useAuth } from "../../hooks/useAuth";
 import "../../pages/student/profile.css";
 
-export default function StaffProfile({ role }: { role: "Adviser" | "Department Head" }) {
+export default function StaffProfile({ role, academicInformation }: { role: "Adviser" | "Department Head"; academicInformation?: ReactNode }) {
   const { user } = useAuth();
   const name = user ? [user.first_name, user.last_name].filter(Boolean).join(" ") || "Name unavailable" : "Name unavailable";
   const initials = user ? ((user.first_name?.[0] ?? "") + (user.last_name?.[0] ?? "")).toUpperCase() : "";
@@ -25,9 +26,9 @@ export default function StaffProfile({ role }: { role: "Adviser" | "Department H
           </dl>
         </StudentSection>
         <StudentSection title="Academic information" description="University-managed fields are read-only. Contact your department if these details need correction.">
-          <dl className="student-profile-details">
+          {academicInformation ?? <dl className="student-profile-details">
             <div><dt>Department</dt><dd>Not available in your profile</dd></div>
-          </dl>
+          </dl>}
         </StudentSection>
       </div>
     </StudentPage>

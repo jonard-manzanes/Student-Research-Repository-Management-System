@@ -2,11 +2,23 @@
 .history-controls :is(input, select) { min-width: 0; width: 100%; min-height: 40px; }
 .history-count { margin: 0; color: var(--muted); font-size: 12px; }
 .history-records { display: grid; gap: 12px; }
-.history-record-link { display: block; min-width: 0; color: inherit; text-decoration: none; border-radius: 5px; }
-.history-record-link:hover .surface-card { background: var(--surface-subtle); border-color: var(--border-hover); }
-.history-record-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.history-timeline-entry:hover { background: var(--surface-subtle); }
+.history-review-entry > summary:focus-visible, .history-group-timeline > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .history-record-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
-.history-record-heading h2 { flex: 1 1 240px; min-width: 0; margin: 0; font-size: 15px; line-height: 1.6; }
+.history-record-heading h2 { flex: 1 1 240px; min-width: 0; margin: 0; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
+.history-group-count { margin: 4px 0 0; padding: 6px 0; color: var(--muted); font-size: 12px; cursor: pointer; }
+.history-timeline { margin: 0; padding: 0; list-style: none; border-left: 2px solid var(--line); }
+.history-timeline li + li { border-top: 1px solid var(--line); }
+.history-timeline-entry { display: grid; grid-template-columns: 12px minmax(0, 90px) minmax(0, 1fr) minmax(0, 160px); align-items: center; gap: 6px 12px; padding: 9px 12px; font-size: 13px; overflow-wrap: anywhere; cursor: pointer; border-radius: 4px; }
+.history-timeline-entry::before { content: "▸"; color: var(--muted); }
+.history-review-entry[open] > .history-timeline-entry::before { content: "▾"; }
+.history-timeline-entry::-webkit-details-marker { display: none; }
+.history-entry-content { padding: 4px 12px 12px; min-width: 0; overflow-wrap: anywhere; }
+.history-entry-content h3 { margin: 12px 0 4px; font-size: 13px; }
+.history-entry-content .history-feedback { margin: 4px 0; }
+.history-timeline-version { font-weight: 600; }
+.history-timeline-date { color: var(--muted); font-size: 12px; text-align: right; }
+@media (max-width: 600px) { .history-timeline-entry { grid-template-columns: 12px minmax(0, 1fr) minmax(0, 2fr); } .history-timeline-date { grid-column: 2 / -1; text-align: left; } }
 .history-metadata { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 16px; margin: 10px 0 0; }
 .role-page .history-metadata > div { border: 0; padding: 0; }
 .history-feedback { white-space: pre-wrap; font-size: 13px; line-height: 1.7; }

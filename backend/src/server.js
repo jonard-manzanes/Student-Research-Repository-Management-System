@@ -16,6 +16,7 @@ app.use(express.json());
 app.use("/api/auth", authRoutes);
 app.use("/api/manuscripts", manuscriptRoutes);
 app.use("/api/adviser", adviserReviewRoutes);
+app.use("/api/head", require("./routes/headWorkspaceRoutes"));
 
 app.use((error, req, res, next) => {
   if (error instanceof multer.MulterError) {

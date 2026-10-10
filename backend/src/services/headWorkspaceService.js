@@ -1,0 +1,62 @@
+const model=require("../models/headWorkspaceModel");
+const studentModel=require("../models/studentManuscriptModel");
+const notifications=require("../models/headNotificationModel");
+const review=require("../models/headReviewModel");
+async function snapshot(headId,operation){
+  return studentModel.readSnapshot(async connection=>{
+    const head=await model.context(headId,connection);
+    return operation(head,connection);
+  });
+}
+function keywords(value){
+  if(!value)return [];
+  try {const parsed=JSON.parse(value);if(Array.isArray(parsed))return [...new Set(parsed.filter(item=>typeof item==="string").map(item=>item.trim()).filter(Boolean))];}
+  catch {}
+  return [...new Set(value.split(",").map(item=>item.trim()).filter(Boolean))];
+}
+function presentAnalytics(data){
+  const counts=new Map();
+  for(const group of data.keywordGroups)for(const keyword of keywords(group.label))counts.set(keyword,(counts.get(keyword)||0)+group.count);
+  const {keywordGroups,...result}=data;
+  return {...result,byKeyword:[...counts].map(([label,count])=>({label,count})).sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label)),
+    missingMetrics:["Research domain is not stored separately.","Public publication authorization, visibility and publication dates are not recorded.","Adviser capacity and time spent reviewing are not recorded."]};
+}
+function list(headId,options,repository=false){return snapshot(headId,(head,connection)=>model.list(head,options,connection,repository));}
+function profile(headId){return snapshot(headId,async(head,connection)=>{
+  const [rows]=await connection.execute("SELECT id,first_name,last_name,email,role FROM users WHERE id=?",[head.id]);
+  return {...rows[0],department_id:head.department_id,department_name:head.department_name};
+});}
+function dashboard(headId){return snapshot(headId,async(head,connection)=>{
+  const summary=await model.summary(head,{},connection);
+  const attention=(await model.list(head,{status:"under_department_head_review",page:1,pageSize:5},connection)).items;
+  const revisions=(await model.list(head,{status:"department_head_revision_required",page:1,pageSize:5},connection)).items;
+  const workload=await model.workload(head,{},connection);
+  return {department:{id:head.department_id,name:head.department_name},summary,adviserWorkload:workload,attention:[...attention,...revisions],
+    activity:await model.activity(head,connection),unreadCount:await notifications.unread(head,connection)};
+});}
+function detail(headId,id,repository=false){return snapshot(headId,async(head,connection)=>{
+  const record=await model.manuscript(head,id,connection,repository);
+  const result=await studentModel.detail(record.student_id,id,connection,{includeUploaders:true,storedMemberOrder:true});
+  if(!result.members.some(member=>member.id===record.student_id))result.members.unshift({id:record.student_id,first_name:record.student_first_name,last_name:record.student_last_name,is_lead:1});
+  const [reports]=await connection.execute("SELECT report.id,report.manuscript_version_id,report.similarity_percentage,report.status,report.generated_at,report.created_at "+
+    "FROM similarity_reports report INNER JOIN manuscript_versions v ON v.id=report.manuscript_version_id WHERE v.manuscript_id=? ORDER BY COALESCE(report.generated_at,report.created_at) DESC,report.id DESC",[id]);
+  return {...result,academic_year:record.academic_year,research_type:record.research_type,department_head_id:record.department_head_id,
+    similarityReports:reports,permissions:{canEditDraft:false,canReview:!repository && await review.canReview(head,record,connection)},
+    repositoryAccess:repository?"Department only":null,publicationStatus:null};
+});}
+function pdf(headId,id,versionId,repository=false){return snapshot(headId,(head,connection)=>model.pdf(head,id,versionId,connection,repository));}
+function analytics(headId,options){return snapshot(headId,async(head,connection)=>({
+  department:{id:head.department_id,name:head.department_name},...presentAnalytics(await model.aggregate(head,options,connection)),
+}));}
+function report(headId,options){return snapshot(headId,async(head,connection)=>{
+  const data=presentAnalytics(await model.aggregate(head,options,connection));
+  const scope=model.where(head.department_id,options);
+  const [approvedByProgram]=await connection.execute("SELECT program.id,COALESCE(program.name,'Program not recorded') AS label,COUNT(*) AS count "+
+    "FROM manuscripts m INNER JOIN users student ON student.id=m.student_id LEFT JOIN programs program ON program.id=student.program_id "+
+    "WHERE "+scope.sql+" AND m.status IN ('approved','archived') GROUP BY program.id,program.name ORDER BY label,program.id",scope.values);
+  return {department:{id:head.department_id,name:head.department_name},...data,
+    approvedByProgram:approvedByProgram.map(row=>({...row,count:Number(row.count)})),generatedAt:new Date().toISOString(),appliedFilters:options};
+});}
+function notificationList(headId,options){return snapshot(headId,(head,connection)=>notifications.list(head,options,connection));}
+function markRead(headId,id){return snapshot(headId,(head,connection)=>notifications.mark(head,id,connection));}
+module.exports={snapshot,list,profile,dashboard,detail,pdf,analytics,report,notificationList,markRead};

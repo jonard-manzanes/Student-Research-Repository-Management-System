@@ -22,7 +22,6 @@ import ManuscriptReviews from "../pages/adviser/Manuscript_Reviews";
 import MyAdvices from "../pages/adviser/My_Advices";
 import AdviserProfile from "../pages/adviser/Profile";
 import AdviserRepository from "../pages/adviser/Repository";
-import HistoricalReview from "../pages/adviser/Historical_Review";
 import ReviewHistory from "../pages/adviser/Review_History";
 import ReviewManuscript from "../pages/adviser/Review_Manuscript";
 import HeadAnalytics from "../pages/department_head/Analytics";
@@ -105,7 +104,6 @@ export default function AppRoutes() {
           <Route path="advisees/:studentId" element={<MyAdvices />} />
           <Route path="repository" element={<AdviserRepository />} />
           <Route path="history" element={<ReviewHistory />} />
-          <Route path="history/:id" element={<HistoricalReview />} />
           <Route path="profile" element={<AdviserProfile />} />
         </Route>
       </Route>
@@ -117,6 +115,7 @@ export default function AppRoutes() {
           <Route path="manuscripts" element={<HeadManuscripts />} />
           <Route path="manuscripts/:id" element={<HeadManuscriptDetail />} />
           <Route path="repository" element={<HeadRepository />} />
+          <Route path="repository/:id" element={<HeadManuscriptDetail repository />} />
           <Route path="reports" element={<HeadReports />} />
           <Route path="analytics" element={<HeadAnalytics />} />
           <Route path="notifications" element={<HeadNotifications />} />

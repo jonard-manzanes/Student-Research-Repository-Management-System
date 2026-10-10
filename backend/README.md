@@ -178,7 +178,7 @@ Queue/detail GETs return `{ success: true, data }`. Detail includes current manu
 
 Approve POST has no required body. Request-revision POST requires JSON `{ "remarks": "Clarify methodology.", "dueDate": "2026-12-01" }`: remarks must be nonblank; dueDate must be a real YYYY-MM-DD date that is not in the past. Success returns `{ success: true, message }`. In addition to common errors, 409 reports an already reviewed version, missing current version, or missing department head when forwarding.
 
-Initial submission enters under_adviser_review. Adviser approval forwards to under_department_head_review. Adviser revision requests record reviews, revision_requests, notifications, and activity_logs. Student revision resubmission uses POST /api/manuscripts/:id/revisions as documented below. Department-head decisions still have no API endpoint; resubmission supports existing stored head requests without introducing that unrelated workflow.
+Initial submission enters under_adviser_review. Adviser approval forwards to under_department_head_review. Adviser revision requests record reviews, revision_requests, notifications, and activity_logs. Student revision resubmission uses POST /api/manuscripts/:id/revisions as documented below. Department-head decisions use the registered /api/head/manuscripts/:id/approve and /request-revision endpoints documented below.
 
 ## Authentication endpoints
 
@@ -293,3 +293,98 @@ Reviewer notifications and student activity records are created in the same tran
 Verification uses the existing disposable MySQL database and mocked R2 storage, covering adviser/head routing, overdue requests, preserved versions/feedback, subsequent revision cycles, dashboard refresh, role/owner/member protection, invalid PDFs, stale request/version protection, upload/database failure rollback, object cleanup and two simultaneous requests. Live R2 uploads require separately configured storage verification.
 
 Revision verification: all 27 backend MySQL integration tests and all 60 client tests passed, along with frontend production build and ESLint. Existing database records were untouched; only the isolated fixture database received test writes. Browser interaction and live R2 uploads were not verified.
+
+## Department Head integration
+
+The registered /api/head routes use the existing JWT and role middleware. Every database operation verifies the current active Department Head account and its assigned department. Department ownership follows the submitting student's current users.department_id, consistent with the existing manuscript academic-data model. Student drafts are excluded from department reads, counts, reports and PDFs. All new responses use private, no-store caching. No tables, migrations, existing records, roles or Student/Adviser API contracts are replaced.
+
+| Method | Full API path | Purpose |
+|---|---|---|
+| GET | /api/head/profile | Authenticated account and assigned department |
+| GET | /api/head/dashboard | Department statistics, attention queue, adviser workload, recent activity and unread count |
+| GET | /api/head/manuscripts | Paginated departmental manuscript records |
+| GET | /api/head/manuscripts/:id | Members, metadata, versions, feedback, revisions, similarity metadata and review permission |
+| GET | /api/head/manuscripts/:id/file | Current or exact historical version PDF |
+| POST | /api/head/manuscripts/:id/approve | Record final approval of the current version |
+| POST | /api/head/manuscripts/:id/request-revision | Record head feedback/deadline and return to the student |
+| GET | /api/head/repository | Private approved/archived research with completed approval evidence |
+| GET | /api/head/repository/:id | Read-only department research details |
+| GET | /api/head/repository/:id/file | Authorized current or historical research PDF |
+| GET | /api/head/analytics | Filtered SQL aggregates, trends and keyword counts |
+| GET | /api/head/reports | Department research reporting aggregates |
+| GET | /api/head/reports/export/pdf | Generate a filtered PDF report |
+| GET | /api/head/reports/export/xlsx | Generate a filtered Excel workbook |
+| GET | /api/head/notifications | Own accessible notifications, pagination and unread count |
+| PATCH | /api/head/notifications/:id/read | Idempotently mark one own notification read |
+| PATCH | /api/head/notifications/read-all | Idempotently mark all own accessible unread notifications read |
+
+All paths require Bearer authentication and role department_head. Non-existent, inactive, wrong-role or department-unassigned database accounts cannot retrieve departmental data. IDs must be positive safe decimal integers. A supplied departmentId/headId never overrides authenticated scope. GETs and read-state PATCHes have no request body. Common errors are 400 invalid parameters, 401 token failure, 403 wrong role/inactive/unassigned account, 404 unauthorized or missing manuscript/notification/PDF, 409 invalid or stale review transitions and 500 unexpected sanitized database/storage/export errors.
+
+### Lists, search, filters and details
+
+GET /api/head/manuscripts accepts search (literal title substring, max 200 characters), status (all or a non-draft workflow status), programId (positive department-owned program ID), academicYear (consecutive YYYY-YYYY), from/to (valid YYYY-MM-DD inclusive submission-date range), year (1900–9999), page (default 1, max 1000000) and pageSize (default 10, max 50). Invalid types, repeated array parameters, unsupported status values and reversed/invalid date ranges return 400. SQL wildcard characters %, _ and ! are literal in search. Page numbers beyond the result range clamp to the last page. Sorting is stable by updated_at DESC, id DESC.
+
+Response data contains items, pagination (page, pageSize, total, totalPages) and filters (scoped programs, observed statuses, recorded academicYears and research years). Members are fetched once for the page rather than per manuscript; the submitting student is included once when absent from membership. Listing includes manuscript metadata, latest filename and canReview permission. Details include stored-order members, actual version uploader names, version-specific review decisions, all revision requests and similarity report metadata. Private file_url, report storage URLs, unrelated user email addresses and credentials are omitted.
+
+The existing student detail model accepts internal optional uploader/member-order switches for head reads; its default Student response remains unchanged. PDF endpoints accept optional versionId referencing an exact manuscript_versions.id belonging to the requested authorized manuscript. Without it they serve current_version. They recheck department access before R2 retrieval; historical files are never substituted with the latest file. Repository PDFs additionally require repository eligibility. Responses are authenticated attachments; no public storage URLs are issued.
+
+### Dashboard and analytics definitions
+
+Dashboard data contains department, summary, attention, adviserWorkload, activity and unreadCount. summary has:
+- totalManuscripts: all department non-draft manuscripts, including rejected/approved/archived records.
+- activeManuscripts: non-draft manuscripts excluding approved, archived and rejected.
+- pendingFinalReviews: department manuscripts with status under_department_head_review.
+- approvedManuscripts: current status approved; archivedManuscripts remains separate.
+- revisionRequests: manuscripts with revision_required or department_head_revision_required.
+
+The attention queue contains up to five pending final reviews and five head revision manuscripts. This is department oversight data; only the individually assigned head can decide a manuscript. Workload lists active department advisers, their scoped manuscript totals, pending adviser reviews and adviser-stage revision counts; capacity or a qualitative Moderate/High label is not inferred. Recent activity contains up to eight real manuscript activity_logs entries. Read counts use the same own-user/access predicate as notifications.
+
+GET /api/head/analytics accepts the manuscript filter parameters above except pagination. It returns department, summary, filters, byProgram, byYear (original submission year), byDepartment (only the assigned department), byStatus, byKeyword, submissionTrend, approvalTrend and adviserWorkload. Counts and monthly trends use SQL aggregation in a consistent read snapshot. Keyword groups are parsed as stored JSON arrays or comma-separated text and deduplicated per manuscript before combining counts. Approval trends use recorded manuscript approved_at, not invented publication dates. Missing submission/program metadata has explicit labels; empty results have real zero counts and empty arrays.
+
+missingMetrics reports that research domain is not stored separately, public publication/visibility metadata is missing, and adviser capacity/time spent is not recorded. Academic attribution reflects the lead student's current program/department; historical organizational snapshots are not available.
+
+### Final review and student revision return
+
+POST /api/head/manuscripts/:id/approve requires JSON currentVersion (positive integer). Optional remarks is text up to 10000 characters. POST /request-revision also requires nonblank remarks and a real dueDate in YYYY-MM-DD that is not before the current UTC calendar day.
+
+Example request:
+```json
+{ "currentVersion": 2, "remarks": "Clarify the final analysis.", "dueDate": "2099-12-01" }
+```
+
+Success uses the existing envelope, for example:
+```json
+{ "success": true, "data": { "manuscriptId": 12, "current_version": 2, "status": "department_head_revision_required" } }
+```
+
+Only the assigned active head in the manuscript's department may decide under_department_head_review. Existing adviser approval from the assigned adviser must be recorded on this or an earlier version. The manuscript row is locked before checking the current version, workflow status and any prior completed head decision. Separate versions remain separate events. Concurrent requests cannot create duplicate decisions or notifications.
+
+Approval inserts a new head review event, updates the current version status and manuscript status to approved, records approved_at, resolves any active current-version requests, and writes student/head notifications plus activity atomically. Revision inserts the head decision and a linked pending revision_requests record, sets manuscript status department_head_revision_required and current version status revision_required, notifies the lead student/head, and records activity. Multi-table failures roll back the entire decision.
+
+Student resubmission continues to use POST /api/manuscripts/:id/revisions. It creates a new version, resolves requests and returns head-stage revisions directly to under_department_head_review without a new adviser decision. Its requester must still be the active assigned head in the student's department. Existing adviser forwarding now selects an active head from the student's department even if a stale cross-department head ID was stored. Forwarding and resubmission notifications already exist and remain transactional; no duplicate notification generator is added.
+
+### Private Department Research Repository
+
+The user-selected policy is private, department-only access. GET /api/head/repository reuses manuscripts, manuscript_versions, members and review records. Eligibility requires current status approved or archived, a recorded approval by the assigned head on the current version and recorded approval by the assigned adviser on this or an earlier version. Pending reviews, revisions, rejected manuscripts, drafts and unverified legacy approval statuses are excluded. This collection is not publicly published research; approval grants no public access.
+
+Repository search matches title, lead/member author names or keywords. Other filters and pagination follow the list endpoint; status supports only all, approved and archived. research_year is the year of approved_at, falling back to archived_at then submitted_at. It is not labelled publication year. Details return repositoryAccess Department only and publicationStatus null because publication metadata is not recorded. Repository details are read-only. The general approved dashboard count can exceed eligible repository records when legacy status rows lack review evidence.
+
+### Reports and exports
+
+GET /api/head/reports accepts programId, academicYear, status, from/to, search/year filters and type (all, output, status, approved, program, accreditation). It reuses Analytics aggregation and adds approvedByProgram, generatedAt and appliedFilters. Approved summary includes current approved and archived records. The accreditation view reports research evidence by original submission year; it does not certify compliance with an accreditation standard. Missing recorded academic years are not invented; date ranges remain available.
+
+GET /api/head/reports/export/pdf and /xlsx use the same filters, authenticated scope and type. PDFKit generates a readable PDF; ExcelJS creates a workbook with a scope sheet and selected output/status/approved/program/accreditation sheets, frozen headers and numeric counts. Workbook labels remain text rather than formulas. Headers supply application/pdf or the standard XLSX MIME type and an attachment filename. Export data never includes unrelated department records. Run npm install in backend to install the added pdfkit/exceljs dependencies; no new environment variables are required.
+
+### Notifications
+
+GET /api/head/notifications accepts state (all/unread/read), page and pageSize with the same pagination bounds. Response data includes items (id, event_id, manuscript_id, title, description, type, is_read, created_at), pagination and unreadCount. Notification ownership is always notifications.user_id = authenticated head. Notices referencing manuscripts outside the current department or student drafts are hidden, including stale old notifications; null-manuscript personal notices remain visible.
+
+PATCH /api/head/notifications/:id/read and /read-all update only owned accessible unread rows. Marking a read notification again returns updated 0. Responses contain updated and unreadCount. Reading the list does not mark records read. Forwarding, head-requested resubmission, final approval and head revision decisions produce transactional event notifications. Repeat or concurrent workflow requests cannot generate the same event twice.
+
+### Verification and remaining metadata gaps
+
+Tests use a separate randomly named rrms_head_test database cloned from the configured schema; fixture writes are isolated and that disposable database alone is removed afterward. Existing source records and schemas are preserved. The integration suite verifies the complete submission/adviser/head/revision/new-version/final-approval workflow, department and reviewer assignment isolation, real aggregates, SQL search/filter/pagination, private repository eligibility, historical PDF selection, notification state mutations, concurrent approval deduplication, full rollback and actual frontend service requests. XLSX files are loaded back through ExcelJS; PDF signatures and EOF markers are verified. R2 is stubbed in integration tests to avoid live object writes.
+
+Live read-only independent SQL matched the active head's department dashboard: 1 active manuscript, 1 pending final review and 0 approved manuscripts. There is no public publication policy, dedicated domain taxonomy, adviser capacity record or accreditation-compliance evidence table; these unsupported metrics are explicitly reported. No migrations or production data edits were needed.
+
+Final verification: all 38 backend tests and 73 client tests passed; the client production build and lint checks passed. Browser visual verification was unavailable because no browser session was provided. Live R2 PDF delivery was not exercised; authenticated file authorization and exact-version selection were verified with stubbed storage.
