@@ -1557,8 +1557,24 @@ a {
 }
 .workspace-sidebar {
   min-height: 100vh;
-  border-right: 1px solid var(--line);
-  background: var(--paper);
+  border-right: 1px solid var(--primary-hover);
+  background: var(--primary);
+}
+.workspace-sidebar .sidebar-brand,
+.workspace-sidebar .sidebar-link {
+  color: var(--on-primary);
+}
+.workspace-sidebar .sidebar-link:hover,
+.workspace-sidebar .sidebar-link.active {
+  color: var(--primary-hover);
+  background: var(--accent-soft);
+}
+.workspace-sidebar :is(a, button):focus-visible {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 3px;
+}
+.workspace-sidebar .sidebar-error {
+  color: var(--text-on-dark-muted);
 }
 .sidebar-shell {
   position: sticky;
