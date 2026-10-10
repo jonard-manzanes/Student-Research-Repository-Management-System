@@ -14,7 +14,7 @@ const { MemoryRouter, Routes, Route } = require('react-router');
 const { AuthContext } = require('../src/contexts/AuthContextStore.ts');
 const resources = require('../src/hooks/useStudentResource.ts');
 const Advisees = require('../src/pages/adviser/My_Advices.tsx').default;
-const { filterAdviserAdvisees, groupAdviserAdvisees, filterAdviserResearchGroups } = require('../src/utils/adviserAdvisees.ts');
+const { filterAdviserAdvisees, collectAssignedManuscripts, filterAssignedManuscripts } = require('../src/utils/adviserAdvisees.ts');
 const api = require('../src/services/adviserReviewService.ts');
 const originalFetch = global.fetch;
 const originalWindow = global.window;
@@ -40,11 +40,14 @@ function render(data = { total: students.length, students }, path = '/adviser/ad
 }
 test('My Advisees renders real student/manuscript associations without duplicate action buttons', () => {
   const markup = render();
-  for (const text of ['My Advisees', 'View your assigned students and their manuscript progress.', '3 assigned students', '2 research groups', 'Assigned Author', 'Group Author', 'Actual Program', 'Energy study', 'Climate study', 'Research Members', 'Latest version: v2', 'No manuscripts yet.']) assert.ok(markup.includes(text), text);
+  for (const text of ['My Advisees', 'View your assigned students and their manuscript progress.', '3 assigned students', '2 manuscripts', 'Assigned Author', 'Group Author', 'Actual Program', 'Energy study', 'Climate study', 'ASSIGNED STUDENTS', 'Latest version: v2', 'No manuscripts yet.']) assert.ok(markup.includes(text), text);
   assert.doesNotMatch(markup, /Lead author|advisee-lead/);
-  assert.ok(markup.includes('href="/adviser/reviews/101"'));
-  assert.ok(markup.includes('href="/adviser/reviews/102"'));
-  assert.equal((markup.match(/href="\/adviser\/reviews\/101"/g) || []).length, 1);
+  assert.doesNotMatch(markup, /<a |href=|role="button"|tabindex=|Review actions|View Manuscript|research group/i);
+  assert.equal((markup.match(/class="surface-card advisee-monitor-card"/g) || []).length, 2);
+  assert.ok(markup.indexOf('Assigned Author') < markup.indexOf('Energy study'));
+  assert.match(markup, /Review stage: Adviser/);
+  assert.ok(markup.includes("ASSIGNED STUDENTS \u00b7 2"));
+  assert.match(markup, /Research Manuscript/);
   assert.equal((markup.match(/Energy study/g) || []).length, 1);
   assert.doesNotMatch(markup, /View manuscript|Jane Student|Noah Santos|Claire Lim/);
 });
@@ -58,14 +61,11 @@ test('search and status match the same manuscript and preserve distinct student 
   assert.deepEqual(filterAdviserAdvisees(students, 'empty', 'all').map(student => student.id), [3]);
   assert.equal(students[0].manuscripts.length, 2, 'filtering does not mutate records');
 });
-test('student detail routes display only the selected assigned student or unavailable state', () => {
-  const markup = render(undefined, '/adviser/advisees/1#manuscript-102');
-  assert.match(markup, /Advisee details/);
-  assert.match(markup, /Assigned Author/);
-  assert.match(markup, /Engineering/);
-  assert.match(markup, />Author/);
-  assert.doesNotMatch(markup, /Group Author|Empty Author/);
-  assert.match(render(undefined, '/adviser/advisees/999'), /Student unavailable/);
+test('manuscript and unique student totals use identities rather than repeated memberships', () => {
+  const markup = render({ total: 999, students: [...students, students[0]] });
+  assert.match(markup, /2 manuscripts/);
+  assert.match(markup, /3 assigned students/);
+  assert.doesNotMatch(markup, /999 assigned students/);
 });
 test('advisee loading, error and empty states do not invent student records', () => {
   assert.match(render(null, '/adviser/advisees', { isLoading: true }), /Loading your assigned students/);
@@ -92,29 +92,31 @@ test('advisee service sends one authenticated cancellable request without a supp
   await assert.rejects(api.getAdviserAdvisees(null), /session/);
 });
 
-test('grouping deduplicates manuscripts and members while search retains the full group', () => {
-  const groups = groupAdviserAdvisees([...students, students[0]]);
+test('manuscript associations deduplicate authors and search retains all authors', () => {
+  const groups = collectAssignedManuscripts([...students, students[0]]);
   assert.deepEqual(groups.map(group => group.id), [101, 102]);
   assert.deepEqual(groups[0].members.map(member => member.id), [1, 2]);
   assert.equal(groups[0].members[0].author_role, 'lead');
   assert.equal(groups[0].program_name, 'Actual Program');
-  assert.deepEqual(filterAdviserResearchGroups(groups, 'group author', 'under_adviser_review')[0].members.map(member => member.id), [1, 2]);
-  assert.deepEqual(filterAdviserResearchGroups(groups, 'energy', 'revision_required'), []);
-  assert.equal(filterAdviserResearchGroups(groups, ' CLIMATE ', 'all').length, 1);
-  assert.equal(filterAdviserResearchGroups(groups, '', 'none').length, 0);
-  const sameTitle = groupAdviserAdvisees([{ ...students[0], manuscripts: students[0].manuscripts.map(m => ({ ...m, title: 'Same title' })) }]);
+  assert.deepEqual(filterAssignedManuscripts(groups, 'group author', 'under_adviser_review')[0].members.map(member => member.id), [1, 2]);
+  assert.deepEqual(filterAssignedManuscripts(groups, 'energy', 'revision_required'), []);
+  assert.equal(filterAssignedManuscripts(groups, ' CLIMATE ', 'all').length, 1);
+  assert.equal(filterAssignedManuscripts(groups, '', 'none').length, 0);
+  const sameTitle = collectAssignedManuscripts([{ ...students[0], manuscripts: students[0].manuscripts.map(m => ({ ...m, title: 'Same title' })) }]);
   assert.equal(sameTitle.length, 2);
 });
 
 test('missing and conflicting metadata is unavailable without inferring a member program', () => {
   const missingStudent = { ...students[1], manuscripts: [{ ...students[1].manuscripts[0], title: '', latest_version: null }] };
-  const missing = groupAdviserAdvisees([missingStudent])[0];
+  const missing = collectAssignedManuscripts([missingStudent])[0];
   assert.equal(missing.title, null);
   assert.equal(missing.latest_version, null);
   assert.equal(missing.program_name, null);
-  const conflicting = groupAdviserAdvisees([students[0], { ...students[1], manuscripts: [{ ...students[1].manuscripts[0], status: 'approved', latest_version: 4 }] }])[0];
+  const conflicting = collectAssignedManuscripts([students[0], { ...students[1], manuscripts: [{ ...students[1].manuscripts[0], status: 'approved', latest_version: 4 }] }])[0];
   assert.equal(conflicting.status, null);
   assert.equal(conflicting.latest_version, null);
   const markup = render({ total: 1, students: [missingStudent] });
   for (const text of ['Manuscript title unavailable', 'Program unavailable', 'Latest version unavailable']) assert.ok(markup.includes(text));
+  const unavailable = render({ total: 2, students: [students[0], { ...students[1], manuscripts: [{ ...students[1].manuscripts[0], status: 'approved' }] }] });
+  assert.equal((unavailable.match(/Review stage:/g) || []).length, 1, 'conflicting status does not produce a review stage');
 });

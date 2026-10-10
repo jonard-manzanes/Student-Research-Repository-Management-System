@@ -84,3 +84,42 @@ test('successful adviser decisions refresh mounted dashboard resources', async (
   await assert.rejects(api.approveManuscript('token', 101), /Denied/);
   assert.equal(events.length, 2);
 });
+
+
+test('review list hides zero count and manual refresh, preserves rows during automatic reads and retries errors', () => {
+  const Reviews = require('../src/pages/adviser/Manuscript_Reviews.tsx').default;
+  const previous = resources.useStudentResource;
+  const renderReviews = resource => {
+    resources.useStudentResource = () => ({ data: [], isLoading: false, error: '', refresh() {}, ...resource });
+    return renderToStaticMarkup(React.createElement(MemoryRouter, null,
+      React.createElement(AuthContext.Provider, { value: { token: 'adviser-token' } }, React.createElement(Reviews))));
+  };
+  try {
+    const empty = renderReviews({});
+    assert.match(empty, /No manuscripts awaiting review/);
+    assert.doesNotMatch(empty, /0 waiting|>Refresh</);
+    const populated = renderReviews({ data: data.manuscripts, isLoading: true });
+    assert.match(populated, /Actual manuscript title/);
+    assert.match(populated, /1 waiting/);
+    assert.match(populated, /href="\/adviser\/reviews\/101"/);
+    assert.doesNotMatch(populated, /Loading manuscripts|No manuscripts awaiting review/);
+    assert.match(renderReviews({ error: 'Connection failed' }), /Try again/);
+  } finally { resources.useStudentResource = previous; }
+});
+
+test('review list checks every minute only while visible and clears the timer when unmounted', () => {
+  const Reviews = require('../src/pages/adviser/Manuscript_Reviews.tsx').default;
+  const previousResource = resources.useStudentResource, previousEffect = React.useEffect, previousDocument = global.document;
+  let scheduled, cleanup, refreshed = 0, cleared;
+  resources.useStudentResource = () => ({ data: [], isLoading: false, error: '', refresh: () => refreshed++ });
+  React.useEffect = effect => { cleanup = effect(); };
+  global.window = { setInterval(callback, delay) { assert.equal(delay, 60000); scheduled = callback; return 42; }, clearInterval(id) { cleared = id; } };
+  global.document = { visibilityState: 'hidden' };
+  try {
+    renderToStaticMarkup(React.createElement(MemoryRouter, null,
+      React.createElement(AuthContext.Provider, { value: { token: 'adviser-token' } }, React.createElement(Reviews))));
+    scheduled(); assert.equal(refreshed, 0);
+    global.document.visibilityState = 'visible'; scheduled(); assert.equal(refreshed, 1);
+    cleanup(); assert.equal(cleared, 42);
+  } finally { resources.useStudentResource = previousResource; React.useEffect = previousEffect; global.document = previousDocument; }
+});

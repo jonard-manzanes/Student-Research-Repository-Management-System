@@ -47,8 +47,8 @@ export function getAdviserDashboard(token: string | null, signal?: AbortSignal) 
   return getJson<AdviserDashboardData>(ADVISER_API_BASE + "/dashboard", token ?? "", signal);
 }
 
-export function getReviewableManuscripts(token: string) {
-  return getJson<AdviserManuscriptRow[]>(ADVISER_API_URL, token);
+export function getReviewableManuscripts(token: string, signal?: AbortSignal) {
+  return getJson<AdviserManuscriptRow[]>(ADVISER_API_URL, token, signal);
 }
 
 export function getReviewableManuscript(token: string, manuscriptId: string) {

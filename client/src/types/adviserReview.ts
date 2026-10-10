@@ -85,7 +85,7 @@ export type AdviserAdvisee = {
   manuscripts: { id: number; title: string; status: ManuscriptStatus; latest_version: number | null; author_role: "lead" | "member" }[];
 };
 export type AdviserAdviseeList = { total: number; students: AdviserAdvisee[] };
-export type AdviserResearchGroup = {
+export type AdviserAssignedManuscript = {
   id: number;
   title: string | null;
   status: ManuscriptStatus | null;

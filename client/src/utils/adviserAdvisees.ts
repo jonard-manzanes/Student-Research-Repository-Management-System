@@ -1,12 +1,13 @@
-import type { AdviserAdvisee, AdviserResearchGroup, AdviseeStatusFilter } from "../types/adviserReview";
+import type { AdviserAdvisee, AdviserAssignedManuscript, AdviseeStatusFilter } from "../types/adviserReview";
 
+// These are manuscript views assembled from existing author associations, not separate entities.
 // Missing values may be filled by another association; conflicting values stay unavailable.
 function consistentValue<T>(values: (T | null | undefined)[]): T | null {
   const recorded = new Set(values.filter((value): value is T => value !== null && value !== undefined));
   return recorded.size === 1 ? [...recorded][0] : null;
 }
 
-export function groupAdviserAdvisees(students: AdviserAdvisee[]): AdviserResearchGroup[] {
+export function collectAssignedManuscripts(students: AdviserAdvisee[]): AdviserAssignedManuscript[] {
   const associations = new Map<number, { student: AdviserAdvisee; manuscript: AdviserAdvisee["manuscripts"][number] }[]>();
   for (const student of students) for (const manuscript of student.manuscripts) {
     const rows = associations.get(manuscript.id) ?? [];
@@ -14,7 +15,7 @@ export function groupAdviserAdvisees(students: AdviserAdvisee[]): AdviserResearc
     associations.set(manuscript.id, rows);
   }
   return [...associations].map(([id, rows]) => {
-    const members = new Map<number, AdviserResearchGroup["members"][number]>();
+    const members = new Map<number, AdviserAssignedManuscript["members"][number]>();
     for (const { student, manuscript } of rows) {
       const existing = members.get(student.id);
       members.set(student.id, {
@@ -35,10 +36,10 @@ export function groupAdviserAdvisees(students: AdviserAdvisee[]): AdviserResearc
   });
 }
 
-export function filterAdviserResearchGroups(groups: AdviserResearchGroup[], search: string, status: AdviseeStatusFilter) {
+export function filterAssignedManuscripts(manuscripts: AdviserAssignedManuscript[], search: string, status: AdviseeStatusFilter) {
   const query = search.trim().toLocaleLowerCase();
-  return groups.filter(group => (status === "all" || group.status === status) &&
-    (group.title?.toLocaleLowerCase().includes(query) || group.members.some(member => member.name.toLocaleLowerCase().includes(query))));
+  return manuscripts.filter(manuscript => (status === "all" || manuscript.status === status) &&
+    (manuscript.title?.toLocaleLowerCase().includes(query) || manuscript.members.some(member => member.name.toLocaleLowerCase().includes(query))));
 }
 
 export function filterAdviserAdvisees(students: AdviserAdvisee[], search: string, status: AdviseeStatusFilter) {

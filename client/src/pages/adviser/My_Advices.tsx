@@ -1,13 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link, useLocation, useParams } from "react-router";
+import { useCallback, useState } from "react";
 import { WorkspaceEmptyState, WorkspacePage } from "../../components/workspace/WorkspaceUI";
 import { Button, Card, ErrorState, LoadingState } from "../../components/ui";
 import { useAuth } from "../../hooks/useAuth";
 import { useStudentResource } from "../../hooks/useStudentResource";
 import { getAdviserAdvisees } from "../../services/adviserReviewService";
 import type { AdviseeStatusFilter } from "../../types/adviserReview";
-import { filterAdviserAdvisees, filterAdviserResearchGroups, groupAdviserAdvisees } from "../../utils/adviserAdvisees";
-import { manuscriptStatusLabels, manuscriptStatusTone } from "../../utils/studentManuscript";
+import { filterAdviserAdvisees, filterAssignedManuscripts, collectAssignedManuscripts } from "../../utils/adviserAdvisees";
+import { manuscriptReviewStages, manuscriptStatusLabels, manuscriptStatusTone } from "../../utils/studentManuscript";
 import "./my-advisees.css";
 
 const statuses: { value: AdviseeStatusFilter; label: string }[] = [
@@ -18,24 +17,22 @@ const statuses: { value: AdviseeStatusFilter; label: string }[] = [
 
 export default function My_Advices() {
   const { token } = useAuth();
-  const { studentId } = useParams();
-  const { hash } = useLocation();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<AdviseeStatusFilter>("all");
   const load = useCallback((signal: AbortSignal) => getAdviserAdvisees(token, signal), [token]);
   const { data, error, isLoading, refresh } = useStudentResource(load);
-  const selected = data?.students.find(student => String(student.id) === studentId);
-  const students = studentId ? selected ? [selected] : [] : filterAdviserAdvisees(data?.students ?? [], search, status);
-  const groups = groupAdviserAdvisees(data?.students ?? []);
-  const matchingGroups = filterAdviserResearchGroups(groups, search, status);
-  const withoutManuscripts = filterAdviserAdvisees(data?.students ?? [], search, "none");
+  const manuscripts = collectAssignedManuscripts(data?.students ?? []);
+  const matchingManuscripts = filterAssignedManuscripts(manuscripts, search, status);
+  const withoutManuscripts = [...new Map(filterAdviserAdvisees(data?.students ?? [], search, "none").map(student => [student.id, student])).values()];
+  const showWithoutManuscripts = (status === "all" || status === "none") && withoutManuscripts.length > 0;
+  const totalStudents = new Set(data?.students.map(student => student.id)).size;
+  const matchingStudents = new Set([
+    ...matchingManuscripts.flatMap(manuscript => manuscript.members.map(member => member.id)),
+    ...(showWithoutManuscripts ? withoutManuscripts.map(student => student.id) : []),
+  ]).size;
   const filtered = Boolean(search.trim() || status !== "all");
-  useEffect(() => {
-    if (studentId && /^#manuscript-[1-9][0-9]*$/.test(hash)) document.getElementById(hash.slice(1))?.scrollIntoView({ block: "nearest" });
-  }, [studentId, hash, data]);
-  return <WorkspacePage title={studentId ? "Advisee details" : "My Advisees"} description="View your assigned students and their manuscript progress.">
-    {studentId && <Link className="student-text-link" to="/adviser/advisees">Back to My Advisees</Link>}
-    {!studentId && <Card className="advisee-controls">
+  return <WorkspacePage title="My Advisees" description="View your assigned students and their manuscript progress.">
+    <Card className="advisee-controls">
       <form className="advisee-control-grid" role="search" onSubmit={event => event.preventDefault()}>
         <div className="submit-field"><label htmlFor="advisee-search">Search students or manuscripts</label>
           <input id="advisee-search" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Student name or manuscript title" />
@@ -47,51 +44,46 @@ export default function My_Advices() {
           }}>{statuses.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
         </div>
       </form>
-    </Card>}
+    </Card>
     {isLoading ? <Card><LoadingState label="Loading your assigned students" /></Card> : error ?
       <Card><ErrorState title="Could not load advisees" description={error} /><Button onClick={refresh}>Try again</Button></Card> : data && <>
-      {!studentId && <p className="advisee-result-count" role="status">{groups.length} research group{groups.length === 1 ? "" : "s"} · {data.total} assigned student{data.total === 1 ? "" : "s"}{filtered ? ` · ${matchingGroups.length} matching research groups` : ""}</p>}
-      {!studentId ? <>
-        {matchingGroups.length > 0 && <div className="advisee-records">{matchingGroups.map(group =>
-          <Link key={group.id} className="surface-card advisee-group-card" to={"/adviser/reviews/" + group.id}>
-            <div className="advisee-group-heading"><h2>{group.title || "Manuscript title unavailable"}</h2>
-              <span className={"status-badge status-" + (group.status ? manuscriptStatusTone(group.status) : "draft")}>
-                {group.status ? manuscriptStatusLabels[group.status] || "Status unavailable" : "Status unavailable"}
+      <p className="advisee-result-count" role="status">{manuscripts.length} manuscript{manuscripts.length === 1 ? "" : "s"} {"\u00b7"} {totalStudents} assigned student{totalStudents === 1 ? "" : "s"}
+        {filtered && <span> {"\u00b7"} Showing {matchingManuscripts.length} manuscript{matchingManuscripts.length === 1 ? "" : "s"} and {matchingStudents} student{matchingStudents === 1 ? "" : "s"}</span>}
+      </p>
+      {matchingManuscripts.length > 0 && <div className="advisee-records">{matchingManuscripts.map(manuscript =>
+        <Card key={manuscript.id} className="advisee-monitor-card">
+          <section className="advisee-authors" aria-labelledby={"advisee-students-" + manuscript.id}>
+            <div className="advisee-students-heading">
+              <h2 className="advisee-section-label" id={"advisee-students-" + manuscript.id}>Assigned Students ({manuscript.members.length})</h2>
+              <p className="advisee-program">{manuscript.program_name || "Program unavailable"}</p>
+            </div>
+            <ul>{manuscript.members.map(member => <li key={member.id}>{member.name}</li>)}</ul>
+          </section>
+          <section className="advisee-research" aria-labelledby={"advisee-research-" + manuscript.id}>
+            <h2 className="advisee-section-label" id={"advisee-research-" + manuscript.id}>Research Manuscript</h2>
+            <div className="advisee-monitor-heading">
+              <h3 className="advisee-monitor-title">{manuscript.title || "Manuscript title unavailable"}</h3>
+              <span className={"status-badge status-" + (manuscript.status ? manuscriptStatusTone(manuscript.status) : "draft")}>
+                {manuscript.status ? manuscriptStatusLabels[manuscript.status] || "Status unavailable" : "Status unavailable"}
               </span>
             </div>
-            <p className="advisee-group-metadata">{group.program_name || "Program unavailable"} · {group.latest_version != null ? "Latest version: v" + group.latest_version : "Latest version unavailable"}</p>
-            <div className="advisee-group-members"><h3>Research Members</h3><ul>{group.members.map(member =>
-              <li key={member.id}><span>{member.name}</span></li>
-            )}</ul></div>
-          </Link>
-        )}</div>}
-        {(status === "all" || status === "none") && withoutManuscripts.length > 0 && <Card>
-          <h2 className="advisee-unlinked-heading">Students without manuscripts</h2>
-          <ul className="advisee-unlinked-students">{withoutManuscripts.map(student => <li key={student.id}>
-            <Link to={"/adviser/advisees/" + student.id}>{student.name || "Student name unavailable"}</Link>
-          </li>)}</ul><p className="advisee-empty-manuscripts">No manuscripts yet.</p>
-        </Card>}
-        {!matchingGroups.length && !((status === "all" || status === "none") && withoutManuscripts.length) && <Card>
-          <WorkspaceEmptyState title={filtered ? "No matching research groups" : data.total ? "No research groups" : "No assigned students"}
-            description={filtered ? "Try another student name, manuscript title or status." : "Assigned research groups and their members will appear here."}
-            action={filtered ? <Button onClick={() => { setSearch(""); setStatus("all"); }}>Clear filters</Button> : undefined} />
-        </Card>}
-      </> : !students.length ? <Card><WorkspaceEmptyState title={studentId ? "Student unavailable" : filtered ? "No matching students" : "No assigned students"}
-        description={studentId ? "This student is not currently assigned to you." : filtered ? "Try another student name, manuscript title or status." : "Assigned student authors and group members will appear here."}
-        action={!studentId && filtered ? <Button onClick={() => { setSearch(""); setStatus("all"); }}>Clear filters</Button> : undefined} /></Card> :
-      <div className="advisee-records">{students.map(student => <Card key={student.id} className="advisee-card">
-        <div className="advisee-student-heading"><h2>{studentId ? student.name : <Link to={"/adviser/advisees/" + student.id}>{student.name}</Link>}</h2>
-          <p>{student.program_name || "Program not recorded"}{studentId && student.department_name ? " · " + student.department_name : ""}</p>
-        </div>
-        {!student.manuscripts.length ? <p className="advisee-empty-manuscripts">No manuscripts yet.</p> : <ul className="advisee-manuscripts">
-          {student.manuscripts.map(manuscript => <li key={manuscript.id} id={studentId ? "manuscript-" + manuscript.id : undefined}>
-            <Link className="advisee-manuscript" to={manuscript.status === "under_adviser_review" ? "/adviser/reviews/" + manuscript.id : "/adviser/advisees/" + student.id + "#manuscript-" + manuscript.id}>
-              <div><h3>{manuscript.title}</h3><p>Author{manuscript.latest_version !== null ? " · Latest version: v" + manuscript.latest_version : ""}</p></div>
-              <span className={"status-badge status-" + manuscriptStatusTone(manuscript.status)}>{manuscriptStatusLabels[manuscript.status]}</span>
-            </Link>
-          </li>)}
-        </ul>}
-      </Card>)}</div>}
+            <p className="advisee-monitor-progress">
+              <span>{manuscript.latest_version != null ? "Latest version: v" + manuscript.latest_version : "Latest version unavailable"}</span>
+              {manuscript.status && manuscriptReviewStages[manuscript.status] && <span>Review stage: {manuscriptReviewStages[manuscript.status]}</span>}
+            </p>
+          </section>
+        </Card>
+      )}</div>}
+      {showWithoutManuscripts && <Card>
+        <h2 className="advisee-unlinked-heading">Students without manuscripts</h2>
+        <ul className="advisee-unlinked-students">{withoutManuscripts.map(student => <li key={student.id}>{student.name || "Student name unavailable"}</li>)}</ul>
+        <p className="advisee-empty-manuscripts">No manuscripts yet.</p>
+      </Card>}
+      {!matchingManuscripts.length && !showWithoutManuscripts && <Card>
+        <WorkspaceEmptyState title={filtered ? "No matching manuscripts or students" : totalStudents ? "No manuscripts" : "No assigned students"}
+          description={filtered ? "Try another student name, manuscript title or status." : "Assigned students and their manuscript progress will appear here."}
+          action={filtered ? <Button onClick={() => { setSearch(""); setStatus("all"); }}>Clear filters</Button> : undefined} />
+      </Card>}
     </>}
   </WorkspacePage>;
 }

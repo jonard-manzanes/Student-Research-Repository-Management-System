@@ -1,5 +1,5 @@
 import { WorkspaceEmptyState } from "../../components/workspace/WorkspaceUI";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../../hooks/useAuth";
 import {
@@ -14,6 +14,7 @@ import {
 import {
   getReviewableManuscripts,
 } from "../../services/adviserReviewService";
+import { useStudentResource } from "../../hooks/useStudentResource";
 import type { AdviserManuscriptRow } from "../../types/adviserReview";
 
 function formatDate(value: string | null) {
@@ -73,31 +74,16 @@ const columns: TableColumn<AdviserManuscriptRow>[] = [
 
 export default function Manuscript_Reviews() {
   const { token } = useAuth();
-  const [manuscripts, setManuscripts] = useState<AdviserManuscriptRow[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  const loadManuscripts = useCallback(async () => {
-    if (!token) {
-      setError("Your session is no longer active. Please sign in again.");
-      setIsLoading(false);
-      return;
-    }
-
-    setIsLoading(true);
-    setError("");
-    try {
-      setManuscripts(await getReviewableManuscripts(token));
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Unable to load reviewable manuscripts.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [token]);
+  const load = useCallback((signal: AbortSignal) => getReviewableManuscripts(token ?? "", signal), [token]);
+  const { data, error, isLoading, refresh } = useStudentResource(load, true);
+  const manuscripts = data ?? [];
 
   useEffect(() => {
-    void Promise.resolve().then(loadManuscripts);
-  }, [loadManuscripts]);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") refresh();
+    }, 60000);
+    return () => window.clearInterval(timer);
+  }, [refresh]);
 
   return (
     <div className="role-page adviser-review-page">
@@ -106,19 +92,18 @@ export default function Manuscript_Reviews() {
           <h1>Manuscript reviews</h1>
           <p>Manuscripts currently waiting for your adviser review.</p>
         </div>
-        <span className="review-count">{manuscripts.length} waiting</span>
+        {!error && manuscripts.length > 0 && <span className="review-count">{manuscripts.length} waiting</span>}
       </header>
 
       <Card className="review-list-card">
-        {isLoading ? (
+        {isLoading && !data ? (
           <LoadingState label="Loading manuscripts assigned to you" />
         ) : error ? (
-          <ErrorState title="Could not load manuscripts" description={error} />
+          <><ErrorState title="Could not load manuscripts" description={error} /><Button onClick={refresh}>Try again</Button></>
         ) : manuscripts.length === 0 ? (
           <WorkspaceEmptyState
             title="No manuscripts awaiting review"
-            description="Only manuscripts assigned to you and submitted for adviser review appear here."
-            action={<Button onClick={() => void loadManuscripts()}>Refresh</Button>}
+            description="Assigned manuscripts will appear here when submitted for adviser review."
           />
         ) : (
           <DataTable
