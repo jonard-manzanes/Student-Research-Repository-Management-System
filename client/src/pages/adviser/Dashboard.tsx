@@ -18,7 +18,7 @@ export default function AdviserDashboard() {
     { label: "Approved Manuscripts", value: data.summary.approvedManuscripts, helper: "Distinct manuscripts you have approved" },
     { label: "Assigned Students", value: data.summary.assignedStudents, helper: "Distinct student authors assigned to you" },
   ] : [];
-  return <WorkspacePage title="Adviser dashboard" description="Keep track of pending reviews, revision requests, and assigned students.">
+  return <WorkspacePage>
     {isLoading ? <Card><LoadingState label="Loading your adviser dashboard" /></Card> : error ?
       <Card><ErrorState title="Could not load adviser dashboard" description={error} /><Button onClick={refresh}>Try again</Button></Card> : data && <>
       <div className="adviser-dashboard-stats">

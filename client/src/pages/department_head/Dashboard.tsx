@@ -14,7 +14,7 @@ export default function HeadDashboard({ resource: supplied }: { resource?: HeadR
   const load = useCallback((signal: AbortSignal) => getHeadDashboard(token, signal), [token]);
   const resource = useHeadResource(load, supplied);
   const data = !resource.isLoading && !resource.error ? resource.data : undefined;
-  return <HeadPage title="Department head dashboard" description="Monitor research progress and final reviews.">
+  return <HeadPage>
     <HeadSummary items={[
       { label: "Research overview", value: data?.summary.activeManuscripts, helper: "Active manuscripts" },
       { label: "Pending final reviews", value: data?.summary.pendingFinalReviews },

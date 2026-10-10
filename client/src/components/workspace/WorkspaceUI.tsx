@@ -2,16 +2,16 @@ import type { ReactNode } from "react";
 import "./workspace-pages.css";
 
 export function WorkspacePage({ title, description, children }: {
-  title: string;
-  description: string;
+  title?: string;
+  description?: string;
   children: ReactNode;
 }) {
   return (
     <div className="role-page">
-      <header className="role-page-header">
-        <h1>{title}</h1>
-        <p>{description}</p>
-      </header>
+      {(title || description) && <header className="role-page-header">
+        {title && <h1>{title}</h1>}
+        {description && <p>{description}</p>}
+      </header>}
       {children}
     </div>
   );

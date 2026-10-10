@@ -31,7 +31,7 @@ function render(value = data, resource = {}) {
 }
 test('adviser dashboard renders real totals, manuscript details and native review navigation', () => {
   const markup = render();
-  for (const text of ['Adviser dashboard','Pending Reviews','Revision Requests','Approved Manuscripts','Assigned Students','Manuscripts Requiring Review','Actual manuscript title','Actual Student','v2','Latest version uploaded','Oct 9, 2026','Adviser review']) assert.ok(markup.includes(text), text);
+  for (const text of ['Pending Reviews','Revision Requests','Approved Manuscripts','Assigned Students','Manuscripts Requiring Review','Actual manuscript title','Actual Student','v2','Latest version uploaded','Oct 9, 2026','Adviser review']) assert.ok(markup.includes(text), text);
   assert.ok(markup.includes('href="/adviser/reviews/101"'));
   assert.equal((markup.match(/<a /g) || []).length, 1);
   assert.doesNotMatch(markup, /Quick links|Priority review queue|newly assigned final-year/);

@@ -38,12 +38,13 @@ const detail={...records[0],academic_year:null,research_type:null,reviews:[{id:1
     {id:9,version_number:1,file_name:'old.pdf',status:'submitted',created_at:'2026-10-01',uploaded_by_name:'Lead Author'}],similarityReports:[],repositoryAccess:null,publicationStatus:null};
 test('all existing head routes and the private research details route retain navigation and authenticated identity',()=>{
   for (const [path,heading] of [
-    ['/head','Department head dashboard'],['/head/manuscripts','Department manuscripts'],['/head/approvals','Pending final approvals'],
+    ['/head',null],['/head/manuscripts','Department manuscripts'],['/head/approvals','Pending final approvals'],
     ['/head/manuscripts/101','Manuscript Details'],['/head/repository','Departmental research repository'],['/head/repository/102','Manuscript Details'],
     ['/head/analytics','Department analytics'],['/head/reports','Department reports'],['/head/notifications','Department notifications'],['/head/profile','My Profile'],
   ]) {
     const markup=render(AppRoutes,{},path);
-    assert(markup.includes('<h1>' + heading + '</h1>'),path);
+    if (heading) assert(markup.includes('<h1>' + heading + '</h1>'),path);
+    else assert(!markup.includes('Department head dashboard'),path);
     assert(markup.includes('Department Head workspace'),path);
     for(const destination of ['/head/manuscripts','/head/repository','/head/analytics','/head/reports','/head/notifications','/head/profile'])assert(markup.includes('href="' + destination + '"'),path);
     assert(!markup.includes('Institutional impact and community health systems'));

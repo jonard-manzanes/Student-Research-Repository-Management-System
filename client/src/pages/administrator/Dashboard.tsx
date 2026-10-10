@@ -23,7 +23,7 @@ const summaryDescriptions = [
 
 export default function AdminDashboard() {
   return (
-    <WorkspacePage title="Administrator dashboard" description="Monitor repository health, account totals, and system activity.">
+    <WorkspacePage>
 
       <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-4">
         {stats.map((stat, index) => (
