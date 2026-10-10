@@ -74,6 +74,8 @@ Loading/error/empty states replace invented counts and sample activity. Empty da
 
 ## Mock data and remaining scope
 
+Submit Manuscript fixes Author 1 to the authenticated student's full name in a read-only field, retains their user ID first, and prevents duplicate coauthors. Draft authors reload in stored order. Adviser options come from the student's authenticated academic department and include advisers from every program in that department. Changing program does not clear the adviser. Missing departments and empty adviser lists display explicit messages; the server verifies author identity and department membership on save/submit.
+
 Dashboard, My Manuscripts, and Manuscript Detail no longer use hardcoded manuscript data. The submission form uses real backend options and saved drafts. Other pre-existing placeholder pages, including standalone Revision Requests, Versions and some other-role summaries, remain outside this integration; do not interpret their sample data as database-backed features.
 
 ## Styling, responsiveness, and EVSU theme

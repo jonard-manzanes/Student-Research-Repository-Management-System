@@ -51,6 +51,8 @@ Existing adviser endpoints require role `adviser`, assignment to that adviser, a
 
 ## API overview
 
+Submission selection validation: `GET /api/manuscripts/options` returns active advisers only from the authenticated active student's stored department, without a program restriction. Its response shape is unchanged; missing department means an empty `advisers` array. `POST /api/manuscripts/drafts` and `POST /api/manuscripts` require Author 1 (`authorIds[0]`, when supplied for a draft) to match the authenticated student, reject duplicate or non-student/inactive author IDs, and verify adviser role, active status and department against the locked student database row. Submitted manuscripts require author IDs; drafts with omitted authors retain the authenticated lead. Client-supplied department IDs must match the stored department and cannot override it. Invalid selections return 400 and inactive submitting accounts return 403. Program/department relationship validation remains in place, but an adviser may belong to a different program in the same department. `GET /api/manuscripts/:id` now returns members with the lead first and remaining authors in stored membership order. Routes, response fields, workflow and schema are unchanged.
+
 | Method | Full path | Description | Auth / role |
 |---|---|---|---|
 | GET | / | API health message | Public |
