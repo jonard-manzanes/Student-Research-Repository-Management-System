@@ -43,6 +43,23 @@ No migration or persistent schema change was introduced by the student integrati
 
 ## Authentication, roles, and ownership
 
+### Create development accounts
+
+From `backend/`, run `npm run seed:users` (PowerShell can use `npm.cmd run seed:users`). The command reads `backend/.env` and inserts six active users into the configured existing database:
+
+| Email | Role |
+|---|---|
+| student@evsu.edu.ph | student |
+| student2@evsu.edu.ph | student |
+| student3@evsu.edu.ph | student |
+| admin@evsu.edu.ph | admin |
+| head@evsu.edu.ph | department_head |
+| adviser@evsu.edu.ph | adviser |
+
+All newly created accounts use `Jonard@18`, stored as bcrypt hashes with 12 salt rounds. Re-running skips existing emails without changing their passwords, roles or data. Inserts run in a transaction and roll back on failure. The script does not create tables or assign department/program records; those assignments are required for department-scoped workflows and should be configured separately. This command is intended for development accounts.
+
+Run `npm run seed:academics` after `seed:users` to create Engineering, Education, Computer Studies and Industrial Technology departments and their ten configured programs. It assigns the three demo students, adviser and department head to Engineering Department and BSEE, preserving passwords and roles. Admin is unchanged. The command checks the five accounts and their roles, runs in a transaction, and reuses departments by name and programs by department/code on repeat runs. This intentionally updates the academic assignments of these five demo accounts.
+
 Send `Authorization: Bearer <token>` on private endpoints. JWT identity, not a client-supplied student ID, determines access. Tokens expire after one hour.
 
 New student GET endpoints require role `student` and a currently active database account. A student can read a manuscript when they are its lead owner (`manuscripts.student_id`) or a member (`manuscript_members.student_id`). Missing and unauthorized manuscript IDs both return 404. Membership grants read access; only the lead owner can edit or submit a draft, and only while status is `draft`.

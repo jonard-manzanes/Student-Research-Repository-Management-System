@@ -1960,6 +1960,7 @@ a {
 @media (max-width: 800px) {
   .login-page {
     display: flex;
+    min-height: 100dvh;
     flex-direction: column;
     background: var(--canvas);
   }
@@ -1993,7 +1994,7 @@ a {
     width: 100%;
     min-height: 0;
     flex: 1;
-    place-items: start center;
+    place-items: center;
     padding: 36px 20px;
     background: transparent;
   }
