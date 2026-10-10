@@ -1,15 +1,21 @@
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { Button, Card } from "../../components/ui";
-import { StudentEmptyState, StudentPage, StudentSection } from "../../components/student/StudentUI";
+import { Button, Card, ErrorState, LoadingState } from "../../components/ui";
+import { StudentEmptyState, StudentPage } from "../../components/student/StudentUI";
 import { StudentResearchCard } from "../../components/student/StudentResearchCard";
-import { publicResearch } from "../public/publicResearch";
+import { useAuth } from "../../hooks/useAuth";
+import { useStudentResource } from "../../hooks/useStudentResource";
+import { getStudentRepository } from "../../services/studentRepositoryService";
 import type { StudentResearchFilters } from "../../types/studentResearch";
-import { filterStudentResearch, studentResearchFilterFields, studentResearchFilterOptions } from "../../utils/studentResearch";
+import { studentResearchFilterFields } from "../../utils/studentResearch";
 import "./research-repository.css";
 
 export default function Research_Repository() {
   const [params, setParams] = useSearchParams();
+  const { token } = useAuth();
+  const apiQuery = useMemo(() => ({ search: params.get("q") ?? "", program: params.get("program") ?? "", department: params.get("department") ?? "", year: params.get("year") ?? "", domain: params.get("domain") ?? "", access: params.get("access") ?? "", page: Math.max(1, Math.floor(Number(params.get("page")) || 1)), pageSize: 20 }), [params]);
+  const load = useCallback((signal: AbortSignal) => getStudentRepository(token, apiQuery, signal), [token, apiQuery]);
+  const { data, isLoading, error, refresh } = useStudentResource(load);
   const query = params.get("q") ?? "";
   const filters: StudentResearchFilters = {
     program: params.get("program") ?? "", department: params.get("department") ?? "",
@@ -17,28 +23,30 @@ export default function Research_Repository() {
   };
   const hasFilters = studentResearchFilterFields.some(({ key }) => Boolean(filters[key]));
   const [advancedOpen, setAdvancedOpen] = useState(hasFilters);
-  const records = filterStudentResearch(publicResearch, query, filters);
+  const records = data?.items ?? [];
   function update(key: "q" | keyof StudentResearchFilters, value: string) {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
     else next.delete(key);
+    next.delete("page");
     setParams(next, { replace: true });
   }
   function clearSearch() {
     const next = new URLSearchParams(params);
     next.delete("q");
     studentResearchFilterFields.forEach(({ key }) => next.delete(key));
+    next.delete("page");
     setParams(next, { replace: true });
   }
   return (
-    <StudentPage title="Research Repository" description="Explore research across disciplines and review the available repository records.">
-      <StudentSection title="Search research" description="Find research by title, keyword, author, or domain.">
+    <StudentPage title="Research Repository" description="Explore approved and archived research across departments. Access is limited to signed-in students.">
+      <Card className="student-repository-search-panel">
         <form role="search" onSubmit={event => event.preventDefault()}>
           <div className="student-search-row">
             <div className="submit-field">
-              <label htmlFor="student-repository-search">Search repository</label>
-              <input id="student-repository-search" type="search" value={query}
-                placeholder="Search by title, keyword, author, or domain" onChange={event => update("q", event.target.value)} />
+              <label className="sr-only" htmlFor="student-repository-search">Search repository</label>
+              <input id="student-repository-search" type="search" value={query} maxLength={200}
+                placeholder="Search by title, keyword, author, program, or department" onChange={event => update("q", event.target.value)} />
             </div>
             <Button variant="primary" type="button" aria-expanded={advancedOpen} aria-controls="student-repository-filters"
               onClick={() => setAdvancedOpen(open => !open)}>
@@ -47,8 +55,9 @@ export default function Research_Repository() {
           </div>
           <fieldset id="student-repository-filters" className="student-research-filters" hidden={!advancedOpen}>
             <legend className="sr-only">Advanced search filters</legend>
-            {studentResearchFilterFields.map(({ key, label, allLabel }) => {
-              const options = studentResearchFilterOptions(publicResearch, key);
+            {studentResearchFilterFields.map(({ key, label: fieldLabel, allLabel }) => {
+              const label = key === "year" ? "Research year" : fieldLabel;
+              const options = data?.filters[key] ?? [];
               return (
                 <div className="submit-field" key={key}>
                   <label htmlFor={"student-repository-" + key}>{label}</label>
@@ -65,17 +74,23 @@ export default function Research_Repository() {
           </fieldset>
         </form>
         {(query || hasFilters) && <div className="student-research-search-summary">
-          <span>Search and filters applied</span>
           <Button variant="quiet" type="button" onClick={clearSearch}>Clear search &amp; filters</Button>
         </div>}
-      </StudentSection>
-      <p className="student-result-description" role="status">{records.length} research record{records.length === 1 ? "" : "s"} found</p>
+      </Card>
+      {isLoading ? <Card><LoadingState label="Loading research repository" /></Card> : error ? <Card><ErrorState description={error} /><Button onClick={refresh}>Try again</Button></Card> : data && <>
+      <p className="student-result-description" role="status">{data.pagination.total} research record{data.pagination.total === 1 ? "" : "s"} found</p>
       {records.length === 0 ? <Card>
-        <StudentEmptyState title="No research found">Try another search or clear a filter to browse more research.</StudentEmptyState>
-        <Button onClick={clearSearch}>Clear search &amp; filters</Button>
+        <StudentEmptyState title="No research found">{query || hasFilters ? "Try another search or clear a filter to browse more research." : "Approved and archived research will appear here when the required reviews are complete."}</StudentEmptyState>
+        {(query || hasFilters) && <Button onClick={clearSearch}>Clear search &amp; filters</Button>}
       </Card> : <div className="student-research-grid">
-        {records.map(record => <StudentResearchCard key={record.id} record={record} />)}
+        {records.map(record => <StudentResearchCard key={record.id} record={record} compact detailsTo={"/student/repository/" + record.id} />)}
       </div>}
+      {data.pagination.totalPages > 1 && <nav className="student-page-actions" aria-label="Repository pagination">
+        <Button disabled={data.pagination.page === 1} onClick={() => { const next = new URLSearchParams(params); next.set("page", String(data.pagination.page - 1)); setParams(next); }}>Previous</Button>
+        <span>Page {data.pagination.page} of {data.pagination.totalPages}</span>
+        <Button disabled={data.pagination.page === data.pagination.totalPages} onClick={() => { const next = new URLSearchParams(params); next.set("page", String(data.pagination.page + 1)); setParams(next); }}>Next</Button>
+      </nav>}
+      </>}
     </StudentPage>
   );
 }

@@ -61,7 +61,7 @@ export default function My_Advices() {
             </div>
             <p className="advisee-group-metadata">{group.program_name || "Program unavailable"} · {group.latest_version != null ? "Latest version: v" + group.latest_version : "Latest version unavailable"}</p>
             <div className="advisee-group-members"><h3>Research Members</h3><ul>{group.members.map(member =>
-              <li key={member.id}><span>{member.name}</span>{member.author_role === "lead" && <span className="advisee-lead">Lead author</span>}</li>
+              <li key={member.id}><span>{member.name}</span></li>
             )}</ul></div>
           </Link>
         )}</div>}
@@ -86,7 +86,7 @@ export default function My_Advices() {
         {!student.manuscripts.length ? <p className="advisee-empty-manuscripts">No manuscripts yet.</p> : <ul className="advisee-manuscripts">
           {student.manuscripts.map(manuscript => <li key={manuscript.id} id={studentId ? "manuscript-" + manuscript.id : undefined}>
             <Link className="advisee-manuscript" to={manuscript.status === "under_adviser_review" ? "/adviser/reviews/" + manuscript.id : "/adviser/advisees/" + student.id + "#manuscript-" + manuscript.id}>
-              <div><h3>{manuscript.title}</h3><p>{manuscript.author_role === "lead" ? "Lead author" : "Research group member"}{manuscript.latest_version !== null ? " · Latest version: v" + manuscript.latest_version : ""}</p></div>
+              <div><h3>{manuscript.title}</h3><p>Author{manuscript.latest_version !== null ? " · Latest version: v" + manuscript.latest_version : ""}</p></div>
               <span className={"status-badge status-" + manuscriptStatusTone(manuscript.status)}>{manuscriptStatusLabels[manuscript.status]}</span>
             </Link>
           </li>)}

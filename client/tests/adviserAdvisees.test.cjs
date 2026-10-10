@@ -40,7 +40,8 @@ function render(data = { total: students.length, students }, path = '/adviser/ad
 }
 test('My Advisees renders real student/manuscript associations without duplicate action buttons', () => {
   const markup = render();
-  for (const text of ['My Advisees', 'View your assigned students and their manuscript progress.', '3 assigned students', '2 research groups', 'Assigned Author', 'Group Author', 'Actual Program', 'Energy study', 'Climate study', 'Research Members', 'Lead author', 'Latest version: v2', 'No manuscripts yet.']) assert.ok(markup.includes(text), text);
+  for (const text of ['My Advisees', 'View your assigned students and their manuscript progress.', '3 assigned students', '2 research groups', 'Assigned Author', 'Group Author', 'Actual Program', 'Energy study', 'Climate study', 'Research Members', 'Latest version: v2', 'No manuscripts yet.']) assert.ok(markup.includes(text), text);
+  assert.doesNotMatch(markup, /Lead author|advisee-lead/);
   assert.ok(markup.includes('href="/adviser/reviews/101"'));
   assert.ok(markup.includes('href="/adviser/reviews/102"'));
   assert.equal((markup.match(/href="\/adviser\/reviews\/101"/g) || []).length, 1);
@@ -62,6 +63,7 @@ test('student detail routes display only the selected assigned student or unavai
   assert.match(markup, /Advisee details/);
   assert.match(markup, /Assigned Author/);
   assert.match(markup, /Engineering/);
+  assert.match(markup, />Author/);
   assert.doesNotMatch(markup, /Group Author|Empty Author/);
   assert.match(render(undefined, '/adviser/advisees/999'), /Student unavailable/);
 });

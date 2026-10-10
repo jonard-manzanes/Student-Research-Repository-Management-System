@@ -44,6 +44,7 @@ before(async()=>{
   process.env.JWT_SECRET="head-integration-test-secret";
   const app=express();app.use(express.json());
   app.use("/api/head",require("../src/routes/headWorkspaceRoutes"));
+  app.use("/api/student/repository",require("../src/routes/studentRepositoryRoutes"));
   app.use("/api/manuscripts",require("../src/routes/manuscriptRoutes"));
   app.use("/api/adviser",require("../src/routes/adviserReviewRoutes"));
   app.use((error,req,res,next)=>res.status(500).json({success:false,message:"An internal server error occurred"}));
@@ -266,4 +267,90 @@ test("a write failure after final-review inserts rolls back the decision, status
     assert.equal(reviews[0].count,0);
     const [notices]=await connection.query("SELECT COUNT(*) AS count FROM notifications WHERE manuscript_id=500");assert.equal(notices[0].count,0);
   }finally{proxy.getConnection=original;}
+});
+
+test('student repository provides approved institutional research across departments with real members and filters', async () => {
+  const identity = token(3, 'student');
+  const result = await request('/api/student/repository?search=Approved%20research', {}, identity);
+  assert.equal(result.response.status, 200);
+  assert.equal(result.response.headers.get('cache-control'), 'private, no-store');
+  assert.equal(result.body.data.pagination.total, 1);
+  const record = result.body.data.items[0];
+  assert.equal(record.id, '105');
+  assert.deepEqual(record.authors, ['Test User 1', 'Test User 2']);
+  assert.equal(record.members.length, 2);
+  assert.deepEqual(record.keywords, ['energy', 'methods']);
+  assert.equal(record.year, 2026);
+  assert.equal(record.status, 'Restricted');
+  assert.deepEqual(result.body.data.filters.domain, []);
+  assert.deepEqual(result.body.data.filters.access, ['Institutional']);
+  const detail = await request('/api/student/repository/105', {}, identity);
+  assert.equal(detail.response.status, 200);
+  assert.equal(detail.body.data.file_name, 'file.pdf');
+  assert.equal(detail.body.data.adviser, 'Test User 4');
+  for (const forbidden of ['file_url', 'password_hash', 'email', 'remarks', 'reviews', 'similarityReports']) assert(!JSON.stringify(detail.body).includes('"' + forbidden + '"'));
+  assert((await request('/api/student/repository?search=User%202', {}, identity)).body.data.items.some(item => item.id === '105'));
+  assert.equal((await request('/api/student/repository?department=Other%20Department', {}, identity)).body.data.pagination.total, 0);
+  assert.equal((await request('/api/student/repository?program=Engineering&year=2026&access=Institutional', {}, identity)).response.status, 200);
+  const first = (await request('/api/student/repository?pageSize=1&page=1', {}, identity)).body.data;
+  const second = (await request('/api/student/repository?pageSize=1&page=2', {}, identity)).body.data;
+  assert.notEqual(first.items[0].id, second.items[0].id);
+  assert.equal((await request('/api/student/repository?search=100%25_study', {}, identity)).body.data.pagination.total, 0);
+  const file = await fetch(base + '/api/student/repository/105/file', { headers: { Authorization: 'Bearer ' + identity } });
+  assert.equal(file.status, 200);
+  assert.equal(file.headers.get('content-type'), 'application/pdf');
+  assert.equal(await file.text(), '%PDF-test');
+});
+
+test('student repository denies private manuscripts, invalid roles, inactive users and malformed filters before storage access', async () => {
+  const identity = token(3, 'student');
+  for (const path of ['', '/105', '/105/file']) {
+    assert.equal((await request('/api/student/repository' + path, {}, null)).response.status, 401);
+    assert.equal((await request('/api/student/repository' + path, {}, token(6))).response.status, 403);
+    assert.equal((await request('/api/student/repository' + path, {}, token(8, 'student'))).response.status, 403);
+    assert.equal((await request('/api/student/repository' + path, {}, token(999, 'student'))).response.status, 403);
+  }
+  const before = reads;
+  for (const id of [101, 103, 104, 107, 999]) {
+    assert.equal((await request('/api/student/repository/' + id, {}, identity)).response.status, 404);
+    assert.equal((await request('/api/student/repository/' + id + '/file', {}, identity)).response.status, 404);
+  }
+  assert.equal(reads, before);
+  for (const query of ['page=0','pageSize=51','year=1899','year=abc','access=Public','domain=Invented','search=' + 'x'.repeat(201),'program=Engineering&program=Education'])
+    assert.equal((await request('/api/student/repository?' + query, {}, identity)).response.status, 400, query);
+  assert.equal((await request('/api/student/repository/not-an-id', {}, identity)).response.status, 400);
+  await connection.query('UPDATE users SET is_active=0 WHERE id=3');
+  try { assert.equal((await request('/api/student/repository', {}, identity)).response.status, 403); }
+  finally { await connection.query('UPDATE users SET is_active=1 WHERE id=3'); }
+  const originalExecute = connection.execute;
+  connection.execute = async () => { throw new Error('Simulated database failure'); };
+  try {
+    const failed = await request('/api/student/repository', {}, identity);
+    assert.equal(failed.response.status, 500);
+    assert(!JSON.stringify(failed.body).includes('Simulated database failure'));
+  } finally { connection.execute = originalExecute; }
+});
+
+test('actual student repository client reads SQL-backed list, details and PDF across departments', async () => {
+  const fs = require('node:fs'), ts = require('../../client/node_modules/typescript');
+  const previousExtension = require.extensions['.ts'], previousFetch = global.fetch;
+  require.extensions['.ts'] = (module,filename) => module._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'), { compilerOptions: { module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022 } }).outputText,filename);
+  global.fetch = (url,options) => previousFetch(String(url).replace('http://localhost:5000',base),options);
+  try {
+    const api = require('../../client/src/services/studentRepositoryService.ts');
+    const identity = token(3,'student');
+    const listing = await api.getStudentRepository(identity,{ search:'Approved research',program:'Engineering',department:'Test Department',year:'2026',domain:'',access:'Institutional',page:1,pageSize:20 });
+    assert.equal(listing.pagination.total,1);
+    assert.equal(listing.items[0].id,'105');
+    const detail = await api.getStudentRepositoryRecord(identity,listing.items[0].id);
+    assert.equal(detail.members.length,2);
+    assert.equal(detail.abstract,'Stored abstract');
+    const pdf = await api.getStudentRepositoryPdf(identity,Number(detail.id));
+    assert.equal(pdf.type,'application/pdf');
+    assert.equal(await pdf.text(),'%PDF-test');
+    await assert.rejects(api.getStudentRepositoryRecord(identity,'104'), /Research not found/);
+  } finally {
+    global.fetch = previousFetch;
+    if(previousExtension) require.extensions['.ts']=previousExtension; else delete require.extensions['.ts'];
+  }
 });

@@ -2,7 +2,7 @@ import type { PublicResearchRecord } from "./publicResearch";
 
 // Reuse repository fields while allowing sparse listing metadata.
 export type StudentResearchRecord = Pick<PublicResearchRecord, "id" | "title" | "status"> &
-  Partial<Pick<PublicResearchRecord, "authors" | "department" | "program" | "year" | "keywords" | "abstract">> & {
+  { [Key in "authors" | "department" | "program" | "year" | "keywords" | "abstract"]?: PublicResearchRecord[Key] | null } & {
     domain?: string | null;
   };
 

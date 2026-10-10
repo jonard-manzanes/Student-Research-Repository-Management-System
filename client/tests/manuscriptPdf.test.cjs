@@ -40,7 +40,7 @@ function createResource() {
   let hook;
   try { hook = require(filename).useManuscriptPdf; } finally { Module._load = originalLoad; }
   return {
-    render(token = 'student-token', id = 101, file = 'latest.pdf', version = 1) { index = 0; return hook(token, id, file, version); },
+    render(token = 'student-token', id = 101, file = 'latest.pdf', version = 1, loadFile) { index = 0; return hook(token, id, file, version, loadFile); },
     cleanup() { slots.forEach(slot => slot?.cleanup?.()); },
   };
 }
@@ -95,4 +95,34 @@ test('concurrent document controls share an in-flight read and unmount aborts it
     await first;
     assert.equal(resource.render().previewUrl, '');
   } finally { resource.cleanup(); global.fetch = originalFetch; }
+});
+
+test('repository preview and download use the same authenticated approved PDF and clean up on unmount', async () => {
+  const { getStudentRepositoryPdf } = require('../src/services/studentRepositoryService.ts');
+  const resource = createResource();
+  const originalFetch = global.fetch, originalDocument = global.document, originalWindow = global.window;
+  let reads = 0;
+  const downloads = [];
+  global.fetch = async (url, options) => {
+    reads++;
+    assert.equal(new URL(url).pathname, '/api/student/repository/101/file');
+    assert.equal(options.headers.Authorization, 'Bearer student-token');
+    assert.equal(options.cache, 'no-store');
+    assert.ok(options.signal);
+    return new Response('%PDF-repository', { headers: { 'Content-Type': 'application/pdf' } });
+  };
+  global.document = { body: { append() {} }, createElement: () => ({ click() { downloads.push(this.download); }, remove() {} }) };
+  global.window = { setTimeout: callback => { callback(); } };
+  const render = () => resource.render('student-token',101,'approved-v2.pdf',2,getStudentRepositoryPdf);
+  try {
+    await render().loadPdf('preview');
+    assert.match(render().previewUrl, /^blob:/);
+    await render().loadPdf('download');
+    assert.equal(reads,1);
+    assert.deepEqual(downloads,['approved-v2.pdf']);
+    render().closePreview();
+    assert.equal(render().previewUrl,'');
+  } finally {
+    resource.cleanup(); global.fetch=originalFetch; global.document=originalDocument; global.window=originalWindow;
+  }
 });

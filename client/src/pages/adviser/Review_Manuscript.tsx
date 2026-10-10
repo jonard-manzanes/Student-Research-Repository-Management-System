@@ -304,7 +304,6 @@ export default function Review_Manuscript() {
                 {members.map((member) => (
                   <li key={member.id}>
                     {member.first_name} {member.last_name}
-                    {member.is_lead ? " (Lead)" : ""}
                   </li>
                 ))}
               </ul>

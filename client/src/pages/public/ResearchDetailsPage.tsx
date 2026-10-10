@@ -2,6 +2,9 @@
 import { Link, useParams } from "react-router";
 import { Button, Card, EmptyState } from "../../components/ui";
 import { ResearchCard } from "../../components/public/RepositoryUI";
+import { Breadcrumbs } from "../../components/Breadcrumbs";
+import { RepositoryMetadata } from "../../components/student/RepositoryMetadata";
+import { ManuscriptResearch } from "../../components/student/ManuscriptResearch";
 import { publicResearch } from "./publicResearch";
 
 export default function ResearchDetailsPage() {
@@ -40,44 +43,18 @@ export default function ResearchDetailsPage() {
     .slice(0, 3);
   return (
     <div className="repository-container repository-page">
-      <Link className="repository-back" to="/explore">
-        ← Back to research
-      </Link>
+      <Breadcrumbs items={[{ label: "Research Repository", to: "/explore" }, { label: "Research Details" }]} />
       <div className="repository-detail-grid">
         <div className="repository-stack">
           <Card>
-            <p className="repository-eyebrow">
-              {record.department} · {record.year}
-            </p>
             <h1 className="repository-detail-title">{record.title}</h1>
-            <p className="repository-authors">{record.authors.join(" · ")}</p>
-            <div className="repository-tags">
-              <span>{record.category}</span>
-              <span>
-                {record.status === "Public" ? "Public access" : "Abstract only"}
-              </span>
-            </div>
+            <RepositoryMetadata authors={record.authors} year={record.year} program={record.program} adviser={record.adviser} institutional={record.status === "Restricted"} />
           </Card>
           <Card>
             <div className="repository-section-heading">
-              <span className="submit-section-step">01</span>
-              <div>
-                <h2>Abstract</h2>
-                <p>Purpose, methods, and findings</p>
-              </div>
+              <h2>Abstract and keywords</h2>
             </div>
-            <p className="repository-abstract">{record.abstract}</p>
-            <h3 className="repository-subheading">Keywords</h3>
-            <div className="repository-tags">
-              {record.keywords.map((keyword) => (
-                <Link
-                  key={keyword}
-                  to={`/explore?q=${encodeURIComponent(keyword)}`}
-                >
-                  {keyword}
-                </Link>
-              ))}
-            </div>
+            <ManuscriptResearch repository abstract={record.abstract} keywords={JSON.stringify(record.keywords)} keywordTo={keyword => `/explore?q=${encodeURIComponent(keyword)}`} />
           </Card>
           <Card>
             <div className="repository-section-heading repository-between">
@@ -89,25 +66,6 @@ export default function ResearchDetailsPage() {
           </Card>
         </div>
         <aside className="repository-stack">
-          <Card>
-            <h2>Manuscript information</h2>
-            <dl className="repository-metadata">
-              {[
-                ["Department", record.department],
-                ["Program", record.program],
-                ["Publication year", record.year],
-                ["Research type", record.category],
-                ["Adviser", record.adviser],
-                ["Length", `${record.pages} pages`],
-                ["Record code", record.verificationCode],
-              ].map(([label, value]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </Card>
           <Card className="repository-access-note">
             <h2>
               {record.status === "Restricted"
@@ -131,7 +89,7 @@ export default function ResearchDetailsPage() {
       {related.length > 0 && (
         <section>
           <div className="repository-section-heading">
-            <h2>More from {record.department}</h2>
+            <h2>Related research</h2>
           </div>
           <div className="repository-grid">
             {related.map((item) => (

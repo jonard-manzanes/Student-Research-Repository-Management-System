@@ -16,6 +16,9 @@ const { renderToStaticMarkup } = require('react-dom/server');
 const { MemoryRouter } = require('react-router');
 const { StudentResearchCard } = require('../src/components/student/StudentResearchCard.tsx');
 const Repository = require('../src/pages/student/Research_Repository.tsx').default;
+const Detail = require('../src/pages/student/Repository_Detail.tsx').default;
+const { AuthContext } = require('../src/contexts/AuthContextStore.ts');
+const resources = require('../src/hooks/useStudentResource.ts');
 const { filterStudentResearch, studentResearchFilterOptions } = require('../src/utils/studentResearch.ts');
 const emptyFilters = { program: '', department: '', year: '', domain: '', access: '' };
 const record = {
@@ -65,19 +68,101 @@ test('filter options use supplied metadata only and keep missing domains unavail
   assert.deepEqual(studentResearchFilterOptions(records, 'access'), ['Institutional', 'Public']);
   assert.deepEqual(studentResearchFilterOptions([{ id: 'sparse', title: 'Sparse study', status: 'Public' }], 'domain'), []);
 });
-function renderPage(url) {
-  return renderToStaticMarkup(React.createElement(MemoryRouter, { initialEntries: [url] }, React.createElement(Repository)));
+function renderPage(url, data = { items: [{ ...record, id: '101', domain: null }], pagination: { total: 1, page: 1, totalPages: 1 }, filters: { program: [record.program], department: [record.department], year: ['2026'], domain: [], access: ['Institutional'] } }, resource = {}, component = Repository) {
+  const original = resources.useStudentResource;
+  resources.useStudentResource = () => ({ data, isLoading: false, error: '', refresh() {}, ...resource });
+  try { return renderToStaticMarkup(React.createElement(MemoryRouter, { initialEntries: [url] },
+    React.createElement(AuthContext.Provider, { value: { token: 'student-token' } }, React.createElement(component)))); }
+  finally { resources.useStudentResource = original; }
 }
 test('repository query params combine filters and expose accessible advanced search state', () => {
   const collapsed = renderPage('/student/repository');
   assert.match(collapsed, /aria-expanded="false" aria-controls="student-repository-filters"/);
   assert.match(collapsed, /id="student-repository-filters"[^>]*hidden=""/);
-  const filtered = renderPage('/student/repository?q=energy&department=Engineering&year=2026&access=Public');
+  const filtered = renderPage('/student/repository?q=energy&department=Engineering&year=2026&access=Institutional');
   assert.match(filtered, /aria-expanded="true"/);
   assert.match(filtered, /1 research record found/);
-  assert.match(filtered, /href="\/explore\/smart-campus-energy-analytics"/);
-  assert.doesNotMatch(filtered, /href="\/explore\/energy-efficient-irrigation-model"/);
+  assert.match(filtered, /href="\/student\/repository\/101"/);
+  assert.doesNotMatch(filtered, /href="\/explore\//);
   assert.match(filtered, /id="student-repository-domain"[^>]*disabled=""/);
   assert.match(filtered, /No research domain data available/);
-  assert.match(renderPage('/student/repository?q=energy&access=Institutional'), /No research found/);
+  assert.match(filtered, /Research year/);
+  assert.doesNotMatch(filtered, /Publication year/);
+  assert.match(renderPage('/student/repository?q=energy&access=Institutional', { items: [], pagination: { total: 0, totalPages: 0 }, filters: {} }), /No research found/);
+});
+
+test('repository has honest loading, retry, empty states and server totals/pagination', () => {
+  assert.match(renderPage('/student/repository', null, { isLoading: true }), /Loading research repository/);
+  const error = renderPage('/student/repository', null, { error: 'Access denied' });
+  assert.match(error, /Access denied/);
+  assert.match(error, /Try again/);
+  assert.doesNotMatch(error, /Energy monitoring/);
+  const data = { items: [], filters: {}, pagination: { total: 0, page: 1, totalPages: 0 } };
+  assert.match(renderPage('/student/repository', data), /required reviews are complete/);
+  assert.match(renderPage('/student/repository', { ...data, items: [record], pagination: { total: 21, page: 1, totalPages: 2 } }), /21 research records found/);
+  assert.match(renderPage('/student/repository', { ...data, items: [record], pagination: { total: 21, page: 1, totalPages: 2 } }), /Page 1 of 2/);
+});
+
+test('repository details are read-only and show real members and protected PDF actions', () => {
+  const data = { ...record, manuscript_status: 'approved', current_version: 2, adviser: 'Recorded Adviser', file_name: 'research-v2.pdf', members: [{ id: 1, first_name: 'Actual', last_name: 'Author', is_lead: 1 }] };
+  const markup = renderPage('/student/repository/101', data, {}, Detail);
+  for (const value of ['Recorded Adviser', 'Actual Author', 'Authors:', 'Download PDF', 'Preview PDF', 'Read-only', '2026', 'Cite this Research', 'Copy APA', 'Abstract and keywords', 'Research Document']) assert.ok(markup.includes(value), value);
+  assert.doesNotMatch(markup, /Research information|<dt>Department|<dt>Adviser|<dt>Status|>Approved</);
+  assert.equal((markup.match(/Recorded Adviser/g) || []).length, 1);
+  assert.doesNotMatch(markup, /Lead author|student-repository-lead/);
+  assert.match(markup, /aria-label="Breadcrumb"/);
+  assert.doesNotMatch(markup, /Back to Research Repository/);
+  assert.equal((markup.match(/Electrical Engineering/g) || []).length, 1);
+  assert.equal((markup.match(/Actual Author/g) || []).length, 1);
+  assert.match(markup, /Institution is unavailable/);
+  assert.doesNotMatch(markup, /<textarea|Send request|Approve and forward|Publication year/);
+  assert.match(renderPage('/student/repository/999', null, { error: 'Research not found' }, Detail), /Research unavailable/);
+});
+
+test('student repository cards prioritize title, authors, year/program and optional abstract without redundant metadata', () => {
+  const markup = renderPage('/student/repository');
+  assert.doesNotMatch(markup, /<h2>Search research|Find research by title|Search and filters applied/);
+  assert.match(markup, /class="sr-only"[^>]*>Search repository/);
+  assert.ok(markup.indexOf('<h2>Energy monitoring') < markup.indexOf('Author One'));
+  assert.ok(markup.indexOf('Author One') < markup.indexOf('2026 · Electrical Engineering'));
+  assert.match(markup, /student-research-preview/);
+  const sparse = renderPage('/student/repository', { items: [{ id: '102', title: 'Stored title', status: 'Restricted', authors: ['Actual Author'], year: 2025, program: 'Engineering', abstract: null }], filters: {}, pagination: { total: 1, totalPages: 1 } });
+  assert.doesNotMatch(sparse, /student-research-preview/);
+  assert.match(sparse, /href="\/student\/repository\/102"/);
+});
+
+test('research details gracefully handle missing abstract, keywords, academic metadata and author names', () => {
+  const markup = renderPage('/student/repository/102', { id: '102', title: 'Sparse manuscript', status: 'Restricted', manuscript_status: 'archived', members: [], year: null, program: null, keywords: [], abstract: null, current_version: 1, file_name: null }, {}, Detail);
+  for (const value of ['Authors not recorded', 'Year not recorded', 'Program not recorded', 'No abstract or keywords available.', 'No PDF recorded', 'n.d.']) assert.ok(markup.includes(value), value);
+  assert.doesNotMatch(markup, /No keywords provided|No abstract provided|>Archived</);
+  assert.doesNotMatch(markup, /undefined|vnull|Download PDF|Preview PDF|https?:\/\//);
+});
+
+test('repository services send student bearer identity, combined SQL filters and protected PDF requests', async () => {
+  const api = require('../src/services/studentRepositoryService.ts');
+  const originalFetch = global.fetch;
+  const controller = new AbortController();
+  const calls = [];
+  global.fetch = async (url, options) => {
+    calls.push(new URL(url));
+    assert.equal(options.headers.Authorization, 'Bearer student-token');
+    assert.equal(options.signal, controller.signal);
+    assert.equal(options.cache, 'no-store');
+    return String(url).endsWith('/file') ? new Response('%PDF-test', { headers: { 'Content-Type': 'application/pdf' } }) : new Response(JSON.stringify({ success: true, data: record }));
+  };
+  try {
+    await api.getStudentRepository('student-token', { ...emptyFilters, search: 'AI & energy', program: 'Electrical Engineering', page: 2, pageSize: 20 }, controller.signal);
+    await api.getStudentRepositoryRecord('student-token', '101', controller.signal);
+    await api.getStudentRepositoryPdf('student-token', 101, controller.signal);
+    assert.equal(calls[0].pathname, '/api/student/repository');
+    assert.equal(calls[0].searchParams.get('search'), 'AI & energy');
+    assert.equal(calls[0].searchParams.get('program'), 'Electrical Engineering');
+    assert.equal(calls[0].searchParams.get('page'), '2');
+    assert.equal(calls[1].pathname, '/api/student/repository/101');
+    assert.equal(calls[2].pathname, '/api/student/repository/101/file');
+    await assert.rejects(api.getStudentRepositoryRecord(null, '101'), /session/);
+    global.fetch = async () => new Response(JSON.stringify({ success: false, message: 'Research unavailable' }), { status: 404 });
+    await assert.rejects(api.getStudentRepositoryRecord('student-token', '999'), /Research unavailable/);
+    await assert.rejects(api.getStudentRepositoryPdf('student-token', 999), /Research unavailable/);
+  } finally { global.fetch = originalFetch; }
 });

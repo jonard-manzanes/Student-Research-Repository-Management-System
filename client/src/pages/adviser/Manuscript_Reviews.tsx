@@ -32,7 +32,7 @@ const columns: TableColumn<AdviserManuscriptRow>[] = [
   },
   {
     key: "student",
-    header: "Student / lead researcher",
+    header: "Author",
     render: (row) => row.student_name,
   },
   {

@@ -44,6 +44,7 @@ import MyManuscripts from "../pages/student/My_Manuscript";
 import StudentNotifications from "../pages/student/Notification";
 import StudentProfile from "../pages/student/Profile";
 import StudentRepository from "../pages/student/Research_Repository";
+import StudentRepositoryDetail from "../pages/student/Repository_Detail";
 import RevisionRequest from "../pages/student/Revision_Request";
 import SubmitManuscript from "../pages/student/Submit_Manuscript";
 import StudentVersions from "../pages/student/Versions";
@@ -88,6 +89,7 @@ export default function AppRoutes() {
           <Route path="manuscripts/:id" element={<StudentManuscriptDetail />} />
           <Route path="submit" element={<SubmitManuscript />} />
           <Route path="repository" element={<StudentRepository />} />
+          <Route path="repository/:id" element={<StudentRepositoryDetail />} />
           <Route path="notifications" element={<StudentNotifications />} />
           <Route path="profile" element={<StudentProfile />} />
           <Route path="revisions" element={<RevisionRequest />} />

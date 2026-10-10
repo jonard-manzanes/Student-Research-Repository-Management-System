@@ -1,0 +1,60 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const ts = require('typescript');
+for (const extension of ['.ts', '.tsx']) require.extensions[extension] = (module, filename) => module._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'), {
+  compilerOptions: { module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX },
+}).outputText,filename);
+require.extensions['.css'] = () => {};
+const React = require('react');
+const { renderToStaticMarkup } = require('react-dom/server');
+const { MemoryRouter, Routes, Route } = require('react-router');
+const { ManuscriptResearch } = require('../src/components/student/ManuscriptResearch.tsx');
+const { RepositoryMetadata } = require('../src/components/student/RepositoryMetadata.tsx');
+const PublicDetail = require('../src/pages/public/ResearchDetailsPage.tsx').default;
+const { publicResearch } = require('../src/pages/public/publicResearch.ts');
+const render = element => renderToStaticMarkup(React.createElement(MemoryRouter,null,element));
+
+test('repository abstract/keyword states preserve available data without redundant empty messages', () => {
+  const both = render(React.createElement(ManuscriptResearch,{repository:true,abstract:'Stored abstract',keywords:'["energy","methods"]'}));
+  assert.match(both,/Stored abstract/);
+  assert.match(both,/aria-label="Keywords"/);
+  assert.doesNotMatch(both,/No abstract|No keywords/);
+  const keywordsOnly = render(React.createElement(ManuscriptResearch,{repository:true,abstract:' ',keywords:'energy,methods'}));
+  assert.match(keywordsOnly,/No abstract available\./);
+  assert.match(keywordsOnly,/>energy</);
+  const abstractOnly = render(React.createElement(ManuscriptResearch,{repository:true,abstract:'Stored abstract',keywords:null}));
+  assert.match(abstractOnly,/Stored abstract/);
+  assert.doesNotMatch(abstractOnly,/No keywords|<h3>|<ul/);
+  const empty = render(React.createElement(ManuscriptResearch,{repository:true,abstract:null,keywords:'[]'}));
+  assert.equal((empty.match(/<p>/g)||[]).length,1);
+  assert.match(empty,/No abstract or keywords available\./);
+  assert.doesNotMatch(empty,/<h3>|No keywords provided/);
+  const workflow = render(React.createElement(ManuscriptResearch,{abstract:null,keywords:null}));
+  assert.match(workflow,/No abstract provided/);
+  assert.match(workflow,/No keywords provided/);
+});
+
+test('shared metadata keeps all authors in recorded order and adviser on the next row', () => {
+  const markup = render(React.createElement(RepositoryMetadata,{authors:['Zoe Author','Ana Author'],year:2026,program:'Recorded Program',adviser:'Recorded Adviser',institutional:true}));
+  assert.match(markup,/Authors:<\/strong> Zoe Author, Ana Author/);
+  assert.match(markup,/>Institutional</);
+  assert.ok(markup.indexOf('Recorded Program') < markup.indexOf('research-details-adviser'));
+  assert.equal((markup.match(/Recorded Adviser/g)||[]).length,1);
+  assert.doesNotMatch(markup,/Research Members|Lead author|Department|Approved/);
+  const noBadge=render(React.createElement(RepositoryMetadata,{authors:[],institutional:false}));
+  assert.doesNotMatch(noBadge,/Institutional/);
+});
+
+test('public details use shared metadata and compact abstract while preserving keyword navigation and citation', () => {
+  const record=publicResearch[0];
+  const markup=renderToStaticMarkup(React.createElement(MemoryRouter,{initialEntries:['/explore/'+record.id]},React.createElement(Routes,null,
+    React.createElement(Route,{path:'/explore/:id',element:React.createElement(PublicDetail)}))));
+  assert.ok(markup.indexOf('aria-label="Breadcrumb"') < markup.indexOf('<h1'));
+  assert.match(markup,/Authors:/);
+  assert.match(markup,/research-details-adviser/);
+  assert.match(markup,/Abstract and keywords/);
+  assert.doesNotMatch(markup,/<dt>Department<\/dt>|Manuscript information/);
+  assert.match(markup,/Copy citation/);
+  assert.ok(markup.includes('href="/explore?q='+encodeURIComponent(record.keywords[0])+'"'));
+});

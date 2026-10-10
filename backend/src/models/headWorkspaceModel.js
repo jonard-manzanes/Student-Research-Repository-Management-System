@@ -2,11 +2,7 @@ const db = require("../db/database");
 const FROM = "FROM manuscripts m INNER JOIN users student ON student.id=m.student_id " +
  "LEFT JOIN programs program ON program.id=student.program_id LEFT JOIN departments department ON department.id=student.department_id " +
  "LEFT JOIN users adviser ON adviser.id=m.adviser_id";
-const REPOSITORY = "m.status IN ('approved','archived') " +
- "AND EXISTS (SELECT 1 FROM reviews r INNER JOIN manuscript_versions v ON v.id=r.manuscript_version_id " +
- "WHERE v.manuscript_id=m.id AND v.version_number=m.current_version AND r.reviewer_role='department_head' AND r.reviewer_id=m.department_head_id AND r.decision='approved') " +
- "AND EXISTS (SELECT 1 FROM reviews r INNER JOIN manuscript_versions v ON v.id=r.manuscript_version_id " +
- "WHERE v.manuscript_id=m.id AND v.version_number<=m.current_version AND r.reviewer_role='adviser' AND r.reviewer_id=m.adviser_id AND r.decision='approved')";
+const REPOSITORY = require("./repositoryEligibility");
 const YEAR = "YEAR(COALESCE(m.approved_at,m.archived_at,m.submitted_at))";
 function failure(message,statusCode) { const error=new Error(message);error.statusCode=statusCode;throw error; }
 async function context(headId, connection=db, lock=false) {

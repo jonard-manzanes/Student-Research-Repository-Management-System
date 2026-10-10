@@ -134,6 +134,13 @@ test('head detail preserves history and actual version PDF actions; repository m
   assert(!research.includes('>Final approve<'));
   assert(!research.includes('Return for revision'));
   assert(research.includes('Department only'));
+  assert(research.includes('Authors:'));
+  assert(research.includes('Abstract and keywords'));
+  assert(research.includes('Research Document'));
+  assert(!research.includes('<dt>Department</dt>'));
+  assert(!research.includes('<dt>Adviser</dt>'));
+  assert(!research.includes('<h2>Manuscript information</h2>'));
+  assert(research.indexOf('aria-label="Breadcrumb"') < research.indexOf('<h1>'));
 });
 test('reports retain compact sections and expose real PDF/XLSX controls with supported filters',()=>{
   const markup=render(pages.Reports,{resource:{data:report}});
