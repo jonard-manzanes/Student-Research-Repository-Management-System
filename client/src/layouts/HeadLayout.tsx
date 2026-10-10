@@ -1,6 +1,7 @@
 import HeadSidebar from "../components/Sidebar/HeadSidebar";
 import DashboardLayout from "./DashboardLayout";
+import "./student-layout.css";
 
 export default function HeadLayout() {
-  return <DashboardLayout roleLabel="Department Head" sidebar={<HeadSidebar />} />;
+  return <DashboardLayout className="student-workspace" roleLabel="Department Head" sidebar={<HeadSidebar />} />;
 }

@@ -12,7 +12,7 @@ export function headPlainText(value: string) {
 
 export function latestHeadActivity(activity: Activity[]) {
   const timestamp = (value: string | null) => value ? Date.parse(value) || 0 : 0;
-  return [...activity].sort((a, b) => timestamp(b.created_at) - timestamp(a.created_at)).slice(0, 5);
+  return [...activity].sort((a, b) => timestamp(b.created_at) - timestamp(a.created_at)).slice(0, 3);
 }
 
 export function headActivityContent(item: Activity) {

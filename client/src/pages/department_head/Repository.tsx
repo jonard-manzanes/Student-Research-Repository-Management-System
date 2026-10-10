@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
-import { HeadContentState, HeadPage, HeadPaginationControls } from "../../components/workspace/HeadUI";
-import { StudentEmptyState, StudentSection } from "../../components/student/StudentUI";
+import { HeadContentState, HeadPage, HeadPaginationControls, HeadEmptyState } from "../../components/workspace/HeadUI";
+import { StudentSection } from "../../components/student/StudentUI";
 import { StudentResearchCard } from "../../components/student/StudentResearchCard";
 import { Button } from "../../components/ui";
 import { useAuth } from "../../hooks/useAuth";
@@ -23,26 +23,26 @@ export default function HeadRepository({ resource: supplied }: { resource?: Head
     <StudentSection title="Search research">
       <form role="search" onSubmit={event => event.preventDefault()}>
         <div className="head-controls">
-          <div className="head-field head-search-field"><label htmlFor="head-research-search">Title, author, or keyword</label>
+          <div className="submit-field head-field head-search-field"><label htmlFor="head-research-search">Title, author, or keyword</label>
             <input id="head-research-search" type="search" placeholder="Search department research" value={query.search ?? ""} onChange={event => update("search", event.target.value)} /></div>
           <Button aria-expanded={advanced} aria-controls="head-research-filters" onClick={() => setAdvanced(value => !value)}>Advanced search</Button>
           {(query.search || query.programId || query.year || query.status !== "all") && <Button variant="quiet" onClick={clear}>Clear filters</Button>}
         </div>
         <fieldset id="head-research-filters" className="head-controls head-research-filters" hidden={!advanced}>
           <legend className="sr-only">Research filters</legend>
-          <div className="head-field"><label htmlFor="head-research-program">Program</label><select id="head-research-program" value={query.programId ?? ""} onChange={event => update("programId", event.target.value)}>
+          <div className="submit-field head-field"><label htmlFor="head-research-program">Program</label><select id="head-research-program" value={query.programId ?? ""} onChange={event => update("programId", event.target.value)}>
             <option value="">All programs</option>{resource.data?.filters.programs.map(program => <option key={program.id} value={program.id}>{program.name}</option>)}</select></div>
-          <div className="head-field"><label htmlFor="head-research-year">Research year</label><select id="head-research-year" value={query.year ?? ""} onChange={event => update("year", event.target.value)}>
+          <div className="submit-field head-field"><label htmlFor="head-research-year">Research year</label><select id="head-research-year" value={query.year ?? ""} onChange={event => update("year", event.target.value)}>
             <option value="">All years</option>{resource.data?.filters.years.map(year => <option key={year} value={year}>{year}</option>)}</select></div>
-          <div className="head-field"><label htmlFor="head-research-status">Status</label><select id="head-research-status" value={query.status ?? "all"} onChange={event => update("status", event.target.value)}>
+          <div className="submit-field head-field"><label htmlFor="head-research-status">Status</label><select id="head-research-status" value={query.status ?? "all"} onChange={event => update("status", event.target.value)}>
             <option value="all">All statuses</option>{resource.data?.filters.statuses.map(status => <option key={status} value={status}>{manuscriptStatusLabels[status]}</option>)}</select></div>
         </fieldset>
       </form>
       <p className="head-note">Department-only access. Research year uses the recorded approval date, or archive/submission date when unavailable.</p>
     </StudentSection>
     <HeadContentState resource={resource} unavailable="Department research is unavailable.">
-      <p className="head-result-count" role="status">{resource.data?.pagination.total ?? 0} research records found</p>
-      {!records.length ? <StudentEmptyState title="No matching research">No research with completed approval evidence matches these filters.</StudentEmptyState> :
+      {records.length > 0 && <p className="head-result-count" role="status">{resource.data?.pagination.total ?? 0} research records found</p>}
+      {!records.length ? <HeadEmptyState>No approved research matches your search or filters.</HeadEmptyState> :
         <div className="student-research-grid head-research-grid">{records.map(record => <StudentResearchCard key={record.id}
           record={{ id: String(record.id), title: record.title, authors: record.members.map(member => member.first_name + " " + member.last_name), program: record.program_name ?? undefined,
             year: record.research_year ?? undefined, abstract: record.abstract ?? undefined, keywords: getManuscriptKeywords(record.keywords), status: "Restricted" }}

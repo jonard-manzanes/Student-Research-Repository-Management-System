@@ -23,9 +23,9 @@ export function HeadContentState<T>({ resource, unavailable, children }: {
 }
 
 export function HeadSummary({ items }: { items: { label: string; value?: number | string; helper?: string }[] }) {
-  return <div className="head-summary-grid">{items.map(item => <Card key={item.label} className="head-summary-card">
+  return <div className="student-summary-grid head-summary-grid">{items.map(item => <Card key={item.label} className="head-summary-card">
     <p className="student-summary-label">{item.label}</p>
-    <strong className={"head-summary-value" + (item.value === undefined ? " head-summary-unavailable" : "")}>{item.value ?? "Unavailable"}</strong>
+    <strong className={"student-summary-value head-summary-value" + (item.value === undefined ? " head-summary-unavailable" : "")}>{item.value ?? "Unavailable"}</strong>
     {item.helper && <p className="student-summary-helper">{item.helper}</p>}
   </Card>)}</div>;
 }
@@ -37,4 +37,8 @@ export function HeadPaginationControls({ pagination, onPage }: { pagination: Hea
     <span>Page {pagination.page} of {pagination.totalPages}</span>
     <Button disabled={pagination.page >= pagination.totalPages} onClick={() => onPage(pagination.page + 1)}>Next</Button>
   </nav>;
+}
+
+export function HeadEmptyState({ children }: { children: ReactNode }) {
+  return <div className="state-panel head-empty-state"><p>{children}</p></div>;
 }

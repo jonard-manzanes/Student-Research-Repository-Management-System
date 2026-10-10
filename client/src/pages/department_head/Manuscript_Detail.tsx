@@ -1,3 +1,4 @@
+import "../student/manuscript-detail.css";
 import { useCallback, useRef, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
@@ -42,7 +43,7 @@ export default function HeadManuscriptDetail({ resource: supplied, repository = 
   }
   function submitRevision(event: FormEvent<HTMLFormElement>) { event.preventDefault(); void decide(true); }
   const breadcrumbs = <Breadcrumbs items={[{ label: repository ? "Research repository" : "Department manuscripts", to: parent }, { label: repository ? "Research Details" : "Manuscript Details" }]} />;
-  return <div className={repository ? "repository-details-page" : undefined}>
+  return <div className={repository ? "repository-details-page" : "manuscript-details-page"}>
     {repository && breadcrumbs}
     <HeadPage title={manuscript?.title ?? "Manuscript Details"}
     headerContent={manuscript ? repository ? <RepositoryMetadata
@@ -56,7 +57,7 @@ export default function HeadManuscriptDetail({ resource: supplied, repository = 
     {message?.id === manuscript?.id && message?.version === manuscript?.current_version && message && <p className="head-action-success" role="status">{message.text}</p>}
     {actionError && <p className="head-action-error" role="alert">{actionError}</p>}
     <HeadContentState resource={resource} unavailable="This manuscript is unavailable.">
-      {manuscript && <>
+      {manuscript && <div className="manuscript-detail">
         {!repository && <StudentSection title="Manuscript information">
           <dl className="head-detail-grid">
             <div className="head-detail-authors"><dt>Research members</dt><dd>{headManuscriptAuthors(manuscript) || "No member records available"}</dd></div>
@@ -75,9 +76,9 @@ export default function HeadManuscriptDetail({ resource: supplied, repository = 
               <Button disabled={busy} aria-expanded={revisionOpen} aria-controls="head-revision-form" onClick={() => setRevisionOpen(value => !value)}>Return for revision</Button>
             </div>
             {revisionOpen && <form id="head-revision-form" className="head-review-form" onSubmit={submitRevision}>
-              <div className="head-field"><label htmlFor="head-review-feedback">Revision feedback</label>
+              <div className="submit-field head-field"><label htmlFor="head-review-feedback">Revision feedback</label>
                 <textarea id="head-review-feedback" required maxLength={10000} rows={4} value={remarks} disabled={busy} onChange={event => setRemarks(event.target.value)} /></div>
-              <div className="head-field"><label htmlFor="head-review-deadline">Revision deadline</label>
+              <div className="submit-field head-field"><label htmlFor="head-review-deadline">Revision deadline</label>
                 <input id="head-review-deadline" required type="date" min={new Date().toISOString().slice(0, 10)} value={dueDate} disabled={busy} onChange={event => setDueDate(event.target.value)} /></div>
               <div className="student-page-actions"><Button type="submit" variant="primary" disabled={busy || !remarks.trim()}>{busy ? "Saving…" : "Send revision request"}</Button></div>
             </form>}
@@ -103,7 +104,7 @@ export default function HeadManuscriptDetail({ resource: supplied, repository = 
             </li>)}
           </ul>}
         </StudentSection>}
-      </>}
+      </div>}
     </HeadContentState>
     <Link className="student-text-link" to={parent}>Back to {repository ? "repository" : "manuscripts"}</Link>
   </HeadPage></div>;

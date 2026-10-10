@@ -71,9 +71,9 @@ test('loading, errors and empty successful datasets remain distinct',()=>{
   }
   const emptyList={...listing,items:[],pagination:{...pagination,total:0,totalPages:0}};
   assert(render(pages.Manuscripts,{resource:{data:emptyList}}).includes('No department manuscripts'));
-  assert(render(pages.Repository,{resource:{data:emptyList}}).includes('No matching research'));
+  assert(render(pages.Repository,{resource:{data:emptyList}}).includes('No approved research matches'));
   assert(render(pages.Notifications,{resource:{data:{items:[],pagination:emptyList.pagination,unreadCount:0}}}).includes('No notifications'));
-  assert(render(pages.Analytics,{resource:{data:{...analytics,summary:{...summary,totalManuscripts:0}}}}).includes('No research data'));
+  assert(render(pages.Analytics,{resource:{data:{...analytics,summary:{...summary,totalManuscripts:0}}}}).includes('No research records match'));
 });
 test('manuscript table displays server records with one details action each and server pagination',()=>{
   const markup=render(pages.Manuscripts,{resource:{data:{...listing,pagination:{...pagination,total:21,totalPages:3}}}});
@@ -164,12 +164,12 @@ test('reports retain compact sections and expose real PDF/XLSX controls with sup
   assert(markup.includes('not certify accreditation compliance'));
 });
 
- test('dashboard activity is newest first, limited to five and uses plain concise text',()=>{
+ test('dashboard activity is newest first, limited to three and uses plain concise text',()=>{
   const activity=Array.from({length:7},(_,i)=>({event_id:'activity-'+i,manuscript_id:101,title:'**Recorded title '+i+'**',description:'## Revision requested\n'+('**Improve** [methods](https://example.invalid). '.repeat(20)),created_at:'2026-10-0'+(i+1),is_read:null}));
   const markup=render(pages.Dashboard,{resource:{data:{...dashboard,activity}}});
-  assert.equal(markup.split('<h3>Revision requested</h3>').length-1,5);
+  assert.equal(markup.split('<h3>Revision requested</h3>').length-1,3);
   assert(markup.indexOf('Recorded title 6')<markup.indexOf('Recorded title 5'));
-  assert(!markup.includes('Recorded title 1'));assert(!markup.includes('**'));assert(!markup.includes('##'));assert(!markup.includes('https://example.invalid'));
+  assert(!markup.includes('Recorded title 3'));assert(!markup.includes('**'));assert(!markup.includes('##'));assert(!markup.includes('https://example.invalid'));
   assert(!markup.includes('Quick access'));assert(!markup.includes('Research overview'));
   assert.equal(markup.split('head-summary-card').length-1,3);
  });

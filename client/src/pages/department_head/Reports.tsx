@@ -42,12 +42,11 @@ export default function Reports({ resource: supplied }: { resource?: HeadResourc
   ] : [];
   return <HeadPage title="Department reports" description="Accreditation and research output reporting.">
     <StudentSection title="Report selection">
-      <div className="head-controls head-report-selection"><div className="head-field"><label htmlFor="head-report-type">Report type</label>
+      <HeadReportFilters filters={resource.data?.filters} query={query} update={update} clear={clear} className="head-report-filter-row" leading={<div className="submit-field head-field"><label htmlFor="head-report-type">Report type</label>
         <select id="head-report-type" value={selectedType} onChange={event => update("type", event.target.value)}>
           <option value="accreditation">Accreditation</option><option value="output">Research output</option>
           <option value="status">Manuscript status</option><option value="approved">Approved research</option><option value="program">Program output</option>
-        </select></div></div>
-      <HeadReportFilters filters={resource.data?.filters} query={query} update={update} clear={clear} />
+        </select></div>} />
     </StudentSection>
     {exportError && <p className="head-action-error" role="alert">{exportError}</p>}
     <HeadContentState resource={resource} unavailable="Department reports are unavailable.">

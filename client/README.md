@@ -269,8 +269,19 @@ Manuscript Reviews refreshes on mount, manuscript changes, window focus and retu
 
 ### Compact Department Head workspace
 
-Dashboard shows three server summary counts, a compact attention queue and adviser workload list, and the latest five activity events sorted newest first. Activity uses concise plain text summaries and manuscript links; unknown action types retain a neutral heading because the API only returns descriptions. Sidebar destinations are not repeated in Quick Access.
+Dashboard shows three server summary counts, a compact attention queue and adviser workload list, and the latest three activity events sorted newest first. Activity uses concise plain text summaries and manuscript links; unknown action types retain a neutral heading because the API only returns descriptions. Sidebar destinations are not repeated in Quick Access.
 
-Analytics keeps existing calculations and filters, omits the redundant department chart and hides missing/placeholder keyword data. Count charts show a zero-based labelled scale with headroom. Monthly submission/approval series use chronological line charts when at least two recorded months exist, retaining an accessible list of exact values. Missing months are not fabricated.
+Analytics keeps existing calculations and filters, omits summary cards and the redundant department chart, and hides missing/placeholder keyword data. Its empty state has no redundant Research distribution heading. Count charts show a zero-based labelled scale with headroom. Monthly submission/approval series use chronological line charts when at least two recorded months exist, retaining an accessible list of exact values. Missing months are not fabricated.
 
 Reports defaults to accreditation evidence (including legacy all-type URLs), preserves all five individual types and filters, and shows one preview with one PDF and one XLSX export action. The existing authenticated export handlers pass the selected type and active query filters; generated file contents are unchanged. No backend, database, permission, route or other-role changes are part of this presentation update.
+
+
+### Department Head and Student UI consistency
+
+Department Head uses the Student workspace shell styles, including the fixed navigation/header and independently scrolling content area. Content padding comes from DashboardLayout for both roles. HeadPage continues to compose StudentPage and StudentSection; summary grids/values and form fields now use the existing Student classes instead of separate typography and control styling. Cards inherit the shared EVSU surface, border, radius and padding.
+
+Dashboard attention and adviser workload share the Student two-column dashboard grid, stacking at 900px. Analytics uses that same breakpoint; research cards retain the Student repository's 1000px layout. Summary grids retain 1100px/420px transitions, and controls/actions use 44px mobile targets at 600px. Manuscript tables use compact rows and stack at 767px, matching the Student manuscript controls' transition. Details reuse Student manuscript typography and feedback/PDF styling; notifications reuse the compact Student notification rows while retaining all Department Head read controls. Profile continues to reuse StaffProfile and Student profile components. Empty states use content-driven heights in Head pages. Student pages, API calls, data calculations, permissions and export handlers are unchanged.
+
+Reports place the report type and all filters in one desktop row, using three columns on tablet and stacked controls on mobile. Head notifications now use the Student count/filter header, event headings, right-aligned timestamps, unread markers, two-line descriptions and manuscript titles, and whole-row manuscript links. Head-specific mark-as-read actions and server pagination remain available.
+
+Head manuscript lists, research repository, analytics and notifications use HeadEmptyState for one centered empty-state message. Empty notification lists hide the zero count, and Mark all as read is shown only when unread notifications exist; filters remain available.

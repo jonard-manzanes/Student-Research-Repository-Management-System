@@ -1,8 +1,9 @@
 import { useCallback } from "react";
-import { HeadContentState, HeadPage, HeadSummary } from "../../components/workspace/HeadUI";
+import { HeadContentState, HeadPage, HeadEmptyState } from "../../components/workspace/HeadUI";
 import { HeadAnalyticsChart } from "../../components/workspace/HeadAnalyticsChart";
 import { HeadReportFilters } from "../../components/workspace/HeadReportFilters";
-import { StudentEmptyState, StudentSection } from "../../components/student/StudentUI";
+import { StudentSection } from "../../components/student/StudentUI";
+import { Card } from "../../components/ui";
 import { useAuth } from "../../hooks/useAuth";
 import { useHeadResource } from "../../hooks/useHeadResource";
 import { useHeadQuery } from "../../hooks/useHeadQuery";
@@ -20,16 +21,10 @@ export default function Analytics({ resource: supplied }: { resource?: HeadResou
   const keywords = data?.byKeyword.filter(row => row.count > 0 && row.label.trim() &&
     !/^(?:n\/?a|none|null|undefined|not recorded|keywords? not recorded)$/i.test(row.label.trim())) ?? [];
   return <HeadPage title="Department analytics" description="Research distribution by program, submission year, and review status.">
-    <StudentSection title="Analytics filters"><HeadReportFilters filters={resource.data?.filters} query={query} update={update} clear={clear} /></StudentSection>
-    <HeadSummary items={[
-      { label: "Manuscripts", value: data?.summary.totalManuscripts },
-      { label: "Programs represented", value: data?.byProgram.filter(row => row.label !== "Program not recorded").length },
-      { label: "Awaiting final review", value: data?.summary.pendingFinalReviews },
-      { label: "Approved", value: data?.summary.approvedManuscripts },
-    ]} />
+    <StudentSection title="Analytics filters"><HeadReportFilters className="head-analytics-filters" filters={resource.data?.filters} query={query} update={update} clear={clear} /></StudentSection>
     <HeadContentState resource={resource} unavailable="Department analytics are unavailable.">
-      {!data?.summary.totalManuscripts ? <StudentSection title="Research distribution"><StudentEmptyState title="No research data">No manuscript records match the selected filters.</StudentEmptyState></StudentSection> : <>
-        <div className="head-analytics-grid">{[
+      {!data?.summary.totalManuscripts ? <Card className="student-section"><HeadEmptyState>No research records match the selected filters.</HeadEmptyState></Card> : <>
+        <div className="student-dashboard-grid head-analytics-grid">{[
           { title: "Research by program", rows: data.byProgram }, { title: "Research by submission year", rows: data.byYear },
           { title: "Manuscript status", rows: data.byStatus.map(row => ({ ...row, label: manuscriptStatusLabels[row.label as ManuscriptStatus] ?? row.label })) },
           ...(keywords.length ? [{ title: "Research keywords", rows: keywords }] : []),
