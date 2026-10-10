@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { HeadContentState, HeadPage, HeadSummary } from "../../components/workspace/HeadUI";
+import { HeadAnalyticsChart } from "../../components/workspace/HeadAnalyticsChart";
 import { HeadReportFilters } from "../../components/workspace/HeadReportFilters";
 import { StudentEmptyState, StudentSection } from "../../components/student/StudentUI";
 import { useAuth } from "../../hooks/useAuth";
@@ -16,6 +17,8 @@ export default function Analytics({ resource: supplied }: { resource?: HeadResou
   const load = useCallback((signal: AbortSignal) => getHeadAnalytics(token, requestQuery, signal), [token, requestQuery]);
   const resource = useHeadResource(load, supplied);
   const data = !resource.isLoading && !resource.error ? resource.data : undefined;
+  const keywords = data?.byKeyword.filter(row => row.count > 0 && row.label.trim() &&
+    !/^(?:n\/?a|none|null|undefined|not recorded|keywords? not recorded)$/i.test(row.label.trim())) ?? [];
   return <HeadPage title="Department analytics" description="Research distribution by program, submission year, and review status.">
     <StudentSection title="Analytics filters"><HeadReportFilters filters={resource.data?.filters} query={query} update={update} clear={clear} /></StudentSection>
     <HeadSummary items={[
@@ -29,19 +32,13 @@ export default function Analytics({ resource: supplied }: { resource?: HeadResou
         <div className="head-analytics-grid">{[
           { title: "Research by program", rows: data.byProgram }, { title: "Research by submission year", rows: data.byYear },
           { title: "Manuscript status", rows: data.byStatus.map(row => ({ ...row, label: manuscriptStatusLabels[row.label as ManuscriptStatus] ?? row.label })) },
-          { title: "Department research", rows: data.byDepartment }, { title: "Research keywords", rows: data.byKeyword },
+          ...(keywords.length ? [{ title: "Research keywords", rows: keywords }] : []),
           { title: "Submission trend", rows: data.submissionTrend }, { title: "Approval trend", rows: data.approvalTrend },
           { title: "Adviser pending reviews", rows: data.adviserWorkload.map(adviser => ({ id: adviser.id, label: adviser.name, count: adviser.pendingReviews })) },
-        ].map(group => {
-          const maximum = Math.max(1, ...group.rows.map(row => row.count));
-          return <StudentSection key={group.title} title={group.title}>
-            {!group.rows.length ? <p className="head-note">No recorded data for this metric.</p> :
-              <ul className="head-chart" aria-label={group.title}>{group.rows.map(row => <li key={row.id ?? row.label}>
-                <div className="head-chart-label"><span>{row.label}</span><strong>{row.count}</strong></div>
-                <div className="head-chart-track" aria-hidden="true"><span style={{ width: (row.count / maximum * 100) + "%" }} /></div>
-              </li>)}</ul>}
-          </StudentSection>;
-        })}</div>
+        ].map(group => <StudentSection key={group.title} title={group.title}>
+          <HeadAnalyticsChart title={group.title} rows={group.rows} trend={group.title.endsWith("trend")}
+            total={["Research by program", "Research by submission year", "Manuscript status"].includes(group.title) ? data.summary.totalManuscripts : undefined} />
+        </StudentSection>)}</div>
         <p className="head-note">{data.missingMetrics.join(" ")}</p>
       </>}
     </HeadContentState>

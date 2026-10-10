@@ -78,7 +78,8 @@ test('loading, errors and empty successful datasets remain distinct',()=>{
 test('manuscript table displays server records with one details action each and server pagination',()=>{
   const markup=render(pages.Manuscripts,{resource:{data:{...listing,pagination:{...pagination,total:21,totalPages:3}}}});
   assert(markup.includes('Lead Author, Group Member'));
-  assert.equal(markup.split('>View Details<').length-1,2);
+  assert.equal(markup.split('>View Details<').length-1,1);
+  assert.equal(markup.split('>Review<').length-1,1);
   assert(markup.includes('href="/head/manuscripts/101"'));
   assert(markup.includes('21 manuscripts'));
   assert(markup.includes('Page 1 of 3'));
@@ -146,10 +147,34 @@ test('head detail preserves history and actual version PDF actions; repository m
 test('reports retain compact sections and expose real PDF/XLSX controls with supported filters',()=>{
   const markup=render(pages.Reports,{resource:{data:report}});
   assert(markup.includes('Accreditation Reports'));
-  assert(markup.includes('Research Output Reports'));
+  assert(!markup.includes('<h2>Research Output Reports</h2>'));
+  assert.equal(markup.split('>Export PDF<').length-1,1);
+  assert.equal(markup.split('>Export XLSX<').length-1,1);
+  for (const [type, title] of [['output','Research Output Reports'],['status','Manuscript Status Summary'],['approved','Approved Research Summary'],['program','Program-level Research Output']]) {
+    const selected=render(pages.Reports,{resource:{data:report}},'/head/reports?type='+type+'&programId=2&status=approved');
+    assert(selected.includes('<h2>'+title+'</h2>'));
+    assert(!selected.includes('<h2>Accreditation Reports</h2>'));
+    assert.equal(selected.split('>Export PDF<').length-1,1);
+    assert(selected.includes('value="2" selected=""'));
+  }
   assert(markup.includes('Export PDF'));
   assert(markup.includes('Export XLSX'));
   assert(markup.includes('2025-2026'));
   assert(markup.includes('Submitted from'));
   assert(markup.includes('not certify accreditation compliance'));
 });
+
+ test('dashboard activity is newest first, limited to five and uses plain concise text',()=>{
+  const activity=Array.from({length:7},(_,i)=>({event_id:'activity-'+i,manuscript_id:101,title:'**Recorded title '+i+'**',description:'## Revision requested\n'+('**Improve** [methods](https://example.invalid). '.repeat(20)),created_at:'2026-10-0'+(i+1),is_read:null}));
+  const markup=render(pages.Dashboard,{resource:{data:{...dashboard,activity}}});
+  assert.equal(markup.split('<h3>Revision requested</h3>').length-1,5);
+  assert(markup.indexOf('Recorded title 6')<markup.indexOf('Recorded title 5'));
+  assert(!markup.includes('Recorded title 1'));assert(!markup.includes('**'));assert(!markup.includes('##'));assert(!markup.includes('https://example.invalid'));
+  assert(!markup.includes('Quick access'));assert(!markup.includes('Research overview'));
+  assert.equal(markup.split('head-summary-card').length-1,3);
+ });
+ test('analytics omit department and missing keywords and render chronological trends',()=>{
+  const markup=render(pages.Analytics,{resource:{data:{...analytics,byKeyword:[{label:'Not recorded',count:2}],submissionTrend:[{label:'2026-03',count:2},{label:'2025-02',count:1}]}}});
+  assert(!markup.includes('Department research'));assert(!markup.includes('Research keywords'));assert(markup.includes('<polyline'));
+  assert(markup.indexOf('2025-02')<markup.indexOf('2026-03'));
+ });

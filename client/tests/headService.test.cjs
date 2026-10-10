@@ -57,6 +57,14 @@ test("PDF and report downloads use protected exact-version or filtered export AP
     assert(calls[0].url.endsWith("/manuscripts/101/file?versionId=12"));
     assert(calls[1].url.endsWith("/repository/102/file?versionId=17"));
     assert(calls[2].url.includes("/reports/export/xlsx?type=approved&programId=2"));
+    for(const type of ['accreditation','output','status','approved','program']) {
+      for(const format of ['pdf','xlsx']) {
+        await api.getHeadReportExport('head-token',{type,programId:'2',academicYear:'2025-2026',status:'approved',from:'2026-01-01',to:'2026-10-10'},format);
+        const exported=new URL(calls[calls.length-1].url);
+        assert(exported.pathname.endsWith('/reports/export/'+format));
+        for(const [key,value] of Object.entries({type,programId:'2',academicYear:'2025-2026',status:'approved',from:'2026-01-01',to:'2026-10-10'})) assert.equal(exported.searchParams.get(key),value);
+      }
+    }
     for(const call of calls)assert.equal(call.options.headers.Authorization,"Bearer head-token");
   }finally{global.fetch=previous;}
 });

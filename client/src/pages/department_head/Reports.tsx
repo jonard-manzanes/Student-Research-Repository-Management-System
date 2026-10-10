@@ -16,9 +16,10 @@ export default function Reports({ resource: supplied }: { resource?: HeadResourc
   const { query, requestQuery, update, clear } = useHeadQuery();
   const [exporting, setExporting] = useState("");
   const [exportError, setExportError] = useState("");
-  const load = useCallback((signal: AbortSignal) => getHeadReports(token, requestQuery, signal), [token, requestQuery]);
+  const selectedType = ["accreditation", "output", "status", "approved", "program"].includes(query.type ?? "") ? query.type! : "accreditation";
+  const load = useCallback((signal: AbortSignal) => getHeadReports(token, { ...requestQuery, type: selectedType }, signal), [token, requestQuery, selectedType]);
   const resource = useHeadResource(load, supplied);
-  const data = resource.data;
+  const data = !resource.isLoading && !resource.error ? resource.data : undefined;
   async function download(type: string, format: "pdf" | "xlsx") {
     if (exporting) return;
     setExporting(type + format); setExportError("");
@@ -41,19 +42,19 @@ export default function Reports({ resource: supplied }: { resource?: HeadResourc
   ] : [];
   return <HeadPage title="Department reports" description="Accreditation and research output reporting.">
     <StudentSection title="Report selection">
-      <div className="head-controls"><div className="head-field"><label htmlFor="head-report-type">Report type</label>
-        <select id="head-report-type" value={query.type ?? "all"} onChange={event => update("type", event.target.value)}>
-          <option value="all">All report types</option><option value="accreditation">Accreditation</option><option value="output">Research output</option>
+      <div className="head-controls head-report-selection"><div className="head-field"><label htmlFor="head-report-type">Report type</label>
+        <select id="head-report-type" value={selectedType} onChange={event => update("type", event.target.value)}>
+          <option value="accreditation">Accreditation</option><option value="output">Research output</option>
           <option value="status">Manuscript status</option><option value="approved">Approved research</option><option value="program">Program output</option>
         </select></div></div>
-      <HeadReportFilters filters={data?.filters} query={query} update={update} clear={clear} />
+      <HeadReportFilters filters={resource.data?.filters} query={query} update={update} clear={clear} />
     </StudentSection>
     {exportError && <p className="head-action-error" role="alert">{exportError}</p>}
     <HeadContentState resource={resource} unavailable="Department reports are unavailable.">
       {data && <>
         <p className="head-note">Generated {new Date(data.generatedAt).toLocaleString()} · {data.department.name}</p>
-        <div className="head-report-grid">{sections.filter(section => query.type === "all" || section.key === query.type).map(section => <StudentSection key={section.key} title={section.title}
-          action={<div className="student-page-actions"><Button disabled={Boolean(exporting)} onClick={() => void download(section.key, "pdf")}>Export PDF</Button><Button disabled={Boolean(exporting)} onClick={() => void download(section.key, "xlsx")}>Export XLSX</Button></div>}>
+        <div className="head-report-preview">{sections.filter(section => section.key === selectedType).map(section => <StudentSection key={section.key} title={section.title}
+          action={<div className="student-page-actions"><Button disabled={Boolean(exporting)} onClick={() => void download(section.key, "pdf")}>{exporting === section.key + "pdf" ? "Exporting PDF?" : "Export PDF"}</Button><Button disabled={Boolean(exporting)} onClick={() => void download(section.key, "xlsx")}>{exporting === section.key + "xlsx" ? "Exporting XLSX?" : "Export XLSX"}</Button></div>}>
           {section.note && <p className="head-note">{section.note}</p>}
           {!section.rows.length ? <p className="head-note">No matching records.</p> : <dl className="head-report-values">{section.rows.map(row => <div key={"id" in row ? row.id ?? row.label : row.label}><dt>{row.label}</dt><dd>{row.count}</dd></div>)}</dl>}
         </StudentSection>)}</div>

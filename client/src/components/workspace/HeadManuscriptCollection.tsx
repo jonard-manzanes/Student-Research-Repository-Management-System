@@ -39,12 +39,12 @@ export function HeadManuscriptCollection({ resource, query, update, clear, final
           <caption className="sr-only">{finalReviewsOnly ? "Manuscripts awaiting department head review" : "Department manuscripts"}</caption>
           <thead><tr>{["Title", "Authors", "Program", "Submitted", "Status", "Action"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
           <tbody>{records.map(manuscript => <tr key={manuscript.id}>
-            <td data-label="Title" className="head-manuscript-title">{manuscript.title}</td>
+            <td data-label="Title" className="head-manuscript-title"><span className="head-title-clamp">{manuscript.title}</span></td>
             <td data-label="Authors">{manuscript.members.map(member => [member.first_name, member.last_name].filter(Boolean).join(" ")).join(", ") || "Authors not recorded"}</td>
             <td data-label="Program">{manuscript.program_name?.trim() || "Not recorded"}</td>
             <td data-label="Submitted">{formatManuscriptDate(manuscript.submitted_at)}</td>
             <td data-label="Status"><span className={"status-badge status-" + manuscriptStatusTone(manuscript.status)}>{manuscriptStatusLabels[manuscript.status]}</span></td>
-            <td className="head-table-action"><Link className="student-text-link" to={"/head/manuscripts/" + manuscript.id} aria-label={"View details: " + manuscript.title}>View Details</Link></td>
+            <td className="head-table-action"><Link className="student-text-link" to={"/head/manuscripts/" + manuscript.id} aria-label={(manuscript.permissions.canReview ? "Review: " : "View details: ") + manuscript.title}>{manuscript.permissions.canReview ? "Review" : "View Details"}</Link></td>
           </tr>)}</tbody>
         </table>
       </div>}
