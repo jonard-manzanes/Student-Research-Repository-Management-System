@@ -33,7 +33,7 @@ async function dashboard(studentId) {
 async function detail(studentId, manuscriptId) {
   return model.readSnapshot(async connection => {
     await model.assertActiveStudent(studentId, connection);
-    const manuscript = await model.detail(studentId, manuscriptId, connection);
+    const manuscript = await model.detail(studentId, manuscriptId, connection, { storedMemberOrder: true });
     if (!manuscript) { const error = new Error('Manuscript not found.'); error.statusCode = 404; throw error; }
     const revisionContext = await revisionModel.context(studentId, manuscriptId, connection);
     return { ...withPermissions(manuscript, studentId), permissions: { ...permissions(manuscript, studentId), canResubmit: Boolean(revisionContext?.revision), revisionRequestId: revisionContext?.revision?.id ?? null } };

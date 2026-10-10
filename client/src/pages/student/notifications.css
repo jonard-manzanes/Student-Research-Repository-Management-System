@@ -1,12 +1,27 @@
-.notification-filters { margin-bottom: 16px; }
-.notification-result-count { margin: 0 0 12px; font-size: 12px; color: var(--muted); }
-.notification-heading, .notification-footer { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
-.notification-heading h3 { flex: 1 1 220px; min-width: 0; }
-.notification-read-state, .notification-timestamp { font-size: 12px; color: var(--muted); }
-.notification-unread { border-left: 3px solid var(--primary); padding-left: 12px; }
-.notification-unread .notification-read-state { color: var(--primary); font-weight: 600; }
-.student-notification-item p { white-space: pre-wrap; }
-.notification-footer { margin-top: 8px; }
-.notification-footer a { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
-.notification-filters button:focus-visible, .notification-footer a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-@media (max-width: 600px) { .notification-heading, .notification-footer { flex-direction: column; align-items: flex-start; gap: 4px; } .notification-heading h3 { flex: auto; } }
+.notification-center-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 6px; }
+.notification-filters { margin: 0 0 0 auto; gap: 4px; }
+.notification-filters .student-filter-button { min-height: 40px; padding: 4px 10px; font-size: 12px; }
+.notification-result-count { margin: 0; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.student-notification-center .student-notification-item { position: relative; padding: 10px 8px; }
+.student-notification-center .student-notification-list > li:first-child .student-notification-item { padding-top: 10px; }
+.student-notification-center .student-notification-list > li:last-child .student-notification-item { padding-bottom: 10px; }
+.notification-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 12px; }
+.notification-heading h3 { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.notification-timestamp { flex: 0 1 auto; font-size: 11px; color: var(--muted); text-align: right; }
+.student-notification-center .notification-unread { border-left: 2px solid var(--primary); padding-left: 6px; }
+.notification-unread-dot { display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--primary); vertical-align: middle; }
+.notification-row-link { color: inherit; text-decoration: none; }
+.notification-row-link::after { content: ""; position: absolute; inset: 0; border-radius: 4px; }
+.notification-row-link:focus-visible { outline: none; }
+.notification-row-link:focus-visible::after { outline: 2px solid var(--focus); outline-offset: -2px; }
+.notification-row-link:hover { color: var(--primary); }
+.student-notification-center .notification-description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 3px; white-space: pre-wrap; }
+.student-notification-center .notification-manuscript-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; margin-top: 3px; font-size: 12px; color: var(--text-secondary); }
+.notification-filters button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .notification-filters { flex-wrap: wrap; gap: 3px; }
+  .notification-filters .student-filter-button { min-height: 36px; padding: 3px 7px; font-size: 11px; }
+  .notification-heading { flex-wrap: wrap; }
+  .notification-heading h3 { flex: 1 1 150px; }
+  .notification-timestamp { margin-left: auto; }
+}

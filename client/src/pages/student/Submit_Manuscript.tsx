@@ -32,14 +32,15 @@ function formatFileSize(size: number) {
 }
 
 export default function Submit_Manuscript() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  const authenticatedStudentId = user?.id;
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedDraftId = searchParams.get("draft");
   const [savedFileName, setSavedFileName] = useState<string | null>(null);
   const [loadedDraftId, setLoadedDraftId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [authors, setAuthors] = useState<Author[]>([]);
+  const [authors, setAuthors] = useState<Author[]>(user ? [{ id: 1, userId: String(user.id) }] : []);
   const [nextAuthorId, setNextAuthorId] = useState(2);
   const [title, setTitle] = useState("");
   const [program, setProgram] = useState("");
@@ -66,10 +67,11 @@ export default function Submit_Manuscript() {
     (option) => option.department_id === Number(department),
   ) ?? [];
   const availableAdvisers = submissionOptions?.advisers.filter(
-    (option) =>
-      option.department_id === Number(department) &&
-      option.program_id === Number(program),
+    (option) => Boolean(submissionOptions.student.department_id) && option.department_id === submissionOptions.student.department_id,
   ) ?? [];
+  const studentName = [user?.first_name, user?.last_name].filter(Boolean).join(" ").trim()
+    || submissionOptions?.students.filter(student => student.id === submissionOptions.student.id).map(student => `${student.first_name} ${student.last_name}`).join("")
+    || "Name not available";
 
   useEffect(() => {
     let isCurrent = true;
@@ -85,6 +87,7 @@ export default function Submit_Manuscript() {
     })
       .then(async (options) => {
         if (!options || !isCurrent) return;
+        if (authenticatedStudentId && options.student.id !== authenticatedStudentId) throw new Error("The loaded student account does not match your session.");
         const draft = requestedDraftId ? await getStudentManuscript(token, requestedDraftId) : null;
         if (!isCurrent) return;
         if (draft && !draft.permissions.canEditDraft) throw new Error("This draft is not editable by your account.");
@@ -93,8 +96,9 @@ export default function Submit_Manuscript() {
         setDepartment(String(draft?.department_id ?? options.student.department_id ?? ""));
         setProgram(String(draft?.program_id ?? options.student.program_id ?? ""));
         setAdviser(draft?.adviser_id ? String(draft.adviser_id) : "");
-        setAuthors(draft?.members.length ? draft.members.map((member, index) => ({ id: index + 1, userId: String(member.id) })) : [{ id: 1, userId: String(options.student.id) }]);
-        setNextAuthorId((draft?.members.length || 1) + 1);
+        const authorIds = [...new Set([options.student.id, ...(draft?.members.map(member => member.id) ?? [])])];
+        setAuthors(authorIds.map((id, index) => ({ id: index + 1, userId: String(id) })));
+        setNextAuthorId(authorIds.length + 1);
         setDraftId(draft?.id ?? null);
         setTitle(draft?.title ?? "");
         setAbstractText(draft?.abstract ?? "");
@@ -110,7 +114,7 @@ export default function Submit_Manuscript() {
     return () => {
       isCurrent = false;
     };
-  }, [token, requestedDraftId]);
+  }, [token, requestedDraftId, authenticatedStudentId]);
 
   function clearForm() {
     setSavedFileName(null);
@@ -176,6 +180,7 @@ export default function Submit_Manuscript() {
   }
 
   function updateAuthor(id: number, userId: string) {
+    if (id === authors[0]?.id || (userId && authors.some(author => author.id !== id && author.userId === userId))) return;
     setAuthors((current) =>
       current.map((author) => (author.id === id ? { ...author, userId } : author)),
     );
@@ -324,8 +329,6 @@ export default function Submit_Manuscript() {
     if (field === "title") setTitle(value);
     if (field === "program") {
       setProgram(value);
-      setAdviser("");
-      setErrors((current) => ({ ...current, adviser: undefined }));
     }
     if (field === "department") {
       setDepartment(value);
@@ -502,7 +505,7 @@ export default function Submit_Manuscript() {
                     <label className="visually-hidden" htmlFor={`author-${author.id}`}>
                       Author {index + 1} name
                     </label>
-                    <select
+                    {index === 0 ? <input id={`author-${author.id}`} value={studentName} readOnly aria-label="Author 1 name" /> : <select
                       id={`author-${author.id}`}
                       value={author.userId}
                       aria-invalid={Boolean(errors.authors && !author.userId)}
@@ -525,15 +528,16 @@ export default function Submit_Manuscript() {
                           </option>
                         );
                       })}
-                    </select>
+                    </select>}
                     <Button
                       type="button"
                       variant="quiet"
                       size="sm"
                       className="remove-author-button"
                       aria-label={`Remove author ${index + 1}`}
-                      disabled={Number(author.userId) === submissionOptions?.student.id}
+                      disabled={index === 0 || Number(author.userId) === submissionOptions?.student.id}
                       onClick={() => {
+                        if (index === 0) return;
                         setAuthors((current) => current.filter((item) => item.id !== author.id));
                         setErrors((current) => ({ ...current, authors: undefined }));
                         setNotice(null);
@@ -598,15 +602,17 @@ export default function Submit_Manuscript() {
                 id="manuscript-adviser"
                 value={adviser}
                 aria-invalid={Boolean(errors.adviser)}
-                disabled={isLoadingOptions || !department || !submissionOptions}
+                disabled={isLoadingOptions || !submissionOptions?.student.department_id || availableAdvisers.length === 0}
                 onChange={(event) => updateField("adviser", event.target.value)}
               >
                 <option value="">
                   {isLoadingOptions
                     ? "Loading advisers..."
+                    : !submissionOptions?.student.department_id
+                      ? "Your department is not available. Contact your department."
                     : availableAdvisers.length
                       ? "Select Adviser"
-                      : "No advisers available for this program and department"}
+                      : "No advisers available in your department."}
                 </option>
                 {availableAdvisers.map((option) => (
                   <option key={option.id} value={option.id}>

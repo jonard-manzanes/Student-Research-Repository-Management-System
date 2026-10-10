@@ -110,6 +110,12 @@ async function saveManuscript(req, res, status) {
   if (!authorIds || (status === "submitted" && authorIds.length === 0)) {
     return res.status(400).json({ success: false, message: "Select at least one student author." });
   }
+  if (authorIds.length && authorIds[0] !== Number(req.user.id)) {
+    return res.status(400).json({ success: false, message: "Author 1 must be the authenticated student." });
+  }
+  if (new Set(authorIds).size !== authorIds.length) {
+    return res.status(400).json({ success: false, message: "Each student author may be selected only once." });
+  }
 
   if (status === "submitted" && (!programId || !departmentId || !adviserId)) {
     return res.status(400).json({
@@ -147,7 +153,7 @@ async function saveManuscript(req, res, status) {
     }
 
     const savedManuscriptId = await manuscriptModel.saveManuscript({
-      studentId: req.user.id,
+      studentId: Number(req.user.id),
       title,
       abstract: abstract || null,
       keywords: keywords.length ? keywords.join(", ") : null,

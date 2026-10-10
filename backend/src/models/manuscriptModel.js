@@ -1,6 +1,12 @@
 const db = require("../db/database");
 
 async function getSubmissionOptions(studentId) {
+  const [studentRows] = await db.execute(
+    `SELECT id, program_id, department_id FROM users
+     WHERE id = ? AND role = 'student' AND is_active = 1 LIMIT 1`,
+    [studentId],
+  );
+  if (!studentRows[0]) return null;
   const [[students], [departments], [programs], [advisers]] = await Promise.all([
     db.execute(
       `SELECT id, first_name, last_name
@@ -21,19 +27,11 @@ async function getSubmissionOptions(studentId) {
     db.execute(
       `SELECT id, first_name, last_name, department_id, program_id
        FROM users
-       WHERE role = 'adviser' AND is_active = 1
+       WHERE role = 'adviser' AND is_active = 1 AND department_id = ?
        ORDER BY last_name, first_name`,
+      [studentRows[0].department_id],
     ),
   ]);
-  const [studentRows] = await db.execute(
-    `SELECT id, program_id, department_id
-     FROM users
-     WHERE id = ? AND role = 'student' AND is_active = 1
-     LIMIT 1`,
-    [studentId],
-  );
-
-  if (!studentRows[0]) return null;
 
   return {
     student: studentRows[0],
@@ -64,6 +62,32 @@ async function saveManuscript({
   try {
     await connection.beginTransaction();
 
+    const [studentRows] = await connection.execute(
+      `SELECT id, department_id FROM users WHERE id = ? AND role = 'student' AND is_active = 1 FOR UPDATE`,
+      [studentId],
+    );
+    const student = studentRows[0];
+    if (!student) {
+      const error = new Error("An active student account is required.");
+      error.statusCode = 403;
+      throw error;
+    }
+    if ((authorIds?.length && authorIds[0] !== studentId) || (status === "submitted" && !authorIds?.length)) {
+      const error = new Error("Author 1 must be the authenticated student.");
+      error.statusCode = 400;
+      throw error;
+    }
+    if (new Set(authorIds || []).size !== (authorIds || []).length) {
+      const error = new Error("Each student author may be selected only once.");
+      error.statusCode = 400;
+      throw error;
+    }
+    if (departmentId && departmentId !== student.department_id) {
+      const error = new Error(student.department_id ? "Select your assigned department." : "Your department is not available. Contact your department to update your academic profile.");
+      error.statusCode = 400;
+      throw error;
+    }
+
     if (programId || departmentId) {
       if (!programId || !departmentId) {
         const error = new Error("Select both a department and program.");
@@ -89,6 +113,11 @@ async function saveManuscript({
     }
 
     if (adviserId) {
+      if (!student.department_id) {
+        const error = new Error("Your department is not available. Contact your department to update your academic profile.");
+        error.statusCode = 400;
+        throw error;
+      }
       if (!programId || !departmentId) {
         const error = new Error("Select a department and program before choosing an adviser.");
         error.statusCode = 400;
@@ -99,12 +128,12 @@ async function saveManuscript({
         `SELECT id
          FROM users
          WHERE id = ? AND role = 'adviser' AND is_active = 1
-           AND department_id = ? AND program_id = ?
+           AND department_id = ?
          LIMIT 1`,
-        [adviserId, departmentId, programId],
+        [adviserId, student.department_id],
       );
       if (adviserRows.length === 0) {
-        const error = new Error("Select an active adviser from the selected department and program.");
+        const error = new Error("Select an active adviser from your department.");
         error.statusCode = 400;
         throw error;
       }

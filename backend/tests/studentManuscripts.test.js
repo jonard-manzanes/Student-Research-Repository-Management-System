@@ -151,7 +151,7 @@ test('empty accounts and permissions use actual rows', async () => {
 test('existing draft endpoints enforce owner and current status, preserve PDF, refresh aggregates', async () => {
   const body = { manuscriptId: 101, title: 'Updated draft', authorIds: [1,2], programId: 1, departmentId: 1, adviserId: 5 };
   const options = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
-  assert.equal((await request('/api/manuscripts/drafts', options, token(2))).response.status, 404);
+  assert.equal((await request('/api/manuscripts/drafts', { ...options, body: JSON.stringify({ ...body, authorIds: [2,1] }) }, token(2))).response.status, 404);
   assert.equal((await request('/api/manuscripts/drafts', { ...options, body: JSON.stringify({ ...body, manuscriptId: 105 }) })).response.status, 404);
   assert.equal((await request('/api/manuscripts/drafts', options)).response.status, 200);
   assert.equal((await request('/api/manuscripts/101')).body.data.title, 'Updated draft');
@@ -622,4 +622,45 @@ test('actual client revision service creates and reads the new database version 
     assert(history.revisions.every(item=>item.status==='resolved'));
     assert.equal(changes,2);
   } finally {global.fetch=oldFetch;global.window=oldWindow;}
+});
+
+
+test('submission advisers are department-scoped and author identity/order is enforced end to end', async () => {
+  await connection.query("INSERT INTO departments(id,name) VALUES (801,'Other test department')");
+  await connection.query("INSERT INTO programs(id,department_id,name,code) VALUES (801,1,'Other program in same department','SAME'),(802,801,'Other department program','OTHER')");
+  for (const [id, role, active, program, department] of [[801,'adviser',1,801,1],[802,'adviser',1,802,801],[803,'student',1,1,1],[804,'adviser',0,1,1],[805,'adviser',1,null,1]]) {
+    await connection.execute('INSERT INTO users(id,first_name,last_name,email,password_hash,role,is_active,program_id,department_id) VALUES (?,?,?,?,?,?,?,?,?)',
+      [id,'Selection','Test '+id,'selection'+id+'@example.invalid','unused',role,active,program,department]);
+  }
+  const options = (await request('/api/manuscripts/options')).body.data;
+  assert(options.advisers.some(adviser => adviser.id === 801));
+  assert(options.advisers.some(adviser => adviser.id === 805));
+  assert(options.advisers.every(adviser => adviser.department_id === 1));
+  assert(!options.advisers.some(adviser => [802,803,804].includes(adviser.id)));
+  const input = { title: 'Department-scoped author selection', authorIds: [1,3,2], programId: 1, departmentId: 1, adviserId: 801 };
+  const save = body => request('/api/manuscripts/drafts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  for (const invalid of [{ ...input, authorIds: [2,1] }, { ...input, authorIds: [1,2,2] }, { ...input, authorIds: [1,801] },
+    { ...input, adviserId: 802 }, { ...input, adviserId: 803 }, { ...input, adviserId: 804 },
+    { ...input, departmentId: 801, programId: 802, adviserId: 802 }]) {
+    assert.equal((await save(invalid)).response.status, 400);
+  }
+  const saved = await save(input);
+  assert.equal(saved.response.status, 201);
+  const id = saved.body.data.manuscriptId;
+  const detail = (await request('/api/manuscripts/'+id)).body.data;
+  assert.equal(detail.student_id, 1);
+  assert.equal(detail.adviser_id, 801);
+  assert.deepEqual(detail.members.map(member => member.id), [1,3,2]);
+  const form = new FormData();
+  for (const [key,value] of Object.entries({ ...input, manuscriptId: id })) form.append(key, Array.isArray(value) ? JSON.stringify(value) : String(value));
+  form.append('pdf', new Blob(['%PDF-1.4 test'], { type: 'application/pdf' }), 'authors.pdf');
+  assert.equal((await request('/api/manuscripts', { method: 'POST', body: form })).response.status, 200);
+  assert.equal((await request('/api/manuscripts/'+id)).body.data.status, 'under_adviser_review');
+  await connection.execute('UPDATE users SET department_id=NULL WHERE id=1');
+  try {
+    assert.deepEqual((await request('/api/manuscripts/options')).body.data.advisers, []);
+    const invalid = await save(input);
+    assert.equal(invalid.response.status, 400);
+    assert.match(invalid.body.message, /department is not available/);
+  } finally { await connection.execute('UPDATE users SET department_id=1 WHERE id=1'); }
 });
