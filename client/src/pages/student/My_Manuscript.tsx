@@ -13,7 +13,7 @@ import {
 } from "../../components/student/StudentUI";
 
 const tabs: { label: string; status: ManuscriptListQuery["status"] }[] = [
-  { label: "All manuscripts", status: "all" }, { label: "Drafts", status: "draft" },
+  { label: "All", status: "all" }, { label: "Drafts", status: "draft" },
   { label: "In review", status: "review" }, { label: "For revision", status: "revision" },
   { label: "Approved", status: "approved" }, { label: "Archived", status: "archived" },
   { label: "Rejected", status: "rejected" },
@@ -27,6 +27,7 @@ export default function My_Manuscript() {
   const { token } = useAuth();
   const [searchInput, setSearchInput] = useState("");
   const [query, setQuery] = useState<ManuscriptListQuery>({ search: "", status: "all", sort: "updated", page: 1, pageSize: 10 });
+  const [filtersOpen, setFiltersOpen] = useState(false);
   useEffect(() => {
     const timeout = window.setTimeout(() => {
       setQuery(current => current.search === searchInput.trim() ? current : {
@@ -63,6 +64,7 @@ export default function My_Manuscript() {
             <input id="manuscript-search" type="search" value={searchInput} maxLength={200}
               placeholder="Enter a manuscript title" onChange={event => setSearchInput(event.target.value)} />
           </div>
+          <div className="manuscript-sort-filter-row">
           <div className="submit-field">
             <label htmlFor="manuscript-sort">Sort manuscripts</label>
             <select id="manuscript-sort" value={query.sort} onChange={event => {
@@ -72,9 +74,16 @@ export default function My_Manuscript() {
               {sorts.map(sort => <option key={sort.value} value={sort.value}>{sort.label}</option>)}
             </select>
           </div>
+          <Button className="manuscript-filter-toggle" type="button"
+            aria-expanded={filtersOpen} aria-controls="manuscript-status-filters"
+            onClick={() => setFiltersOpen(open => !open)}>
+            Filter{query.status !== "all" && <span className="manuscript-filter-count" aria-label="1 active status filter"> (1)</span>}
+          </Button>
+          </div>
         </form>
       <div
-        className="student-filter-bar manuscript-status-filters"
+        id="manuscript-status-filters"
+        className={`student-filter-bar manuscript-status-filters${filtersOpen ? " manuscript-filters-open" : ""}`}
         role="group"
         aria-label="Manuscript status filters"
       >
