@@ -48,13 +48,13 @@ function LoginPage() {
 
   return (
     <main className="login-page">
-      <section className="login-intro" aria-label="University Research Repository">
+      <section className="login-intro" aria-label="EVSU ORMOC CAMPUS - RESEARCH REPOSITORY">
         <div className="intro-topline">
           <span className="brand-mark" aria-hidden="true">R</span>
           <span>Research Repository</span>
         </div>
         <div className="intro-copy">
-          <div className="eyebrow"><span /> UNIVERSITY RESEARCH REPOSITORY</div>
+          <div className="eyebrow"><span /> EVSU ORMOC CAMPUS - RESEARCH REPOSITORY</div>
           <h1>Student research,<br /><em>well managed.</em></h1>
           <p>Access the tools you need to submit, review, and manage university research.</p>
         </div>
