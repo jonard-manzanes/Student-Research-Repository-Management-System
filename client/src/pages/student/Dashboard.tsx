@@ -23,15 +23,7 @@ export default function StudentDashboard() {
     { label: "Approved manuscripts", value: data.summary.approved, helper: `${data.summary.archived} archived manuscripts` },
   ] : [];
   return (
-    <StudentPage
-      title="My Dashboard"
-      description="Track your manuscript progress, review required actions, and follow recent updates."
-      action={
-        <Link className="button button-primary" to="/student/submit">
-          Submit a manuscript
-        </Link>
-      }
-    >
+    <StudentPage>
       {isLoading ? <Card><LoadingState label="Loading your manuscript dashboard" /></Card> : error ? (
         <Card><ErrorState description={error} /><Button onClick={refresh}>Try again</Button></Card>
       ) : data && (<>
