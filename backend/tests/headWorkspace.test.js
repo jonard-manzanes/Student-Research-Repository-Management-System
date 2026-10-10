@@ -354,3 +354,25 @@ test('actual student repository client reads SQL-backed list, details and PDF ac
     if(previousExtension) require.extensions['.ts']=previousExtension; else delete require.extensions['.ts'];
   }
 });
+
+
+test('advisers browse the same institutional research and retain private file restrictions', async () => {
+  const student = (await request('/api/student/repository', {}, token(3, 'student'))).body.data;
+  for (const id of [4, 5]) {
+    const identity = token(id, 'adviser');
+    const result = await request('/api/student/repository', {}, identity);
+    assert.equal(result.response.status, 200);
+    assert.deepEqual(result.body.data, student);
+    assert.equal((await request('/api/student/repository/105', {}, identity)).response.status, 200);
+    assert.equal((await request('/api/student/repository/104', {}, identity)).response.status, 404);
+    assert.equal((await request('/api/student/repository?year=abc', {}, identity)).response.status, 400);
+    const file = await fetch(base + '/api/student/repository/105/file', { headers: { Authorization: 'Bearer ' + identity } });
+    assert.equal(file.status, 200);
+    assert.equal(file.headers.get('content-type'), 'application/pdf');
+    await file.arrayBuffer();
+  }
+  await connection.query('UPDATE users SET is_active=0 WHERE id=5');
+  try {
+    for (const path of ['', '/105', '/105/file']) assert.equal((await request('/api/student/repository' + path, {}, token(5, 'adviser'))).response.status, 403);
+  } finally { await connection.query('UPDATE users SET is_active=1 WHERE id=5'); }
+});

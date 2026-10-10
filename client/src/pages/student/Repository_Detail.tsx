@@ -15,7 +15,7 @@ import { getStudentRepositoryRecord, getStudentRepositoryPdf } from "../../servi
 import "./manuscript-detail.css";
 import "./research-repository.css";
 
-export default function Repository_Detail() {
+export default function Repository_Detail({ repositoryPath = "/student/repository" }: { repositoryPath?: string }) {
   const { id } = useParams();
   const { token } = useAuth();
   const load = useCallback((signal: AbortSignal) => getStudentRepositoryRecord(token, id ?? "", signal), [token, id]);
@@ -25,7 +25,7 @@ export default function Repository_Detail() {
   const authors = members.length ? members.map(member => ({ id: member.id, name: [member.first_name, member.last_name].filter(Boolean).join(" ").trim() }))
     : (data?.authors ?? []).map((name, index) => ({ id: index, name: name.trim() }));
   return <div className="student-repository-details">
-    <Breadcrumbs items={[{ label: "Research Repository", to: "/student/repository" }, { label: "Research Details" }]} />
+    <Breadcrumbs items={[{ label: "Research Repository", to: repositoryPath }, { label: "Research Details" }]} />
     <StudentPage title={data?.title || "Research details"} headerContent={data && <RepositoryMetadata authors={authors.map(author => author.name)} year={data.year} program={data.program} adviser={data.adviser} institutional={data.status === "Restricted"} />}>
     {isLoading ? <Card><LoadingState label="Loading research details" /></Card> : error ? <Card><ErrorState title="Research unavailable" description={error} /><Button onClick={refresh}>Try again</Button></Card> : data && <>
       <StudentSection title="Abstract and keywords">

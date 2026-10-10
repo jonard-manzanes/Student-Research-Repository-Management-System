@@ -393,13 +393,13 @@ Final verification: all 38 backend tests and 73 client tests passed; the client 
 
 ## Student institutional research repository
 
-Active signed-in students may browse approved/archived research across departments under the explicitly authorized institutional access policy. This is not public publication. Eligibility reuses repositoryEligibility: status is approved/archived, the assigned department head approved the current version, and the assigned adviser approved a version no later than the current one. The Head repository keeps its existing department restriction. Student manuscript ownership endpoints are unchanged. No database migration, production record write or new dependency is required.
+Active signed-in students and advisers may browse approved/archived research across departments under the explicitly authorized institutional access policy. This is not public publication. Eligibility reuses repositoryEligibility: status is approved/archived, the assigned department head approved the current version, and the assigned adviser approved a version no later than the current one. The Head repository keeps its existing department restriction. Student manuscript ownership endpoints are unchanged. No database migration, production record write or new dependency is required.
 
 | Method | Endpoint | Description | Authentication / role |
 |---|---|---|---|
-| GET | /api/student/repository | SQL-backed searchable repository with totals, pagination and filter options | Bearer JWT; active student |
-| GET | /api/student/repository/:id | Read-only metadata, authors and current approved version information | Bearer JWT; active student; eligible manuscript |
-| GET | /api/student/repository/:id/file | Stream current eligible manuscript PDF from private R2 | Bearer JWT; active student; eligible manuscript |
+| GET | /api/student/repository | SQL-backed searchable repository with totals, pagination and filter options | Bearer JWT; active student or adviser |
+| GET | /api/student/repository/:id | Read-only metadata, authors and current approved version information | Bearer JWT; active student or adviser; eligible manuscript |
+| GET | /api/student/repository/:id/file | Stream current eligible manuscript PDF from private R2 | Bearer JWT; active student or adviser; eligible manuscript |
 
 List query parameters: search (optional string, max 200 characters), program and department (optional exact name strings, max 200), year (optional integer 1900�9999), access (empty or Institutional), domain (must be empty, since the database has no separate taxonomy), page (positive integer, default 1, max 1000000), pageSize (positive integer 1�50, default 20). Each whitespace-separated search term must match title, keywords, abstract, lead/member name, program or department. SQL LIKE special characters are escaped. Filters intersect and choices are derived from the complete eligible collection, independent of the current page/search. Results sort by manuscript updated_at then ID descending; pages beyond the result range are clamped. Research year is YEAR(COALESCE(approved_at, archived_at)), not a publication year.
 
@@ -410,3 +410,5 @@ List response shape: `{ "success": true, "data": { "items": [], "pagination": { 
 Errors: 400 invalid filters/ID; 401 missing or invalid JWT; 403 wrong role or inactive/missing student account; 404 unavailable research/PDF; 500 unexpected database/storage failure, sanitized by the existing global error handler. Error response format is `{ "success": false, "message": "..." }`.
 
 Implementation follows studentRepositoryRoutes ? studentRepositoryController ? studentRepositoryService ? studentRepositoryModel, using the existing MySQL repeatable-read snapshot helper and R2 object loader. Test fixtures live only in the disposable integration database; the suite verifies cross-department access, membership, real filter/count/page results, incomplete review exclusion, unauthenticated/wrong-role/inactive rejection, SQL failures and actual frontend service calls. R2 is stubbed in tests. Live read-only verification returned one eligible research record, two members and HTTP 200 application/pdf from the authenticated R2 file endpoint. All 41 backend tests and 85 client tests passed; client build and lint passed. Browser visual verification was not performed.
+
+Adviser repository access uses these same three institutional endpoints and eligibility checks. Other roles and inactive accounts remain rejected on every read. Student manuscript ownership endpoints remain student-only.

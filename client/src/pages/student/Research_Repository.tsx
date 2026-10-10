@@ -10,7 +10,7 @@ import type { StudentResearchFilters } from "../../types/studentResearch";
 import { studentResearchFilterFields } from "../../utils/studentResearch";
 import "./research-repository.css";
 
-export default function Research_Repository() {
+export default function Research_Repository({ repositoryPath = "/student/repository" }: { repositoryPath?: string }) {
   const [params, setParams] = useSearchParams();
   const { token } = useAuth();
   const apiQuery = useMemo(() => ({ search: params.get("q") ?? "", program: params.get("program") ?? "", department: params.get("department") ?? "", year: params.get("year") ?? "", domain: params.get("domain") ?? "", access: params.get("access") ?? "", page: Math.max(1, Math.floor(Number(params.get("page")) || 1)), pageSize: 20 }), [params]);
@@ -39,7 +39,7 @@ export default function Research_Repository() {
     setParams(next, { replace: true });
   }
   return (
-    <StudentPage title="Research Repository" description="Explore approved and archived research across departments. Access is limited to signed-in students.">
+    <StudentPage title="Research Repository" description="Explore approved and archived research across departments. Access is limited to signed-in students and advisers.">
       <Card className="student-repository-search-panel">
         <form role="search" onSubmit={event => event.preventDefault()}>
           <div className="student-search-row">
@@ -83,7 +83,7 @@ export default function Research_Repository() {
         <StudentEmptyState title="No research found">{query || hasFilters ? "Try another search or clear a filter to browse more research." : "Approved and archived research will appear here when the required reviews are complete."}</StudentEmptyState>
         {(query || hasFilters) && <Button onClick={clearSearch}>Clear search &amp; filters</Button>}
       </Card> : <div className="student-research-grid">
-        {records.map(record => <StudentResearchCard key={record.id} record={record} compact detailsTo={"/student/repository/" + record.id} />)}
+        {records.map(record => <StudentResearchCard key={record.id} record={record} compact detailsTo={repositoryPath + "/" + record.id} />)}
       </div>}
       {data.pagination.totalPages > 1 && <nav className="student-page-actions" aria-label="Repository pagination">
         <Button disabled={data.pagination.page === 1} onClick={() => { const next = new URLSearchParams(params); next.set("page", String(data.pagination.page - 1)); setParams(next); }}>Previous</Button>

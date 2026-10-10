@@ -3,7 +3,7 @@ const authenticateToken = require('../middleware/authMiddleware');
 const requireRoles = require('../middleware/roleMiddleware');
 const controller = require('../controllers/studentRepositoryController');
 const router = express.Router();
-router.use(authenticateToken,requireRoles('student'));
+router.use(authenticateToken,requireRoles('student', 'adviser'));
 router.get('/',controller.list);
 router.get('/:id/file',controller.file);
 router.get('/:id',controller.detail);

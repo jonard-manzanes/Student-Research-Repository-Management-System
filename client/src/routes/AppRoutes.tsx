@@ -105,6 +105,7 @@ export default function AppRoutes() {
           <Route path="advisees" element={<MyAdvices />} />
           <Route path="advisees/:studentId" element={<MyAdvices />} />
           <Route path="repository" element={<AdviserRepository />} />
+          <Route path="repository/:id" element={<StudentRepositoryDetail repositoryPath="/adviser/repository" />} />
           <Route path="history" element={<ReviewHistory />} />
           <Route path="profile" element={<AdviserProfile />} />
         </Route>

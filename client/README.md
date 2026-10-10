@@ -200,9 +200,9 @@ The API supplies student programs rather than a manuscript program. Cards use th
 
 Regression coverage verifies shared-manuscript deduplication, complete membership after search/filtering, distinct IDs with identical titles, lead roles, missing/conflicting metadata, card links, student detail routes and loading/error/empty states. Browser visual verification was not performed.
 
-## Adviser repository publication blocker
+## Adviser research repository
 
-The Adviser Research Repository no longer displays sample titles, years, review statuses or Review Record actions. It shows an unavailable state until a publication-authorized backend source exists. The Student repository now uses its authenticated institutional repository API; public repository pages remain sample-backed. There is no shared public published-research API. The live schema and backend code contain no publication authorization, visibility or publication-date records. Approval/archival cannot be treated as publication permission. No publication permissions, research records, counts, PDF access or API endpoints were fabricated. The backend search/filter/pagination integration and shared repository details remain pending an explicit publication metadata source and policy.
+The Adviser repository reuses the Student institutional repository list and read-only details, including search, filters, pagination, citations and authenticated PDF preview/download. Card links and breadcrumbs stay under `/adviser/repository`. Both roles use the existing `/api/student/repository` endpoints, authorizing active students and advisers. The collection remains private institutional approved/archived research with completed review evidence.
 
 ## Adviser Review History
 
@@ -262,4 +262,4 @@ Research repository author lists use the same styling for every name, preserving
 
 RepositoryMetadata is reused by Student, Department Head repository mode and Public Research Details. Each view preserves names/order and its existing access rules; Head retains Department only access information. ManuscriptResearch has an optional repository presentation mode: abstract and keyword tags when available, No abstract available. when only the abstract is missing, no unnecessary keyword placeholder, and one No abstract or keywords available. message when both are missing. Long abstracts remain expandable, and Public keyword tags retain their existing explore-search links. Normal manuscript workflow pages retain their original metadata, review actions and abstract presentation; Head repository version/PDF history is preserved under Research Document.
 
-Student and Head repository requests remain live API integrations. Public Research Details still uses its existing sample source because there is no public repository API; this client-only presentation change does not fabricate a new data source or publication permissions. Adviser Repository still has its existing unavailable state and no details route. All API endpoints, shared data types, citation generation/copy actions and PDF permissions remain unchanged.
+Student and Head repository requests remain live API integrations. Public Research Details still uses its existing sample source because there is no public repository API; this client-only presentation change does not fabricate a new data source or publication permissions. Adviser Repository now shares the institutional repository and has its own protected details route. All API endpoints, shared data types, citation generation/copy actions and PDF permissions remain unchanged.
