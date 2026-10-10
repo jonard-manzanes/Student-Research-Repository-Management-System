@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { register } from "../services/authService";
+import { EVSU_EMAIL_ERROR, isEvsuEmail } from "../auth/emailValidation";
 
 function RegisterPage() {
   const navigate = useNavigate();
@@ -16,6 +17,11 @@ function RegisterPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+
+    if (!isEvsuEmail(email)) {
+      setError(EVSU_EMAIL_ERROR);
+      return;
+    }
 
     if (password !== confirmPassword) {
       setError("The passwords do not match.");
@@ -103,7 +109,7 @@ function RegisterPage() {
               id="register-email"
               type="email"
               autoComplete="email"
-              placeholder="you@university.edu"
+              placeholder="you@evsu.edu.ph"
               maxLength={254}
               value={email}
               onChange={(event) => setEmail(event.target.value)}

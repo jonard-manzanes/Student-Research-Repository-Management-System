@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { login as submitLogin } from "../services/authService";
 import { getRoleHomePath, getUserRole } from "../auth/roles";
 import { useAuth } from "../hooks/useAuth";
+import { EVSU_EMAIL_ERROR, isEvsuEmail } from "../auth/emailValidation";
 
 function LoginPage() {
   const location = useLocation();
@@ -20,6 +21,10 @@ function LoginPage() {
     event.preventDefault();
     setError("");
     setSuccess("");
+    if (!isEvsuEmail(email)) {
+      setError(EVSU_EMAIL_ERROR);
+      return;
+    }
     setIsSubmitting(true);
 
     try {
@@ -79,7 +84,8 @@ function LoginPage() {
               id="login-email"
               type="email"
               autoComplete="email"
-              placeholder="you@university.edu"
+              placeholder="you@evsu.edu.ph"
+              maxLength={254}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               required

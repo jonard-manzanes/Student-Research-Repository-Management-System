@@ -1,4 +1,4 @@
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_PATTERN = /^[^\s@]+@evsu\.edu\.ph$/i;
 
 function validateRegistration(input) {
   const { first_name: firstName, last_name: lastName, email, password, role } = input;
@@ -21,7 +21,7 @@ function validateRegistration(input) {
   }
 
   if (email.trim().length > 254 || !EMAIL_PATTERN.test(email.trim())) {
-    return "A valid email address is required";
+    return "Use a valid EVSU email address ending in @evsu.edu.ph";
   }
 
   const passwordBytes = Buffer.byteLength(password, "utf8");
@@ -44,7 +44,7 @@ function validateLogin(input) {
   }
 
   if (email.trim().length > 254 || !EMAIL_PATTERN.test(email.trim())) {
-    return "A valid email address is required";
+    return "Use a valid EVSU email address ending in @evsu.edu.ph";
   }
 
   return null;

@@ -184,9 +184,9 @@ Initial submission enters under_adviser_review. Adviser approval forwards to und
 
 ## Authentication endpoints
 
-Register JSON: first_name, last_name (nonblank, max 100 chars), valid email (max 254 chars), password (8–72 UTF-8 bytes), optional role restricted to student. Returns 201 with success, message, data.user; 400 invalid body, 409 duplicate email, 500 server error.
+Register JSON: first_name, last_name (nonblank, max 100 chars), valid email ending in @evsu.edu.ph (max 254 chars), password (8–72 UTF-8 bytes), optional role restricted to student. Returns 201 with success, message, data.user; 400 invalid body or non-EVSU email, 409 duplicate email, 500 server error.
 
-Login JSON: valid email and nonempty password. Returns success, message, data.user and data.token; 400 invalid input, 401 invalid credentials, 403 inactive account, 500 server error.
+Login JSON: valid email ending in @evsu.edu.ph and nonempty password. Returns success, message, data.user and data.token; 400 invalid input or non-EVSU email, 401 invalid credentials, 403 inactive account, 500 server error. Both endpoints trim email whitespace and accept the EVSU domain case-insensitively; subdomains and lookalike domains are rejected. Existing accounts with other email domains cannot log in.
 
 Current-user GET: no body/parameters. Returns success, message, data.user; 401 missing/invalid/inactive session or 500 server error. Safe user fields: id, first_name, last_name, email, role, is_active, created_at, updated_at.
 

@@ -16,6 +16,8 @@ Run `npm install` in `client/`, then:
 
 Run the backend separately; see `../backend/README.md`.
 
+Login and signup accept only valid email addresses ending in `@evsu.edu.ph`. Both forms show an EVSU-specific error before submitting other domains, and the backend enforces the same restriction. Domain matching is case-insensitive and surrounding whitespace is trimmed.
+
 ## Environment and API configuration
 
 The existing manuscript and adviser services currently use `http://localhost:5000` directly. No frontend environment variable is required or introduced. Configure the backend through its `.env`. Other services retain their current API configuration.
