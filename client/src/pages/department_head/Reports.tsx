@@ -1,3 +1,4 @@
+import { NotificationMessage } from "../../components/Notifications";
 import { useCallback, useState } from "react";
 import { HeadContentState, HeadPage } from "../../components/workspace/HeadUI";
 import { HeadReportFilters } from "../../components/workspace/HeadReportFilters";
@@ -48,7 +49,7 @@ export default function Reports({ resource: supplied }: { resource?: HeadResourc
           <option value="status">Manuscript status</option><option value="approved">Approved research</option><option value="program">Program output</option>
         </select></div>} />
     </StudentSection>
-    {exportError && <p className="head-action-error" role="alert">{exportError}</p>}
+    {exportError && <NotificationMessage kind="error" message={exportError} onDismiss={() => setExportError("")} />}
     <HeadContentState resource={resource} unavailable="Department reports are unavailable.">
       {data && <>
         <p className="head-note">Generated {new Date(data.generatedAt).toLocaleString()} · {data.department.name}</p>

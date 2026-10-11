@@ -279,8 +279,20 @@ test('adviser dashboard protects identity and forwards database failures safely'
 
 
 test('adviser dashboard refresh reflects actual approvals and revision workflow transitions', async () => {
-  const approved = await request('/api/adviser/manuscripts/201/approve', { method: 'POST' }, token(9,'adviser'));
+  for (const remarks of [42, null, 'a'.repeat(10001)]) {
+    const invalid = await request('/api/adviser/manuscripts/201/approve', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ remarks }),
+    }, token(9,'adviser'));
+    assert.equal(invalid.response.status, 400);
+  }
+  const approved = await request('/api/adviser/manuscripts/201/approve', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ remarks: '  Methodology is clear. Approved for department review.  ' }),
+  }, token(9,'adviser'));
   assert.equal(approved.response.status, 200);
+  const [approvalReviews] = await connection.query("SELECT remarks FROM reviews WHERE manuscript_version_id=2012 AND reviewer_id=9 AND decision='approved'");
+  assert.equal(approvalReviews[0].remarks, 'Methodology is clear. Approved for department review.');
   let dashboard = (await request('/api/adviser/dashboard', {}, token(9,'adviser'))).body.data;
   assert.equal(dashboard.summary.pendingReviews, 0);
   assert.equal(dashboard.summary.approvedManuscripts, 2);
@@ -640,7 +652,7 @@ test('submission advisers are department-scoped and author identity/order is enf
   const input = { title: 'Department-scoped author selection', authorIds: [1,3,2], programId: 1, departmentId: 1, adviserId: 801 };
   const save = body => request('/api/manuscripts/drafts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   for (const invalid of [{ ...input, authorIds: [2,1] }, { ...input, authorIds: [1,2,2] }, { ...input, authorIds: [1,801] },
-    { ...input, adviserId: 802 }, { ...input, adviserId: 803 }, { ...input, adviserId: 804 },
+    { ...input, programId: 801 }, { ...input, adviserId: 802 }, { ...input, adviserId: 803 }, { ...input, adviserId: 804 },
     { ...input, departmentId: 801, programId: 802, adviserId: 802 }]) {
     assert.equal((await save(invalid)).response.status, 400);
   }
@@ -661,6 +673,21 @@ test('submission advisers are department-scoped and author identity/order is enf
     assert.deepEqual((await request('/api/manuscripts/options')).body.data.advisers, []);
     const invalid = await save(input);
     assert.equal(invalid.response.status, 400);
-    assert.match(invalid.body.message, /department is not available/);
+    assert.match(invalid.body.message, /Contact the administrator/);
   } finally { await connection.execute('UPDATE users SET department_id=1 WHERE id=1'); }
 });
+
+ test('submission derives academic IDs and rejects missing or inconsistent profile assignments', async () => {
+  const save = () => request('/api/manuscripts/drafts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'Profile-derived draft', authorIds: [1], adviserId: 801 }) });
+  assert.equal((await save()).response.status, 201);
+  for (const [program, department] of [[null,1],[1,null],[802,1]]) {
+    await connection.execute('UPDATE users SET program_id=?, department_id=? WHERE id=1', [program,department]);
+    try {
+      const result = await save();
+      assert.equal(result.response.status,400);
+      assert.match(result.body.message,/Contact the administrator/);
+    } finally { await connection.execute('UPDATE users SET program_id=1, department_id=1 WHERE id=1'); }
+  }
+  const [rows] = await connection.execute('SELECT program_id, department_id FROM users WHERE id=1');
+  assert.deepEqual([rows[0].program_id,rows[0].department_id],[1,1]);
+ });

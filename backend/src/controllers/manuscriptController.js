@@ -117,10 +117,10 @@ async function saveManuscript(req, res, status) {
     return res.status(400).json({ success: false, message: "Each student author may be selected only once." });
   }
 
-  if (status === "submitted" && (!programId || !departmentId || !adviserId)) {
+  if (status === "submitted" && !adviserId) {
     return res.status(400).json({
       success: false,
-      message: "Select a program, department, and adviser.",
+      message: "Select an adviser from your department.",
     });
   }
 

@@ -1,0 +1,80 @@
+/* Only the two manuscript Review Actions cards use these compact controls. */
+:is(.adviser-review-page, .head-page) .compact-review-actions {
+  padding: 18px;
+  gap: 12px;
+  min-width: 0;
+}
+
+.compact-review-actions :is(h2, h3) { margin: 0; }
+.compact-review-actions .student-section-heading { margin: 0 0 12px; gap: 8px; }
+
+.compact-review-actions :is(.review-actions, .student-page-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.adviser-review-page .compact-review-actions .review-actions {
+  flex-direction: row;
+  flex-wrap: nowrap;
+}
+
+.adviser-review-page .compact-review-actions .review-actions .button {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+:is(.adviser-review-page, .head-page) .compact-review-actions .button {
+  height: 40px;
+  min-height: 40px;
+  padding: 0 12px;
+  flex: 0 1 auto;
+  white-space: normal;
+  line-height: 1.2;
+}
+
+:is(.adviser-review-page, .head-page) .compact-review-actions :is(.review-inline-form, .head-review-form) {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+
+.head-page .compact-review-actions .head-review-form { margin-top: 12px; }
+.compact-review-actions :is(.review-action-field, .submit-field) { display: grid; gap: 6px; min-width: 0; margin: 0; }
+.compact-review-actions :is(label, .review-modal-label) { margin: 0; padding: 0; line-height: 1.4; }
+
+:is(.adviser-review-page, .head-page) .compact-review-actions :is(input, textarea) {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 8px 10px;
+}
+
+:is(.adviser-review-page, .head-page) .compact-review-actions input { height: 40px; min-height: 40px; }
+:is(.adviser-review-page, .head-page) .compact-review-actions textarea { height: 110px; min-height: 110px; resize: vertical; }
+.compact-review-actions :is(.review-modal-hint, form > p, .head-note) { margin: 0; line-height: 1.4; }
+.compact-review-actions .review-inline-form-footer { justify-content: flex-end; gap: 8px; margin: 0; padding: 0; }
+
+:is(.adviser-review-page, .head-page) .compact-review-actions .review-inline-form-footer {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+}
+
+:is(.adviser-review-page, .head-page) .compact-review-actions .review-inline-form-footer .button {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@media (max-width: 767px) {
+  :is(.adviser-review-page, .head-page) .compact-review-actions { padding: 16px; }
+  .compact-review-actions :is(input, textarea) { font-size: 16px; }
+}

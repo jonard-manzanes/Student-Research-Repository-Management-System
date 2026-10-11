@@ -1,3 +1,4 @@
+import { NotificationMessage } from "../../components/Notifications";
 import "../student/notifications.css";
 import { useCallback, useState } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -42,7 +43,7 @@ export default function HeadNotifications({ resource: supplied }: { resource?: H
         </div>
         {resource.data && resource.data.unreadCount > 0 && <Button disabled={busy || resource.isLoading || resource.data.unreadCount === 0} onClick={() => void mark()}>Mark all as read</Button>}
       </div>
-      {actionError && <p className="head-action-error" role="alert">{actionError}</p>}
+      {actionError && <NotificationMessage kind="error" message={actionError} onDismiss={() => setActionError("")} />}
       <HeadContentState resource={resource} unavailable="Department notifications are unavailable.">
         {!notifications.length ? <HeadEmptyState>{filter === "all" ? "No notifications to display." : "No " + filter + " notifications to display."}</HeadEmptyState> :
           <ul className="student-notification-list head-notifications">{notifications.map(item => {

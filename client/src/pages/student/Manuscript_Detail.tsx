@@ -1,3 +1,4 @@
+import { NotificationMessage } from "../../components/Notifications";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
@@ -28,6 +29,7 @@ export default function Manuscript_Detail() {
   const activeTab = getManuscriptDetailTab(location.hash);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const lastFocusedNavigation = useRef("");
+  const [completedRevision, setCompletedRevision] = useState<{ id: number; revisionId: number } | null>(null);
   const [submissionMessage, setSubmissionMessage] = useState<{ id: number; revisionId: number; text: string } | null>(null);
   const [today, setToday] = useState(() => new Date());
   useEffect(() => {
@@ -64,7 +66,7 @@ export default function Manuscript_Detail() {
   const needsRevision = data?.status === "revision_required" || data?.status === "department_head_revision_required";
   const reviewerRole = data?.status === "department_head_revision_required" ? "department_head" : "adviser";
   const revision = needsRevision ? data?.revisions.find(request => request.id === data.permissions.revisionRequestId) ?? getCurrentRevision(data?.revisions ?? [], reviewerRole) : undefined;
-  const canResubmit = Boolean(needsRevision && revision && data?.permissions.canResubmit && submissionMessage?.revisionId !== revision.id);
+  const canResubmit = Boolean(needsRevision && revision && data?.permissions.canResubmit && !(completedRevision?.id === data?.id && completedRevision?.revisionId === revision.id));
   const deadline = revision ? getRevisionDeadline(revision.due_date, today) : null;
   const progress = data ? getManuscriptProgress(data) : [];
   const versions = data ? getManuscriptVersions(data) : [];
@@ -73,12 +75,13 @@ export default function Manuscript_Detail() {
     <div className="manuscript-details-page">
       <Breadcrumbs items={[{ label: "My Manuscripts", to: "/student/manuscripts" }, { label: "Manuscript Details" }]} />
       <StudentPage title={data && !showLoading && !error ? data.title : "Manuscript Details"}
+        action={canResubmit && !showLoading && !error ? <Link className="button button-primary" to={{ pathname: location.pathname, search: location.search, hash: "#resubmit-manuscript" }}>Resubmit Manuscript</Link> : undefined}
         headerContent={data && !showLoading && !error ? <div className="manuscript-header-metadata">
           <span className={"status-badge status-" + manuscriptStatusTone(data.status)}>{manuscriptCardStatusLabels[data.status]}</span>
           <span>Latest version: v{data.current_version}</span>
         </div> : undefined}>
         <div className="manuscript-detail">
-          {submissionMessage && submissionMessage.id === data?.id && <p role="status" className="manuscript-submission-success">{submissionMessage?.text}</p>}
+          {submissionMessage && submissionMessage.id === data?.id && <NotificationMessage kind="success" message={submissionMessage.text} onDismiss={() => setSubmissionMessage(null)} />}
           {showLoading ? <Card><LoadingState label="Loading manuscript details" /></Card> : error ? <Card><ErrorState title="Could not load manuscript details" description={error} /><Button onClick={refresh}>Try again</Button></Card> : data ? <>
             <div className="manuscript-tabs" role="tablist" aria-label="Manuscript details">
               {manuscriptDetailTabs.map((tab, index) => <button key={tab.key} type="button" role="tab"
@@ -123,7 +126,7 @@ export default function Manuscript_Detail() {
               hidden={activeTab !== "feedback"} className="manuscript-tab-panel">
               <StudentSection title="Feedback & Revisions">
                 {canResubmit && revision && <ManuscriptResubmission key={data.id + ":" + revision.id} manuscript={data} revision={revision} token={token} today={today}
-                  onSubmitted={() => { setSubmissionMessage({ id: data.id, revisionId: revision.id, text: "Revision submitted successfully. Your manuscript has returned to review." }); selectTab(0); tabRefs.current[0]?.focus(); }} />}
+                  onSubmitted={() => { setCompletedRevision({ id: data.id, revisionId: revision.id }); setSubmissionMessage({ id: data.id, revisionId: revision.id, text: "Revision submitted successfully. Your manuscript has returned to review." }); selectTab(0); tabRefs.current[0]?.focus(); }} />}
                 {needsRevision && !canResubmit && <p className="manuscript-detail-note">Only the submitting student can resubmit an eligible active revision request.</p>}
                 <ManuscriptFeedback key={data.id} manuscript={data} today={today} excludeRevisionId={canResubmit ? revision?.id : undefined} />
               </StudentSection>

@@ -1,3 +1,4 @@
+import { NotificationMessage } from "../components/Notifications";
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { login as submitLogin } from "../services/authService";
@@ -114,8 +115,8 @@ function LoginPage() {
               </button>
             </div>
 
-            {error && <p className="login-error" role="alert">{error}</p>}
-            {success && <p className="auth-success" role="status">{success}</p>}
+            {error && <NotificationMessage kind="error" message={error} onDismiss={() => setError("")} />}
+            {success && <NotificationMessage kind="success" message={success} onDismiss={() => setSuccess("")} />}
 
             <button className="login-submit" type="submit" disabled={isSubmitting}>
               <span>{isSubmitting ? "Signing in..." : "Sign in"}</span>

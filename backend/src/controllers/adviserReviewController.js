@@ -113,7 +113,14 @@ async function getManuscriptPdf(req, res) {
 }
 
 async function approveManuscript(req, res) {
-  return applyDecision(req, res, "approved", "");
+  if (req.body?.remarks !== undefined && typeof req.body.remarks !== "string") {
+    return res.status(400).json({ success: false, message: "Approval remarks must be text." });
+  }
+  const remarks = req.body?.remarks?.trim() || "";
+  if (remarks.length > 10000) {
+    return res.status(400).json({ success: false, message: "Approval remarks must be 10000 characters or fewer." });
+  }
+  return applyDecision(req, res, "approved", remarks);
 }
 
 async function requestRevision(req, res) {

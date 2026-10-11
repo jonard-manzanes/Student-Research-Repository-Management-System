@@ -1,3 +1,4 @@
+import { NotificationMessage } from "../../components/Notifications";
 import { useRef, useState, type FormEvent } from "react";
 import { Button } from "../ui";
 import type { StudentManuscriptDetail, StudentRevision } from "../../types/studentManuscript";
@@ -60,7 +61,7 @@ export function ManuscriptResubmission({ manuscript, revision, token, today, onS
         <label htmlFor="revision-response">Response to reviewer <span className="manuscript-detail-note">(optional)</span></label>
         <textarea id="revision-response" rows={3} maxLength={10000} value={response} disabled={busy} onChange={event => setResponse(event.target.value)} />
       </div>
-      {error && <p className="manuscript-revision-error" role="alert">{error}</p>}
+      {error && <NotificationMessage kind="error" message={error} onDismiss={() => setError("")} />}
       <div className="student-page-actions"><Button type="submit" variant="primary" disabled={busy || !file}>{busy ? "Submitting revision…" : "Submit Revision"}</Button></div>
     </form>
   </section>;

@@ -1,4 +1,5 @@
-﻿import { useState } from "react";
+import { NotificationMessage } from "../../components/Notifications";
+import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { Button, Card, EmptyState } from "../../components/ui";
 import { ResearchCard } from "../../components/public/RepositoryUI";
@@ -10,6 +11,7 @@ import { publicResearch } from "./publicResearch";
 export default function ResearchDetailsPage() {
   const { id } = useParams();
   const [copyStatus, setCopyStatus] = useState("");
+  const [copyKind, setCopyKind] = useState<"success" | "error">("success");
   const record = publicResearch.find((item) => item.id === id);
   if (!record)
     return (
@@ -29,10 +31,13 @@ export default function ResearchDetailsPage() {
     );
   const citation = `${record.authors.join(", ")} (${record.year}). ${record.title}. University Research Repository.`;
   async function copyCitation() {
+    setCopyStatus("");
     try {
       await navigator.clipboard.writeText(citation);
+      setCopyKind("success");
       setCopyStatus("Citation copied.");
     } catch {
+      setCopyKind("error");
       setCopyStatus("Copy unavailable. Select and copy the citation below.");
     }
   }
@@ -62,7 +67,7 @@ export default function ResearchDetailsPage() {
               <Button onClick={copyCitation}>Copy citation</Button>
             </div>
             <p className="repository-citation">{citation}</p>
-            <p role="status">{copyStatus}</p>
+            {copyStatus && <NotificationMessage kind={copyKind} message={copyStatus} onDismiss={() => setCopyStatus("")} />}
           </Card>
         </div>
         <aside className="repository-stack">

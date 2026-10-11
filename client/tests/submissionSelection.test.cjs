@@ -35,7 +35,7 @@ function withPage(settings, run) {
   const originals = { auth: auth.useAuth, state: React.useState, ref: React.useRef, effect: React.useEffect };
   auth.useAuth = () => ({ token: 'selection-test', user: { id: 17, first_name: 'Signed-in', last_name: 'Student' } });
   const state = [];
-  Object.assign(state, { 6: '7', 7: '6', 8: '202', 9: settings });
+  Object.assign(state, { 6: '202', 7: settings });
   let index = 0;
   React.useState = initial => {
     const slot = index++;
@@ -45,8 +45,12 @@ function withPage(settings, run) {
   React.useRef = () => ({ current: null });
   React.useEffect = () => {};
   const render = () => { index = 0; return Page(); };
-  try { run(render, state); }
-  finally { auth.useAuth = originals.auth; React.useState = originals.state; React.useRef = originals.ref; React.useEffect = originals.effect; }
+  const restore = () => { auth.useAuth = originals.auth; React.useState = originals.state; React.useRef = originals.ref; React.useEffect = originals.effect; };
+  try {
+    const result = run(render, state);
+    if (result?.then) return result.finally(restore);
+    restore();
+  } catch (error) { restore(); throw error; }
 }
 test('Author 1 uses authenticated identity and is read-only; coauthors cannot duplicate or replace it', () => {
   withPage(options, (render, state) => {
@@ -66,23 +70,25 @@ test('Author 1 uses authenticated identity and is read-only; coauthors cannot du
     assert.deepEqual(state[3].map(author => author.userId), ['17', '18']);
   });
 });
-test('advisers use profile department regardless of selected program and retain actual user IDs', () => {
+test('academic assignments are read-only and advisers include all programs in the profile department', () => {
   withPage(options, (render, state) => {
-    const select = find(render(), element => element.props.id === 'manuscript-adviser');
+    const tree = render();
+    assert.equal(find(tree, element => element.props.id === 'manuscript-program'), undefined);
+    assert.equal(find(tree, element => element.props.id === 'manuscript-department'), undefined);
+    assert(find(tree, element => element.props.className === 'submit-academic-value' && element.props.children === 'TEST - Recorded program'));
+    assert(find(tree, element => element.props.className === 'submit-academic-value' && element.props.children === 'Recorded department'));
+    const select = find(tree, element => element.props.id === 'manuscript-adviser');
     assert.equal(select.props.disabled, false);
-    assert.deepEqual(select.props.children[1].map(element => element.props.value), [201, 202]);
-    assert.deepEqual(select.props.children[1][1].props.children, ['Other', ' ', 'Program']);
-    find(render(), element => element.props.id === 'manuscript-program').props.onChange({ target: { value: '8' } });
-    assert.equal(state[8], '202');
-    state[7] = '9'; // Changing a form department cannot broaden the API profile's adviser scope.
-    assert.deepEqual(find(render(), element => element.props.id === 'manuscript-adviser').props.children[1].map(element => element.props.value), [201, 202]);
+    assert.deepEqual(select.props.children[1].map(element => element.props.value), [201,202]);
+    select.props.onChange({ target: { value: '201' } });
+    assert.equal(state[6], '201');
   });
 });
 test('missing department and empty departmental adviser lists have explicit disabled states', () => {
   withPage({ ...options, student: { ...options.student, department_id: null } }, render => {
     const select = find(render(), element => element.props.id === 'manuscript-adviser');
     assert.equal(select.props.disabled, true);
-    assert.match(select.props.children[0].props.children, /Your department is not available/);
+    assert.match(select.props.children[0].props.children, /Contact the administrator/);
     assert.deepEqual(select.props.children[1], []);
   });
   withPage({ ...options, advisers: [] }, render => {
@@ -90,4 +96,36 @@ test('missing department and empty departmental adviser lists have explicit disa
     assert.equal(select.props.disabled, true);
     assert.equal(select.props.children[0].props.children, 'No advisers available in your department.');
   });
+});
+
+test('missing program or inconsistent academic relationship blocks submission with an administrator message', () => {
+  for (const settings of [
+    { ...options, student: { ...options.student, program_id: null } },
+    { ...options, programs: [{ ...options.programs[0], department_id: 9 }] },
+  ]) withPage(settings, render => {
+    const tree = render();
+    assert.match(find(tree, element => element.props.role === 'alert').props.children, /Contact the administrator/);
+    assert.equal(find(tree, element => element.props.type === 'submit').props.disabled, true);
+    assert.equal(find(tree, element => element.props.id === 'manuscript-adviser').props.disabled, true);
+  });
+});
+
+test('draft save automatically sends profile IDs and clearing the form retains academic information', async () => {
+  const service = require('../src/services/manuscriptService.ts');
+  const original = service.saveManuscriptDraft;
+  let captured;
+  service.saveManuscriptDraft = async input => { captured = input; return { success: true }; };
+  try {
+    await withPage(options, async (render, state) => {
+      state[5] = 'Profile draft';
+      const actions = find(render(), element => element.props.className === 'submit-actions');
+      const save = find(actions, element => element.props.children === 'Save as Draft');
+      await save.props.onClick();
+      assert.equal(captured.programId, 7);
+      assert.equal(captured.departmentId, 6);
+      assert.equal(captured.adviserId, 202);
+      assert.deepEqual(captured.authorIds, [17]);
+      assert(find(render(), element => element.props.className === 'submit-academic-value' && element.props.children === 'Recorded department'));
+    });
+  } finally { service.saveManuscriptDraft = original; }
 });

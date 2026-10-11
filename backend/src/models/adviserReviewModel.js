@@ -208,9 +208,9 @@ async function applyReviewDecision({ adviserId, manuscriptId, decision, remarks,
 
       await connection.execute(
         `INSERT INTO reviews
-           (manuscript_version_id, reviewer_id, reviewer_role, decision, reviewed_at, created_at)
-         VALUES (?, ?, 'adviser', 'approved', NOW(), NOW())`,
-        [versionId, adviserId],
+           (manuscript_version_id, reviewer_id, reviewer_role, decision, remarks, reviewed_at, created_at)
+         VALUES (?, ?, 'adviser', 'approved', ?, NOW(), NOW())`,
+        [versionId, adviserId, remarks],
       );
       await connection.execute(
         `UPDATE manuscripts

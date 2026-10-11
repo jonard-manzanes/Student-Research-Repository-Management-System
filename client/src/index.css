@@ -455,6 +455,29 @@ textarea {
   grid-column: 1 / -1;
 }
 
+.submit-academic-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 16px;
+  align-items: start;
+}
+
+@media (max-width: 767px) {
+  .submit-academic-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.submit-academic-value {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  margin: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.submit-academic-label,
 .submit-field > label,
 .submit-label-row label {
   color: var(--text-secondary);

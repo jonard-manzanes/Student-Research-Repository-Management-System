@@ -178,8 +178,8 @@ Student read errors: 400 invalid query/ID; 401 missing, invalid or expired token
 - abstract: optional.
 - keywords: JSON string array or comma-separated text.
 - authorIds: JSON array of positive active student IDs; submission requires at least one author. Owner is always included.
-- departmentId, programId: optional together for drafts; required for submission and must match.
-- adviserId: required for submission; when provided must be an active adviser in that program and department.
+- departmentId, programId: optional profile consistency checks. The server derives both IDs from the authenticated active student row locked in the transaction; supplied mismatches return 400. Both assignments must exist and the program must belong to the assigned department for drafts and submissions. Missing/inconsistent assignments direct the student to contact the administrator. Saving never modifies academic profile assignments.
+- adviserId: required for submission; when provided must be an active adviser in the student's assigned department. Advisers from other programs in the same department are allowed.
 - manuscriptId: optional owned draft ID. Providing it updates that draft rather than creating a second manuscript.
 - pdf: at most one PDF, max 20 MB. Required for new submissions. A saved draft may be submitted without uploading the PDF again only if version 1 already has a saved file.
 
@@ -195,7 +195,7 @@ Creation returns 201; updating an existing draft returns 200. Existing upload re
 
 Queue/detail GETs return `{ success: true, data }`. Detail includes current manuscript metadata, members, versions, similarityReports, reviews; file GET streams application/pdf. IDs must be positive integers. Errors: 400 invalid ID, 401 token failure, 403 nonadviser, 404 not assigned/currently reviewable or missing file, 500 database/storage error.
 
-Approve POST has no required body. Request-revision POST requires JSON `{ "remarks": "Clarify methodology.", "dueDate": "2026-12-01" }`: remarks must be nonblank; dueDate must be a real YYYY-MM-DD date that is not in the past. Success returns `{ success: true, message }`. In addition to common errors, 409 reports an already reviewed version, missing current version, or missing department head when forwarding.
+Approve POST accepts optional JSON `{ "remarks": "Ready for department review." }`. Approval remarks must be text, are trimmed, and may contain up to 10000 characters; omitted or blank remarks are allowed. Invalid remarks return 400. Remarks are stored in the approval review and included in existing feedback/history responses. Request-revision POST requires JSON `{ "remarks": "Clarify methodology.", "dueDate": "2026-12-01" }`: remarks must be nonblank; dueDate must be a real YYYY-MM-DD date that is not in the past. Success returns `{ success: true, message }`. In addition to common errors, 409 reports an already reviewed version, missing current version, or missing department head when forwarding.
 
 Initial submission enters under_adviser_review. Adviser approval forwards to under_department_head_review. Adviser revision requests record reviews, revision_requests, notifications, and activity_logs. Student revision resubmission uses POST /api/manuscripts/:id/revisions as documented below. Department-head decisions use the registered /api/head/manuscripts/:id/approve and /request-revision endpoints documented below.
 

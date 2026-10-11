@@ -20,7 +20,7 @@ const originalWindow = global.window;
 afterEach(() => { global.fetch = originalFetch; global.window = originalWindow; });
 const data = {
   summary: { pendingReviews: 1, revisionRequests: 2, approvedManuscripts: 3, assignedStudents: 4 },
-  manuscripts: [{ id: 101, title: 'Actual manuscript title', student_name: 'Actual Student', current_version: 2, status: 'under_adviser_review', review_date: '2026-10-09', review_date_kind: 'uploaded' }],
+  manuscripts: [{ id: 101, title: 'Actual manuscript title', student_name: 'Actual Student', current_version: 2, status: 'under_adviser_review', submitted_at: '2026-10-09', review_date: '2026-10-09', review_date_kind: 'uploaded' }],
 };
 function render(value = data, resource = {}) {
   const previous = resources.useStudentResource;
@@ -31,10 +31,22 @@ function render(value = data, resource = {}) {
 }
 test('adviser dashboard renders real totals, manuscript details and native review navigation', () => {
   const markup = render();
-  for (const text of ['Pending Reviews','Revision Requests','Approved Manuscripts','Assigned Students','Manuscripts Requiring Review','Actual manuscript title','Actual Student','v2','Latest version uploaded','Oct 9, 2026','Adviser review']) assert.ok(markup.includes(text), text);
+  for (const text of ['Pending Reviews','Revision Requests','Approved Manuscripts','Assigned Students','Manuscripts Requiring Review','Actual manuscript title','Actual Student','v2','Submitted','Oct 9, 2026','Adviser review']) assert.ok(markup.includes(text), text);
   assert.ok(markup.includes('href="/adviser/reviews/101"'));
   assert.equal((markup.match(/<a /g) || []).length, 1);
   assert.doesNotMatch(markup, /Quick links|Priority review queue|newly assigned final-year/);
+});
+
+test('dashboard shows five newest submissions without mutating the API queue and links to all reviews', () => {
+  const manuscripts = [1, 6, 2, 5, 3, 4].map(day => ({ ...data.manuscripts[0], id: day, title: `Study ${day}`, submitted_at: `2026-10-0${day}`, review_date: '2026-12-01' }));
+  const before = manuscripts.map(item => item.id);
+  const markup = render({ ...data, manuscripts });
+  const links = [...markup.matchAll(/href="\/adviser\/reviews\/(\d+)"/g)].map(match => Number(match[1]));
+  assert.deepEqual(links, [6, 5, 4, 3, 2]);
+  assert.deepEqual(manuscripts.map(item => item.id), before);
+  assert.match(markup, /href="\/adviser\/reviews"[^>]*>View all<\/a>/);
+  assert.match(markup, /title="Study 6"/);
+  assert.doesNotMatch(render(), />View all</);
 });
 test('loading, errors and empty data never show invented stats or queue rows', () => {
   assert.match(render(null, { isLoading: true }), /Loading your adviser dashboard/);

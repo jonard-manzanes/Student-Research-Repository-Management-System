@@ -12,6 +12,13 @@ export default function AdviserDashboard() {
   const { token } = useAuth();
   const load = useCallback((signal: AbortSignal) => getAdviserDashboard(token, signal), [token]);
   const { data, error, isLoading, refresh } = useStudentResource(load);
+  const reviewQueue = [...(data?.manuscripts ?? [])].sort((a, b) => {
+    const submittedTime = (value: string | null) => {
+      const time = value ? Date.parse(value) : NaN;
+      return Number.isFinite(time) ? time : 0;
+    };
+    return submittedTime(b.submitted_at) - submittedTime(a.submitted_at) || b.id - a.id;
+  }).slice(0, 5);
   const stats = data ? [
     { label: "Pending Reviews", value: data.summary.pendingReviews, helper: "Manuscripts awaiting your review" },
     { label: "Revision Requests", value: data.summary.revisionRequests, helper: "Active requests you issued" },
@@ -29,17 +36,20 @@ export default function AdviserDashboard() {
         </Card>)}
       </div>
       <Card className="role-card">
-        <h2 className="adviser-dashboard-section-title">Manuscripts Requiring Review</h2>
+        <div className="adviser-dashboard-queue-header">
+          <h2 className="adviser-dashboard-section-title">Manuscripts Requiring Review</h2>
+          {data.manuscripts.length > 5 && <Link className="student-text-link" to="/adviser/reviews">View all</Link>}
+        </div>
         {!data.manuscripts.length ? <WorkspaceEmptyState title="No manuscripts awaiting review" description="You have no manuscripts requiring adviser review." /> :
           <ul className="adviser-dashboard-queue">
-            {data.manuscripts.map(manuscript => <li key={manuscript.id}>
+            {reviewQueue.map(manuscript => <li key={manuscript.id}>
               <Link className="adviser-dashboard-review" to={"/adviser/reviews/" + manuscript.id}>
-                <div className="adviser-dashboard-review-heading"><h3>{manuscript.title}</h3><span className={"status-badge status-" + manuscriptStatusTone(manuscript.status)}>{manuscriptStatusLabels[manuscript.status]}</span></div>
-                <dl className="adviser-dashboard-review-metadata">
-                  <div><dt>Student</dt><dd>{manuscript.student_name}</dd></div>
-                  <div><dt>Latest version</dt><dd>v{manuscript.current_version}</dd></div>
-                  <div><dt>{manuscript.review_date_kind === "uploaded" ? "Latest version uploaded" : "Submitted"}</dt><dd>{formatManuscriptDate(manuscript.review_date)}</dd></div>
-                </dl>
+                <div className="adviser-dashboard-review-heading"><h3 title={manuscript.title}>{manuscript.title}</h3><span className={"status-badge status-" + manuscriptStatusTone(manuscript.status)}>{manuscriptStatusLabels[manuscript.status]}</span></div>
+                <p className="adviser-dashboard-review-metadata">
+                  <span>{manuscript.student_name}</span><span aria-hidden="true">·</span>
+                  <span>Latest version v{manuscript.current_version}</span><span aria-hidden="true">·</span>
+                  <span>Submitted {formatManuscriptDate(manuscript.submitted_at)}</span>
+                </p>
               </Link>
             </li>)}
           </ul>}

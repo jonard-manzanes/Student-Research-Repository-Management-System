@@ -1,3 +1,4 @@
+import { NotificationMessage } from "../components/Notifications";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { register } from "../services/authService";
@@ -153,7 +154,7 @@ function RegisterPage() {
               required
             />
 
-            {error && <p className="login-error" role="alert">{error}</p>}
+            {error && <NotificationMessage kind="error" message={error} onDismiss={() => setError("")} />}
 
             <button className="login-submit" type="submit" disabled={isSubmitting}>
               <span>{isSubmitting ? "Creating account..." : "Create account"}</span>

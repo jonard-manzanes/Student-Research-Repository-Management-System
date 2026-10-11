@@ -34,6 +34,11 @@
 .role-page .data-table td:first-child { min-width: 220px; max-width: 340px; overflow-wrap: anywhere; }
 .role-page .review-info > div, .role-page .review-history-heading { overflow-wrap: anywhere; }
 .role-page .review-actions { flex-wrap: wrap; }
+.adviser-review-page .review-inline-form { display: grid; gap: 12px; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); min-width: 0; }
+.adviser-review-page .review-inline-form h3 { margin: 0; font-size: 15px; }
+.adviser-review-page .review-inline-form input, .adviser-review-page .review-inline-form textarea { width: 100%; min-width: 0; box-sizing: border-box; }
+.adviser-review-page .review-inline-form textarea { resize: vertical; }
+.adviser-review-page .review-inline-form-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .role-page .review-revision-date { margin-bottom: 16px; }
 .role-page .review-revision-date:focus { border-color: var(--focus); box-shadow: 0 0 0 2px var(--focus-halo); outline: none; }
 .role-page .modal-panel { max-height: calc(100dvh - 40px); overflow-y: auto; }

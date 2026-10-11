@@ -78,7 +78,7 @@ async function postAction(
   token: string,
   manuscriptId: number,
   action: "approve" | "request-revision",
-  body?: { remarks: string; dueDate: string },
+  body?: { remarks: string; dueDate?: string },
 ) {
   let response: Response;
   try {
@@ -103,8 +103,8 @@ async function postAction(
   return result.message || "Review action completed.";
 }
 
-export function approveManuscript(token: string, manuscriptId: number) {
-  return postAction(token, manuscriptId, "approve");
+export function approveManuscript(token: string, manuscriptId: number, remarks = "") {
+  return postAction(token, manuscriptId, "approve", { remarks });
 }
 
 export function requestManuscriptRevision(

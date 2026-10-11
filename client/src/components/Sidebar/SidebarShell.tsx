@@ -1,3 +1,4 @@
+import { NotificationMessage } from "../../components/Notifications";
 import { useState, type ReactNode } from "react";
 import { useAuth } from "../../hooks/useAuth";
 
@@ -50,7 +51,7 @@ export default function SidebarShell({
         onClick={() => setMenuOpen(false)}
       >
         {children}
-        {showSignOut && signOutError && <p className="sidebar-error" role="alert">{signOutError}</p>}
+        {showSignOut && signOutError && <NotificationMessage kind="error" message={signOutError} onDismiss={() => setSignOutError("")} />}
         {showSignOut && (
           <button className="sidebar-signout" type="button" onClick={handleSignOut}>
             Sign out

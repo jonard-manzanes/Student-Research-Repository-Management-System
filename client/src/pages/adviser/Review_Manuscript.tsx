@@ -1,9 +1,11 @@
+import { NotificationMessage } from "../../components/Notifications";
+import "../../components/workspace/review-actions.css";
 import "../../components/workspace/workspace-pages.css";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { useAuth } from "../../hooks/useAuth";
-import { Button, Card, ErrorState, LoadingState, Modal } from "../../components/ui";
+import { Button, Card, ErrorState, LoadingState } from "../../components/ui";
 import {
   approveManuscript,
   getManuscriptPdf,
@@ -71,12 +73,12 @@ export default function Review_Manuscript() {
   const [error, setError] = useState("");
   const [pdfError, setPdfError] = useState("");
   const [remarks, setRemarks] = useState("");
+  const [approvalRemarks, setApprovalRemarks] = useState("");
   const [revisionDueDate, setRevisionDueDate] = useState("");
   const [actionError, setActionError] = useState("");
   const [actionMessage, setActionMessage] = useState("");
   const [isActing, setIsActing] = useState(false);
-  const [revisionModalOpen, setRevisionModalOpen] = useState(false);
-  const [approveModalOpen, setApproveModalOpen] = useState(false);
+  const [activeAction, setActiveAction] = useState<"approve" | "revision" | null>(null);
   const requestError = !token
     ? "Your session is no longer active. Please sign in again."
     : !id
@@ -131,9 +133,10 @@ export default function Review_Manuscript() {
     setIsActing(true);
     setActionError("");
     try {
-      const message = await approveManuscript(token, detail.id);
-      setActionMessage(message);
-      setApproveModalOpen(false);
+      await approveManuscript(token, detail.id, approvalRemarks.trim());
+      setActionMessage("Manuscript approved and forwarded to the department head.");
+      setDetail(current => current ? { ...current, status: "under_department_head_review", version_status: "under_review", versions: current.versions.map(version => version.version_number === current.current_version ? { ...version, status: "under_review" } : version) } : current);
+      setActiveAction(null);
     } catch (actionFailure) {
       setActionError(actionFailure instanceof Error ? actionFailure.message : "Unable to approve manuscript.");
     } finally {
@@ -161,7 +164,8 @@ export default function Review_Manuscript() {
         revisionDueDate,
       );
       setActionMessage(message);
-      setRevisionModalOpen(false);
+      setDetail(current => current ? { ...current, status: "revision_required" } : current);
+      setActiveAction(null);
       setRemarks("");
       setRevisionDueDate("");
     } catch (actionFailure) {
@@ -207,38 +211,36 @@ export default function Review_Manuscript() {
     <div className="role-page adviser-review-page">
       <Link className="review-back-link" to="/adviser/reviews">← Back to manuscript reviews</Link>
       <header className="review-page-header review-detail-header">
-        <div>
-          <div className="review-title-line">
-            <h1>{detail.title}</h1>
-            <span className="review-status-pill">Under adviser review</span>
+        <div className="w-full min-w-0 flex-1">
+          <div className="flex w-full min-w-0 flex-col items-start gap-2 md:flex-row md:gap-5">
+            <div className="w-full min-w-0 flex-1 md:w-auto">
+              <h1 className="max-md:text-xl! md:line-clamp-2 w-full min-w-0 [overflow-wrap:anywhere]" style={{ maxWidth: "none" }} title={detail.title}>{detail.title}</h1>
+            </div>
+            <span className="review-status-pill w-fit shrink-0 self-start">{detail.status === "under_department_head_review" ? "Under department head review" : detail.status === "revision_required" ? "Revision required" : "Under adviser review"}</span>
           </div>
-          <p>Review the current PDF, manuscript information, and previous feedback before making a decision.</p>
+          <p className="max-md:mt-2!" style={{ maxWidth: "none" }}>Review the current PDF, manuscript information, and previous feedback before making a decision.</p>
         </div>
       </header>
 
-      {actionMessage && (
-        <div className="review-alert review-alert-success" role="status">
-          {actionMessage} <Link to="/adviser/reviews">Return to review list</Link>
-        </div>
-      )}
-      {actionError && <div className="review-alert review-alert-error" role="alert">{actionError}</div>}
+      {actionMessage && <NotificationMessage kind="success" message={actionMessage} onDismiss={() => setActionMessage("")} />}
+      {actionError && <NotificationMessage kind="error" message={actionError} onDismiss={() => setActionError("")} />}
 
       <div className="review-detail-grid">
         <div className="review-document-column">
           <Card className="review-section review-pdf-card">
-            <div className="review-section-heading">
-              <div>
+            <div className="review-section-heading" style={{ flexDirection: "row", alignItems: "flex-start" }}>
+              <div className="min-w-0 flex-1">
                 <h2>PDF manuscript</h2>
                 <p>{detail.file_name || "Current version PDF"}</p>
               </div>
               {pdfUrl && (
-                <a className="button button-secondary button-sm" href={pdfUrl} download={detail.file_name || "manuscript.pdf"}>
+                <a className="button button-secondary button-sm shrink-0" href={pdfUrl} download={detail.file_name || "manuscript.pdf"}>
                   Download PDF
                 </a>
               )}
             </div>
             {pdfError ? (
-              <div className="review-alert review-alert-error" role="alert">{pdfError}</div>
+              <><NotificationMessage kind="error" message={pdfError} /><p className="review-muted">PDF preview unavailable. Reload this page to retry.</p></>
             ) : pdfUrl ? (
               <iframe
                 className="review-pdf-frame"
@@ -284,14 +286,85 @@ export default function Review_Manuscript() {
         </div>
 
         <aside className="review-detail-aside">
-          {!actionMessage && (
-            <Card className="review-section review-actions-card">
+          {detail.status === "under_adviser_review" && (
+            <Card className="review-section review-actions-card compact-review-actions">
               <h2>Review actions</h2>
-              <div className="review-actions">
-                <Button variant="primary" onClick={() => setApproveModalOpen(true)}>Approve</Button>
-                <Button variant="secondary" onClick={() => setRevisionModalOpen(true)}>Request revisions</Button>
-                <Button variant="quiet" type="button">Add comment</Button>
-              </div>
+              {!activeAction && <div className="review-actions">
+                <Button variant="primary" disabled={isActing} aria-expanded={activeAction === "approve"} aria-controls="inline-review-form" onClick={() => { setActiveAction("approve"); setActionError(""); }}>Approve</Button>
+                <Button variant="secondary" disabled={isActing} aria-expanded={activeAction === "revision"} aria-controls="inline-review-form" onClick={() => { setActiveAction("revision"); setActionError(""); }}>Request revisions</Button>
+              </div>}
+              {activeAction && (
+                <form id="inline-review-form" className="review-inline-form" onSubmit={(event) => {
+                  event.preventDefault();
+                  if (!isActing) void (activeAction === "approve" ? handleApprove() : handleRequestRevision());
+                }}>
+                  <h3>{activeAction === "approve" ? "Approve manuscript" : "Request revision"}</h3>
+                  {activeAction === "revision" ? (
+                    <>
+                      <div className="review-action-field">
+                        <label className="review-modal-label" htmlFor="revision-due-date">Revision due date</label>
+                        <input
+                          id="revision-due-date"
+                          className="review-revision-date"
+                          type="date"
+                          value={revisionDueDate}
+                          min={getLocalDateInputValue()}
+                          required
+                          disabled={isActing}
+                          onChange={(event) => {
+                            setRevisionDueDate(event.target.value);
+                            setActionError("");
+                          }}
+                        />
+                      </div>
+                      <div className="review-action-field">
+                        <label className="review-modal-label" htmlFor="revision-remarks">Explain the changes required</label>
+                        <textarea
+                          id="revision-remarks"
+                          className="review-revision-textarea"
+                          value={remarks}
+                          onChange={(event) => {
+                            setRemarks(event.target.value);
+                            setActionError("");
+                          }}
+                          disabled={isActing}
+                          rows={4}
+                          maxLength={10000}
+                          placeholder="Provide clear, actionable revision guidance."
+                        />
+                        <p className="review-modal-hint">Remarks are visible to the student.</p>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <p>Approving this manuscript forwards it to the department head for review.</p>
+                      <div className="review-action-field">
+                        <label className="review-modal-label" htmlFor="approval-remarks">Remarks (optional)</label>
+                        <textarea
+                          id="approval-remarks"
+                          className="review-revision-textarea"
+                          value={approvalRemarks}
+                          onChange={(event) => {
+                            setApprovalRemarks(event.target.value);
+                            setActionError("");
+                          }}
+                          rows={4}
+                          maxLength={10000}
+                          disabled={isActing}
+                          placeholder="Add feedback to accompany your approval."
+                        />
+                        <p className="review-modal-hint">Remarks are saved with your review and visible to the student and department head.</p>
+                      </div>
+                    </>
+                  )}
+                  <div className="review-inline-form-footer">
+                    <Button type="button" disabled={isActing} onClick={() => { setActiveAction(null); setActionError(""); }}>Cancel</Button>
+                    <Button type="submit" variant="primary" disabled={isActing || (activeAction === "revision" && (!remarks.trim() || !revisionDueDate))}>
+                      {activeAction === "approve" ? (isActing ? "Approving..." : "Approve and forward") : (isActing ? "Sending..." : "Send request")}
+                    </Button>
+                  </div>
+                </form>
+              )}
             </Card>
           )}
 
@@ -343,7 +416,7 @@ export default function Review_Manuscript() {
                 <li key={version.id} className={version.version_number === detail.current_version ? "current" : ""}>
                   <div>
                     <strong>Version {version.version_number}</strong>
-                    {version.version_number === detail.current_version && <span className="current-version-mark">Being reviewed</span>}
+                    {version.version_number === detail.current_version && <span className="current-version-mark">{detail.status === "under_adviser_review" ? "Being reviewed" : "Latest version"}</span>}
                   </div>
                   <span>{version.status.replaceAll("_", " ")}</span>
                   <time>{formatDate(version.created_at)}</time>
@@ -355,63 +428,7 @@ export default function Review_Manuscript() {
         </aside>
       </div>
 
-      <Modal
-        title="Request revision"
-        open={revisionModalOpen}
-        onClose={() => !isActing && setRevisionModalOpen(false)}
-        footer={
-          <>
-            <Button disabled={isActing} onClick={() => setRevisionModalOpen(false)}>Cancel</Button>
-            <Button variant="primary" disabled={isActing || !remarks.trim() || !revisionDueDate} onClick={() => void handleRequestRevision()}>
-              {isActing ? "Sending..." : "Send request"}
-            </Button>
-          </>
-        }
-      >
-        <label className="review-modal-label" htmlFor="revision-due-date">Revision due date</label>
-        <input
-          id="revision-due-date"
-          className="review-revision-date"
-          type="date"
-          value={revisionDueDate}
-          min={getLocalDateInputValue()}
-          required
-          onChange={(event) => {
-            setRevisionDueDate(event.target.value);
-            setActionError("");
-          }}
-        />
-        <label className="review-modal-label" htmlFor="revision-remarks">Explain the changes required</label>
-        <textarea
-          id="revision-remarks"
-          className="review-revision-textarea"
-          value={remarks}
-          onChange={(event) => {
-            setRemarks(event.target.value);
-            setActionError("");
-          }}
-          rows={6}
-          maxLength={10000}
-          placeholder="Provide clear, actionable revision guidance."
-        />
-        <p className="review-modal-hint">Remarks are visible to the student.</p>
-      </Modal>
 
-      <Modal
-        title="Approve manuscript?"
-        open={approveModalOpen}
-        onClose={() => !isActing && setApproveModalOpen(false)}
-        footer={
-          <>
-            <Button disabled={isActing} onClick={() => setApproveModalOpen(false)}>Cancel</Button>
-            <Button variant="primary" disabled={isActing} onClick={() => void handleApprove()}>
-              {isActing ? "Approving..." : "Approve and forward"}
-            </Button>
-          </>
-        }
-      >
-        <p>Approving this manuscript forwards it to the department head for review.</p>
-      </Modal>
     </div>
   );
 }

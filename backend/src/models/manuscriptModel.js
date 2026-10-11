@@ -63,7 +63,7 @@ async function saveManuscript({
     await connection.beginTransaction();
 
     const [studentRows] = await connection.execute(
-      `SELECT id, department_id FROM users WHERE id = ? AND role = 'student' AND is_active = 1 FOR UPDATE`,
+      `SELECT id, program_id, department_id FROM users WHERE id = ? AND role = 'student' AND is_active = 1 FOR UPDATE`,
       [studentId],
     );
     const student = studentRows[0];
@@ -82,48 +82,35 @@ async function saveManuscript({
       error.statusCode = 400;
       throw error;
     }
-    if (departmentId && departmentId !== student.department_id) {
-      const error = new Error(student.department_id ? "Select your assigned department." : "Your department is not available. Contact your department to update your academic profile.");
+    // Academic assignments belong to the account, never to the submitted form.
+    if (!student.program_id || !student.department_id) {
+      const error = new Error("Your program or department is missing. Contact the administrator to update your academic profile.");
       error.statusCode = 400;
       throw error;
     }
-
-    if (programId || departmentId) {
-      if (!programId || !departmentId) {
-        const error = new Error("Select both a department and program.");
-        error.statusCode = 400;
-        throw error;
-      }
-
-      const [programRows] = await connection.execute(
-        `SELECT id FROM programs WHERE id = ? AND department_id = ? LIMIT 1`,
-        [programId, departmentId],
-      );
-      if (programRows.length === 0) {
-        const error = new Error("The selected program does not belong to the selected department.");
-        error.statusCode = 400;
-        throw error;
-      }
+    if ((programId && programId !== student.program_id) || (departmentId && departmentId !== student.department_id)) {
+      const error = new Error("Your academic profile has changed. Reload the page before submitting.");
+      error.statusCode = 400;
+      throw error;
     }
-
-    if (status === "submitted" && (!programId || !departmentId || !adviserId)) {
-      const error = new Error("Select a department, program, and adviser before submitting.");
+    programId = student.program_id;
+    departmentId = student.department_id;
+    const [programRows] = await connection.execute(
+      "SELECT id FROM programs WHERE id = ? AND department_id = ? LIMIT 1",
+      [programId, departmentId],
+    );
+    if (!programRows.length) {
+      const error = new Error("Your program does not belong to your department. Contact the administrator to update your academic profile.");
+      error.statusCode = 400;
+      throw error;
+    }
+    if (status === "submitted" && !adviserId) {
+      const error = new Error("Select an adviser from your department before submitting.");
       error.statusCode = 400;
       throw error;
     }
 
     if (adviserId) {
-      if (!student.department_id) {
-        const error = new Error("Your department is not available. Contact your department to update your academic profile.");
-        error.statusCode = 400;
-        throw error;
-      }
-      if (!programId || !departmentId) {
-        const error = new Error("Select a department and program before choosing an adviser.");
-        error.statusCode = 400;
-        throw error;
-      }
-
       const [adviserRows] = await connection.execute(
         `SELECT id
          FROM users
@@ -196,15 +183,6 @@ async function saveManuscript({
         [studentId, adviserId || null, title, abstract || null, keywords || null, manuscriptStatus],
       );
       savedManuscriptId = manuscriptResult.insertId;
-    }
-
-    if (programId && departmentId) {
-      await connection.execute(
-        `UPDATE users
-         SET program_id = ?, department_id = ?
-         WHERE id = ? AND role = 'student' AND is_active = 1`,
-        [programId, departmentId, studentId],
-      );
     }
 
     await connection.execute(

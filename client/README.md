@@ -1,5 +1,7 @@
 # Research Repository Frontend
 
+The Adviser Dashboard review queue shows up to five manuscripts sorted by most recent submission, with a View all link when more are available. Each compact card links to the existing review details route and shows a two-line title with a full-title tooltip, top-right status and a wrapping metadata row separated by middle dots. Student names and dates come from the existing dashboard API; statistics and review integrations are unchanged.
+
 React 19 + TypeScript application built with Vite 8, React Router, and Tailwind CSS 4. It provides public repository pages and Student, Adviser, Department Head, and Administrator workspaces.
 
 ## Installation and commands
@@ -19,6 +21,16 @@ Run the backend separately; see `../backend/README.md`.
 Login and signup accept only valid email addresses ending in `@evsu.edu.ph`. Both forms show an EVSU-specific error before submitting other domains, and the backend enforces the same restriction. Domain matching is case-insensitive and surrounding whitespace is trimmed.
 
 On mobile, login and signup form containers are centered horizontally and vertically in the available space below the header. Taller forms keep their padding and remain scrollable on short screens.
+
+The adviser Review actions container expands inline for approval or revision requests. Approval accepts optional remarks (up to 10000 characters), saved with the approval review and displayed through existing student feedback, department-head review and adviser history views. Revision requests require remarks and a due date. Cancel collapses the form, and submission errors use the shared dismissible toast system.
+
+Adviser and department-head manuscript Review Actions cards share scoped compact styling: 16–18px card padding, 40px buttons with 8px gaps, 6px label spacing, 14px form-field spacing, and 110px remarks textareas. Revision forms are hidden initially, opened by Request revisions, and collapsed by Cancel. Footer actions align right and wrap on narrow screens; existing validation and submission integrations are preserved.
+
+The adviser card displays Approve and Request revisions side by side in one row; the unused Add comment button has been removed.
+
+Approval and revision form footers use the same full-width, equal-width button row for Cancel and the submit action, including the department-head revision form.
+
+The adviser card hides its initial Approve and Request revisions buttons while either inline form is active. Cancel collapses the form and restores those buttons.
 
 ## Environment and API configuration
 
@@ -78,7 +90,7 @@ Loading/error/empty states replace invented counts and sample activity. Empty da
 
 ## Mock data and remaining scope
 
-Submit Manuscript fixes Author 1 to the authenticated student's full name in a read-only field, retains their user ID first, and prevents duplicate coauthors. Draft authors reload in stored order. Adviser options come from the student's authenticated academic department and include advisers from every program in that department. Changing program does not clear the adviser. Missing departments and empty adviser lists display explicit messages; the server verifies author identity and department membership on save/submit.
+Submit Manuscript fixes Author 1 to the authenticated student's full name in a read-only field, retains their user ID first, and prevents duplicate coauthors. Draft authors reload in stored order. Adviser options come from the student's authenticated academic department and include advisers from every program in that department. Program and Department are compact read-only information from that authenticated profile, following the selectable Adviser in one row on desktop and stacked in that order on mobile. Both read-only values share typography and a 38px minimum height aligned with the adviser control. Drafts use the current profile rather than saved academic IDs. Save/submit automatically includes the profile IDs; missing or inconsistent academic assignments block saving/submission with a message to contact the administrator. Empty adviser lists display an explicit message. The server derives academic IDs from the stored profile, validates the program/department relationship and active adviser department, and never updates the profile from submission input.
 
 Dashboard, My Manuscripts, and Manuscript Detail no longer use hardcoded manuscript data. The submission form uses real backend options and saved drafts. Other pre-existing placeholder pages, including standalone Revision Requests, Versions and some other-role summaries, remain outside this integration; do not interpret their sample data as database-backed features.
 
@@ -289,3 +301,29 @@ Dashboard attention and adviser workload share the Student two-column dashboard 
 Reports place the report type and all filters in one desktop row, using three columns on tablet and stacked controls on mobile. Head notifications now use the Student count/filter header, event headings, right-aligned timestamps, unread markers, two-line descriptions and manuscript titles, and whole-row manuscript links. Head-specific mark-as-read actions and server pagination remain available.
 
 Head manuscript lists, research repository, analytics and notifications use HeadEmptyState for one centered empty-state message. Empty notification lists hide the zero count, and Mark all as read is shown only when unread notifications exist; filters remain available.
+
+## Toast notifications
+
+The app mounts one NotificationViewport in App. NotificationMessage adapts page-owned action feedback to notificationService; shared notification types live in src/types/notification.ts. No new dependencies or API contracts are introduced. Toasts use EVSU tokens, consistent padding and a responsive top-right stack with accessible live messages and no Close button. Success/info dismiss after 4 seconds, warning after 5 seconds, and error after 6 seconds. Matching kind/message notifications share one visible toast and one timer; dismissing or unmounting clears timers, and rerenders do not restart the countdown.
+
+Student Submit Manuscript reuses its notice state for both draft and submission success instead of separate banners/timers. Adviser approval shows exactly ?Manuscript approved and forwarded to the department head.? without a return-list link. The existing Back to manuscript reviews link remains. Approval and revision update the local status and hide completed review controls while the existing manuscript-change event refreshes lists. Completed head decisions and student revisions remain protected after their success toast disappears.
+
+Transient action feedback is shared across login/registration, sign-out errors, draft/submission/resubmission, adviser/head decisions, PDF preview/download failures, report export errors, notification update errors, and public/student citation copy actions. Services continue returning results or throwing errors; they never independently display a duplicate toast. Field validation, missing academic-profile guidance, loading/result counts, repository access notes, stored notification history and recoverable ErrorState panels remain persistent contextual UI, including their retry/navigation controls.
+
+Notification tests verify all four durations, programmatic dismissal, duplicate suppression, timer cleanup, accessible presentation, and adviser completion behavior. Run npm test, npm run lint and npm run build from client.
+
+The department-head Manuscript Details page shares the adviser review header, responsive document/sidebar grid, PDF card, compact Review actions, Summary and Version history styling. The current version previews automatically through the existing authenticated head PDF service; historical versions retain their existing preview/download controls. Head approval/revision permissions, toasts, reviewer feedback and similarity reports are preserved. The read-only head repository details layout remains unchanged.
+
+Head manuscript review details use breadcrumb navigation, a title capped at two desktop lines, and actual workflow status/version metadata. The right column contains Review Actions, Manuscript Information, consolidated Review History and newest-first Version History. Compact version rows retain authenticated Preview/Download controls and filename tooltips. Analysis & Insights below the PDF displays existing similarity data only; the API has no AI insight results. Scoped head-manuscript-detail.css keeps two columns on tablets and moves available review controls ahead of the PDF on mobile. Shared ManuscriptPdf compact controls are opt-in, preserving other pages.
+
+Head review details hide the entire Review Actions card unless backend canReview permits actions and the current decision has not already completed locally. Review History uses independent native details/summary accordions, all initially collapsed, in descending review-date order. Collapsed summaries show stage, decision badge, version and date; expanded content retains reviewer, complete multiline feedback, deadline and revision status. Version rows show version, filename and Current without repeated upload metadata. Individual historical downloads remain because the main viewer downloads only the current version; previews never update manuscript.current_version.
+
+The head Manuscript Details Version History is informational only: its per-version Preview and Download buttons have been removed. The main current-version PDF viewer keeps its download/retry controls. Head repository Research Document controls are unchanged.
+
+Head Manuscript Details now integrates version selection into the PDF Manuscript header and removes the sidebar Version History card. The compact selector lists recorded versions newest first with filenames and the actual Current badge, defaults to the latest version, and changes only local preview selection. Preview and Download both reuse the authenticated exact-version head PDF service and existing PDF hook. Switching cancels obsolete requests and releases private object URLs. Main workflow status/current_version and review permissions are unaffected; repository Research Document controls are unchanged.
+
+The version selector beside Download PDF has been removed from Head Manuscript Details. The main viewer previews/downloads the latest recorded PDF; the page header version label remains.
+
+On mobile, the Head PDF Manuscript card keeps its title/filename on the left and Download PDF on the right in one row; long filenames truncate with a tooltip.
+
+On mobile only, Head Manuscript Details uses CSS ordering with one instance of each section: breadcrumbs/header, Manuscript Information, available Review Actions, PDF Manuscript, Analysis & Insights, then Review History. Desktop placement and all interactions are unchanged.

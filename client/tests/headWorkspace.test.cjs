@@ -43,7 +43,7 @@ test('all existing head routes and the private research details route retain nav
     ['/head/analytics','Department analytics'],['/head/reports','Department reports'],['/head/notifications','Department notifications'],['/head/profile','My Profile'],
   ]) {
     const markup=render(AppRoutes,{},path);
-    if (heading) assert(markup.includes('<h1>' + heading + '</h1>'),path);
+    if (heading) assert(new RegExp('<h1[^>]*>' + heading + '</h1>').test(markup),path);
     else assert(!markup.includes('Department head dashboard'),path);
     assert(markup.includes('Department Head workspace'),path);
     for(const destination of ['/head/manuscripts','/head/repository','/head/analytics','/head/reports','/head/notifications','/head/profile'])assert(markup.includes('href="' + destination + '"'),path);
@@ -123,18 +123,25 @@ test('notifications preserve real read states and expose supported idempotent re
 });
 test('head detail preserves history and actual version PDF actions; repository mode has no review actions',()=>{
   const markup=render(pages.Manuscript_Detail,{resource:{data:detail}});
-  assert(markup.includes('Final approve'));
-  assert(markup.includes('Return for revision'));
+  assert(markup.includes('review-detail-grid'));
+  assert(markup.includes('review-document-column'));
+  assert(markup.includes('review-detail-aside'));
+  assert(markup.indexOf('PDF manuscript') < markup.indexOf('Review Actions'));
+  assert(markup.includes('>Approve<'));
+  assert(markup.includes('Request Revisions'));
+  assert(markup.includes('aria-expanded="false"'));
+  assert(!markup.includes('id="head-revision-form"'));
   assert(markup.includes('Stored review feedback'));
-  assert.equal(markup.split('>Download PDF<').length-1,2);
-  assert.equal(markup.split('>Preview PDF<').length-1,2);
-  assert(markup.includes('old.pdf'));
+  assert.equal(markup.split('>Download PDF<').length-1,1);
+  assert.equal(markup.split('>Download<').length-1,0);
+  assert.equal(markup.split('>Preview<').length-1,0);
+  assert(markup.includes('new.pdf'));
   assert(markup.includes('Lead Author'));
   const readonly=render(pages.Manuscript_Detail,{resource:{data:{...detail,permissions:{canEditDraft:false,canReview:false}}}});
-  assert(!readonly.includes('>Final approve<'));
+  assert(!readonly.includes('>Approve<'));
   const research=render(pages.Manuscript_Detail,{resource:{data:detail},repository:true});
-  assert(!research.includes('>Final approve<'));
-  assert(!research.includes('Return for revision'));
+  assert(!research.includes('>Approve<'));
+  assert(!research.includes('Request Revisions'));
   assert(research.includes('Department only'));
   assert(research.includes('Authors:'));
   assert(research.includes('Abstract and keywords'));
@@ -178,3 +185,87 @@ test('reports retain compact sections and expose real PDF/XLSX controls with sup
   assert(!markup.includes('Department research'));assert(!markup.includes('Research keywords'));assert(markup.includes('<polyline'));
   assert(markup.indexOf('2025-02')<markup.indexOf('2026-03'));
  });
+
+test('head review details use breadcrumbs, compact workflow metadata and the required sidebar order', () => {
+  const markup = render(pages.Manuscript_Detail, { resource: { data: { ...detail, versions: [...detail.versions].reverse() } } });
+  assert(markup.includes('aria-label="Breadcrumb"'));
+  assert(!markup.includes('Back to department manuscripts'));
+  assert(!markup.includes('before making a final decision'));
+  assert(markup.includes('head-review-can-act'));
+  assert(markup.includes('Department head review'));
+  assert(markup.includes('head-header-version">Version 2'));
+  const headings = ['Review Actions','Manuscript Information','Review History'];
+  for (let index = 1; index < headings.length; index++) assert(markup.indexOf(headings[index-1]) < markup.indexOf(headings[index]));
+  assert(!markup.includes('>Version History<'));
+  assert(!markup.includes('Select manuscript version'));
+  assert(markup.includes('title="new.pdf"'));
+  assert(!markup.includes('aria-label="Preview PDF: old.pdf"'));
+  assert(markup.includes('Actual Adviser'));
+  assert(markup.includes('Stored review feedback'));
+  assert(markup.includes('Analysis &amp; Insights'));
+  assert(markup.includes('No analysis results recorded.'));
+  const readonly = render(pages.Manuscript_Detail, { resource: { data: { ...detail, status:'approved', permissions:{ canEditDraft:false, canReview:false } } } });
+  assert(!readonly.includes('head-review-can-act'));
+  assert(!readonly.includes('>Approve<'));
+  assert(!readonly.includes('Review Actions'));
+  assert(!readonly.includes('No review action is available'));
+});
+
+test('head history consolidates matching revision decisions and preserves unmatched requests and analysis records', () => {
+  const review = { id:91, reviewer_id:9, reviewer_role:'department_head', reviewer_name:'Recorded Head', decision:'revision_required', remarks:'Clarify the analysis', version_number:2, reviewed_at:'2026-10-10', created_at:'2026-10-10' };
+  const revision = { id:92, manuscript_version_id:10, requested_by:9, reviewer_role:'department_head', reviewer_name:'Recorded Head', remarks:review.remarks, due_date:'2026-10-20', status:'pending', created_at:review.created_at };
+  const markup = render(pages.Manuscript_Detail, { resource: { data: { ...detail, reviews:[review], revisions:[revision], similarityReports:[{ id:93, manuscript_version_id:10, similarity_percentage:0, status:'completed', generated_at:'2026-10-10' }] } } });
+  assert.equal(markup.split('head-history-heading').length-1,1);
+  assert.equal(markup.split('Clarify the analysis').length-1,1);
+  assert(markup.includes('Revision pending'));
+  assert(markup.includes('Recorded Head'));
+  assert(markup.includes('0%'));
+  const empty = render(pages.Manuscript_Detail, { resource: { data: { ...detail, reviews:[], revisions:[] } } });
+  assert(empty.includes('No reviews or revision requests recorded.'));
+});
+
+test('head history uses independent native accordions collapsed by default and preserves full feedback', () => {
+  const feedback = '1. Explain methods.\n2. Include evidence.\n\nKeep this paragraph.';
+  const older = { id:71, reviewer_role:'adviser', reviewer_name:'Earlier Adviser', decision:'approved', remarks:'Earlier feedback', version_number:1, reviewed_at:'2026-10-01' };
+  const newer = { ...older, id:72, reviewer_role:'department_head', reviewer_name:'Latest Head', decision:'revision_required', remarks:feedback, version_number:2, reviewed_at:'2026-10-10' };
+  const markup = render(pages.Manuscript_Detail, { resource: { data: { ...detail, reviews:[older,newer] } } });
+  assert.equal((markup.match(/<details class="head-review-accordion">/g) || []).length,2);
+  assert(!markup.includes('<details open'));
+  assert(!markup.includes('name="head-review'));
+  assert(markup.indexOf('Department Head Review') < markup.indexOf('Adviser Review'));
+  assert(markup.includes(feedback));
+  assert(markup.includes('head-history-reviewer">Latest Head'));
+  assert(!markup.includes('Uploaded Oct'));
+  assert(!markup.includes('>Download<'));
+  assert(markup.includes('>Download PDF<'));
+});
+
+test('PDF viewer uses latest version without a selector and preserves current_version', async () => {
+  const { HeadManuscriptPdf } = require('../src/components/workspace/HeadManuscriptPdf.tsx');
+  const { HeadVersionPdf } = require('../src/components/workspace/HeadVersionPdf.tsx');
+  const pdfHook = require('../src/hooks/useManuscriptPdf.ts');
+  const api = require('../src/services/headWorkspaceService.ts');
+  const originals = { state:React.useState, callback:React.useCallback, effect:React.useEffect, event:React.useEffectEvent, hook:pdfHook.useManuscriptPdf, api:api.getHeadManuscriptPdf };
+  const requests = [];
+  React.useCallback = callback => callback;
+  React.useEffect = () => {};
+  React.useEffectEvent = callback => callback;
+  api.getHeadManuscriptPdf = async (token,id,versionId) => { requests.push({token,id,versionId}); return new Blob(['PDF'],{type:'application/pdf'}); };
+  pdfHook.useManuscriptPdf = (token,id,filename,versionId,loadFile) => ({ previewUrl:'blob:version-'+versionId, loading:null, error:'', loadPdf:() => loadFile(token,id) });
+  const manuscript = { ...detail, versions:[...detail.versions].reverse() };
+  try {
+    const initial = HeadManuscriptPdf({manuscript,token:'head-session'});
+    assert.equal(initial.props.version.id,10);
+    assert.equal(initial.props.versionSelector,undefined);
+    assert.equal(initial.props.version.file_name,'new.pdf');
+    const viewer = HeadVersionPdf(initial.props);
+    const controls = viewer.props.children[0].props.children[1];
+    await controls.props.children.props.onClick();
+    assert.deepEqual(requests,[{token:'head-session',id:101,versionId:10}]);
+    assert.equal(viewer.props.children[2].props.src,'blob:version-10#toolbar=0&navpanes=0&view=FitH');
+    assert.equal(manuscript.current_version,2);
+  } finally {
+    React.useState=originals.state; React.useCallback=originals.callback; React.useEffect=originals.effect; React.useEffectEvent=originals.event;
+    pdfHook.useManuscriptPdf=originals.hook; api.getHeadManuscriptPdf=originals.api;
+  }
+});

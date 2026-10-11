@@ -64,8 +64,8 @@ test('Copy APA button invokes Clipboard API and updates the live feedback region
   const { ResearchCitation } = require('../src/components/student/ResearchCitation.tsx');
   const originalState = React.useState, originalEffect = React.useEffect;
   const originalNavigator = Object.getOwnPropertyDescriptor(global, 'navigator');
-  let feedback = '', copied = '';
-  React.useState = () => [feedback, value => { feedback = value; }];
+  let feedback = '', copied = '', kind = 'success', slot = 0;
+  React.useState = () => slot++ % 2 === 0 ? [feedback, value => { feedback = value; }] : [kind, value => { kind = value; }];
   React.useEffect = () => {};
   Object.defineProperty(global, 'navigator', { configurable: true, value: { clipboard: { writeText: async value => { copied = value; } } } });
   try {
@@ -76,7 +76,8 @@ test('Copy APA button invokes Clipboard API and updates the live feedback region
     assert.equal(copied, citation.text);
     assert.equal(feedback, 'APA citation copied.');
     const result = ResearchCitation({ citation });
-    assert.equal(result.props.children.at(-1).props.role, 'status');
+    assert.equal(result.props.children.at(-1).props.kind, 'success');
+    assert.equal(result.props.children.at(-1).props.message, 'APA citation copied.');
     global.navigator.clipboard.writeText = async () => { throw new Error('Denied'); };
     result.props.action.props.children[0].props.onClick();
     await new Promise(resolve => setImmediate(resolve));
