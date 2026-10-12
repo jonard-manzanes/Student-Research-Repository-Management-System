@@ -586,6 +586,13 @@ textarea {
   align-self: flex-start;
 }
 
+@media (max-width: 767px) {
+  .submit-form .add-author-button {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 .keyword-list {
   display: flex;
   flex-wrap: wrap;

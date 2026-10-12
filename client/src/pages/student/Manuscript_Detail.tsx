@@ -145,7 +145,7 @@ export default function Manuscript_Detail() {
                     {version.change_summary && <p className="manuscript-feedback-remarks">{version.change_summary}</p>}
                     </div>
                     {version.version_number === data.current_version && data.file_name?.trim()
-                      ? <ManuscriptPdf key={data.id + ":" + data.current_version + ":" + data.file_name} fileName={data.file_name} pdf={pdf} isActive={activeTab === "versions"} idPrefix={"manuscript-version-" + version.id + "-pdf"} />
+                      ? <ManuscriptPdf showPreview={false} key={data.id + ":" + data.current_version + ":" + data.file_name} fileName={data.file_name} pdf={pdf} isActive={activeTab === "versions"} idPrefix={"manuscript-version-" + version.id + "-pdf"} />
                       : <p className="manuscript-detail-note">{version.version_number === data.current_version ? "No PDF is attached to this version." : "Preview and download are unavailable for previous versions."}</p>}
                   </li>)}
                 </ul>}

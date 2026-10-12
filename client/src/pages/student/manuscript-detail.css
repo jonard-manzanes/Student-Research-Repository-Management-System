@@ -123,8 +123,8 @@
 .manuscript-version-row > [id$="-pdf-actions"] > .student-page-actions { grid-column: 2; grid-row: 1; justify-content: flex-end; }
 .manuscript-version-row > [id$="-pdf-actions"] > :not(.student-page-actions) { grid-column: 1 / -1; }
 @media (max-width: 600px) {
-  .manuscript-version-row { grid-template-columns: minmax(0, 1fr); }
-  .manuscript-version-row > [id$="-pdf-actions"] > .student-page-actions { grid-column: 1; grid-row: auto; justify-content: flex-start; }
+  .manuscript-version-row { gap: 8px; }
+  .manuscript-version-row > [id$="-pdf-actions"] > .student-page-actions { flex-wrap: nowrap; }
 }
 
 .manuscript-revision-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 12px; border-left: 3px solid var(--warning); background: var(--surface-subtle); }
