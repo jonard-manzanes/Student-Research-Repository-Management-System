@@ -33,7 +33,8 @@ export default function Review_History() {
     </form></Card>
     <p id="history-filter-help" className="history-count">Decision filters match any review in a manuscript; timelines show all its decisions.</p>
     {isLoading ? <Card><LoadingState label="Loading your review history" /></Card> : error ? <Card><ErrorState description={error} /><Button onClick={refresh}>Try again</Button></Card> : data && <>
-      <p className="history-count" role="status">{result.total} manuscript{result.total === 1 ? "" : "s"} · {result.reviewCount} review decision{result.reviewCount === 1 ? "" : "s"}</p>
+      <div className="result-count-group">
+<p className="history-count" role="status">{result.total} manuscript{result.total === 1 ? "" : "s"} · {result.reviewCount} review decision{result.reviewCount === 1 ? "" : "s"}</p>
       {!result.groups.length ? <Card><WorkspaceEmptyState title={filtered ? "No matching reviews" : "No review history yet"} description={filtered ? "Try another title, student or decision." : "Your completed adviser reviews will appear here."} action={filtered ? <Button onClick={() => setParams({})}>Clear filters</Button> : undefined} /></Card> : <div className="history-records">
         {result.groups.map(group => <Card key={group.key}>
           <div className="history-record-heading"><h2>{group.title || "Manuscript metadata unavailable"}</h2><WorkspaceStatus status={group.reviews[0].decision === "approved" ? "Approved" : "Revision requested"} /></div>
@@ -44,7 +45,8 @@ export default function Review_History() {
           </details>
         </Card>)}
       </div>}
-      {result.totalPages > 1 && <nav className="student-page-actions" aria-label="Review history pagination"><Button disabled={result.page === 1} onClick={() => update("page", String(result.page - 1))}>Previous</Button><span>Page {result.page} of {result.totalPages}</span><Button disabled={result.page === result.totalPages} onClick={() => update("page", String(result.page + 1))}>Next</Button></nav>}
+      </div>
+{result.totalPages > 1 && <nav className="student-page-actions" aria-label="Review history pagination"><Button disabled={result.page === 1} onClick={() => update("page", String(result.page - 1))}>Previous</Button><span>Page {result.page} of {result.totalPages}</span><Button disabled={result.page === result.totalPages} onClick={() => update("page", String(result.page + 1))}>Next</Button></nav>}
     </>}
   </WorkspacePage>;
 }

@@ -87,7 +87,8 @@ export default function Manuscript_Reviews() {
 
   return (
     <div className="role-page adviser-review-page">
-      <header className="review-page-header">
+      <div className="result-count-group">
+<header className="review-page-header">
         <div>
           <h1>Manuscript reviews</h1>
           <p>Manuscripts currently waiting for your adviser review.</p>
@@ -113,6 +114,7 @@ export default function Manuscript_Reviews() {
           />
         )}
       </Card>
+</div>
     </div>
   );
 }

@@ -101,7 +101,7 @@ export default function My_Manuscript() {
       </div>
       </Card>
       {isLoading ? <Card><LoadingState label="Loading your manuscripts" /></Card> : error ? <Card><ErrorState title="Unable to load your manuscripts" description={error} /><div className="student-page-actions"><Button onClick={refresh}>Try again</Button></div></Card> : data && (<>
-      <div className="manuscript-results">
+      <div className="manuscript-results result-count-group">
       <p className="student-result-description" role="status">
         {data.pagination.total === 0 ? "No manuscripts found" : `${data.pagination.total} manuscript${data.pagination.total === 1 ? "" : "s"} found`}
       </p>

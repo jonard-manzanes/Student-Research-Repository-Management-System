@@ -144,7 +144,8 @@ export default function ExploreResearchPage() {
           </div>
         )}
       </Card>
-      <div id="repository-results" className="repository-results-heading">
+      <div className="result-count-group">
+<div id="repository-results" className="repository-results-heading">
         <p role="status">
           {matching.length
             ? `${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, matching.length)} of ${matching.length} manuscripts`
@@ -178,7 +179,8 @@ export default function ExploreResearchPage() {
           />
         </Card>
       )}
-      {pages > 1 && (
+      </div>
+{pages > 1 && (
         <nav className="repository-pagination" aria-label="Research pagination">
           <Button disabled={page === 1} onClick={() => changePage(page - 1)}>
             Previous

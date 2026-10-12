@@ -34,7 +34,7 @@ export default function Repository_Detail({ repositoryPath = "/student/repositor
       <ResearchCitation key={data.id} citation={getStudentRepositoryCitation(data)} />
       <StudentSection title="Research Document" className="student-repository-document"
         description={[data.current_version ? "Version " + data.current_version : null, data.file_name || "No PDF recorded", "Read-only"].filter(Boolean).join(" · ")}>
-        {data.file_name && <div className="manuscript-detail"><ManuscriptPdf fileName={data.file_name} pdf={pdf} previewLabel={"Research version " + data.current_version + " PDF preview"} /></div>}
+        {data.file_name && <div className="manuscript-detail"><ManuscriptPdf compact showPreview={false} fileName={data.file_name} pdf={pdf} previewLabel={"Research version " + data.current_version + " PDF preview"} /></div>}
       </StudentSection>
     </>}
   </StudentPage></div>;

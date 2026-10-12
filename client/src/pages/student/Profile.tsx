@@ -30,7 +30,7 @@ export default function StudentProfile() {
             <span className="student-profile-initials" aria-hidden="true">{initials}</span>
             <div><h2>{name}</h2><p>{user?.email || "Email unavailable"}</p></div>
           </div>
-          <Button type="button" onClick={() => setPasswordOpen(true)} disabled={!user}>Change Password</Button>
+          <Button type="button" onClick={() => setPasswordOpen(true)} disabled={!user}>Security</Button>
           </div>
         </Card>
         <StudentSection title="Account information" description="Your signed-in student account.">

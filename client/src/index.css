@@ -1,6 +1,15 @@
 @import "tailwindcss";
 @import "./theme.css";
 
+.result-count-group.result-count-group {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
+.result-count-group > :first-child { margin-bottom: 0; }
+.result-count-group > :nth-child(2) { margin-top: 0; }
+
 :root {
   font-family: "Segoe UI", Arial, sans-serif;
   color: var(--text);
@@ -2066,6 +2075,21 @@ a {
 
 .sidebar-signout {
   border-radius: 4px;
+}
+
+@media (max-width: 800px) {
+  .workspace-sidebar .sidebar-signout {
+    margin-top: 0;
+    border: 0;
+    padding: 9px 10px;
+    color: var(--on-primary);
+    background: transparent;
+    transition: color 0.15s, background 0.15s;
+  }
+  .workspace-sidebar .sidebar-signout:hover {
+    color: var(--primary-hover);
+    background: var(--accent-soft);
+  }
 }
 
 .login-panel .login-form {

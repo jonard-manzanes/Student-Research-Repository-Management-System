@@ -8,13 +8,14 @@
 .student-repository-document > .manuscript-detail > [id$="-pdf-actions"] > .student-page-actions { grid-column: 2; grid-row: 1; justify-content: flex-end; }
 .student-repository-document > .manuscript-detail > [id$="-pdf-actions"] > :not(.student-page-actions) { grid-column: 1 / -1; min-width: 0; }
 @media (max-width: 700px) {
-  .student-page .student-repository-document { grid-template-columns: minmax(0, 1fr); padding: 12px 16px; }
-  .student-repository-document > .manuscript-detail > [id$="-pdf-actions"] > .student-page-actions { grid-column: 1; grid-row: auto; justify-content: flex-start; }
+  .student-page .student-repository-document { gap: 8px; }
+  .student-repository-document > .manuscript-detail > [id$="-pdf-actions"] > .student-page-actions { flex-wrap: nowrap; gap: 8px; }
 }
 .student-citation-text { margin: 0 0 10px; padding-left: 24px; text-indent: -24px; line-height: 1.8; font-size: 14px; }
 .student-page .student-repository-citation { padding: 12px 16px; }
 .student-repository-citation > .student-section-heading { align-items: center; margin-bottom: 10px; }
 .student-citation-actions { justify-content: flex-end; }
+.student-repository-citation .student-citation-copy { padding: 0; border: 0; background: transparent; }
 .student-citation-note { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 0 0 6px; }
 .student-citation-details { color: var(--muted); font-size: 12px; line-height: 1.6; }
 .student-citation-details summary { cursor: pointer; width: fit-content; }
@@ -22,7 +23,11 @@
 .student-citation-details ul { margin: 6px 0; padding-left: 18px; }
 .student-citation-feedback { display: block; color: var(--muted); font-size: 12px; }
 .student-citation-feedback:not(:empty) { margin-top: 6px; }
-@media (max-width: 700px) { .student-repository-citation > .student-section-heading { flex-direction: column; align-items: flex-start; gap: 8px; } .student-citation-actions { width: 100%; justify-content: flex-start; } }
+@media (max-width: 700px) {
+  .student-repository-citation > .student-section-heading { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 8px; }
+  .student-repository-citation > .student-section-heading > div:first-child { min-width: 0; flex: 1; }
+  .student-repository-citation .student-citation-actions { width: auto; flex-shrink: 0; justify-content: flex-end; }
+}
 .student-research-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -47,7 +47,8 @@ export default function My_Advices() {
     </Card>
     {isLoading ? <Card><LoadingState label="Loading your assigned students" /></Card> : error ?
       <Card><ErrorState title="Could not load advisees" description={error} /><Button onClick={refresh}>Try again</Button></Card> : data && <>
-      <p className="advisee-result-count" role="status">{manuscripts.length} manuscript{manuscripts.length === 1 ? "" : "s"} ? {totalStudents} assigned student{totalStudents === 1 ? "" : "s"}
+      <div className="result-count-group">
+<p className="advisee-result-count" role="status">{manuscripts.length} manuscript{manuscripts.length === 1 ? "" : "s"} ? {totalStudents} assigned student{totalStudents === 1 ? "" : "s"}
         {filtered && <span> ? Showing {matchingManuscripts.length} manuscript{matchingManuscripts.length === 1 ? "" : "s"} and {matchingStudents} student{matchingStudents === 1 ? "" : "s"}</span>}
       </p>
       {matchingManuscripts.length > 0 && <div className="advisee-records">{matchingManuscripts.map(manuscript =>
@@ -84,6 +85,7 @@ export default function My_Advices() {
           description={filtered ? "Try another student name, manuscript title or status." : "Assigned students and their manuscript progress will appear here."}
           action={filtered ? <Button onClick={() => { setSearch(""); setStatus("all"); }}>Clear filters</Button> : undefined} />
       </Card>}
+</div>
     </>}
   </WorkspacePage>;
 }

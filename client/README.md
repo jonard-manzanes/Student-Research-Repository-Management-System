@@ -1,5 +1,7 @@
 # Research Repository Frontend
 
+Result-count labels above manuscript/research cards, review lists, feedback lists and department tables use a shared 5px spacing group, including Student My Manuscripts, repositories, Adviser My Advisees/Review History/Manuscript Reviews, Department Head manuscript/final-review tables and Public Explore. Notification count/filter headers use a 5px bottom margin. Card and row spacing, filters, typography and APIs are preserved; Admin pages without result counts are unchanged.
+
 The Adviser Dashboard review queue shows up to five manuscripts sorted by most recent submission, with a View all link when more are available. Each compact card links to the existing review details route and shows a two-line title with a full-title tooltip, top-right status and a wrapping metadata row separated by middle dots. Student names and dates come from the existing dashboard API; statistics and review integrations are unchanged.
 
 React 19 + TypeScript application built with Vite 8, React Router, and Tailwind CSS 4. It provides public repository pages and Student, Adviser, Department Head, and Administrator workspaces.

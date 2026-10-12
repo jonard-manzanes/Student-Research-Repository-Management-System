@@ -78,14 +78,16 @@ export default function Research_Repository({ repositoryPath = "/student/reposit
         </div>}
       </Card>
       {isLoading ? <Card><LoadingState label="Loading research repository" /></Card> : error ? <Card><ErrorState description={error} /><Button onClick={refresh}>Try again</Button></Card> : data && <>
-      <p className="student-result-description" role="status">{data.pagination.total} research record{data.pagination.total === 1 ? "" : "s"} found</p>
+      <div className="result-count-group">
+<p className="student-result-description" role="status">{data.pagination.total} research record{data.pagination.total === 1 ? "" : "s"} found</p>
       {records.length === 0 ? <Card>
         <StudentEmptyState title="No research found">{query || hasFilters ? "Try another search or clear a filter to browse more research." : "Approved and archived research will appear here when the required reviews are complete."}</StudentEmptyState>
         {(query || hasFilters) && <Button onClick={clearSearch}>Clear search &amp; filters</Button>}
       </Card> : <div className="student-research-grid">
         {records.map(record => <StudentResearchCard key={record.id} record={record} compact detailsTo={repositoryPath + "/" + record.id} />)}
       </div>}
-      {data.pagination.totalPages > 1 && <nav className="student-page-actions" aria-label="Repository pagination">
+      </div>
+{data.pagination.totalPages > 1 && <nav className="student-page-actions" aria-label="Repository pagination">
         <Button disabled={data.pagination.page === 1} onClick={() => { const next = new URLSearchParams(params); next.set("page", String(data.pagination.page - 1)); setParams(next); }}>Previous</Button>
         <span>Page {data.pagination.page} of {data.pagination.totalPages}</span>
         <Button disabled={data.pagination.page === data.pagination.totalPages} onClick={() => { const next = new URLSearchParams(params); next.set("page", String(data.pagination.page + 1)); setParams(next); }}>Next</Button>

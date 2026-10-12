@@ -71,7 +71,7 @@ test('Copy APA button invokes Clipboard API and updates the live feedback region
   try {
     const citation = generateApaCitation(metadata);
     const tree = ResearchCitation({ citation });
-    tree.props.action.props.children[0].props.onClick();
+    tree.props.action.props.children.props.onClick();
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(copied, citation.text);
     assert.equal(feedback, 'APA citation copied.');
@@ -79,7 +79,7 @@ test('Copy APA button invokes Clipboard API and updates the live feedback region
     assert.equal(result.props.children.at(-1).props.kind, 'success');
     assert.equal(result.props.children.at(-1).props.message, 'APA citation copied.');
     global.navigator.clipboard.writeText = async () => { throw new Error('Denied'); };
-    result.props.action.props.children[0].props.onClick();
+    result.props.action.props.children.props.onClick();
     await new Promise(resolve => setImmediate(resolve));
     assert.match(feedback, /Copy unavailable/);
   } finally {
@@ -115,32 +115,10 @@ test('citation section has header actions, italic title, concise note and collap
   assert.match(markup, /<h2>Cite this Research<\/h2>/);
   assert.match(markup, /<em>Recorded manuscript<\/em>/);
   assert.match(markup, /<p class="student-citation-note">APA 7 draft · Verify incomplete citation details\. Permanent public link unavailable\.<\/p>/);
-  assert.match(markup, /disabled=""[^>]*title="No permanent public repository link is available\.">Copy Link/);
+  assert.doesNotMatch(markup, /Copy Link/);
   assert.match(markup, /<details class="student-citation-details"><summary>Citation details/);
   assert.doesNotMatch(markup, /<details[^>]*open/);
   assert.ok(markup.indexOf('Copy APA') < markup.indexOf('student-citation-text'));
-  assert.ok(markup.indexOf('Copy Link') < markup.indexOf('student-citation-text'));
+
 });
 
-test('Copy Link button copies the verified permalink and shows brief success feedback', async () => {
-  const React = require('react');
-  const { ResearchCitation } = require('../src/components/student/ResearchCitation.tsx');
-  const originalState = React.useState, originalEffect = React.useEffect;
-  const originalNavigator = Object.getOwnPropertyDescriptor(global, 'navigator');
-  let feedback = '', copied = '';
-  React.useState = () => [feedback, value => { feedback = value; }];
-  React.useEffect = () => {};
-  Object.defineProperty(global, 'navigator', { configurable: true, value: { clipboard: { writeText: async value => { copied = value; } } } });
-  try {
-    const citation = generateApaCitation({ ...metadata, availability: 'public_repository', repositoryName: 'Recorded Repository', repositoryUrl: 'https://repository.example.edu/handle/123' });
-    const tree = ResearchCitation({ citation });
-    assert.equal(tree.props.action.props.children[1].props.disabled, false);
-    tree.props.action.props.children[1].props.onClick();
-    await new Promise(resolve => setImmediate(resolve));
-    assert.equal(copied, citation.permanentUrl);
-    assert.equal(feedback, 'Research link copied.');
-  } finally {
-    React.useState = originalState; React.useEffect = originalEffect;
-    if (originalNavigator) Object.defineProperty(global, 'navigator', originalNavigator); else delete global.navigator;
-  }
-});

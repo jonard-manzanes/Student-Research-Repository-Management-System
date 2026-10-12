@@ -30,7 +30,8 @@ export function HeadManuscriptCollection({ resource, query, update, clear, final
       {(query.search || query.programId || (!finalReviewsOnly && query.status !== "all")) && <Button variant="quiet" onClick={clear}>Clear filters</Button>}
     </form>
     <HeadContentState resource={resource} unavailable="Department manuscript records are unavailable.">
-      {records.length > 0 && <p className="head-result-count" role="status">{resource.data?.pagination.total ?? 0} manuscripts</p>}
+      <div className="result-count-group">
+{records.length > 0 && <p className="head-result-count" role="status">{resource.data?.pagination.total ?? 0} manuscripts</p>}
       {!records.length ? <HeadEmptyState>{query.search || query.programId || (!finalReviewsOnly && query.status !== "all") ? "No manuscripts match your search or filters." : finalReviewsOnly ? "No manuscripts are awaiting final review." : "No department manuscripts are available yet."}</HeadEmptyState> : <div className="head-table-scroll">
         <table className="head-manuscript-table">
           <caption className="sr-only">{finalReviewsOnly ? "Manuscripts awaiting department head review" : "Department manuscripts"}</caption>
@@ -45,7 +46,8 @@ export function HeadManuscriptCollection({ resource, query, update, clear, final
           </tr>)}</tbody>
         </table>
       </div>}
-      {resource.data && <HeadPaginationControls pagination={resource.data.pagination} onPage={page => update("page", page)} />}
+      </div>
+{resource.data && <HeadPaginationControls pagination={resource.data.pagination} onPage={page => update("page", page)} />}
     </HeadContentState>
   </>;
 }

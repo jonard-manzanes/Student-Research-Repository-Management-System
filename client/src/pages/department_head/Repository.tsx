@@ -41,14 +41,16 @@ export default function HeadRepository({ resource: supplied }: { resource?: Head
       <p className="head-note">Department-only access. Research year uses the recorded approval date, or archive/submission date when unavailable.</p>
     </StudentSection>
     <HeadContentState resource={resource} unavailable="Department research is unavailable.">
-      {records.length > 0 && <p className="head-result-count" role="status">{resource.data?.pagination.total ?? 0} research records found</p>}
+      <div className="result-count-group">
+{records.length > 0 && <p className="head-result-count" role="status">{resource.data?.pagination.total ?? 0} research records found</p>}
       {!records.length ? <HeadEmptyState>No approved research matches your search or filters.</HeadEmptyState> :
         <div className="student-research-grid head-research-grid">{records.map(record => <StudentResearchCard key={record.id}
           record={{ id: String(record.id), title: record.title, authors: record.members.map(member => member.first_name + " " + member.last_name), program: record.program_name ?? undefined,
             year: record.research_year ?? undefined, abstract: record.abstract ?? undefined, keywords: getManuscriptKeywords(record.keywords), status: "Restricted" }}
           detailsTo={"/head/repository/" + record.id} accessLabel="Department only" actionLabel="View Research"
           metadata={<p className="head-note">{manuscriptStatusLabels[record.status]}{record.department_name ? " · " + record.department_name : ""}</p>} />)}</div>}
-      {resource.data && <HeadPaginationControls pagination={resource.data.pagination} onPage={page => update("page", page)} />}
+      </div>
+{resource.data && <HeadPaginationControls pagination={resource.data.pagination} onPage={page => update("page", page)} />}
     </HeadContentState>
   </HeadPage>;
 }

@@ -11,7 +11,8 @@ export function ManuscriptFeedback({ manuscript, today = new Date(), excludeRevi
   if (!allEntries.length) return <StudentEmptyState title="No revision requests">No review feedback has been recorded yet.</StudentEmptyState>;
   return <>
     {!manuscript.revisions.length && <p className="manuscript-detail-note">No revision requests. Recorded review feedback is shown below.</p>}
-    <p className="manuscript-detail-note" role="status">{entries.length} {entries.length === 1 ? "record" : "records"}</p>
+    <div className="result-count-group">
+<p className="manuscript-detail-note" role="status">{entries.length} {entries.length === 1 ? "record" : "records"}</p>
     <ul className="manuscript-feedback-list">
     {entries.map(({ key, review, revision }) => {
       const role = review?.reviewer_role || revision?.reviewer_role;
@@ -39,5 +40,6 @@ export function ManuscriptFeedback({ manuscript, today = new Date(), excludeRevi
       </li>;
     })}
   </ul>
+</div>
   </>;
 }
