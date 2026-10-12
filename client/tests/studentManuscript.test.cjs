@@ -194,18 +194,13 @@ const { getManuscriptProgress, getManuscriptFeedback, formatRevisionRemainingTim
 function progressFor(status, reviews = []) {
   return getManuscriptProgress({ status, current_version: 2, submitted_at: status === 'draft' ? null : '2026-10-01', reviews }).map(step => step.state);
 }
-test('approval progress reflects current workflow stages including revisions, drafts and archival', () => {
-  assert.deepEqual(progressFor('draft'), ['upcoming', 'upcoming', 'upcoming', 'upcoming']);
-  assert.deepEqual(progressFor('submitted'), ['current', 'upcoming', 'upcoming', 'upcoming']);
-  for (const status of ['under_adviser_review', 'revision_required']) assert.deepEqual(progressFor(status), ['completed', 'current', 'upcoming', 'upcoming']);
-  for (const status of ['adviser_approved', 'under_department_head_review', 'department_head_revision_required']) assert.deepEqual(progressFor(status), ['completed', 'completed', 'current', 'upcoming']);
-  assert.deepEqual(progressFor('approved'), ['completed', 'completed', 'completed', 'current']);
-  assert.deepEqual(progressFor('archived'), ['completed', 'completed', 'completed', 'completed']);
-});
-test('rejected progress uses current-version evidence and never invents a rejecting reviewer', () => {
-  assert.deepEqual(progressFor('rejected'), ['completed', 'upcoming', 'upcoming', 'upcoming']);
-  assert.deepEqual(progressFor('rejected', [{ reviewer_role: 'adviser', decision: 'rejected', version_number: 1 }]), ['completed', 'upcoming', 'upcoming', 'upcoming']);
-  assert.deepEqual(progressFor('rejected', [{ reviewer_role: 'department_head', decision: 'rejected', version_number: 2 }]), ['completed', 'completed', 'current', 'upcoming']);
+test('progress shows pending reviewers and does not invent missing approvals', () => {
+  assert.deepEqual(progressFor('draft'), ['upcoming','upcoming','upcoming','upcoming']);
+  assert.deepEqual(progressFor('submitted'), ['completed','current','upcoming','upcoming']);
+  assert.deepEqual(progressFor('revision_required'), ['completed','revision','upcoming','upcoming']);
+  assert.deepEqual(progressFor('under_department_head_review'), ['completed','upcoming','current','upcoming']);
+  assert.deepEqual(progressFor('approved'), ['completed','upcoming','upcoming','completed']);
+  assert.deepEqual(progressFor('rejected', [{id:1,reviewer_role:'department_head',decision:'rejected',version_number:2}]), ['completed','upcoming','revision','upcoming']);
 });
 test('feedback merges matching revision decisions while preserving identity, version and request state', () => {
   const review = { id: 10, reviewer_role: 'adviser', reviewer_name: 'Actual Adviser', version_number: 2, decision: 'revision_required', remarks: 'Clarify methods', reviewed_at: '2026-10-08T10:00:00Z', created_at: '2026-10-08T10:00:00Z' };

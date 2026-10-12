@@ -63,6 +63,8 @@ Public routes: /, /explore, /explore/:id, /verify, /about, /login, /register.
 
 Student workspace: /student, /student/manuscripts, /student/manuscripts/:id, /student/submit, /student/repository, /student/repository/:id, /student/notifications, /student/profile, /student/revisions, /student/versions.
 
+Submit Manuscript displays the academic year as a read-only field fixed at `2026-2027`, including after resetting the form.
+
 Adviser workspace: /adviser with reviews, reviews/:id, advisees, repository, history, profile.
 
 Department Head workspace: /head with manuscripts, manuscripts/:id, approvals, repository, repository/:id, analytics, reports, notifications, profile.
@@ -343,3 +345,7 @@ My Manuscripts toolbar now uses a full-width mobile search row followed by a fle
 Adviser result cards (My Advisees, Review History, repository and dashboard review queue), Department Head repository cards, and Admin activity cards use 8px vertical gaps. Existing result-count groups retain their 5px gap; table rows, statistic cards and internal card spacing are unchanged.
 
 Shared page spacing uses 12px between major sections, 4px from page titles to descriptions, 8px from section headings to content, and 8px vertical result-card gaps. Result-count groups retain 5px gaps. Student and Admin simple cards use 12px vertical/16px horizontal padding; review cards retain 16px padding and complex form, table, modal and PDF layouts retain their intentional internal spacing. Desktop and mobile overrides share these standards. No routes, APIs or behavior were changed.
+
+My Advisees groups unique assigned students into compact cards with their recorded program and filtered manuscript count. Each manuscript appears under its associated students with a clamped linked title, version, review stage and status. Searches match student names or manuscript titles; status filters apply to manuscripts and hide empty groups except the explicit No manuscripts filter. Result totals count unique visible manuscripts and students. Active adviser revision deadlines are confirmed through the existing manuscript detail API before a deadline-management link is shown. Cards use 16px desktop/12px mobile padding and 10px list gaps.
+
+Review Progress retains four ordered stages with 4px status lines and matching backgrounds: green completed/approved (`#DCFCE7`), red needs revision (`#FEE2E2`), yellow pending review (`#FFF8DB`), and neutral not started with a gray dashed line. The active workflow stage retains its rounded corners. Reviewer labels use the latest recorded decision and current workflow; a newer resubmission makes the requesting reviewer pending while preserving earlier approvals. Final Approval is shown separately as Approved or Not Reached.

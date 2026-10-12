@@ -77,10 +77,8 @@ export default function Manuscript_Detail() {
     <div className="manuscript-details-page">
       <Breadcrumbs items={[{ label: "My Manuscripts", to: "/student/manuscripts" }, { label: "Manuscript Details" }]} />
       <StudentPage title={data && !showLoading && !error ? data.title : "Manuscript Details"}
-        action={canResubmit && !showLoading && !error ? <Link className="button button-primary" to={{ pathname: location.pathname, search: location.search, hash: "#resubmit-manuscript" }}>Resubmit Manuscript</Link> : undefined}
         headerContent={data && !showLoading && !error ? <div className="manuscript-header-metadata">
           <span className={"status-badge status-" + manuscriptStatusTone(data.status)}>{manuscriptCardStatusLabels[data.status]}</span>
-          <span>Latest version: v{data.current_version}</span>
         </div> : undefined}>
         <div className="manuscript-detail">
           {deadlineExpired && <p className="manuscript-revision-error" role="status">{REVISION_DEADLINE_PASSED}</p>}
@@ -104,8 +102,8 @@ export default function Manuscript_Detail() {
                 {data.status === "draft" && <p className="manuscript-detail-note">This draft has not been submitted for review.</p>}
                 {data.status === "rejected" && <p className="manuscript-detail-note">Review closed: this manuscript was rejected.</p>}
                 <ol className="manuscript-progress" aria-label="Manuscript approval progress">
-                  {progress.map(step => <li key={step.label} className={"progress-" + step.state} aria-current={step.state === "current" ? "step" : undefined}>
-                    <strong>{step.label}</strong><span>{step.state === "completed" ? "Completed" : step.state === "current" ? data.status === "rejected" ? "Review closed" : "Current stage" : "Upcoming"}</span>
+                  {progress.map(step => <li key={step.label} className={"progress-" + step.state + (step.isActive ? " progress-active" : "")} aria-current={step.isActive ? "step" : undefined}>
+                    <strong>{step.label}</strong><span>{step.status}</span>
                   </li>)}
                 </ol>
               </StudentSection>
@@ -127,7 +125,7 @@ export default function Manuscript_Detail() {
             </section>
             <section id="revision-requests" role="tabpanel" aria-labelledby="manuscript-tab-feedback" tabIndex={0}
               hidden={activeTab !== "feedback"} className="manuscript-tab-panel">
-              <StudentSection title="Feedback & Revisions">
+              <StudentSection title="Revisions">
                 {canResubmit && revision && <ManuscriptResubmission key={data.id + ":" + revision.id} manuscript={data} revision={revision} token={token} today={today}
                   onSubmitted={() => { setCompletedRevision({ id: data.id, revisionId: revision.id }); setSubmissionMessage({ id: data.id, revisionId: revision.id, text: "Revision submitted successfully. Your manuscript has returned to review." }); selectTab(0); tabRefs.current[0]?.focus(); }} />}
                 {needsRevision && !canResubmit && !deadlineExpired && <p className="manuscript-detail-note">Resubmission is available to research members only while an eligible revision request is active.</p>}

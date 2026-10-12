@@ -53,7 +53,7 @@ test('details use full title, breadcrumbs, three accessible tabs and one Overvie
   assert.match(markup, /id="manuscript-tab-feedback"[^>]*aria-selected="false"[^>]*tabindex="-1"/);
   const header = markup.slice(0, markup.indexOf('role="tablist"'));
   assert.doesNotMatch(header, /Review stage:/);
-  assert.match(header, /Latest version: v2/);
+  assert.doesNotMatch(header, /Latest version:/);
   assert.equal((header.match(/Due Oct 16, 2026/g) || []).length, 0);
   const overview = markup.slice(markup.indexOf('<section id="manuscript-overview"'), markup.indexOf('<section id="revision-requests"'));
   assert.doesNotMatch(overview, /Latest revision request|View requested changes/);
@@ -141,14 +141,27 @@ test('Overview omits current state duplicates and missing files never expose PDF
 });
 
 const { getManuscriptProgress, getManuscriptKeywords, getVersionReviewOutcome } = require('../src/utils/manuscriptDetail.ts');
-test('revision cycles keep later stages upcoming despite earlier approvals on the same version', () => {
-  const approvals = ['adviser', 'department_head'].map((reviewer_role, id) => ({ id, reviewer_role, decision: 'approved', version_number: 2 }));
-  for (const status of ['submitted', 'under_adviser_review', 'revision_required']) {
-    const states = getManuscriptProgress({ ...manuscript, status, reviews: approvals }).map(step => step.state);
-    assert.equal(states[2], 'upcoming', status);
-    assert.equal(states[3], 'upcoming', status);
+test('latest reviewer decisions survive head revision and resubmission', () => {
+  const reviews = [
+    {id:1, reviewer_role:'adviser', decision:'approved', version_number:1},
+    {id:2, reviewer_role:'department_head', decision:'revision_required', version_number:1},
+  ];
+  const progress = (status, current_version=1, records=reviews) => getManuscriptProgress({...manuscript,status,current_version,reviews:records});
+  assert.deepEqual(progress('department_head_revision_required').map(step=>step.status), ['Completed','Approved','Needs Revision','Not Reached']);
+  assert.deepEqual(progress('under_department_head_review',2).map(step=>step.status), ['Completed','Approved','Pending Review','Not Reached']);
+  for (const status of ['department_head_revision_required', 'under_department_head_review']) {
+    const steps = progress(status, status === 'under_department_head_review' ? 2 : 1);
+    assert.deepEqual(steps.map(step => step.isActive), [false, false, true, false]);
   }
-  assert.deepEqual(getManuscriptProgress({ ...manuscript, status: 'department_head_revision_required', reviews: approvals }).map(step => step.state), ['completed', 'completed', 'current', 'upcoming']);
+  assert.deepEqual(progress('under_adviser_review',2,[{id:1,reviewer_role:'adviser',decision:'revision_required',version_number:1}]).map(step=>step.status), ['Completed','Pending Review','Not Started','Not Reached']);
+  const approved=[...reviews,{id:3,reviewer_role:'department_head',decision:'approved',version_number:2}];
+  assert.deepEqual(progress('approved',2,approved.reverse()).map(step=>step.status), ['Completed','Approved','Approved','Approved']);
+  const markup=renderDetail('',{...manuscript,status:'department_head_revision_required',current_version:1,reviews});
+  assert.match(markup,/progress-completed[^>]*><strong>Adviser Review<\/strong><span>Approved/);
+  assert.match(markup,/progress-revision[^>]*><strong>Department Head Review<\/strong><span>Needs Revision/);
+  assert.equal((markup.match(/progress-active/g) || []).length, 1);
+  assert.match(markup, /progress-revision progress-active" aria-current="step"/);
+  assert.doesNotMatch(markup,/Current stage|>Upcoming</);
 });
 test('abstract preview is shortened only for long text and keywords use real JSON or comma-separated values', () => {
   const long = 'Research findings and methodology. '.repeat(50);

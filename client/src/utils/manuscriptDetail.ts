@@ -2,27 +2,33 @@ import type { ManuscriptFeedbackEntry, ManuscriptProgressStep, StudentManuscript
 import { manilaDate } from "./manuscriptRevision";
 
 export function getManuscriptProgress(data: StudentManuscriptDetail): ManuscriptProgressStep[] {
-  const currentStages: Partial<Record<StudentManuscriptDetail["status"], number>> = {
-    submitted: 0, under_adviser_review: 1, revision_required: 1,
-    adviser_approved: 2, under_department_head_review: 2, department_head_revision_required: 2,
-    approved: 3,
-  };
-  let current = currentStages[data.status];
-  const currentReviews = data.reviews.filter(review => review.version_number === data.current_version);
-  if (data.status === "rejected") {
-    const rejection = currentReviews.find(review => review.decision === "rejected");
-    if (rejection) current = rejection.reviewer_role === "adviser" ? 1 : 2;
-  }
   const fullyApproved = data.status === "approved" || data.status === "archived";
-  const completed = [
-    data.status !== "draft" && (Boolean(data.submitted_at) || current !== undefined || fullyApproved),
-    fullyApproved || (current !== undefined && current > 1) || currentReviews.some(review => review.reviewer_role === "adviser" && review.decision === "approved"),
-    fullyApproved || currentReviews.some(review => review.reviewer_role === "department_head" && review.decision === "approved"),
-    fullyApproved,
+  const submitted = data.status !== "draft";
+  const reviewerStep = (role: "adviser" | "department_head", label: string): ManuscriptProgressStep => {
+    const review = data.reviews.filter(item => item.reviewer_role === role)
+      .sort((a, b) => b.version_number - a.version_number ||
+        (b.reviewed_at || b.created_at || "").localeCompare(a.reviewed_at || a.created_at || "") || b.id - a.id)[0];
+    const revision = role === "adviser" ? data.status === "revision_required" : data.status === "department_head_revision_required";
+    const active = role === "adviser" ? ["submitted", "under_adviser_review"].includes(data.status)
+      : ["adviser_approved", "under_department_head_review"].includes(data.status);
+    if (revision) return { label, state: "revision", status: "Needs Revision" };
+    if (review?.decision === "revision_required" && review.version_number < data.current_version && active)
+      return { label, state: "current", status: "Pending Review" };
+    if (review?.decision === "approved") return { label, state: "completed", status: "Approved" };
+    if (review?.decision === "revision_required") return { label, state: "revision", status: "Needs Revision" };
+    if (review?.decision === "rejected") return { label, state: "revision", status: "Rejected" };
+    if (active || review?.decision === "pending") return { label, state: "current", status: "Pending Review" };
+    return { label, state: "upcoming", status: "Not Started" };
+  };
+  const steps: ManuscriptProgressStep[] = [
+    { label: "Submitted", state: submitted ? "completed" : "upcoming", status: submitted ? "Completed" : "Not Started" },
+    reviewerStep("adviser", "Adviser Review"),
+    reviewerStep("department_head", "Department Head Review"),
+    { label: "Final Approval", state: fullyApproved ? "completed" : "upcoming", status: fullyApproved ? "Approved" : "Not Reached" },
   ];
-  return ["Submitted", "Adviser review", "Department head review", "Approved"].map((label, index) => ({
-    label, state: current === index ? "current" : current !== undefined && index > current ? "upcoming" : completed[index] ? "completed" : "upcoming",
-  }));
+  const activeIndex = ["submitted", "under_adviser_review", "revision_required"].includes(data.status) ? 1
+    : ["adviser_approved", "under_department_head_review", "department_head_revision_required"].includes(data.status) ? 2 : -1;
+  return steps.map((step, index) => ({ ...step, isActive: index === activeIndex }));
 }
 
 // Merge only unambiguous records of the same revision decision. Missing dates,
@@ -69,7 +75,7 @@ export function formatRevisionRemainingTime(value: string | null, today = new Da
 
 export const manuscriptDetailTabs = [
   { key: "overview", label: "Overview", hash: "#overview", panelId: "manuscript-overview" },
-  { key: "feedback", label: "Feedback & Revisions", hash: "#revision-requests", panelId: "revision-requests" },
+  { key: "feedback", label: "Revisions", hash: "#revision-requests", panelId: "revision-requests" },
   { key: "versions", label: "Version History", hash: "#version-history", panelId: "version-history" },
 ] as const;
 

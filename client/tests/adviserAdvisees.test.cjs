@@ -14,7 +14,7 @@ const { MemoryRouter, Routes, Route } = require('react-router');
 const { AuthContext } = require('../src/contexts/AuthContextStore.ts');
 const resources = require('../src/hooks/useStudentResource.ts');
 const Advisees = require('../src/pages/adviser/My_Advices.tsx').default;
-const { filterAdviserAdvisees, collectAssignedManuscripts, filterAssignedManuscripts } = require('../src/utils/adviserAdvisees.ts');
+const { filterAdviserAdvisees, collectAssignedManuscripts, filterAssignedManuscripts, groupAssignedStudents } = require('../src/utils/adviserAdvisees.ts');
 const api = require('../src/services/adviserReviewService.ts');
 const originalFetch = global.fetch;
 const originalWindow = global.window;
@@ -38,19 +38,17 @@ function render(data = { total: students.length, students }, path = '/adviser/ad
       React.createElement(Routes, null, React.createElement(Route, { path: '/adviser/advisees/:studentId?', element: React.createElement(Advisees) }))))); }
   finally { resources.useStudentResource = original; }
 }
-test('My Advisees renders real student/manuscript associations without duplicate action buttons', () => {
+test('My Advisees groups unique students with compact linked manuscripts and accurate dot-separated counts', () => {
   const markup = render();
-  for (const text of ['My Advisees', 'View your assigned students and their manuscript progress.', '3 assigned students', '2 manuscripts', 'Assigned Author', 'Group Author', 'Actual Program', 'Energy study', 'Climate study', 'ASSIGNED STUDENTS', 'Latest version: v2', 'No manuscripts yet.']) assert.ok(markup.includes(text), text);
-  assert.doesNotMatch(markup, /Lead author|advisee-lead/);
-  assert.doesNotMatch(markup, /<a |href=|role="button"|tabindex=|Review actions|View Manuscript|research group/i);
-  assert.equal((markup.match(/class="surface-card advisee-monitor-card"/g) || []).length, 2);
-  assert.ok(markup.indexOf('Assigned Author') < markup.indexOf('Energy study'));
-  assert.match(markup, /Review stage: Adviser/);
-  assert.ok(markup.includes("ASSIGNED STUDENTS \u00b7 2"));
-  assert.match(markup, /Research Manuscript/);
-  assert.equal((markup.match(/Energy study/g) || []).length, 1);
-  assert.doesNotMatch(markup, /View manuscript|Jane Student|Noah Santos|Claire Lim/);
+  for (const text of ['My Advisees', '3 assigned students', '2 manuscripts', 'Assigned Author', 'Group Author', 'Actual Program', 'Energy study', 'Climate study', 'Latest version: v2', 'No manuscripts yet.']) assert.ok(markup.includes(text), text);
+  assert.match(markup, /2 manuscripts \u00b7 3 assigned students/);
+  assert.equal((markup.match(/class="surface-card advisee-monitor-card"/g) || []).length, 3);
+  assert.equal(markup.split('>Energy study</span>').length - 1, 2);
+  assert(markup.includes('href="/adviser/reviews/101"'));
+  assert.match(markup, /line-clamp-2/);
+  assert.doesNotMatch(markup, /Research Manuscript|ASSIGNED STUDENTS|Manage revision deadline/);
 });
+
 test('search and status match the same manuscript and preserve distinct student counts', () => {
   assert.deepEqual(filterAdviserAdvisees(students, ' ENERGY ', 'all').map(student => student.id), [1,2]);
   const revision = filterAdviserAdvisees(students, 'assigned', 'revision_required');
@@ -116,7 +114,24 @@ test('missing and conflicting metadata is unavailable without inferring a member
   assert.equal(conflicting.status, null);
   assert.equal(conflicting.latest_version, null);
   const markup = render({ total: 1, students: [missingStudent] });
-  for (const text of ['Manuscript title unavailable', 'Program unavailable', 'Latest version unavailable']) assert.ok(markup.includes(text));
+  for (const text of ['Manuscript title unavailable', 'Another Program', 'Latest version unavailable']) assert.ok(markup.includes(text));
   const unavailable = render({ total: 2, students: [students[0], { ...students[1], manuscripts: [{ ...students[1].manuscripts[0], status: 'approved' }] }] });
-  assert.equal((unavailable.match(/Review stage:/g) || []).length, 1, 'conflicting status does not produce a review stage');
+  assert.equal((unavailable.match(/Review stage:/g) || []).length, 3, 'each student retains their recorded associations');
+});
+
+ test('student grouping merges repeated IDs and manuscript associations without mutating source data', () => {
+  const grouped = groupAssignedStudents([...students, { ...students[0], manuscripts: [students[0].manuscripts[0]] }]);
+  assert.equal(grouped.length, 3);
+  assert.deepEqual(grouped[0].manuscripts.map(m => m.id), [101,102]);
+  assert.deepEqual(filterAdviserAdvisees(grouped, 'group author', 'all').map(s => s.id), [2]);
+  assert.deepEqual(filterAdviserAdvisees(grouped, 'energy', 'all').map(s => s.id), [1,2]);
+  assert.deepEqual(filterAdviserAdvisees(grouped, '', 'revision_required').map(s => s.id), [1]);
+  assert.equal(students[0].manuscripts.length, 2);
+});
+
+test('deadline actions appear only with a confirmed active revision and keep the recorded due date', () => {
+  const markup = render({ students, deadlines: [{ manuscriptId:102, id:8, due_date:'2026-10-18' }] });
+  assert.equal((markup.match(/Manage revision deadline/g) || []).length, 1);
+  assert.match(markup, /dateTime="2026-10-18"/);
+  assert.doesNotMatch(render({ students, deadlines: [] }), /Manage revision deadline/);
 });

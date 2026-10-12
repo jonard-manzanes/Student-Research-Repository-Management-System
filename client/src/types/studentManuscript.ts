@@ -69,7 +69,9 @@ export type NotificationFilter = "all" | "unread" | "read";
 
 export type ManuscriptProgressStep = {
   label: string;
-  state: "completed" | "current" | "upcoming";
+  state: "completed" | "current" | "upcoming" | "revision";
+  status: string;
+  isActive?: boolean;
 };
 export type ManuscriptFeedbackEntry = {
   key: string;

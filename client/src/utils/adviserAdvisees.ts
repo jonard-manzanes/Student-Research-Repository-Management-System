@@ -54,3 +54,16 @@ export function filterAdviserAdvisees(students: AdviserAdvisee[], search: string
     return manuscripts.length ? [{ ...student, manuscripts }] : [];
   });
 }
+
+export function groupAssignedStudents(students: AdviserAdvisee[]): AdviserAdvisee[] {
+  const groups = new Map<number, AdviserAdvisee>();
+  for (const student of students) {
+    const previous = groups.get(student.id);
+    groups.set(student.id, {
+      ...student,
+      manuscripts: [...new Map([...(previous?.manuscripts ?? []), ...student.manuscripts]
+        .map(manuscript => [manuscript.id, manuscript])).values()],
+    });
+  }
+  return [...groups.values()];
+}

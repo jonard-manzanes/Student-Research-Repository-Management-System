@@ -364,11 +364,16 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
-  margin: 0 0 12px;
+  margin: 0;
   padding: 0;
   color: var(--muted);
   font-size: 12px;
   list-style: none;
+}
+
+/* Breadcrumb pages use a 12px section gap; reduce only this transition to 6px. */
+:is(.student-repository-details, .repository-details-page, .repository-page, .head-manuscript-review) > .breadcrumbs {
+  margin-bottom: -6px;
 }
 
 .breadcrumbs li + li::before {

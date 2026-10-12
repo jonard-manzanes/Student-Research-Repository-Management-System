@@ -51,7 +51,6 @@ export default function Submit_Manuscript() {
   const [keywordInput, setKeywordInput] = useState("");
   const [abstractText, setAbstractText] = useState("");
   const [researchType, setResearchType] = useState("");
-  const [academicYear, setAcademicYear] = useState("");
   const [errors, setErrors] = useState<FormErrors>({});
   const [notice, setNotice] = useState<Notice | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -131,7 +130,6 @@ export default function Submit_Manuscript() {
     setKeywordInput("");
     setAbstractText("");
     setResearchType("");
-    setAcademicYear("");
     setErrors({});
     setUploadProgress(0);
     setDraftId(null);
@@ -632,17 +630,13 @@ export default function Submit_Manuscript() {
             </div>
 
             <div className="submit-field">
-              <label htmlFor="academic-year">Academic year <span className="optional-mark">Optional</span></label>
-              <select
+              <label htmlFor="academic-year">Academic year</label>
+              <input
                 id="academic-year"
-                value={academicYear}
-                onChange={(event) => setAcademicYear(event.target.value)}
-              >
-                <option value="">Select academic year</option>
-                <option>2025–2026</option>
-                <option>2026–2027</option>
-                <option>2027–2028</option>
-              </select>
+                type="text"
+                value="2026-2027"
+                readOnly
+              />
             </div>
           </div>
         </Card>
