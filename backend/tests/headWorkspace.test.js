@@ -476,3 +476,69 @@ test('repository views deduplicate concurrent requests and downloads count only 
     assert.equal((await request('/api/head/repository/103')).response.status,404);
   }finally{proxy.getConnection=original;}
 });
+
+test('all five report types generate scoped paginated previews and complete matching PDF/XLSX snapshots',async()=>{
+  const ExcelJS=require('exceljs');
+  try{
+    for(let i=0;i<36;i++){
+      const id=9200+i;
+      await connection.execute(`INSERT INTO manuscripts(id,student_id,adviser_id,department_head_id,title,status,current_version,submitted_at,academic_year,research_domain)
+       VALUES (?,1,4,6,?,'under_adviser_review',1,'2021-03-01','2021-2022',?)`,[id,('Long recorded manuscript title '+i+' describing research evidence, methods and departmental findings. ').repeat(4),i%2?'Energy systems':null]);
+      await connection.execute("INSERT INTO manuscript_versions(id,manuscript_id,version_number,file_name,file_url,uploaded_by,created_at) VALUES (?,?,1,'file.pdf','https://storage.invalid/report.pdf',1,'2021-03-01')",[id,id]);
+      await connection.execute("INSERT INTO manuscript_members(manuscript_id,student_id,is_lead) VALUES (?,1,1),(?,2,0)",[id,id]);
+    }
+    await connection.query("UPDATE manuscripts SET status='approved',approved_at='2021-03-04' WHERE id=9200");
+    await connection.query("INSERT INTO reviews(manuscript_version_id,reviewer_id,reviewer_role,decision,reviewed_at) VALUES (9200,4,'adviser','approved','2021-03-02'),(9200,6,'department_head','approved','2021-03-04')");
+    await connection.query("INSERT INTO activity_logs(user_id,manuscript_id,action,created_at) VALUES (6,9200,'repository_view','2021-03-05'),(6,9200,'repository_download','2021-03-06')");
+    const common='period=custom&from=2021-03-01&to=2021-03-31&academicYear=2021-2022&programId=1&pageSize=2';
+    for(const type of ['output','accreditation','workload','review','usage']){
+      const path='/api/head/reports?type='+type+'&'+common;
+      const result=await request(path);assert.equal(result.response.status,200);
+      const report=result.body.data;
+      assert.equal(report.department.id,1);assert.equal(report.summary.totalManuscripts,36);assert.equal(report.summary.approvedManuscripts,1);
+      assert.equal(report.byDomain.reduce((n,row)=>n+row.count,0),36);
+      assert.equal(report.pagination.total,type==='workload'||type==='usage'?1:36);
+      assert(report.detailTable.rows.length<=2);assert(report.reportId.match(/^[a-f0-9]{32}$/));
+      if(type==='workload')assert.deepEqual(report.items[0],{id:4,name:'Test User 4',totalManuscripts:36,pendingReviews:35,completedReviews:1,revisionRequests:0,averageReviewHours:24});
+      if(type==='usage'){assert.equal(report.items[0].views,1);assert.equal(report.items[0].downloads,1);assert.equal(report.metrics[2].value,2);}
+      if(type==='output'||type==='review'){assert.equal(report.items[0].authors.length,2);assert.equal(report.items[0].submitted_at,'2021-03-01');}
+      const snapshotQuery='type='+type+'&'+common+'&reportId='+report.reportId;
+      const second=await request('/api/head/reports?'+snapshotQuery+'&page=2');assert.equal(second.response.status,200);
+      assert.equal(second.body.data.generatedAt,report.generatedAt);assert.equal(second.body.data.reportId,report.reportId);
+      const xlsx=await fetch(base+'/api/head/reports/export/xlsx?'+snapshotQuery,{headers:{Authorization:'Bearer '+token()}});
+      assert.equal(xlsx.status,200);const bytes=Buffer.from(await xlsx.arrayBuffer());
+      const book=new ExcelJS.Workbook();await book.xlsx.load(bytes);
+      assert.equal(book.getWorksheet('Summary').getCell('B2').value,report.metrics[0].value);
+      assert.equal(book.getWorksheet(report.detailTable.title).rowCount-1,report.pagination.total);
+      assert.equal(book.getWorksheet('Report scope').getCell('B7').value.toISOString(),report.generatedAt);
+      assert(!JSON.stringify(book.model).includes('Other private research'));
+      if(type==='review')assert(book.getWorksheet('Manuscript reviews').getColumn(5).values.some(value=>value instanceof Date));
+      const pdf=await fetch(base+'/api/head/reports/export/pdf?'+snapshotQuery,{headers:{Authorization:'Bearer '+token()}});
+      assert.equal(pdf.status,200);const pdfBytes=Buffer.from(await pdf.arrayBuffer());
+      assert(pdfBytes.subarray(0,5).equals(Buffer.from('%PDF-')));assert(pdfBytes.includes(Buffer.from('%%EOF')));
+      if(['output','review','accreditation'].includes(type))assert((pdfBytes.toString().match(/\/Type \/Page\b/g)||[]).length>1);
+      if(process.env.REPORT_QA_DIR){const fs=require('node:fs'),path=require('node:path');const root=path.resolve(process.env.REPORT_QA_DIR);const allowed=path.resolve(__dirname,'../../tmp/report-qa');assert.equal(root,allowed);fs.mkdirSync(root,{recursive:true});fs.writeFileSync(path.join(root,type+'.pdf'),pdfBytes);fs.writeFileSync(path.join(root,type+'.xlsx'),bytes);}
+      assert.equal((await request('/api/head/reports?'+snapshotQuery,{},token(10))).response.status,410);
+      assert.equal((await request('/api/head/reports?'+snapshotQuery.replace('programId=1','programId=2'))).response.status,409);
+      // Source updates do not mutate a generated report's export.
+      if(type==='output'){
+        const [source]=await connection.query('SELECT title FROM manuscripts WHERE id=9200');
+        await connection.query("UPDATE manuscripts SET title='Changed after generation' WHERE id=9200");
+        const same=await fetch(base+'/api/head/reports/export/xlsx?'+snapshotQuery,{headers:{Authorization:'Bearer '+token()}});
+        const cached=new ExcelJS.Workbook();await cached.xlsx.load(Buffer.from(await same.arrayBuffer()));
+        assert(!JSON.stringify(cached.model).includes('Changed after generation'));
+        await connection.execute('UPDATE manuscripts SET title=? WHERE id=9200',[source[0].title]);
+        await connection.query('UPDATE users SET department_id=2 WHERE id=1');
+        try{assert.equal((await request('/api/head/reports?'+snapshotQuery)).response.status,409);}finally{await connection.query('UPDATE users SET department_id=1 WHERE id=1');}
+      }
+    }
+    const empty=(await request('/api/head/reports?type=output&academicYear=2098-2099')).body.data;
+    assert.equal(empty.pagination.total,0);assert.equal(empty.detailTable.rows.length,0);
+    for(const query of ['type=unknown','period=invalid','period=custom&from=2021-03-01','from=2021-03-31&to=2021-03-01','programId=3','reportId=invalid','pageSize=51'])assert.equal((await request('/api/head/reports?'+query)).response.status,400,query);
+    assert.equal((await request('/api/head/reports?reportId='+'a'.repeat(32))).response.status,410);
+    const currentYear=(await request('/api/head/reports?type=output&period=current_year')).body.data.appliedFilters;
+    const year=require('../src/utils/revisionDeadline').todayInManila().slice(0,4);assert.equal(currentYear.from,year+'-01-01');assert.equal(currentYear.to,year+'-12-31');
+    const original=connection.execute;connection.execute=async function(sql,...args){if(sql.includes('leadAuthor'))throw new Error('private report SQL');return original.call(this,sql,...args);};
+    try{const failed=await request('/api/head/reports?type=output');assert.equal(failed.response.status,500);assert(!JSON.stringify(failed.body).includes('private report SQL'));}finally{connection.execute=original;}
+  }finally{await connection.query('DELETE FROM manuscripts WHERE id BETWEEN 9200 AND 9235');}
+});

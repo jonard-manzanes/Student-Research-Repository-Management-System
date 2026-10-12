@@ -60,9 +60,12 @@ function report(headId,options){return snapshot(headId,async(head,connection)=>{
   const data=presentAnalytics(await model.aggregate(head,options,connection));
   const scope=model.where(head.department_id,options);
   const [approvedByProgram]=await connection.execute("SELECT program.id,COALESCE(program.name,'Program not recorded') AS label,COUNT(*) AS count "+
-    "FROM manuscripts m INNER JOIN users student ON student.id=m.student_id LEFT JOIN programs program ON program.id=student.program_id "+
-    "WHERE "+scope.sql+" AND m.status IN ('approved','archived') GROUP BY program.id,program.name ORDER BY label,program.id",scope.values);
+    "FROM manuscripts m INNER JOIN users student ON student.id=m.student_id LEFT JOIN programs program ON program.id=student.program_id AND program.department_id=? "+
+    "WHERE "+scope.sql+" AND m.status IN ('approved','archived') GROUP BY program.id,program.name ORDER BY label,program.id",[head.department_id,...scope.values]);
   return {department:{id:head.department_id,name:head.department_name},...data,
+    ...await require('../models/headAnalyticsModel').analytics(head,options,connection),
+    manuscripts:await require('../models/headReportModel').details(head,options,connection),
+    missingMetrics:[],
     approvedByProgram:approvedByProgram.map(row=>({...row,count:Number(row.count)})),generatedAt:new Date().toISOString(),appliedFilters:options};
 });}
 function notificationList(headId,options){return snapshot(headId,(head,connection)=>notifications.list(head,options,connection));}

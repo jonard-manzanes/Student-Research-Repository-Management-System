@@ -3,6 +3,7 @@ import { notifyAuthSessionExpired } from "../contexts/sessionEvents";
 import { MANUSCRIPTS_CHANGED_EVENT } from "./manuscriptService";
 import type { HeadDashboardData, HeadManuscriptDetail, HeadManuscriptList, HeadNotificationList, HeadProfileData, HeadQuery, HeadReportData } from "../types/headWorkspace";
 import type { DepartmentAnalyticsData } from '../types/departmentAnalytics';
+import type { ResearchReportData, ResearchReportQuery } from '../types/headReports';
 
 const HEAD_API_URL = API_ORIGIN + "/api/head";
 export const HEAD_NOTIFICATIONS_CHANGED_EVENT = "head-notifications-changed";
@@ -39,6 +40,7 @@ export const setHeadResearchDomain = (token: string | null, id: number, research
   json<{ id: number; research_domain: string | null }>(`/analytics/manuscripts/${id}/domain`, token,
     { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ researchDomain }) });
 export const getHeadReports = (token: string | null, query: HeadQuery, signal?: AbortSignal) => json<HeadReportData>("/reports" + queryString(query), token, { signal });
+export const generateHeadReport = (token: string | null, query: ResearchReportQuery, signal?: AbortSignal) => json<ResearchReportData>('/reports' + queryString(query), token, { signal });
 export const getHeadNotifications = (token: string | null, state: string, page: number, signal?: AbortSignal) => json<HeadNotificationList>("/notifications" + queryString({ state, page, pageSize: 10 }), token, { signal });
 export async function applyHeadDecision(token: string | null, id: number, currentVersion: number, revision?: { remarks: string; dueDate: string }) {
   const result = await json<{ status: string }>("/manuscripts/" + id + (revision ? "/request-revision" : "/approve"), token,
@@ -61,5 +63,5 @@ async function binary(path: string, token: string | null, signal?: AbortSignal) 
 }
 export const getHeadManuscriptPdf = (token: string | null, id: number, versionId?: number, repository = false, signal?: AbortSignal) =>
   binary((repository ? "/repository/" : "/manuscripts/") + id + "/file" + queryString({ versionId }), token, signal);
-export const getHeadReportExport = (token: string | null, query: HeadQuery, format: "pdf" | "xlsx", signal?: AbortSignal) =>
+export const getHeadReportExport = (token: string | null, query: ResearchReportQuery, format: "pdf" | "xlsx", signal?: AbortSignal) =>
   binary("/reports/export/" + format + queryString(query), token, signal);

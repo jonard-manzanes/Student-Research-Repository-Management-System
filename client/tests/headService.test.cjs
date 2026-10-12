@@ -16,6 +16,17 @@ test('research-domain metadata uses the authenticated Head endpoint and reports 
     await assert.rejects(()=>api.setHeadResearchDomain('head-token',103,'Energy'),/Manuscript not found/);
   }finally{global.fetch=previous;}
 });
+test('report generation and snapshot exports preserve selected filters and authenticated cancellation',async()=>{
+  const previous=global.fetch,calls=[],controller=new AbortController();
+  global.fetch=async(url,options)=>{calls.push({url:String(url),options});return new Response(JSON.stringify({success:true,data:{reportId:'a'.repeat(32)}}));};
+  try{
+    const generated=await api.generateHeadReport('head-token',{type:'review',period:'custom',from:'2026-01-01',to:'2026-12-31',programId:'2'},controller.signal);
+    assert.equal(generated.reportId,'a'.repeat(32));assert(calls[0].url.includes('period=custom'));
+    await api.getHeadReportExport('head-token',{type:'review',period:'custom',from:'2026-01-01',to:'2026-12-31',programId:'2',reportId:generated.reportId},'xlsx',controller.signal);
+    assert(calls[1].url.includes('reportId='+generated.reportId));
+    for(const call of calls){assert.equal(call.options.signal,controller.signal);assert.equal(call.options.headers.Authorization,'Bearer head-token');assert.equal(call.options.cache,'no-store');}
+  }finally{global.fetch=previous;}
+});
 test("head reads encode server filters, preserve auth/cancellation and never use student or adviser endpoints",async()=>{
   const previous=global.fetch,calls=[];
   const controller=new AbortController();

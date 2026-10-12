@@ -13,13 +13,8 @@ function handle(operation){return async(req,res,next)=>{
     return next(error);
   }
 };}
-const reportTypes=["all","output","status","approved","program","accreditation"];
-function reportOptions(req){
-  const options=validation.filters(req.query);
-  const type=req.query.type||"all";
-  if(typeof type!=="string"||!reportTypes.includes(type)){const error=new Error("Invalid report type.");error.statusCode=400;throw error;}
-  return {...options,type};
-}
+const reportService=require('../services/headReportService');
+function reportOptions(req){return require('../validators/headReportValidation').parse(req.query);}
 exports.profile=handle(req=>service.profile(req.user.id));
 exports.dashboard=handle(req=>service.dashboard(req.user.id));
 exports.list=handle(req=>service.list(req.user.id,validation.list(req.query)));
@@ -32,7 +27,7 @@ exports.researchDetail=handle(async req=>{
 });
 exports.analytics=handle(req=>service.analytics(req.user.id,validation.filters(req.query)));
 exports.setDomain=handle(req=>service.setDomain(req.user.id,validation.id(req.params.id),validation.domain(req.body)));
-exports.reports=handle(req=>service.report(req.user.id,reportOptions(req)));
+exports.reports=handle(req=>reportService.preview(req.user.id,reportOptions(req)));
 exports.approve=handle(req=>review.apply(req.user.id,validation.id(req.params.id),validation.decision(req.body,false),false));
 exports.revision=handle(req=>review.apply(req.user.id,validation.id(req.params.id),validation.decision(req.body,true),true));
 exports.notifications=handle(req=>service.notificationList(req.user.id,validation.notifications(req.query)));
@@ -53,7 +48,7 @@ exports.file=handle(async(req,res)=>{
 exports.exportReport=handle(async(req,res)=>{
   const format=req.params.format;
   if(!["pdf","xlsx"].includes(format)){const error=new Error("Unsupported export format.");error.statusCode=400;throw error;}
-  const options=reportOptions(req),report=await service.report(req.user.id,options);
+  const options=reportOptions(req),report=await reportService.generated(req.user.id,options);
   const buffer=await exportsService[format](report,options.type);
   res.setHeader("Content-Type",format==="pdf"?"application/pdf":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   res.setHeader("Content-Disposition",'attachment; filename="department-report.'+format+'"');

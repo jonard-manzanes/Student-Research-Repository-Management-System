@@ -67,7 +67,7 @@ test('all existing head routes and the private research details route retain nav
   for (const [path,heading] of [
     ['/head',null],['/head/manuscripts','Department manuscripts'],['/head/approvals','Pending final approvals'],
     ['/head/manuscripts/101','Manuscript Details'],['/head/repository','Departmental research repository'],['/head/repository/102','Manuscript Details'],
-    ['/head/analytics','Department analytics'],['/head/reports','Department reports'],['/head/notifications','Department notifications'],['/head/profile','My Profile'],
+    ['/head/analytics','Department analytics'],['/head/reports','Research Reports'],['/head/notifications','Department notifications'],['/head/profile','My Profile'],
   ]) {
     const markup=render(AppRoutes,{},path);
     if (heading) assert(new RegExp('<h1[^>]*>' + heading + '</h1>').test(markup),path);
@@ -84,7 +84,7 @@ test('all existing head routes and the private research details route retain nav
 test('all pages fetch through loading state without invented statistics or records',()=>{
   for(const name of ['Dashboard','Manuscripts','Final_Review','Repository','Analytics','Reports','Notifications','Manuscript_Detail']) {
     const markup=render(pages[name]);
-    assert(markup.includes('Loading department information'),name);
+    assert(markup.includes(name==='Reports' ? 'Loading report filters' : 'Loading department information'),name);
     assert(!markup.includes('Stored energy manuscript'),name);
     assert(!markup.includes('0 research records found'),name);
   }
@@ -92,9 +92,9 @@ test('all pages fetch through loading state without invented statistics or recor
 test('loading, errors and empty successful datasets remain distinct',()=>{
   for(const name of ['Dashboard','Manuscripts','Final_Review','Repository','Analytics','Reports','Notifications']) {
     const pending=render(pages[name],{resource:{isLoading:true}});
-    assert(pending.includes('Loading department information'),name);
+    assert(pending.includes(name==='Reports' ? 'Loading report filters' : 'Loading department information'),name);
     const failed=render(pages[name],{resource:{error:'Connection unavailable',onRetry(){}}});
-    assert(failed.includes('Connection unavailable'),name);assert(failed.includes('Try again'),name);
+    assert(failed.includes('Connection unavailable'),name);assert(failed.includes(name==='Reports' ? 'Retry filters' : 'Try again'),name);
   }
   const emptyList={...listing,items:[],pagination:{...pagination,total:0,totalPages:0}};
   assert(render(pages.Manuscripts,{resource:{data:emptyList}}).includes('No department manuscripts'));
@@ -178,24 +178,69 @@ test('head detail preserves history and actual version PDF actions; repository m
   assert(!research.includes('<h2>Manuscript information</h2>'));
   assert(research.indexOf('aria-label="Breadcrumb"') < research.indexOf('<h1>'));
 });
-test('reports retain compact sections and expose real PDF/XLSX controls with supported filters',()=>{
+test('reports show the default selection and loading state before the automatic request resolves',()=>{
   const markup=render(pages.Reports,{resource:{data:report}});
-  assert(markup.includes('Accreditation Reports'));
+  assert(markup.includes('Accreditation Summary Report'));
   assert(!markup.includes('<h2>Research Output Reports</h2>'));
-  assert.equal(markup.split('>Export PDF<').length-1,1);
-  assert.equal(markup.split('>Export XLSX<').length-1,1);
-  for (const [type, title] of [['output','Research Output Reports'],['status','Manuscript Status Summary'],['approved','Approved Research Summary'],['program','Program-level Research Output']]) {
+  assert(!markup.includes('Export PDF'));assert(!markup.includes('Export Excel'));
+  for (const [type, title] of [['output','Research Output Report'],['workload','Adviser Workload Report'],['review','Manuscript Review Report'],['usage','Repository Usage Report']]) {
     const selected=render(pages.Reports,{resource:{data:report}},'/head/reports?type='+type+'&programId=2&status=approved');
-    assert(selected.includes('<h2>'+title+'</h2>'));
+    assert(selected.includes(title));
     assert(!selected.includes('<h2>Accreditation Reports</h2>'));
-    assert.equal(selected.split('>Export PDF<').length-1,1);
+    assert(!selected.includes('Export PDF'));
     assert(selected.includes('value="2" selected=""'));
   }
-  assert(markup.includes('Export PDF'));
-  assert(markup.includes('Export XLSX'));
+  assert(markup.includes('Generate Report'));assert(!markup.includes('Report selection'));
+  assert(markup.includes('Loading report'));
+  assert(!markup.includes('Select a report type and generate'));
   assert(markup.includes('2025-2026'));
-  assert(markup.includes('Submitted from'));
-  assert(markup.includes('not certify accreditation compliance'));
+  assert(markup.includes('Custom start date'));assert(markup.includes('Advanced Filters'));
+});
+
+test('reports automatically request the default and changed filters and cancel obsolete requests',async()=>{
+  const api=require('../src/services/headWorkspaceService.ts');
+  const resources=require('../src/hooks/useHeadResource.ts');
+  const originals={effect:React.useEffect,load:api.generateHeadReport,resource:resources.useHeadResource};
+  let effects=[];
+  const calls=[];
+  React.useEffect=effect=>{effects.push(effect);};
+  resources.useHeadResource=()=>({data:filters,isLoading:false});
+  api.generateHeadReport=async(token,query,signal)=>{
+    calls.push({token,query,signal});
+    return new Promise(()=>{});
+  };
+  const mount=async(path)=>{
+    effects=[]; render(pages.Reports,{},path);
+    const cleanup=effects.map(effect=>effect()).filter(Boolean);
+    await Promise.resolve();
+    return ()=>cleanup.forEach(fn=>fn());
+  };
+  try {
+    let cleanup=await mount('/head/reports');
+    assert.equal(calls[0].query.type,'accreditation');assert.equal(calls[0].query.page,1);
+    cleanup();assert(calls[0].signal.aborted);
+    cleanup=await mount('/head/reports?type=workload&period=custom&programId=2&academicYear=2025-2026&from=2026-01-01&to=2026-10-01');
+    assert.deepEqual(calls[1].query,{type:'workload',period:'custom',programId:'2',academicYear:'2025-2026',from:'2026-01-01',to:'2026-10-01',page:1});
+    assert.equal(calls[1].token,'head-token');cleanup();assert(calls[1].signal.aborted);
+    cleanup=await mount('/head/reports?period=custom&from=2026-01-01');
+    assert.equal(calls.length,2,'incomplete date ranges wait for both dates');cleanup();
+  } finally {
+    React.useEffect=originals.effect;api.generateHeadReport=originals.load;resources.useHeadResource=originals.resource;
+  }
+});
+
+test('generated report previews retain real rows, concise metadata and both exports, and disable stale or busy actions',()=>{
+  const {HeadReportPreview}=require('../src/components/workspace/HeadReportPreview.tsx');
+  const preview={reportId:'a'.repeat(32),reportType:'accreditation',reportTitle:'Accreditation Summary Report',periodLabel:'2026-01-01 to 2026-12-31',department:{id:1,name:'Recorded Department'},generatedAt:'2026-10-12T12:00:00Z',metrics:[{label:'Total manuscripts',value:31}],pagination:{page:1,pageSize:25,total:31,totalPages:2},
+    detailTable:{title:'Supporting manuscripts',columns:[{key:'title',label:'Manuscript title'},{key:'authors',label:'Authors'}],rows:[{id:1,cells:['Recorded research title','Recorded Author']}]},secondaryTables:[]};
+  const props={report:preview,stale:false,busy:false,exporting:'',onExport(){},onPage(){}};
+  const markup=render(HeadReportPreview,props);
+  for(const text of ['Eastern Visayas State University','Ormoc Campus','Recorded Department','2026-01-01 to 2026-12-31','Recorded research title','Recorded Author','Export PDF','Export Excel','Page 1 of 2'])assert(markup.includes(text),text);
+  const stale=render(HeadReportPreview,{...props,stale:true});assert(stale.includes('The preview does not match the selected filters'));
+  const updating=render(HeadReportPreview,{...props,stale:true,busy:true});assert(updating.includes('Updating report for the selected filters'));
+  assert.match(stale,/disabled=""[^>]*>Export PDF/);assert.match(stale,/disabled=""[^>]*>Export Excel/);assert.match(stale,/<fieldset[^>]*disabled=""/);
+  const empty=render(HeadReportPreview,{...props,report:{...preview,metrics:[{label:'Total manuscripts',value:0}],pagination:{...preview.pagination,total:0}}});
+  assert(empty.includes('No records match these filters.'));assert(!empty.includes('<table'));assert(empty.includes('head-summary-card'));assert(empty.includes('Total manuscripts'));
 });
 
  test('dashboard activity is newest first, limited to three and uses plain concise text',()=>{
