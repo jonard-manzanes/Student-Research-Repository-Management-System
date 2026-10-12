@@ -1,6 +1,7 @@
+import { API_ORIGIN } from "../config/api";
 import type { AuthUser, LoginInput, RegisterInput } from "../types/User";
 
-const AUTH_API_URL = "http://localhost:5000/api/auth";
+const AUTH_API_URL = API_ORIGIN + "/api/auth";
 
 interface AuthResponse {
   success: boolean;
@@ -24,7 +25,7 @@ async function postAuth<T extends RegisterInput | LoginInput>(
     });
   } catch {
     throw new Error(
-      "Could not connect to the backend. Make sure it is running at http://localhost:5000.",
+      "Could not connect to the backend. Make sure the backend is running and reachable.",
     );
   }
 

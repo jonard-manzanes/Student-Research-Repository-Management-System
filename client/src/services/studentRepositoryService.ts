@@ -1,6 +1,7 @@
+import { API_ORIGIN } from "../config/api";
 import { notifyAuthSessionExpired } from "../contexts/sessionEvents";
 import type { StudentRepositoryList, StudentRepositoryQuery, StudentRepositoryRecord } from "../types/studentRepository";
-const BASE = "http://localhost:5000/api/student/repository";
+const BASE = API_ORIGIN + "/api/student/repository";
 async function read(path: string, token: string | null, signal?: AbortSignal) {
   if (!token) throw new Error("Your session is no longer active. Please sign in again.");
   let response: Response;

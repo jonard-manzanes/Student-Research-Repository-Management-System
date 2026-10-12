@@ -1,8 +1,9 @@
+import { API_ORIGIN } from "../config/api";
 import { notifyAuthSessionExpired } from "../contexts/sessionEvents";
 import { MANUSCRIPTS_CHANGED_EVENT } from "./manuscriptService";
 import type { HeadAnalyticsData, HeadDashboardData, HeadManuscriptDetail, HeadManuscriptList, HeadNotificationList, HeadProfileData, HeadQuery, HeadReportData } from "../types/headWorkspace";
 
-const HEAD_API_URL = "http://localhost:5000/api/head";
+const HEAD_API_URL = API_ORIGIN + "/api/head";
 export const HEAD_NOTIFICATIONS_CHANGED_EVENT = "head-notifications-changed";
 function queryString(query: HeadQuery | Record<string, string | number | undefined>) {
   const params = new URLSearchParams();

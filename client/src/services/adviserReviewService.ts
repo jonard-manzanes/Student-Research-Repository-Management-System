@@ -1,8 +1,9 @@
+import { API_ORIGIN } from "../config/api";
 import { MANUSCRIPTS_CHANGED_EVENT } from "./manuscriptService";
 import { notifyAuthSessionExpired } from "../contexts/sessionEvents";
 import type { AdviserHistoryQuery, AdviserHistoryList, AdviserHistoryDetail, AdviserAdviseeList, AdviserDashboardData, AdviserManuscriptRow, AdviserReviewDetail } from "../types/adviserReview";
 
-const ADVISER_API_BASE = "http://localhost:5000/api/adviser";
+const ADVISER_API_BASE = API_ORIGIN + "/api/adviser";
 const ADVISER_API_URL = ADVISER_API_BASE + "/manuscripts";
 
 type ApiResponse<T> = {
@@ -28,7 +29,7 @@ async function getJson<T>(url: string, token: string, signal?: AbortSignal): Pro
     });
   } catch (error) {
     if (signal?.aborted) throw error;
-    throw new Error("Could not connect to the backend. Make sure it is running at http://localhost:5000.", { cause: error });
+    throw new Error("Could not connect to the backend. Make sure the backend is running and reachable.", { cause: error });
   }
 
   if (response.status === 401) notifyAuthSessionExpired();
@@ -91,7 +92,7 @@ async function postAction(
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
   } catch {
-    throw new Error("Could not connect to the backend. Make sure it is running at http://localhost:5000.");
+    throw new Error("Could not connect to the backend. Make sure the backend is running and reachable.");
   }
 
   const result = await parseResponse<never>(response);

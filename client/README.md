@@ -34,7 +34,7 @@ The adviser card hides its initial Approve and Request revisions buttons while e
 
 ## Environment and API configuration
 
-The existing manuscript and adviser services currently use `http://localhost:5000` directly. No frontend environment variable is required or introduced. Configure the backend through its `.env`. Other services retain their current API configuration.
+Browser API requests use the frontend origin. Vite development and preview servers proxy `/api` to `http://localhost:5000`; keep the backend running separately. Development binds to the network so phones on the same Wi-Fi can open the displayed Wi-Fi URL (for example, `http://192.168.100.210:5173/`). Restart Vite after configuration changes. Production hosting must also forward `/api` to the backend. No frontend environment variable is required. Configure the backend through its `.env`.
 
 ## Folder structure
 

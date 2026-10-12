@@ -1,3 +1,4 @@
+import { API_ORIGIN } from "../config/api";
 import { notifyAuthSessionExpired } from "../contexts/sessionEvents";
 import type {
   ManuscriptSubmissionInput,
@@ -6,7 +7,7 @@ import type {
 } from "../types/manuscript";
 import type { ManuscriptRevisionInput, ManuscriptRevisionResult, ManuscriptListQuery, StudentDashboardData, StudentManuscriptDetail, StudentManuscriptList } from "../types/studentManuscript";
 
-const MANUSCRIPT_API_URL = "http://localhost:5000/api/manuscripts";
+const MANUSCRIPT_API_URL = API_ORIGIN + "/api/manuscripts";
 export const MANUSCRIPTS_CHANGED_EVENT = "manuscripts-changed";
 
 async function getStudentData<T>(path: string, token: string | null, signal?: AbortSignal): Promise<T> {
@@ -79,7 +80,7 @@ export async function getManuscriptSubmissionOptions(
       signal,
     });
   } catch {
-    throw new Error("Could not connect to the backend. Make sure it is running at http://localhost:5000.");
+    throw new Error("Could not connect to the backend. Make sure the backend is running and reachable.");
   }
 
   const result = parseSubmissionResponse<SubmissionOptions>(await response.text());
@@ -144,7 +145,7 @@ async function saveManuscript(
     };
 
     xhr.onerror = () => {
-      reject(new Error("Could not reach the backend. Make sure it is running on http://localhost:5000."));
+      reject(new Error("Could not reach the backend. Make sure the backend is running and reachable."));
     };
 
     xhr.onabort = () => {
