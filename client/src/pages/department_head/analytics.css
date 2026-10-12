@@ -1,0 +1,50 @@
+.department-analytics .department-analytics-section, .department-analytics .head-summary-card { padding: 16px; }
+.department-analytics .student-page { gap: 12px; }
+.department-analytics .head-summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.department-analytics .student-summary-value { margin: 4px 0 0; }
+.department-analytics .student-section-heading { gap: 6px 12px; }
+.department-analytics .head-chart { gap: 8px; }
+.head-analytics-grid { align-items: start; gap: 12px; }
+.analytics-output-section { align-self: stretch; }
+.analytics-show-all { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); cursor: pointer; }
+.analytics-show-all input { accent-color: var(--primary); }
+.analytics-advanced-filters { flex-basis: 100%; font-size: 12px; }
+.analytics-advanced-filters summary { cursor: pointer; color: var(--primary); }
+.analytics-advanced-filters > .head-controls { margin-top: 10px; }
+.analytics-filter-active { color: var(--muted); }
+.analytics-empty { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.department-analytics .analytics-status-section .head-chart { gap: 6px; }
+.analytics-status-success { --analytics-status-color: var(--success); }
+.analytics-status-danger { --analytics-status-color: var(--danger); }
+.analytics-status-warning { --analytics-status-color: var(--warning); }
+.analytics-status-neutral { --analytics-status-color: var(--muted); }
+.analytics-status-section .head-chart-track span { background: var(--analytics-status-color); }
+.analytics-status-section .head-chart-label strong { color: var(--analytics-status-color); }
+.analytics-workload-table { width: 100%; min-width: 700px; border-collapse: collapse; font-size: 12px; }
+.analytics-workload-table :is(th, td) { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--line); }
+.analytics-workload-table thead th { background: var(--surface-subtle); color: var(--muted); font-weight: 600; }
+.analytics-workload-table button { padding: 0; color: inherit; font: inherit; text-align: left; border: 0; background: transparent; cursor: pointer; }
+.analytics-workload-table tbody th { font-weight: 500; }
+.analytics-usage-totals { display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 0; }
+.analytics-usage-totals dt { font-size: 12px; color: var(--muted); }
+.analytics-usage-totals dd { margin: 4px 0 0; font-size: 24px; font-weight: 600; }
+.analytics-usage-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.analytics-usage-grid > div { min-width: 0; }
+.analytics-usage-grid h3 { font-size: 13px; margin: 0 0 10px; }
+.analytics-domain-editor { margin-top: 12px; font-size: 12px; }
+.analytics-domain-editor summary { cursor: pointer; color: var(--primary); }
+.analytics-domain-editor form { display: grid; gap: 10px; margin-top: 10px; }
+.analytics-domain-editor form > .button { justify-self: start; }
+.analytics-usage-disclosure > summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+.analytics-usage-content, .analytics-usage-disclosure > .analytics-empty { margin-top: 12px; }
+.department-analytics :is(summary, input[type="checkbox"]):focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+@media (max-width: 900px) {
+  .department-analytics .head-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .department-analytics .department-analytics-section, .department-analytics .head-summary-card { padding: 12px; }
+  .analytics-usage-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+@media (max-width: 420px) {
+  .department-analytics .head-summary-grid { grid-template-columns: minmax(0, 1fr); }
+}

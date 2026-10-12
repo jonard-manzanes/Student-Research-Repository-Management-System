@@ -19,7 +19,7 @@ function presentAnalytics(data){
   for(const group of data.keywordGroups)for(const keyword of keywords(group.label))counts.set(keyword,(counts.get(keyword)||0)+group.count);
   const {keywordGroups,...result}=data;
   return {...result,byKeyword:[...counts].map(([label,count])=>({label,count})).sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label)),
-    missingMetrics:["Research domain is not stored separately.","Public publication authorization, visibility and publication dates are not recorded.","Adviser capacity and time spent reviewing are not recorded."]};
+    missingMetrics:["Research domains are available in Department Analytics, outside this report.","Public publication authorization, visibility and publication dates are not recorded.","Adviser capacity and time spent reviewing are not recorded."]};
 }
 function list(headId,options,repository=false){return snapshot(headId,(head,connection)=>model.list(head,options,connection,repository));}
 function profile(headId){return snapshot(headId,async(head,connection)=>{
@@ -48,7 +48,14 @@ function detail(headId,id,repository=false){return snapshot(headId,async(head,co
 function pdf(headId,id,versionId,repository=false){return snapshot(headId,(head,connection)=>model.pdf(head,id,versionId,connection,repository));}
 function analytics(headId,options){return snapshot(headId,async(head,connection)=>({
   department:{id:head.department_id,name:head.department_name},...presentAnalytics(await model.aggregate(head,options,connection)),
+  ...await require('../models/headAnalyticsModel').analytics(head,options,connection),
+  missingMetrics:[],
 }));}
+function setDomain(headId,id,domain){return snapshot(headId,async(head,connection)=>{
+  await model.manuscript(head,id,connection,false,true);
+  await connection.execute('UPDATE manuscripts SET research_domain=?,updated_at=updated_at WHERE id=?',[domain||null,id]);
+  return {id,research_domain:domain||null};
+});}
 function report(headId,options){return snapshot(headId,async(head,connection)=>{
   const data=presentAnalytics(await model.aggregate(head,options,connection));
   const scope=model.where(head.department_id,options);
@@ -60,4 +67,4 @@ function report(headId,options){return snapshot(headId,async(head,connection)=>{
 });}
 function notificationList(headId,options){return snapshot(headId,(head,connection)=>notifications.list(head,options,connection));}
 function markRead(headId,id){return snapshot(headId,(head,connection)=>notifications.mark(head,id,connection));}
-module.exports={snapshot,list,profile,dashboard,detail,pdf,analytics,report,notificationList,markRead};
+module.exports={snapshot,list,profile,dashboard,detail,pdf,analytics,setDomain,report,notificationList,markRead};

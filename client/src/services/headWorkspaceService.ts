@@ -1,7 +1,8 @@
 import { API_ORIGIN } from "../config/api";
 import { notifyAuthSessionExpired } from "../contexts/sessionEvents";
 import { MANUSCRIPTS_CHANGED_EVENT } from "./manuscriptService";
-import type { HeadAnalyticsData, HeadDashboardData, HeadManuscriptDetail, HeadManuscriptList, HeadNotificationList, HeadProfileData, HeadQuery, HeadReportData } from "../types/headWorkspace";
+import type { HeadDashboardData, HeadManuscriptDetail, HeadManuscriptList, HeadNotificationList, HeadProfileData, HeadQuery, HeadReportData } from "../types/headWorkspace";
+import type { DepartmentAnalyticsData } from '../types/departmentAnalytics';
 
 const HEAD_API_URL = API_ORIGIN + "/api/head";
 export const HEAD_NOTIFICATIONS_CHANGED_EVENT = "head-notifications-changed";
@@ -33,7 +34,10 @@ export const getHeadProfile = (token: string | null, signal?: AbortSignal) => js
 export const getHeadManuscripts = (token: string | null, query: HeadQuery, signal?: AbortSignal) => json<HeadManuscriptList>("/manuscripts" + queryString(query), token, { signal });
 export const getHeadRepository = (token: string | null, query: HeadQuery, signal?: AbortSignal) => json<HeadManuscriptList>("/repository" + queryString(query), token, { signal });
 export const getHeadManuscript = (token: string | null, id: string, repository: boolean, signal?: AbortSignal) => json<HeadManuscriptDetail>((repository ? "/repository/" : "/manuscripts/") + encodeURIComponent(id), token, { signal });
-export const getHeadAnalytics = (token: string | null, query: HeadQuery, signal?: AbortSignal) => json<HeadAnalyticsData>("/analytics" + queryString(query), token, { signal });
+export const getHeadAnalytics = (token: string | null, query: HeadQuery, signal?: AbortSignal) => json<DepartmentAnalyticsData>("/analytics" + queryString(query), token, { signal });
+export const setHeadResearchDomain = (token: string | null, id: number, researchDomain: string) =>
+  json<{ id: number; research_domain: string | null }>(`/analytics/manuscripts/${id}/domain`, token,
+    { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ researchDomain }) });
 export const getHeadReports = (token: string | null, query: HeadQuery, signal?: AbortSignal) => json<HeadReportData>("/reports" + queryString(query), token, { signal });
 export const getHeadNotifications = (token: string | null, state: string, page: number, signal?: AbortSignal) => json<HeadNotificationList>("/notifications" + queryString({ state, page, pageSize: 10 }), token, { signal });
 export async function applyHeadDecision(token: string | null, id: number, currentVersion: number, revision?: { remarks: string; dueDate: string }) {

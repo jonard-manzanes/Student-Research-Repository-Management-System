@@ -30,12 +30,39 @@ const listing={items:records,pagination,filters};
 const summary={totalManuscripts:2,activeManuscripts:1,pendingFinalReviews:1,approvedManuscripts:1,archivedManuscripts:0,revisionRequests:0};
 const dashboard={department:{id:1,name:'Department'},summary,attention:[records[0]],activity:[],unreadCount:2,adviserWorkload:[{id:9,name:'Stored Adviser',totalManuscripts:2,pendingReviews:1,revisionRequests:0}]};
 const analytics={department:dashboard.department,summary,filters,byProgram:[{label:'Engineering',count:1},{label:'Education',count:1}],byYear:[{label:'2025',count:1},{label:'2026',count:1}],
+  overview:{totalManuscripts:2,approvalRate:50,revisionRate:50,averageReviewHours:12,timedReviews:2},byDomain:[{label:'Not recorded',count:2}],unclassified:[],
+  usage:{views:3,downloads:2,mostViewed:[{id:102,label:'Stored education manuscript',count:3}],mostDownloaded:[{id:102,label:'Stored education manuscript',count:2}],byMonth:[{label:'2025-02',views:1,downloads:0},{label:'2026-03',views:2,downloads:2}]},
   byStatus:[{label:'approved',count:1},{label:'under_department_head_review',count:1}],byDepartment:[{label:'Department',count:2}],byKeyword:[{label:'methods',count:1}],
-  submissionTrend:[{label:'2025-02',count:1}],approvalTrend:[{label:'2026-10',count:1}],adviserWorkload:dashboard.adviserWorkload,missingMetrics:['Domains not recorded']};
+  submissionTrend:[{label:'2025-02',count:1}],approvalTrend:[{label:'2026-10',count:1}],adviserWorkload:dashboard.adviserWorkload.map(row=>({...row,completedReviews:1,averageReviewHours:12})),missingMetrics:[]};
 const report={...analytics,approvedByProgram:[{label:'Education',count:1}],generatedAt:'2026-10-10T10:00:00Z',appliedFilters:{}};
 const detail={...records[0],academic_year:null,research_type:null,reviews:[{id:1,reviewer_role:'adviser',reviewer_name:'Actual Adviser',decision:'approved',remarks:'Stored review feedback',version_number:1,reviewed_at:'2026-10-01'}],revisions:[],
   versions:[{id:10,version_number:2,file_name:'new.pdf',status:'submitted',created_at:'2026-10-10',uploaded_by_name:'Lead Author'},
     {id:9,version_number:1,file_name:'old.pdf',status:'submitted',created_at:'2026-10-01',uploaded_by_name:'Lead Author'}],similarityReports:[],repositoryAccess:null,publicationStatus:null};
+test('analytics show four metrics, verified domains, five current stages and recorded usage without legacy dashboard charts',()=>{
+  const markup=render(pages.Analytics,{resource:{data:{...analytics,unclassified:[{id:101,title:'Unclassified research'}],byDomain:[{label:'Energy',count:1},{label:'Not recorded',count:1}]}}});
+  assert.equal(markup.split('head-summary-card').length-1,4);
+  for(const label of ['Total Manuscripts','Approval Rate','Revision Rate','Average Review Time','50.0%','12.0 hours','Pending Department Head Review','Approved','Completed reviews','Revision requests','Average turnaround','Record a research domain','Unclassified research','Total manuscript views','Total manuscript downloads','Most viewed manuscripts','Most downloaded manuscripts','Show all programs','Show all statuses','Advanced Filters'])assert(markup.includes(label),label);
+  assert(!markup.includes('student-summary-helper'));
+  assert(!markup.includes('Adviser Revision Required'));
+  assert(markup.includes('analytics-status-success'));assert(markup.includes('analytics-status-warning'));
+  assert.match(markup, /<details class="analytics-usage-disclosure"><summary>Repository usage/);
+  assert.match(markup, /<details class="analytics-advanced-filters"><summary>Advanced Filters/);
+  assert(!markup.includes('Approval trend'));assert(!markup.includes('Research keywords'));assert(!markup.includes('head-filter-status'));
+  assert(markup.includes('aria-sort="ascending"'));assert(markup.includes('head-table-scroll'));
+  const empty=render(pages.Analytics,{resource:{data:{...analytics,overview:{totalManuscripts:0,approvalRate:null,revisionRate:null,averageReviewHours:null,timedReviews:0},adviserWorkload:[],byDomain:[],usage:{views:0,downloads:0,mostViewed:[],mostDownloaded:[],byMonth:[]}}}});
+  assert(empty.includes('No eligible records'));assert(empty.includes('No advisers are associated'));assert(!empty.includes('analytics-usage-disclosure'));
+  assert(!empty.includes('Most viewed manuscripts'));assert(empty.includes('No research domains recorded.'));
+});
+test('adviser sort controls support stable ascending and descending numeric and name order without mutating records',()=>{
+  const {sortAdviserWorkload,formatReviewTurnaround}=require('../src/utils/departmentAnalytics.ts');
+  const rows=[{id:2,name:'Z Adviser',totalManuscripts:4,pendingReviews:1},{id:1,name:'A Adviser',totalManuscripts:2,pendingReviews:3}];
+  assert.deepEqual(sortAdviserWorkload(rows,'name',true).map(row=>row.id),[1,2]);
+  assert.deepEqual(sortAdviserWorkload(rows,'name',false).map(row=>row.id),[2,1]);
+  assert.deepEqual(sortAdviserWorkload(rows,'totalManuscripts',false).map(row=>row.id),[2,1]);
+  assert.deepEqual(sortAdviserWorkload(rows,'pendingReviews',false).map(row=>row.id),[1,2]);
+  assert.deepEqual(rows.map(row=>row.id),[2,1]);
+  assert.equal(formatReviewTurnaround(null),'Not recorded');assert.equal(formatReviewTurnaround(0),'0.0 minutes');assert.equal(formatReviewTurnaround(48),'2.0 days');
+});
 test('all existing head routes and the private research details route retain navigation and authenticated identity',()=>{
   for (const [path,heading] of [
     ['/head',null],['/head/manuscripts','Department manuscripts'],['/head/approvals','Pending final approvals'],
@@ -73,7 +100,7 @@ test('loading, errors and empty successful datasets remain distinct',()=>{
   assert(render(pages.Manuscripts,{resource:{data:emptyList}}).includes('No department manuscripts'));
   assert(render(pages.Repository,{resource:{data:emptyList}}).includes('No approved research matches'));
   assert(render(pages.Notifications,{resource:{data:{items:[],pagination:emptyList.pagination,unreadCount:0}}}).includes('No notifications'));
-  assert(render(pages.Analytics,{resource:{data:{...analytics,summary:{...summary,totalManuscripts:0}}}}).includes('No research records match'));
+  assert(render(pages.Analytics,{resource:{data:{...analytics,overview:{...analytics.overview,totalManuscripts:0}}}}).includes('No research records match'));
 });
 test('manuscript table displays server records with one details action each and server pagination',()=>{
   const markup=render(pages.Manuscripts,{resource:{data:{...listing,pagination:{...pagination,total:21,totalPages:3}}}});
@@ -96,9 +123,9 @@ test('dashboard and analytics use server aggregates rather than counting one pag
   assert(markup.includes('2 unread'));
   assert(markup.includes('Recent Activity'));
   const charts=render(pages.Analytics,{resource:{data:analytics}});
-  for(const label of ['Research by program','Research by submission year','Manuscript status','Approval trend','Research keywords'])assert(charts.includes(label));
+  for(const label of ['Research output by program','Research output trends','Manuscript status distribution','Research domain distribution','Adviser workload','Repository usage','Approval Rate','Revision Rate'])assert(charts.includes(label));
   assert(charts.includes('head-chart-track'));
-  assert(charts.includes('Domains not recorded'));
+  assert(charts.includes('No research domains recorded for 2 manuscripts.'));
 });
 test('private repository cards navigate to authenticated research details and show recorded approval year',()=>{
   const markup=render(pages.Repository,{resource:{data:{...listing,items:[records[1]]}}});

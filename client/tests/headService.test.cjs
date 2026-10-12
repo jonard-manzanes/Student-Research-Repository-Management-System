@@ -4,6 +4,18 @@ const fs=require("node:fs"),ts=require("typescript");
 require.extensions[".ts"]=(module,filename)=>module._compile(ts.transpileModule(fs.readFileSync(filename,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,filename);
 const api=require("../src/services/headWorkspaceService.ts");
 const {MANUSCRIPTS_CHANGED_EVENT}=require("../src/services/manuscriptService.ts");
+test('research-domain metadata uses the authenticated Head endpoint and reports API failures',async()=>{
+  const previous=global.fetch,calls=[];
+  global.fetch=async(url,options)=>{calls.push({url:String(url),options});return new Response(JSON.stringify({success:true,data:{id:101,research_domain:'Energy'}}));};
+  try{
+    const data=await api.setHeadResearchDomain('head-token',101,'Energy');
+    assert.equal(data.research_domain,'Energy');assert(calls[0].url.endsWith('/analytics/manuscripts/101/domain'));
+    assert.equal(calls[0].options.method,'PATCH');assert.equal(calls[0].options.headers.Authorization,'Bearer head-token');
+    assert.deepEqual(JSON.parse(calls[0].options.body),{researchDomain:'Energy'});
+    global.fetch=async()=>new Response(JSON.stringify({success:false,message:'Manuscript not found.'}),{status:404});
+    await assert.rejects(()=>api.setHeadResearchDomain('head-token',103,'Energy'),/Manuscript not found/);
+  }finally{global.fetch=previous;}
+});
 test("head reads encode server filters, preserve auth/cancellation and never use student or adviser endpoints",async()=>{
   const previous=global.fetch,calls=[];
   const controller=new AbortController();

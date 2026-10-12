@@ -44,4 +44,8 @@ function decision(body, revision) {
   if (revision && dueDate < require("../utils/revisionDeadline").todayInManila()) invalid("The revision deadline cannot be in the past.");
   return { currentVersion, remarks, dueDate: dueDate || null };
 }
-module.exports = { STATUSES, filters, list, notifications, decision, id: value => positiveInteger(value,"identifier") };
+function domain(body) {
+  if(typeof body?.researchDomain!=='string')invalid('Research domain must be text.');
+  return text(body.researchDomain,'research domain',150);
+}
+module.exports = { STATUSES, filters, list, notifications, decision, domain, id: value => positiveInteger(value,"identifier") };

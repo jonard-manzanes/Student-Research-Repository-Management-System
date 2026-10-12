@@ -14,7 +14,11 @@ function handle(operation) {
   };
 }
 exports.list = handle(req => service.list(req.user.id,validation.list(req.query)));
-exports.detail = handle(req => service.detail(req.user.id,validation.id(req.params.id)));
+exports.detail = handle(async req => {
+  const id=validation.id(req.params.id),data=await service.detail(req.user.id,id);
+  if(req.method==='GET')await require('../services/repositoryUsageService').record(req.user.id,id,'repository_view');
+  return data;
+});
 exports.file = handle(async (req,res) => {
   const file = await service.file(req.user.id,validation.id(req.params.id));
   const object = await getPdfObject(file.file_url);
@@ -22,6 +26,7 @@ exports.file = handle(async (req,res) => {
   res.setHeader('Content-Type','application/pdf');
   res.setHeader('Content-Disposition',"attachment; filename*=UTF-8''" + encodeURIComponent(file.file_name || 'research.pdf'));
   object.Body.on('error',error => res.destroy(error));
+  require('../services/repositoryUsageService').trackDownload(req,res,validation.id(req.params.id));
   res.flushHeaders();
   object.Body.pipe(res);
 });

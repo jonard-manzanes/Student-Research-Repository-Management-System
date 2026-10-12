@@ -25,8 +25,13 @@ exports.dashboard=handle(req=>service.dashboard(req.user.id));
 exports.list=handle(req=>service.list(req.user.id,validation.list(req.query)));
 exports.repository=handle(req=>service.list(req.user.id,validation.list(req.query,true),true));
 exports.detail=handle(req=>service.detail(req.user.id,validation.id(req.params.id)));
-exports.researchDetail=handle(req=>service.detail(req.user.id,validation.id(req.params.id),true));
+exports.researchDetail=handle(async req=>{
+  const id=validation.id(req.params.id),data=await service.detail(req.user.id,id,true);
+  if(req.method==='GET')await require('../services/repositoryUsageService').record(req.user.id,id,'repository_view');
+  return data;
+});
 exports.analytics=handle(req=>service.analytics(req.user.id,validation.filters(req.query)));
+exports.setDomain=handle(req=>service.setDomain(req.user.id,validation.id(req.params.id),validation.domain(req.body)));
 exports.reports=handle(req=>service.report(req.user.id,reportOptions(req)));
 exports.approve=handle(req=>review.apply(req.user.id,validation.id(req.params.id),validation.decision(req.body,false),false));
 exports.revision=handle(req=>review.apply(req.user.id,validation.id(req.params.id),validation.decision(req.body,true),true));
@@ -40,6 +45,7 @@ exports.file=handle(async(req,res)=>{
   res.setHeader("Content-Type","application/pdf");
   res.setHeader("Content-Disposition","attachment; filename*=UTF-8''"+encodeURIComponent(version.file_name));
   object.Body.on("error",error=>res.destroy(error));
+  if(req.path.startsWith('/repository/'))require('../services/repositoryUsageService').trackDownload(req,res,validation.id(req.params.id));
   // Mark headers sent before returning so the JSON wrapper cannot write to the stream.
   res.flushHeaders();
   object.Body.pipe(res);

@@ -16,6 +16,7 @@ router.get("/repository",controller.repository);
 router.get("/repository/:id/file",controller.file);
 router.get("/repository/:id",controller.researchDetail);
 router.get("/analytics",controller.analytics);
+router.patch('/analytics/manuscripts/:id/domain',controller.setDomain);
 router.get("/reports/export/:format",controller.exportReport);
 router.get("/reports",controller.reports);
 router.get("/notifications",controller.notifications);

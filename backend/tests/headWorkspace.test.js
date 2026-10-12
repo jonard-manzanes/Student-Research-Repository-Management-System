@@ -20,6 +20,7 @@ before(async()=>{
   }
   await connection.query("CREATE DATABASE "+database);created=true;await connection.query("USE "+database);
   for(const definition of definitions)await connection.query(definition);
+  await require('../scripts/migrateAnalytics')(connection);
   await connection.query("INSERT INTO departments(id,name) VALUES (1,'Test Department'),(2,'Other Department')");
   await connection.query("INSERT INTO programs(id,department_id,name,code) VALUES (1,1,'Engineering','ENG'),(2,1,'Education','EDU'),(3,2,'Private Program','PRIVATE')");
   for(const [id,role,department,active] of [[1,"student",1,1],[2,"student",1,1],[3,"student",2,1],[4,"adviser",1,1],[5,"adviser",2,1],[6,"department_head",1,1],[7,"department_head",2,1],[8,"department_head",1,0],[9,"department_head",null,1],[10,"department_head",1,1]]){
@@ -375,4 +376,103 @@ test('advisers browse the same institutional research and retain private file re
   try {
     for (const path of ['', '/105', '/105/file']) assert.equal((await request('/api/student/repository' + path, {}, token(5, 'adviser'))).response.status, 403);
   } finally { await connection.query('UPDATE users SET is_active=1 WHERE id=5'); }
+});
+
+test('analytics metrics use real distinct manuscripts, complete review history, valid turnaround and intersecting filters',async()=>{
+  try {
+    for(const [id,status,domain] of [[9001,'approved','Energy'],[9002,'revision_required',null],[9003,'under_adviser_review',null]]) {
+      await connection.execute(`INSERT INTO manuscripts(id,student_id,adviser_id,department_head_id,title,status,current_version,submitted_at,academic_year,research_domain)
+       VALUES (?,1,4,6,?,?,1,'2020-01-01 08:00:00','2020-2021',?)`,[id,'Analytics fixture '+id,status,domain]);
+      await connection.execute("INSERT INTO manuscript_versions(id,manuscript_id,version_number,file_name,file_url,uploaded_by,created_at) VALUES (?,?,1,'analytics.pdf','https://storage.invalid/a.pdf',1,'2019-12-31')",[id,id]);
+    }
+    await connection.query("INSERT INTO manuscript_versions(id,manuscript_id,version_number,file_name,file_url,uploaded_by,created_at) VALUES (9004,9001,2,'revision.pdf','https://storage.invalid/r.pdf',1,'2020-01-02 08:00:00')");
+    await connection.query(`INSERT INTO reviews(manuscript_version_id,reviewer_id,reviewer_role,decision,reviewed_at) VALUES
+     (9001,4,'adviser','revision_required','2020-01-01 20:00:00'),
+     (9004,4,'adviser','approved','2020-01-02 20:00:00'),
+     (9004,6,'department_head','approved','2020-01-03 20:00:00'),
+     (9002,4,'adviser','revision_required','2020-01-01 20:00:00'),
+     (9003,4,'adviser','pending',NULL)`);
+    await connection.query("INSERT INTO manuscript_members(manuscript_id,student_id,is_lead) VALUES (9001,1,1),(9001,2,0)");
+    await connection.query(`INSERT INTO activity_logs(user_id,manuscript_id,action,created_at) VALUES
+     (6,9001,'repository_view','2020-01-04'),(6,9001,'repository_download','2020-01-05'),
+     (6,9001,'repository_view','2020-03-01'),(7,103,'repository_view','2020-01-04')`);
+    const path='/api/head/analytics?from=2020-01-01&to=2020-01-31&academicYear=2020-2021&programId=1';
+    const {response,body}=await request(path);assert.equal(response.status,200);
+    const data=body.data;
+    assert.equal(data.overview.totalManuscripts,3);
+    assert(Math.abs(data.overview.approvalRate-100/3)<0.0001);
+    assert(Math.abs(data.overview.revisionRate-200/3)<0.0001);
+    assert.equal(data.overview.averageReviewHours,15);assert.equal(data.overview.timedReviews,4);
+    assert.equal(data.byProgram.reduce((n,row)=>n+row.count,0),3);
+    assert.deepEqual(data.byYear,[{label:'2020',count:3}]);
+    assert.equal(data.byStatus.reduce((n,row)=>n+row.count,0),3);
+    assert.deepEqual(data.byDomain,[{label:'Not recorded',count:2},{label:'Energy',count:1}]);
+    assert.deepEqual(data.adviserWorkload,[{id:4,name:'Test User 4',totalManuscripts:3,pendingReviews:1,completedReviews:2,revisionRequests:2,averageReviewHours:12}]);
+    assert.equal(data.usage.views,1);assert.equal(data.usage.downloads,1);
+    assert.deepEqual(data.usage.byMonth,[{label:'2020-01',views:1,downloads:1}]);
+    assert.deepEqual(data.usage.mostViewed,[{id:9001,label:'Analytics fixture 9001',count:1}]);
+    assert.deepEqual(data.usage.mostDownloaded,data.usage.mostViewed);
+    const allMonths=(await request('/api/head/analytics?academicYear=2020-2021')).body.data.usage.byMonth;
+    assert.deepEqual(allMonths,[{label:'2020-01',views:1,downloads:1},{label:'2020-02',views:0,downloads:0},{label:'2020-03',views:1,downloads:0}]);
+    // A head-stage resubmission becomes actionable at its upload, without a new adviser approval.
+    await connection.query("INSERT INTO revision_requests(manuscript_id,manuscript_version_id,requested_by,reviewer_role,remarks,status) VALUES (9001,9004,6,'department_head','Clarify analysis','resolved')");
+    await connection.query("INSERT INTO manuscript_versions(id,manuscript_id,version_number,file_name,file_url,uploaded_by,created_at) VALUES (9005,9001,3,'head-revision.pdf','https://storage.invalid/h.pdf',1,'2020-01-05 08:00:00')");
+    await connection.query("INSERT INTO reviews(manuscript_version_id,reviewer_id,reviewer_role,decision,reviewed_at) VALUES (9005,6,'department_head','approved','2020-01-06 08:00:00'),(9003,4,'adviser','rejected','2019-12-30')");
+    const later=(await request(path)).body.data.overview;
+    assert.equal(later.timedReviews,5);assert.equal(later.averageReviewHours,16.8);
+    const submissionDay=(await request(path.replace('to=2020-01-31','to=2020-01-01')+'&departmentId=2')).body.data;
+    assert.equal(submissionDay.overview.averageReviewHours,16.8);assert.equal(submissionDay.overview.totalManuscripts,3);
+    assert.equal(submissionDay.usage.views,0);assert.equal(submissionDay.usage.downloads,0);
+    assert.equal((await request(path.replace('programId=1','programId=2'))).body.data.overview.totalManuscripts,0);
+    const empty=(await request(path.replace('2020-2021','2021-2022'))).body.data;
+    assert.deepEqual(empty.overview,{totalManuscripts:0,approvalRate:null,revisionRate:null,averageReviewHours:null,timedReviews:0});
+    assert.deepEqual(empty.byDomain,[]);assert.deepEqual(empty.usage.byMonth,[]);assert.equal(empty.usage.views,0);
+    const original=connection.execute;connection.execute=async function(sql,...args){if(sql.includes('research_domain'))throw new Error('private analytics failure');return original.call(this,sql,...args);};
+    try {const failed=await request(path);assert.equal(failed.response.status,500);assert(!JSON.stringify(failed.body).includes('private analytics failure'));}finally{connection.execute=original;}
+  } finally {await connection.query('DELETE FROM manuscripts WHERE id IN (9001,9002,9003)');}
+});
+
+test('domain metadata is validated and department scoped without changing manuscript workflow',async()=>{
+  const patch=(id,researchDomain,identity=token())=>request('/api/head/analytics/manuscripts/'+id+'/domain',
+    {method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({researchDomain})},identity);
+  const [before]=await connection.query('SELECT status,current_version,updated_at FROM manuscripts WHERE id=105');
+  assert.equal((await patch(105,'  Energy systems  ')).response.status,200);
+  const [after]=await connection.query('SELECT status,current_version,updated_at,research_domain FROM manuscripts WHERE id=105');
+  assert.equal(after[0].research_domain,'Energy systems');
+  const {research_domain,...workflow}=after[0];assert.deepEqual(workflow,before[0]);
+  assert.equal((await patch(103,'Other')).response.status,404);
+  assert.equal((await patch(104,'Draft')).response.status,404);
+  assert.equal((await patch(105,'Denied',token(4,'adviser'))).response.status,403);
+  for(const value of [null,{},'x'.repeat(151)])assert.equal((await patch(105,value)).response.status,400);
+  assert.equal((await patch(105,'')).body.data.research_domain,null);
+});
+
+test('repository views deduplicate concurrent requests and downloads count only successful completion',async()=>{
+  const original=proxy.getConnection;
+  proxy.getConnection=async()=>{const c=await pool.getConnection();await c.query('USE '+database);return c;};
+  const usage=require('../src/services/repositoryUsageService');
+  const {EventEmitter}=require('node:events');
+  try {
+    await connection.query("DELETE FROM activity_logs WHERE manuscript_id=105 AND action IN ('repository_view','repository_download')");
+    const views=await Promise.all(Array.from({length:4},()=>request('/api/head/repository/105')));
+    assert(views.every(result=>result.response.status===200));
+    let [rows]=await connection.query("SELECT COUNT(*) AS n FROM activity_logs WHERE manuscript_id=105 AND action='repository_view'");assert.equal(rows[0].n,1);
+    assert.equal((await request('/api/student/repository/105',{},token(1,'student'))).response.status,200);
+    [rows]=await connection.query("SELECT COUNT(*) AS n FROM activity_logs WHERE manuscript_id=105 AND action='repository_view'");assert.equal(rows[0].n,2);
+    await connection.query("UPDATE activity_logs SET created_at=DATE_SUB(NOW(),INTERVAL 31 MINUTE) WHERE manuscript_id=105 AND user_id=6 AND action='repository_view'");
+    assert.equal((await request('/api/head/repository/105')).response.status,200);
+    [rows]=await connection.query("SELECT COUNT(*) AS n FROM activity_logs WHERE manuscript_id=105 AND action='repository_view'");assert.equal(rows[0].n,3);
+    const aborted=new EventEmitter();aborted.statusCode=200;usage.trackDownload({method:'GET',user:{id:6}},aborted,105);aborted.emit('close');
+    const failed=new EventEmitter();failed.statusCode=500;usage.trackDownload({method:'GET',user:{id:6}},failed,105);failed.emit('finish');
+    const headFile=await fetch(base+'/api/head/repository/105/file',{method:'HEAD',headers:{Authorization:'Bearer '+token()}});
+    assert.equal(headFile.status,200);
+    [rows]=await connection.query("SELECT COUNT(*) AS n FROM activity_logs WHERE manuscript_id=105 AND action='repository_download'");assert.equal(rows[0].n,0);
+    const file=await fetch(base+'/api/head/repository/105/file',{headers:{Authorization:'Bearer '+token()}});
+    assert.equal(file.status,200);await file.arrayBuffer();
+    for(let i=0;i<20;i++){[rows]=await connection.query("SELECT COUNT(*) AS n FROM activity_logs WHERE manuscript_id=105 AND action='repository_download'");if(rows[0].n)break;await new Promise(resolve=>setTimeout(resolve,10));}
+    assert.equal(rows[0].n,1);
+    const counts=(await request('/api/head/analytics')).body.data.usage;
+    assert(counts.views>=3);assert(counts.downloads>=1);
+    assert.equal((await request('/api/head/repository/103')).response.status,404);
+  }finally{proxy.getConnection=original;}
 });
