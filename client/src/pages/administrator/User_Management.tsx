@@ -10,7 +10,7 @@ export default function User_Management() {
   return (
     <WorkspacePage title="Account roles and permissions" description="Review account totals across the existing system roles.">
 
-      <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {users.map((user) => (
           <div key={user.role} className="surface-card role-card">
             <p className="text-sm text-slate-500">{user.role}</p>

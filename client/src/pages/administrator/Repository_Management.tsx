@@ -9,7 +9,7 @@ export default function Repository_Management() {
   return (
     <WorkspacePage title="Repository oversight" description="Review manuscript records, metadata coverage, and archive completeness.">
 
-      <div className="grid gap-3.5 md:grid-cols-3">
+      <div className="grid gap-3 md:grid-cols-3">
         {records.map((record) => (
           <div key={record.name} className="surface-card role-card">
             <p className="text-sm text-slate-500">{record.name}</p>

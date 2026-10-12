@@ -13,6 +13,7 @@ export type AdviserManuscriptRow = {
 };
 
 export type AdviserReviewDetail = {
+  activeRevision?: import("./revisionDeadline").ActiveRevisionDeadline | null;
   id: number;
   student_id: number;
   title: string;
@@ -107,4 +108,4 @@ export type AdviserHistoryGroup = {
   title: string | null;
   reviews: AdviserHistoryRecord[];
 };
-export type AdviserHistoryDetail = AdviserHistoryRecord & { revisions: { id: number; due_date: string | null; status: string }[] };
+export type AdviserHistoryDetail = AdviserHistoryRecord & { activeRevision?: import("./revisionDeadline").ActiveRevisionDeadline | null; revisions: { id: number; due_date: string | null; status: string }[] };

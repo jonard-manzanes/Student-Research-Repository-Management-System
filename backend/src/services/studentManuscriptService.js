@@ -1,5 +1,6 @@
 const model = require('../models/studentManuscriptModel');
 const revisionModel = require('../models/manuscriptRevisionModel');
+const { isExpired } = require('../utils/revisionDeadline');
 const { STATUS_GROUPS } = require('../validators/studentManuscriptValidation');
 function permissions(manuscript, studentId) {
   return { canEditDraft: Number(manuscript.student_id) === Number(studentId) && manuscript.status === 'draft' };
@@ -36,7 +37,7 @@ async function detail(studentId, manuscriptId) {
     const manuscript = await model.detail(studentId, manuscriptId, connection, { storedMemberOrder: true });
     if (!manuscript) { const error = new Error('Manuscript not found.'); error.statusCode = 404; throw error; }
     const revisionContext = await revisionModel.context(studentId, manuscriptId, connection);
-    return { ...withPermissions(manuscript, studentId), permissions: { ...permissions(manuscript, studentId), canResubmit: Boolean(revisionContext?.revision), revisionRequestId: revisionContext?.revision?.id ?? null } };
+    return { ...withPermissions(manuscript, studentId), permissions: { ...permissions(manuscript, studentId), canResubmit: Boolean(revisionContext?.revision && !isExpired(revisionContext.revision.due_date)), revisionRequestId: revisionContext?.revision?.id ?? null } };
   });
 }
 module.exports = { list, dashboard, detail, summarize, permissions };

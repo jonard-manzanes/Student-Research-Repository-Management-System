@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { useCallback, useState } from "react";
 import { WorkspaceEmptyState, WorkspacePage } from "../../components/workspace/WorkspaceUI";
 import { Button, Card, ErrorState, LoadingState } from "../../components/ui";
@@ -68,6 +69,7 @@ export default function My_Advices() {
                 {manuscript.status ? manuscriptStatusLabels[manuscript.status] || "Status unavailable" : "Status unavailable"}
               </span>
             </div>
+            {manuscript.status === "revision_required" && <Link className="student-text-link" to={"/adviser/reviews/" + manuscript.id}>Manage revision deadline</Link>}
             <p className="advisee-monitor-progress">
               <span>{manuscript.latest_version != null ? "Latest version: v" + manuscript.latest_version : "Latest version unavailable"}</span>
               {manuscript.status && manuscriptReviewStages[manuscript.status] && <span>Review stage: {manuscriptReviewStages[manuscript.status]}</span>}

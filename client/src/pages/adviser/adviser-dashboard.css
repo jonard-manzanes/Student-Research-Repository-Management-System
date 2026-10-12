@@ -1,13 +1,13 @@
-.adviser-dashboard-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.adviser-dashboard-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .adviser-dashboard-stat-label { margin: 0; color: var(--muted); font-size: 12px; }
 .adviser-dashboard-stat-value { display: block; margin: 8px 0 0; font-size: 20px; line-height: 1.4; }
-.adviser-dashboard-section-title { margin: 0 0 12px; font-size: 16px; }
-.adviser-dashboard-queue-header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+.adviser-dashboard-section-title { margin: 0 0 8px; font-size: 16px; }
+.adviser-dashboard-queue-header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
 .adviser-dashboard-queue-header .adviser-dashboard-section-title { flex: 1; min-width: 0; margin: 0; }
 .adviser-dashboard-queue-header a { flex-shrink: 0; }
-.adviser-dashboard-queue { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.adviser-dashboard-queue { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .adviser-dashboard-queue > li { min-width: 0; }
-.adviser-dashboard-review { display: grid; gap: 8px; width: 100%; min-width: 0; box-sizing: border-box; padding: 14px; border: 1px solid var(--line); border-radius: 4px; color: inherit; text-decoration: none; }
+.adviser-dashboard-review { display: grid; gap: 8px; width: 100%; min-width: 0; box-sizing: border-box; padding: 12px 16px; border: 1px solid var(--line); border-radius: 4px; color: inherit; text-decoration: none; }
 .adviser-dashboard-review:hover { background: var(--surface-subtle); }
 .adviser-dashboard-review:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .adviser-dashboard-review-heading { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
@@ -15,8 +15,8 @@
 .adviser-dashboard-review-heading .status-badge { flex-shrink: 0; }
 .role-page .adviser-dashboard-review-metadata { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
 .adviser-dashboard-review-metadata > span { min-width: 0; overflow-wrap: anywhere; }
-@media (max-width: 1100px) { .adviser-dashboard-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 600px) { .adviser-dashboard-review { padding: 12px; } }
-@media (max-width: 420px) { .adviser-dashboard-stats { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .adviser-dashboard-stats { grid-template-columns: repeat(2, minmax(0, 1fr));  gap: 12px; } }
+@media (max-width: 600px) { .adviser-dashboard-review { padding: 12px 16px; } }
+@media (max-width: 420px) { .adviser-dashboard-stats { grid-template-columns: 1fr;  gap: 12px; } }
 
 .adviser-dashboard-stats .role-summary-helper { display: block; }

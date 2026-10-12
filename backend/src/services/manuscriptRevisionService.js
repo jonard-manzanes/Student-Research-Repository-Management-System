@@ -3,6 +3,7 @@ const db = require("../db/database");
 const studentModel = require("../models/studentManuscriptModel");
 const model = require("../models/manuscriptRevisionModel");
 const storage = require("./r2Service");
+const { isExpired, DEADLINE_PASSED } = require("../utils/revisionDeadline");
 
 function fail(message, statusCode) {
   const error = new Error(message);
@@ -19,8 +20,9 @@ async function resubmit(studentId, manuscriptId, input, file) {
     await connection.beginTransaction();
     await studentModel.assertActiveStudent(studentId, connection);
     const context = await model.context(studentId, manuscriptId, connection, true);
-    if (!context) fail("Manuscript not found or you are not its submitting student.", 404);
+    if (!context) fail("Manuscript not found or you are not one of its research members.", 404);
     if (!context.revision) fail("This manuscript has no active revision request eligible for resubmission.", 409);
+    if (isExpired(context.revision.due_date)) fail(DEADLINE_PASSED, 409);
     if (context.revision.id !== input.revisionId || context.manuscript.current_version !== input.currentVersion) {
       fail("The revision request has changed. Refresh the manuscript before submitting.", 409);
     }
@@ -28,6 +30,7 @@ async function resubmit(studentId, manuscriptId, input, file) {
     objectKey = `students/${studentId}/manuscripts/${randomUUID()}.pdf`;
     const url = await storage.uploadPdf({ ...file, mimetype: "application/pdf" }, objectKey);
     uploaded = true;
+    if (isExpired(context.revision.due_date)) fail(DEADLINE_PASSED, 409);
     const result = await model.createVersion(connection, context.manuscript, context.revision, studentId,
       { name: file.originalname, url }, input.response);
     await connection.commit();

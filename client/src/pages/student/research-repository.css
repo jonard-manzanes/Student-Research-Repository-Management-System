@@ -1,5 +1,5 @@
 /* Student repository only; reuse EVSU tokens and shared Student primitives. */
-.student-repository-search-panel { padding: 14px 16px; }
+.student-repository-search-panel { padding: 12px 16px; }
 .student-repository-details { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .student-repository-details .student-page-header h1 { font-size: clamp(22px, 2.5vw, 28px); line-height: 1.4; }
 .student-page .student-repository-document { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 16px; padding: 12px 16px; }
@@ -13,7 +13,7 @@
 }
 .student-citation-text { margin: 0 0 10px; padding-left: 24px; text-indent: -24px; line-height: 1.8; font-size: 14px; }
 .student-page .student-repository-citation { padding: 12px 16px; }
-.student-repository-citation > .student-section-heading { align-items: center; margin-bottom: 10px; }
+.student-repository-citation > .student-section-heading { align-items: center; margin-bottom: 8px; }
 .student-citation-actions { justify-content: flex-end; }
 .student-repository-citation .student-citation-copy { padding: 0; border: 0; background: transparent; }
 .student-citation-note { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 0 0 6px; }
@@ -24,15 +24,16 @@
 .student-citation-feedback { display: block; color: var(--muted); font-size: 12px; }
 .student-citation-feedback:not(:empty) { margin-top: 6px; }
 @media (max-width: 700px) {
-  .student-repository-citation > .student-section-heading { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 8px; }
+  .student-repository-citation > .student-section-heading { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 8px;  margin-bottom: 8px; }
   .student-repository-citation > .student-section-heading > div:first-child { min-width: 0; flex: 1; }
   .student-repository-citation .student-citation-actions { width: auto; flex-shrink: 0; justify-content: flex-end; }
 }
 .student-research-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 8px 14px;
 }
+.student-research-grid:has(a[href^="/adviser/repository/"]) { row-gap: 8px; }
 .student-research-link {
   display: block;
   min-width: 0;
@@ -47,12 +48,12 @@
   min-width: 0;
   flex-direction: column;
   gap: 6px;
-  padding: 14px 16px;
+  padding: 12px 16px;
   transition: border-color 120ms ease, background-color 120ms ease;
 }
 .student-research-card .student-record-heading { gap: 8px 12px; }
 .student-research-card .student-record-heading h2 { font-size: 15px; line-height: 1.5; }
-.student-research-card .student-record-heading p { margin-top: 3px; }
+.student-research-card .student-record-heading p { margin-top: 4px; }
 .student-research-card .status-badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .student-research-card > p { margin: 0; font-size: 12px; line-height: 1.5; }
 .student-research-authors { color: var(--text-secondary); }
@@ -111,11 +112,11 @@
   font-size: 12px;
 }
 @media (max-width: 1000px) {
-  .student-research-grid { grid-template-columns: 1fr; }
+  .student-research-grid { grid-template-columns: 1fr;  gap: 8px 14px; }
   .student-research-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
   .student-research-filters { grid-template-columns: 1fr; gap: 10px; }
   .student-research-filters select { min-height: 44px; font-size: 16px; }
 }
-@media (prefers-reduced-motion: reduce) { .student-research-card { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .student-research-card { transition: none;  padding: 12px 16px; } }

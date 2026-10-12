@@ -41,7 +41,7 @@ function decision(body, revision) {
   const remarks = text(body?.remarks, "review feedback", 10000);
   const dueDate = date(text(body?.dueDate,"revision deadline",10), "revision deadline");
   if (revision && (!remarks || !dueDate)) invalid("Revision feedback and a valid deadline are required.");
-  if (revision && dueDate < new Date().toISOString().slice(0,10)) invalid("The revision deadline cannot be in the past.");
+  if (revision && dueDate < require("../utils/revisionDeadline").todayInManila()) invalid("The revision deadline cannot be in the past.");
   return { currentVersion, remarks, dueDate: dueDate || null };
 }
 module.exports = { STATUSES, filters, list, notifications, decision, id: value => positiveInteger(value,"identifier") };

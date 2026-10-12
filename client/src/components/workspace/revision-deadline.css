@@ -1,0 +1,8 @@
+.revision-deadline-extension { display: grid; gap: 10px; min-width: 0; }
+.revision-deadline-extension p { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+.revision-deadline-extension form { display: grid; gap: 8px; min-width: 0; }
+.revision-deadline-extension label { font-size: 13px; font-weight: 600; }
+.revision-deadline-extension input { width: 100%; box-sizing: border-box; min-width: 0; height: 40px; padding: 8px 10px; border: 1px solid var(--border-control); border-radius: 4px; }
+.revision-deadline-extension .student-page-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.revision-deadline-extension [role="alert"] { color: var(--danger); }
+@media (max-width: 767px) { .revision-deadline-extension input { font-size: 16px; } }

@@ -1,5 +1,18 @@
 # Research Repository Backend
 
+## Revision deadline extensions
+
+| Method | Endpoint | Authentication |
+|---|---|---|
+| POST | /api/adviser/manuscripts/:id/extend-deadline | Bearer; responsible active adviser |
+| POST | /api/head/manuscripts/:id/extend-deadline | Bearer; responsible active department head |
+
+`:id` is a positive safe manuscript ID. No query parameters. JSON body: `{ "revisionId": 123, "currentVersion": 2, "dueDate": "2026-12-20" }`. IDs/version must be positive integers. The date must be a real YYYY-MM-DD calendar date strictly after today in Asia/Manila and after the existing deadline. Only the assigned active reviewer who requested the latest active pending/overdue revision on the current manuscript version can extend it. Head requests retain the existing same-department and prior adviser-approval checks. Completed, approved, resolved, reassigned or stale-version requests cannot be extended.
+
+Success is 200: `{ "success": true, "message": "Revision deadline extended.", "data": { "revisionId": 123, "due_date": "2026-12-20", "current_version": 2 } }`. Errors: 400 malformed IDs/date or deadline not later/future; 401 missing/invalid token; 403 wrong role, inactive/unassigned reviewer or no eligible active request; 409 stale request/version; 500 sanitized database failure. Updating the existing deadline, resetting overdue to pending, notifying the submitting student and recording `revision_deadline_extended` with old/new dates are one transaction. Review stage, versions, remarks, review history and original submission date are retained. Extensions and resubmissions lock manuscript then request to prevent races. No schema migration is required.
+
+Adviser details now permit assigned `revision_required` manuscripts as well as manuscripts under adviser review (including current PDF access); approval/revision decision endpoints still require `under_adviser_review`. Adviser details/history and head details return `activeRevision` only when an eligible extension exists. Student detail returns `permissions.canResubmit: false` after expiry, with the active revision ID retained. Student revision upload checks expiry before and after storage upload; a deadline crossed during upload triggers rollback/object cleanup. Initial submissions are unaffected.
+
 Node.js/Express 5 API using mysql2 parameterized queries, JWT bearer authentication, bcrypt password hashing, Multer PDF uploads, and private Cloudflare R2 storage.
 
 ## Installation and environment
@@ -79,7 +92,7 @@ Submission selection validation: `GET /api/manuscripts/options` returns active a
 | GET | /api/auth/me | Current active user | Bearer; any existing role |
 | GET | /api/manuscripts/options | Students, departments, programs, advisers, current student | Bearer; active student |
 | POST | /api/manuscripts/drafts | Create or update an owned draft | Bearer; student |
-| POST | /api/manuscripts/:id/revisions | Resubmit an owned manuscript awaiting revision | Bearer; active student / owner |
+| POST | /api/manuscripts/:id/revisions | Resubmit a manuscript awaiting revision before its deadline | Bearer; active student / owner or research member |
 | POST | /api/manuscripts | Initial submission or submission of an owned draft | Bearer; student |
 | GET | /api/manuscripts | Paginated authorized student manuscripts | Bearer; active student |
 | GET | /api/manuscripts/dashboard | Student counts, required actions, recent manuscripts and updates | Bearer; active student |
@@ -260,7 +273,7 @@ Requires a valid adviser bearer token and an active adviser database account. No
 
 A single association query retrieves active student lead authors and manuscript members on manuscripts whose current adviser_id matches the authenticated adviser, across all statuses. EXISTS avoids duplicate lead/member associations, and the service groups multiple manuscripts into one student record. Active-adviser validation and associations share a repeatable-read transaction. Counts match Adviser Dashboard Assigned Students. No student/adviser assignment table exists: the backend cannot establish an assigned student without a manuscript relationship, and does not infer assignment from shared program or department. No schema changes were made.
 
-Empty response: `{ "success": true, "data": { "total": 0, "students": [] } }`. Missing academic fields are null; manuscripts are arrays. Errors: 401 missing/invalid/expired token; 403 wrong role or missing/inactive adviser; 500 unexpected database failure through the central sanitized handler. Example error: `{ "success": false, "message": "An active adviser account is required." }`. Existing review, PDF and mutation endpoints retain their under_adviser_review restriction.
+Empty response: `{ "success": true, "data": { "total": 0, "students": [] } }`. Missing academic fields are null; manuscripts are arrays. Errors: 401 missing/invalid/expired token; 403 wrong role or missing/inactive adviser; 500 unexpected database failure through the central sanitized handler. Example error: `{ "success": false, "message": "An active adviser account is required." }`. Decision mutations retain their under_adviser_review restriction. Assigned revision_required manuscript details/current PDFs are also readable for deadline management.
 
 Implementation uses adviserAdviseeModel for the association query and adviserAdviseeService for grouping, reusing dashboard snapshot/account checks. Tests verify group membership, multiple manuscripts, distinct students, inactive accounts, other-adviser associations, empty rosters, cache headers and database failures. Independent read-only live queries matched 2 legitimately assigned students and 2 manuscript associations for the active adviser.
 
@@ -282,7 +295,7 @@ Implementation separates history validators, model, service, controller and chil
 
 `POST /api/manuscripts/:id/revisions` creates a new version for an active revision request.
 
-Authentication: bearer token; role student and active database account. Only the manuscript's submitting student (`manuscripts.student_id`) can resubmit; research members retain read access. Path `:id` must be a positive safe decimal integer. There are no query parameters. Content-Type: multipart/form-data.
+Authentication: bearer token; role student and active database account. The submitting student and every student listed in manuscript_members can resubmit an eligible revision. Path `:id` must be a positive safe decimal integer. There are no query parameters. Content-Type: multipart/form-data.
 
 | Field | Validation |
 |---|---|
@@ -303,7 +316,7 @@ Success: HTTP 201, for example:
 
 Errors: 400 invalid input/PDF or upload limits; 401 missing/invalid/expired session; 403 wrong role or inactive student; 404 absent manuscript or non-owner; 409 no eligible request, stale version/request, missing active assigned reviewer, or missing prior adviser approval for a head request; 500 database/storage failure. Unexpected errors use the existing centralized handler and do not expose private storage or SQL details.
 
-Eligibility requires revision_required (adviser) or department_head_revision_required (head), a pending/overdue request referencing the current version and the corresponding assigned active reviewer. Department-head requests also require a recorded prior approval from the assigned adviser. Expired deadlines do not prohibit resubmission; overdue requests remain eligible. GET /api/manuscripts/:id now adds permissions.canResubmit and permissions.revisionRequestId (eligible request ID, otherwise null), plus revision manuscript_version_id, requested_by and reviewer_name, and review reviewer_id.
+Eligibility requires revision_required (adviser) or department_head_revision_required (head), a pending/overdue request referencing the current version and the corresponding assigned active reviewer. Department-head requests also require a recorded prior approval from the assigned adviser. Expired deadlines prohibit resubmission and return 409 with "The revision deadline has passed. Please contact your reviewer to request an extension." Deadlines remain valid through the end of the stored day in Asia/Manila; legacy requests without a deadline retain eligibility. An overdue request with an extended, future deadline becomes eligible again. GET /api/manuscripts/:id now adds permissions.canResubmit (false after expiry) and permissions.revisionRequestId (active request ID, retained after expiry so the UI can explain the restriction), plus revision manuscript_version_id, requested_by and reviewer_name, and review reviewer_id.
 
 The service locks the owned manuscript row before eligibility checks, upload and database mutation. Concurrent/repeated requests therefore create exactly one new version. New PDFs use unique private R2 object keys. A new manuscript_versions row gets MAX(version_number)+1, the actual uploader and optional response; earlier PDFs, reviews, members and the original submitted_at remain unchanged. Current-version active requests become resolved with resolved_at; every request and its feedback is retained. The manuscript pointer and status return to under_adviser_review or directly to under_department_head_review for head requests. No synthetic adviser approval is added to the new version.
 

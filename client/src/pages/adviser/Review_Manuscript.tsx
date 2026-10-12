@@ -1,3 +1,5 @@
+import { RevisionDeadlineExtension } from "../../components/workspace/RevisionDeadlineExtension";
+import { manilaDate } from "../../utils/manuscriptRevision";
 import { NotificationMessage } from "../../components/Notifications";
 import "../../components/workspace/review-actions.css";
 import "../../components/workspace/workspace-pages.css";
@@ -36,9 +38,7 @@ function formatDate(value: string | null) {
 }
 
 function getLocalDateInputValue() {
-  const date = new Date();
-  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
-  return date.toISOString().slice(0, 10);
+  return manilaDate();
 }
 
 function getPreliminaryThemes(detail: AdviserReviewDetail) {
@@ -166,6 +166,7 @@ export default function Review_Manuscript() {
       setActionMessage(message);
       setDetail(current => current ? { ...current, status: "revision_required" } : current);
       setActiveAction(null);
+      setDetail(await getReviewableManuscript(token, String(detail.id)));
       setRemarks("");
       setRevisionDueDate("");
     } catch (actionFailure) {
@@ -286,6 +287,10 @@ export default function Review_Manuscript() {
         </div>
 
         <aside className="review-detail-aside">
+          {detail.activeRevision && <Card className="review-section review-actions-card compact-review-actions">
+            <h2>Revision deadline</h2>
+            <RevisionDeadlineExtension key={detail.activeRevision.id} manuscriptId={detail.id} currentVersion={detail.current_version} role="adviser" revision={detail.activeRevision} onExtended={dueDate => setDetail(current => current?.activeRevision ? { ...current, activeRevision: { ...current.activeRevision, due_date: dueDate } } : current)} />
+          </Card>}
           {detail.status === "under_adviser_review" && (
             <Card className="review-section review-actions-card compact-review-actions">
               <h2>Review actions</h2>

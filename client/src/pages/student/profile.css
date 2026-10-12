@@ -1,4 +1,4 @@
-.student-profile-overview { display: grid; min-width: 0; gap: 14px; }
+.student-profile-overview { display: grid; min-width: 0; gap: 12px; }
 .student-profile-overview > section { min-width: 0; }
 .student-profile-summary-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .student-profile-summary-row > .student-profile-summary { flex: 1 1 220px; min-width: 0; }

@@ -13,7 +13,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { useStudentResource } from "../../hooks/useStudentResource";
 import { getStudentManuscript } from "../../services/manuscriptService";
 import { formatManuscriptDate, manuscriptCardStatusLabels, manuscriptStatusTone } from "../../utils/studentManuscript";
-import { getCurrentRevision } from "../../utils/manuscriptRevision";
+import { isRevisionOverdue, REVISION_DEADLINE_PASSED, getCurrentRevision } from "../../utils/manuscriptRevision";
 import { getManuscriptDetailTab, getManuscriptProgress, getManuscriptVersions, getRevisionDeadline, getVersionReviewOutcome, manuscriptDetailTabs } from "../../utils/manuscriptDetail";
 import "./manuscript-detail.css";
 
@@ -34,11 +34,12 @@ export default function Manuscript_Detail() {
   const [today, setToday] = useState(() => new Date());
   useEffect(() => {
     const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") refresh();
       const now = new Date();
-      setToday(current => current.toDateString() === now.toDateString() ? current : now);
+      setToday(now);
     }, 60_000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [refresh]);
   useEffect(() => {
     if (!data || isLoading || error || !location.hash) return;
     const navigationKey = data.id + ":" + location.key + ":" + location.hash;
@@ -66,7 +67,8 @@ export default function Manuscript_Detail() {
   const needsRevision = data?.status === "revision_required" || data?.status === "department_head_revision_required";
   const reviewerRole = data?.status === "department_head_revision_required" ? "department_head" : "adviser";
   const revision = needsRevision ? data?.revisions.find(request => request.id === data.permissions.revisionRequestId) ?? getCurrentRevision(data?.revisions ?? [], reviewerRole) : undefined;
-  const canResubmit = Boolean(needsRevision && revision && data?.permissions.canResubmit && !(completedRevision?.id === data?.id && completedRevision?.revisionId === revision.id));
+  const deadlineExpired = Boolean(needsRevision && revision && isRevisionOverdue(revision.due_date, today));
+  const canResubmit = Boolean(!deadlineExpired && needsRevision && revision && data?.permissions.canResubmit && !(completedRevision?.id === data?.id && completedRevision?.revisionId === revision.id));
   const deadline = revision ? getRevisionDeadline(revision.due_date, today) : null;
   const progress = data ? getManuscriptProgress(data) : [];
   const versions = data ? getManuscriptVersions(data) : [];
@@ -81,6 +83,7 @@ export default function Manuscript_Detail() {
           <span>Latest version: v{data.current_version}</span>
         </div> : undefined}>
         <div className="manuscript-detail">
+          {deadlineExpired && <p className="manuscript-revision-error" role="status">{REVISION_DEADLINE_PASSED}</p>}
           {submissionMessage && submissionMessage.id === data?.id && <NotificationMessage kind="success" message={submissionMessage.text} onDismiss={() => setSubmissionMessage(null)} />}
           {showLoading ? <Card><LoadingState label="Loading manuscript details" /></Card> : error ? <Card><ErrorState title="Could not load manuscript details" description={error} /><Button onClick={refresh}>Try again</Button></Card> : data ? <>
             <div className="manuscript-tabs" role="tablist" aria-label="Manuscript details">
@@ -127,7 +130,7 @@ export default function Manuscript_Detail() {
               <StudentSection title="Feedback & Revisions">
                 {canResubmit && revision && <ManuscriptResubmission key={data.id + ":" + revision.id} manuscript={data} revision={revision} token={token} today={today}
                   onSubmitted={() => { setCompletedRevision({ id: data.id, revisionId: revision.id }); setSubmissionMessage({ id: data.id, revisionId: revision.id, text: "Revision submitted successfully. Your manuscript has returned to review." }); selectTab(0); tabRefs.current[0]?.focus(); }} />}
-                {needsRevision && !canResubmit && <p className="manuscript-detail-note">Only the submitting student can resubmit an eligible active revision request.</p>}
+                {needsRevision && !canResubmit && !deadlineExpired && <p className="manuscript-detail-note">Resubmission is available to research members only while an eligible revision request is active.</p>}
                 <ManuscriptFeedback key={data.id} manuscript={data} today={today} excludeRevisionId={canResubmit ? revision?.id : undefined} />
               </StudentSection>
             </section>

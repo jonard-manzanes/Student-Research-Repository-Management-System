@@ -3,7 +3,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { Button } from "../ui";
 import type { StudentManuscriptDetail, StudentRevision } from "../../types/studentManuscript";
 import { submitManuscriptRevision } from "../../services/manuscriptService";
-import { validateRevisionPdf } from "../../utils/manuscriptRevision";
+import { isRevisionOverdue, REVISION_DEADLINE_PASSED, validateRevisionPdf } from "../../utils/manuscriptRevision";
 import { formatManuscriptDate } from "../../utils/studentManuscript";
 import { getRevisionDeadline } from "../../utils/manuscriptDetail";
 
@@ -27,6 +27,7 @@ export function ManuscriptResubmission({ manuscript, revision, token, today, onS
     setBusy(true);
     setError("");
     try {
+      if (isRevisionOverdue(revision.due_date)) throw new Error(REVISION_DEADLINE_PASSED);
       await validateRevisionPdf(file);
       if (!file) return;
       await submitManuscriptRevision(token, manuscript.id, {

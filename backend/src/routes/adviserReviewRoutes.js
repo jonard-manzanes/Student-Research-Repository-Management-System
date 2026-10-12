@@ -21,5 +21,6 @@ router.get("/manuscripts/:id/file", getManuscriptPdf);
 router.get("/manuscripts/:id", getManuscript);
 router.post("/manuscripts/:id/approve", approveManuscript);
 router.post("/manuscripts/:id/request-revision", requestRevision);
+router.post("/manuscripts/:id/extend-deadline", require("../middleware/roleMiddleware")("adviser"), require("../controllers/revisionDeadlineController").extend);
 
 module.exports = router;

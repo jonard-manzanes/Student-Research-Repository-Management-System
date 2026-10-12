@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { Button, ErrorState, LoadingState } from "../ui";
 import { ManuscriptPdf } from "../student/ManuscriptPdf";
 import { useAuth } from "../../hooks/useAuth";
+import { RevisionDeadlineExtension } from "./RevisionDeadlineExtension";
 import { useStudentResource } from "../../hooks/useStudentResource";
 import { useManuscriptPdf } from "../../hooks/useManuscriptPdf";
 import { getHistoricalAdviserReview, getHistoricalReviewPdf } from "../../services/adviserReviewService";
@@ -22,6 +23,7 @@ export function HistoricalReviewContent({ review }: { review: AdviserHistoryReco
       <div><dt>Version uploaded</dt><dd>{formatManuscriptDate(record.version_created_at)}</dd></div>
     </dl>
     {isLoading ? <LoadingState label="Loading historical review information" /> : error ? <><ErrorState description={error} /><Button onClick={refresh}>Try again</Button></> : data && <>
+      {data.activeRevision && data.manuscript_id && data.version_number && <RevisionDeadlineExtension key={data.activeRevision.id} manuscriptId={data.manuscript_id} currentVersion={data.version_number} role="adviser" revision={data.activeRevision} onExtended={() => refresh()} />}
       {data.revisions.length > 0 && <div><h3>Revision deadline</h3>{data.revisions.map(revision => <p key={revision.id}>{revision.due_date ? <time dateTime={revision.due_date}>{formatManuscriptDate(revision.due_date)}</time> : "No deadline assigned"} · {revision.status}</p>)}</div>}
       <div className="manuscript-detail">{data.can_access_pdf && data.file_name ? <ManuscriptPdf fileName={data.file_name} pdf={pdf} idPrefix={"historical-review-" + review.id + "-pdf"} previewLabel={data.version_number != null ? "Reviewed version " + data.version_number + " PDF preview" : "Reviewed PDF preview"} /> : <p className="history-count">This reviewed PDF is unavailable under current access permissions.</p>}</div>
     </>}

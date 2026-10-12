@@ -10,6 +10,7 @@ export type HeadManuscript = StudentManuscript & Pick<StudentManuscriptDetail, "
 };
 export type HeadManuscriptList = { items: HeadManuscript[]; pagination: HeadPagination; filters: HeadFilters };
 export type HeadManuscriptDetail = Omit<StudentManuscriptDetail, "versions" | "permissions"> & {
+  activeRevision?: import("./revisionDeadline").ActiveRevisionDeadline | null;
   department_head_id: number | null; academic_year: string | null; research_type: string | null;
   versions: (StudentManuscriptDetail["versions"][number] & { uploaded_by_name: string | null })[];
   similarityReports: { id: number; manuscript_version_id: number; similarity_percentage: number | string | null; status: string; generated_at: string | null; created_at: string | null }[];

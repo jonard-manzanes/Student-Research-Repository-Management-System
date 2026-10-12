@@ -82,7 +82,7 @@ test('versions sort newest first without mutation and expose file actions only f
   const versions = markup.slice(markup.indexOf('<section id="version-history"'));
   assert.ok(versions.indexOf('Version 2') < versions.indexOf('Version 1'));
   assert.equal((versions.match(/Download PDF/g) || []).length, 1);
-  assert.equal((versions.match(/>Preview PDF</g) || []).length, 1);
+  assert.equal((versions.match(/>Preview PDF</g) || []).length, 0);
   assert.match(versions, /Preview and download are unavailable for previous versions/);
   const ids = [...markup.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
   assert.equal(new Set(ids).size, ids.length, 'PDF controls and tab panels have unique IDs');
@@ -90,7 +90,7 @@ test('versions sort newest first without mutation and expose file actions only f
 test('resubmission requires server permission and retains historical feedback', () => {
   const markup = renderDetail('#revision-requests');
   assert.doesNotMatch(markup, /Submit Revised Manuscript/);
-  assert.match(markup, /Only the submitting student can resubmit/);
+  assert.match(markup, /Resubmission is available to research members/);
   assert.doesNotMatch(markup, />Submit Revision<|>Resubmit Manuscript<|type="file"/);
   assert.match(markup, /Historical feedback remains available/);
   assert.match(markup, /Version 1/);
@@ -239,4 +239,19 @@ test('eligible resubmission opens the feedback panel and displays active feedbac
     assert(!value.includes('>Resubmit Manuscript<'));
     assert(!value.includes('type="file"'));
   }
+});
+
+
+test('expired revisions hide student resubmission and extending the deadline restores the same form', () => {
+  const { REVISION_DEADLINE_PASSED } = require('../src/utils/manuscriptRevision.ts');
+  const expired = {...manuscript, permissions:{...manuscript.permissions,canResubmit:true,revisionRequestId:20},revisions:manuscript.revisions.map(revision=>({...revision,due_date:'2020-01-01'}))};
+  const markup = renderDetail('#revision-requests', expired);
+  assert(markup.includes(REVISION_DEADLINE_PASSED));
+  assert(!markup.includes('>Resubmit Manuscript<'));
+  assert(!markup.includes('type="file"'));
+  const extended = {...expired,revisions:expired.revisions.map(revision=>({...revision,due_date:'2099-12-31'}))};
+  const restored = renderDetail('#revision-requests',extended);
+  assert(restored.includes('>Resubmit Manuscript<'));
+  assert(restored.includes('type="file"'));
+  assert(!restored.includes(REVISION_DEADLINE_PASSED));
 });

@@ -12,6 +12,10 @@ function record(adviserId, id, file = false) {
   return read(adviserId, async connection => {
     const result = await (file ? model.pdf : model.detail)(adviserId, id, connection);
     if (!result) { const error = new Error(file ? 'Reviewed PDF unavailable under current permissions.' : 'Historical review not found.'); error.statusCode = 404; throw error; }
+    if (!file && result.manuscript_id) {
+      const context = await require('./revisionDeadlineService').active(adviserId, 'adviser', result.manuscript_id, connection);
+      result.activeRevision = context?.manuscript.current_version === result.version_number ? context.revision : null;
+    }
     return result;
   });
 }

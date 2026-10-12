@@ -40,7 +40,8 @@ function detail(headId,id,repository=false){return snapshot(headId,async(head,co
   if(!result.members.some(member=>member.id===record.student_id))result.members.unshift({id:record.student_id,first_name:record.student_first_name,last_name:record.student_last_name,is_lead:1});
   const [reports]=await connection.execute("SELECT report.id,report.manuscript_version_id,report.similarity_percentage,report.status,report.generated_at,report.created_at "+
     "FROM similarity_reports report INNER JOIN manuscript_versions v ON v.id=report.manuscript_version_id WHERE v.manuscript_id=? ORDER BY COALESCE(report.generated_at,report.created_at) DESC,report.id DESC",[id]);
-  return {...result,academic_year:record.academic_year,research_type:record.research_type,department_head_id:record.department_head_id,
+  const revisionContext = !repository ? await require('./revisionDeadlineService').active(head.id, 'department_head', id, connection) : null;
+  return {...result,activeRevision:revisionContext?.revision ?? null,academic_year:record.academic_year,research_type:record.research_type,department_head_id:record.department_head_id,
     similarityReports:reports,permissions:{canEditDraft:false,canReview:!repository && await review.canReview(head,record,connection)},
     repositoryAccess:repository?"Department only":null,publicationStatus:null};
 });}

@@ -1,6 +1,7 @@
 /* Department-specific content; page, card, heading, summary and form styles
    come from the shared Student components and EVSU tokens. */
 .head-page { min-width: 0; width: 100%; }
+.head-page .head-research-grid { row-gap: 8px; }
 .head-page .state-panel { min-height: 0; align-items: flex-start; padding: 12px 0; text-align: left; }
 .head-summary-unavailable { font-size: 15px; font-weight: 500; color: var(--muted); }
 .head-controls { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-end; }

@@ -1,16 +1,16 @@
 /* Scoped to the department head review details; repository and adviser pages are unchanged. */
-.head-manuscript-review { gap: 14px; }
+.head-manuscript-review { gap: 12px; }
 .head-manuscript-review .breadcrumbs { margin: 0; }
 .head-manuscript-header { display: flex; align-items: flex-start; gap: 16px; min-width: 0; }
 .head-manuscript-header h1 { flex: 1; min-width: 0; margin: 0; font-size: 26px; line-height: 1.35; overflow-wrap: anywhere; }
 .head-manuscript-header-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; max-width: 260px; }
 .head-header-version { color: var(--text-muted); font-size: 12px; white-space: nowrap; }
-.head-manuscript-review .review-detail-grid { grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr); align-items: start; gap: 14px; }
-.head-manuscript-review :is(.review-document-column, .review-detail-aside) { min-width: 0; gap: 14px; }
+.head-manuscript-review .review-detail-grid { grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr); align-items: start; gap: 12px; }
+.head-manuscript-review :is(.review-document-column, .review-detail-aside) { min-width: 0; gap: 12px; }
 .head-manuscript-review .review-section { min-width: 0; padding: 16px; }
-.head-manuscript-review .student-section-heading { margin-bottom: 12px; }
+.head-manuscript-review .student-section-heading { margin-bottom: 8px; }
 .head-manuscript-review .review-pdf-frame { display: block; height: min(76vh, 850px); min-height: 360px; }
-.head-manuscript-review .review-section-heading { margin-bottom: 12px; }
+.head-manuscript-review .review-section-heading { margin-bottom: 0; }
 .head-manuscript-review .review-section-heading p { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .head-manuscript-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin: 12px 0; }
 .head-manuscript-review .head-manuscript-facts > div { border: 0; padding: 0; min-width: 0; }
@@ -54,7 +54,7 @@
   .head-manuscript-header-meta { max-width: none; }
   .head-manuscript-review .review-detail-grid { display: flex; flex-direction: column; gap: 12px; }
   .head-manuscript-review :is(.review-document-column, .review-detail-aside) { display: contents; }
-  .head-manuscript-review .review-section { width: 100%; box-sizing: border-box; padding: 14px; }
+  .head-manuscript-review .review-section { width: 100%; box-sizing: border-box; padding: 16px; }
   .head-manuscript-review .head-manuscript-information { order: 0; }
   .head-manuscript-review .review-actions-card { order: 1; }
   .head-manuscript-review .review-pdf-card { order: 2; }

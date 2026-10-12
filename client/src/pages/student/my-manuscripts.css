@@ -44,11 +44,11 @@
     display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; min-width: 0;
   }
 }
-.student-record-list:has(> .manuscript-card) { gap: 12px; align-items: start; }
+.student-record-list:has(> .manuscript-card) { gap: 8px; align-items: start; }
 .student-page .manuscript-card {
   position: relative;
   min-width: 0;
-  padding: 16px;
+  padding: 12px 16px;
   height: auto;
   min-height: 0;
   cursor: pointer;
@@ -58,7 +58,7 @@
 .manuscript-card .student-record-heading > div:first-child { flex: 1 1 0; }
 .manuscript-card .student-record-heading h2 { font-size: 15px; line-height: 1.4; }
 .manuscript-card-title-text { display: block; overflow-wrap: anywhere; }
-.manuscript-card .student-record-heading p { margin: 2px 0 0; font-size: 12px; }
+.manuscript-card .student-record-heading p { margin: 4px 0 0; font-size: 12px; }
 .manuscript-card:hover .manuscript-card-title { color: var(--primary); }
 .manuscript-card .student-record-heading > .manuscript-card-status {
   display: flex;
@@ -79,7 +79,7 @@
 }
 .manuscript-metadata > div { min-width: 0; }
 .manuscript-metadata dt { color: var(--muted); font-size: 12px; }
-.manuscript-metadata dd { margin: 2px 0 0; font-size: 13px; font-weight: 500; line-height: 1.5; }
+.manuscript-metadata dd { margin: 3px 0 0; font-size: 13px; font-weight: 500; line-height: 1.5; }
 .manuscript-card .manuscript-deadline,
 .manuscript-deadline-error { color: var(--muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .manuscript-card .manuscript-deadline-warning { color: var(--warning); font-weight: 600; }
@@ -106,8 +106,8 @@
   }
   .manuscript-deadline-error { justify-content: flex-start; }
   .manuscript-card .manuscript-metadata { grid-template-columns: 1fr; gap: 6px; }
-  .manuscript-metadata > div { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+  .manuscript-metadata > div { display: flex; flex-wrap: wrap; gap: 3px; align-items: baseline; }
   .manuscript-metadata dt { flex: 0 0 90px; }
-  .manuscript-metadata dd { flex: 1 1 150px; min-width: 0; }
+  .manuscript-metadata dd { flex: 1 1 150px; min-width: 0; margin: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .student-page .manuscript-card { transition: none; } }

@@ -3,8 +3,10 @@ const db = require("../db/database");
 async function context(studentId, manuscriptId, connection = db, lock = false) {
   const [rows] = await connection.execute(
     `SELECT id, student_id, adviser_id, department_head_id, status, current_version, title
-     FROM manuscripts WHERE id = ? AND student_id = ? ${lock ? "FOR UPDATE" : ""}`,
-    [manuscriptId, studentId],
+     FROM manuscripts WHERE id = ? AND (student_id = ? OR EXISTS (
+       SELECT 1 FROM manuscript_members member WHERE member.manuscript_id = manuscripts.id AND member.student_id = ?
+     )) ${lock ? "FOR UPDATE" : ""}`,
+    [manuscriptId, studentId, studentId],
   );
   if (!rows[0]) return null;
   const manuscript = rows[0];
@@ -13,15 +15,15 @@ async function context(studentId, manuscriptId, connection = db, lock = false) {
   if (!role) return { manuscript, revision: null };
   const reviewerId = role === "adviser" ? manuscript.adviser_id : manuscript.department_head_id;
   const [requests] = await connection.execute(
-    `SELECT rr.id, rr.requested_by, rr.reviewer_role, rr.remarks
+    `SELECT rr.id, rr.requested_by, rr.reviewer_role, rr.remarks, DATE_FORMAT(rr.due_date, '%Y-%m-%d') AS due_date
      FROM revision_requests rr
      INNER JOIN manuscript_versions v ON v.id = rr.manuscript_version_id
      INNER JOIN users reviewer ON reviewer.id = rr.requested_by AND reviewer.is_active = 1 AND reviewer.role = rr.reviewer_role
      WHERE rr.manuscript_id = ? AND v.manuscript_id = ? AND v.version_number = ?
        AND rr.reviewer_role = ? AND rr.requested_by = ? AND rr.status IN ('pending', 'overdue')
        AND (rr.reviewer_role <> 'department_head' OR reviewer.department_id = (SELECT student.department_id FROM users student WHERE student.id = ?))
-     ORDER BY rr.created_at DESC, rr.id DESC LIMIT 1`,
-    [manuscriptId, manuscriptId, manuscript.current_version, role, reviewerId, studentId],
+     ORDER BY rr.created_at DESC, rr.id DESC LIMIT 1 ${lock ? "FOR UPDATE" : ""}`,
+    [manuscriptId, manuscriptId, manuscript.current_version, role, reviewerId, manuscript.student_id],
   );
   let revision = requests[0] || null;
   if (revision && role === "department_head") {

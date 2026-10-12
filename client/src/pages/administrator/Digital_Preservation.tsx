@@ -10,7 +10,7 @@ export default function Digital_Preservation() {
   return (
     <WorkspacePage title="Archive integrity overview" description="Review archived files, conversion progress, and preservation integrity.">
 
-      <div className="grid gap-3.5 md:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-2">
         {checks.map((check) => (
           <div key={check.name} className="surface-card role-card">
             <p className="text-sm text-slate-500">{check.name}</p>

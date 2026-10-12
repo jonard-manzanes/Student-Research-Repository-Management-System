@@ -9,7 +9,7 @@ export default function Activity_Logs() {
   return (
     <WorkspacePage title="System activity" description="Review manuscript decisions, submission activity, and repository system events.">
 
-      <div className="space-y-3.5">
+      <div className="space-y-2">
         {logs.map((log) => (
           <article key={log.title} className="surface-card role-card">
             <h2 className="text-lg font-semibold text-slate-900">{log.title}</h2>

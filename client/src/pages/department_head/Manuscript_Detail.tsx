@@ -1,3 +1,5 @@
+import { RevisionDeadlineExtension } from "../../components/workspace/RevisionDeadlineExtension";
+import { manilaDate } from "../../utils/manuscriptRevision";
 import { NotificationMessage } from "../../components/Notifications";
 import "../student/manuscript-detail.css";
 import "../../components/workspace/review-actions.css";
@@ -94,6 +96,9 @@ export default function HeadManuscriptDetail({ resource: supplied, repository = 
         </StudentSection>
           </div>
           <aside className="review-detail-aside">
+            {manuscript.activeRevision && <StudentSection title="Revision deadline" className="review-section review-actions-card compact-review-actions">
+              <RevisionDeadlineExtension key={manuscript.activeRevision.id} manuscriptId={manuscript.id} currentVersion={manuscript.current_version} role="department_head" revision={manuscript.activeRevision} onExtended={() => resource.onRetry?.()} />
+            </StudentSection>}
         {canReview && <StudentSection title="Review Actions" className="review-section review-actions-card compact-review-actions">
             {!revisionOpen && <div className="review-actions">
               <Button variant="primary" disabled={busy} onClick={() => void decide(false)}>Approve</Button>
@@ -103,7 +108,7 @@ export default function HeadManuscriptDetail({ resource: supplied, repository = 
               <div className="submit-field head-field"><label htmlFor="head-review-feedback">Revision feedback</label>
                 <textarea id="head-review-feedback" required maxLength={10000} rows={4} value={remarks} disabled={busy} onChange={event => setRemarks(event.target.value)} /></div>
               <div className="submit-field head-field"><label htmlFor="head-review-deadline">Revision deadline</label>
-                <input id="head-review-deadline" required type="date" min={new Date().toISOString().slice(0, 10)} value={dueDate} disabled={busy} onChange={event => setDueDate(event.target.value)} /></div>
+                <input id="head-review-deadline" required type="date" min={manilaDate()} value={dueDate} disabled={busy} onChange={event => setDueDate(event.target.value)} /></div>
               <div className="student-page-actions review-inline-form-footer">
                 <Button type="button" disabled={busy} onClick={() => { setRevisionOpen(false); setActionError(""); }}>Cancel</Button>
                 <Button type="submit" variant="primary" disabled={busy || !remarks.trim()}>{busy ? "Saving…" : "Send request"}</Button>

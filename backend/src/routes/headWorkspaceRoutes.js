@@ -11,6 +11,7 @@ router.get("/manuscripts/:id/file",controller.file);
 router.get("/manuscripts/:id",controller.detail);
 router.post("/manuscripts/:id/approve",controller.approve);
 router.post("/manuscripts/:id/request-revision",controller.revision);
+router.post("/manuscripts/:id/extend-deadline",require("../controllers/revisionDeadlineController").extend);
 router.get("/repository",controller.repository);
 router.get("/repository/:id/file",controller.file);
 router.get("/repository/:id",controller.researchDetail);

@@ -11,7 +11,7 @@ export default function System_Settings() {
   return (
     <WorkspacePage title="Repository configuration" description="Review repository configuration, security, and backup information.">
 
-      <div className="space-y-3.5">
+      <div className="space-y-2">
         {settings.map((setting) => (
           <article key={setting.title} className="surface-card role-card">
             <h2 className="text-lg font-semibold text-slate-900">{setting.title}</h2>

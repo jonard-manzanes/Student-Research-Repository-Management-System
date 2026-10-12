@@ -66,6 +66,7 @@ before(async () => {
   app.use(express.json());
   app.use('/api/manuscripts', require('../src/routes/manuscriptRoutes'));
   app.use('/api/adviser', require('../src/routes/adviserReviewRoutes'));
+  app.use('/api/head', require('../src/routes/headWorkspaceRoutes'));
   app.use((error, req, res, next) => res.status(500).json({ success: false, message: 'An internal server error occurred' }));
   server = app.listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
@@ -468,7 +469,7 @@ async function revisionFixture(id, role = 'adviser', state = 'pending') {
   await connection.execute('INSERT INTO manuscript_members (manuscript_id,student_id,is_lead) VALUES (?,2,0)', [id]);
   if (role === 'department_head') await connection.execute("INSERT INTO reviews (manuscript_version_id,reviewer_id,reviewer_role,decision,remarks,reviewed_at) VALUES (?,5,'adviser','approved','Original approval',NOW())", [id*10]);
   const [review] = await connection.execute("INSERT INTO reviews (manuscript_version_id,reviewer_id,reviewer_role,decision,remarks,reviewed_at) VALUES (?,?,?,'revision_required','Specific requested changes',NOW())", [id*10,role==='adviser'?5:6,role]);
-  const [revision] = await connection.execute("INSERT INTO revision_requests (manuscript_id,manuscript_version_id,requested_by,reviewer_role,remarks,due_date,status) VALUES (?,?,?,?,'Specific requested changes','2026-10-01',?)", [id,id*10,role==='adviser'?5:6,role,state]);
+  const [revision] = await connection.execute("INSERT INTO revision_requests (manuscript_id,manuscript_version_id,requested_by,reviewer_role,remarks,due_date,status) VALUES (?,?,?,?,'Specific requested changes',?,?)", [id,id*10,role==='adviser'?5:6,role,require('../src/utils/revisionDeadline').todayInManila(new Date(Date.now()+7*86400000)),state]);
   return { revisionId: revision.insertId, reviewId: review.insertId };
 }
 
@@ -476,7 +477,7 @@ test('adviser revision creates a new version, retains original data, resolves re
   const { revisionId, reviewId } = await revisionFixture(301, 'adviser', 'overdue');
   const before = (await request('/api/manuscripts/dashboard')).body.data.summary;
   assert.equal((await request('/api/manuscripts/301')).body.data.permissions.canResubmit, true);
-  assert.equal((await request('/api/manuscripts/301', {}, token(2))).body.data.permissions.canResubmit, false);
+  assert.equal((await request('/api/manuscripts/301', {}, token(2))).body.data.permissions.canResubmit, true);
   const result = await request('/api/manuscripts/301/revisions', { method: 'POST', body: revisionForm(revisionId,1,undefined,'  Addressed the requested changes.  ') });
   assert.equal(result.response.status, 201);
   assert.deepEqual(result.body.data, { manuscriptId:301,current_version:2,status:'under_adviser_review' });
@@ -516,7 +517,7 @@ test('department head revision returns directly to the head without inventing a 
   assert.deepEqual(notifications.map(item=>item.user_id),[6]);
 });
 
-test('revision authorization and validation reject unrelated users, members, stale requests and invalid PDFs before storage', async () => {
+test('revision authorization and validation reject unrelated users, stale member requests and invalid PDFs before storage', async () => {
   const { revisionId }=await revisionFixture(303);
   const storage=require('../src/services/r2Service');
   const original=storage.uploadPdf;
@@ -526,7 +527,8 @@ test('revision authorization and validation reject unrelated users, members, sta
     const post=(body,identity=token())=>request('/api/manuscripts/303/revisions',{method:'POST',body},identity);
     assert.equal((await post(revisionForm(revisionId),null)).response.status,401);
     assert.equal((await post(revisionForm(revisionId),token(5,'adviser'))).response.status,403);
-    for(const id of [2,3]) assert.equal((await post(revisionForm(revisionId),token(id))).response.status,404);
+    assert.equal((await post(revisionForm(revisionId),token(3))).response.status,404);
+    assert.equal((await post(revisionForm(revisionId,2),token(2))).response.status,409);
     assert.equal((await post(revisionForm(revisionId),token(7))).response.status,403);
     for(const [rid,version,content] of [[revisionId,1,null],[revisionId,1,'not a PDF'],['bad',1,undefined]]) {
       assert.equal((await post(revisionForm(rid,version,content))).response.status,400);
@@ -691,3 +693,111 @@ test('submission advisers are department-scoped and author identity/order is enf
   const [rows] = await connection.execute('SELECT program_id, department_id FROM users WHERE id=1');
   assert.deepEqual([rows[0].program_id,rows[0].department_id],[1,1]);
  });
+
+
+test('expired revision resubmissions are blocked and only the responsible reviewer can extend each role deadline', async () => {
+  const dates = require('../src/utils/revisionDeadline');
+  const future = days => dates.todayInManila(new Date(Date.now() + days * 86400000));
+  for (const [index, role] of ['adviser', 'department_head'].entries()) {
+    const id = 801 + index;
+    const {revisionId, reviewId} = await revisionFixture(id, role);
+    const previous = '2020-01-01';
+    await connection.execute("UPDATE revision_requests SET due_date=?,status='overdue' WHERE id=?", [previous, revisionId]);
+    const detail = (await request('/api/manuscripts/' + id)).body.data;
+    assert.equal(detail.permissions.canResubmit, false);
+    assert.equal(detail.permissions.revisionRequestId, revisionId);
+    const beforeVersions = detail.versions.length;
+    const late = await request('/api/manuscripts/' + id + '/revisions', {method:'POST', body:revisionForm(revisionId)});
+    assert.equal(late.response.status, 409);
+    assert.equal(late.body.message, dates.DEADLINE_PASSED);
+    assert.equal((await request('/api/manuscripts/' + id)).body.data.versions.length, beforeVersions);
+    const root = '/api/' + (role === 'adviser' ? 'adviser' : 'head') + '/manuscripts/' + id;
+    const reviewer = token(role === 'adviser' ? 5 : 6, role);
+    const body = {revisionId, currentVersion:1, dueDate:future(9)};
+    const options = value => ({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(value)});
+    assert.equal((await request(root + '/extend-deadline',options(body),null)).response.status,401);
+    assert.equal((await request(root + '/extend-deadline',options(body))).response.status,403);
+    const wrong = token(role === 'adviser' ? 9 : 7, role);
+    assert.equal((await request(root + '/extend-deadline',options(body),wrong)).response.status,403);
+    for(const dueDate of ['2026-02-30','2020-01-01',dates.todayInManila()]) {
+      assert.equal((await request(root+'/extend-deadline',options({...body,dueDate}),reviewer)).response.status,400);
+    }
+    assert.equal((await request(root+'/extend-deadline',options({...body,currentVersion:2}),reviewer)).response.status,409);
+    const updated = await request(root + '/extend-deadline', options(body), reviewer);
+    assert.equal(updated.response.status,200);
+    assert.equal(updated.body.data.due_date,body.dueDate);
+    const restored = (await request('/api/manuscripts/' + id)).body.data;
+    assert.equal(restored.permissions.canResubmit,true);
+    assert.equal(restored.status, detail.status);
+    assert.equal(restored.current_version,1);
+    assert.equal(restored.reviews.find(review=>review.id===reviewId).remarks,'Specific requested changes');
+    assert.equal((await request(root+'/extend-deadline',options(body),reviewer)).response.status,400);
+    const [logs] = await connection.execute("SELECT description FROM activity_logs WHERE manuscript_id=? AND action='revision_deadline_extended'",[id]);
+    assert.equal(logs.length,1);assert(logs[0].description.includes(previous));assert(logs[0].description.includes(body.dueDate));
+    const [notices] = await connection.execute("SELECT user_id FROM notifications WHERE manuscript_id=? AND title='Revision deadline extended'",[id]);
+    assert.deepEqual(notices.map(row=>row.user_id),[1]);
+    const read = await request(root,{},reviewer);
+    assert.equal(read.response.status,200);assert.equal(read.body.data.activeRevision.id,revisionId);
+    const resubmitted = await request('/api/manuscripts/'+id+'/revisions',{method:'POST',body:revisionForm(revisionId)});
+    assert.equal(resubmitted.response.status,201);
+    assert.equal(resubmitted.body.data.status,role==='adviser'?'under_adviser_review':'under_department_head_review');
+    assert.equal((await request(root+'/extend-deadline',options({...body,dueDate:future(10)}),reviewer)).response.status,403);
+  }
+});
+
+
+test('deadline extensions roll back notifications and deadline changes together and serialize parallel extensions', async () => {
+  const deadline = require('../src/utils/revisionDeadline');
+  const future = days => deadline.todayInManila(new Date(Date.now() + days * 86400000));
+  const { revisionId } = await revisionFixture(803);
+  const url = '/api/adviser/manuscripts/803/extend-deadline';
+  const options = dueDate => ({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({revisionId,currentVersion:1,dueDate})});
+  const originalExecute = connection.execute;
+  connection.execute = function(sql,...args) {
+    if (sql.startsWith('INSERT INTO notifications')) throw new Error('Simulated extension notification failure');
+    return originalExecute.call(this,sql,...args);
+  };
+  try { assert.equal((await request(url,options(future(10)),token(5,'adviser'))).response.status,500); }
+  finally { connection.execute = originalExecute; }
+  const [requests] = await connection.execute("SELECT DATE_FORMAT(due_date,'%Y-%m-%d') AS due_date FROM revision_requests WHERE id=?",[revisionId]);
+  assert.equal(requests[0].due_date,future(7));
+  const [logs] = await connection.execute("SELECT id FROM activity_logs WHERE manuscript_id=803 AND action='revision_deadline_extended'");
+  assert.equal(logs.length,0);
+  const database = require('../src/db/database');
+  const originalGetConnection = database.getConnection;
+  database.getConnection = async () => {
+    const independent = await pool.getConnection();
+    await independent.query('USE '+testDatabase);
+    return independent;
+  };
+  try {
+    const parallel = await Promise.all([1,2].map(()=>request(url,options(future(10)),token(5,'adviser'))));
+    assert.deepEqual(parallel.map(result=>result.response.status).sort(),[200,400]);
+  } finally { database.getConnection = originalGetConnection; }
+  await connection.execute("UPDATE users SET is_active=0 WHERE id=5");
+  try { assert.equal((await request(url,options(future(11)),token(5,'adviser'))).response.status,403); }
+  finally { await connection.execute("UPDATE users SET is_active=1 WHERE id=5"); }
+  await connection.execute("UPDATE manuscripts SET status='approved' WHERE id=803");
+  assert.equal((await request(url,options(future(11)),token(5,'adviser'))).response.status,403);
+});
+
+
+test('every research member can resubmit to the correct reviewer while deadlines and unrelated-user restrictions remain enforced',async()=>{
+  for(const [index,role] of ['adviser','department_head'].entries()){
+    const id=810+index;const {revisionId}=await revisionFixture(id,role);
+    const detail=(await request('/api/manuscripts/'+id,{},token(2))).body.data;
+    assert.equal(detail.permissions.canResubmit,true);
+    const result=await request('/api/manuscripts/'+id+'/revisions',{method:'POST',body:revisionForm(revisionId)},token(2));
+    assert.equal(result.response.status,201);
+    assert.equal(result.body.data.status,role==='adviser'?'under_adviser_review':'under_department_head_review');
+    const [versions]=await connection.execute('SELECT uploaded_by FROM manuscript_versions WHERE manuscript_id=? AND version_number=2',[id]);
+    assert.equal(versions[0].uploaded_by,2);
+    const [manuscripts]=await connection.execute('SELECT student_id FROM manuscripts WHERE id=?',[id]);
+    assert.equal(manuscripts[0].student_id,1);
+    assert.equal((await request('/api/manuscripts/'+id+'/revisions',{method:'POST',body:revisionForm(revisionId)},token(1))).response.status,409);
+  }
+  const {revisionId}=await revisionFixture(812);
+  await connection.execute("UPDATE revision_requests SET due_date='2020-01-01' WHERE id=?",[revisionId]);
+  assert.equal((await request('/api/manuscripts/812',{},token(2))).body.data.permissions.canResubmit,false);
+  assert.equal((await request('/api/manuscripts/812/revisions',{method:'POST',body:revisionForm(revisionId)},token(2))).response.status,409);
+});

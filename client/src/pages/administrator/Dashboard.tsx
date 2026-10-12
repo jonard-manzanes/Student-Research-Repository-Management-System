@@ -25,7 +25,7 @@ export default function AdminDashboard() {
   return (
     <WorkspacePage>
 
-      <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {stats.map((stat, index) => (
           <div key={stat.label} className="surface-card role-card">
             <p className="text-sm text-slate-500">{stat.label}</p>
@@ -35,7 +35,7 @@ export default function AdminDashboard() {
         ))}
       </div>
 
-      <div className="grid gap-3.5 xl:grid-cols-[1.1fr_0.9fr]">
+      <div className="grid gap-3 xl:grid-cols-[1.1fr_0.9fr]">
         <section className="surface-card role-card">
           <h2 className="text-lg font-semibold text-slate-900">System activity</h2>
           <ul className="mt-4 space-y-3 text-sm text-slate-600">

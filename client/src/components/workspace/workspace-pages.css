@@ -1,8 +1,8 @@
 /* Presentation for Admin, Adviser, and Department Head; Student UI is unaffected. */
-.role-page { display: flex; width: 100%; min-width: 0; flex-direction: column; gap: 14px; margin: 0 auto; }
+.role-page { display: flex; width: 100%; min-width: 0; flex-direction: column; gap: 12px; margin: 0 auto; }
 .role-page :is(h1, h2, h3, p, dd, li) { overflow-wrap: anywhere; }
-.role-page-header p, .role-page .review-page-header p { margin: 3px 0 0; max-width: 75ch; color: var(--muted); font-size: 13px; line-height: 1.6; }
-.role-page .role-card { min-width: 0; padding: 17px 18px; }
+.role-page-header p, .role-page .review-page-header p { margin: 4px 0 0; max-width: 75ch; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.role-page .role-card { min-width: 0; padding: 12px 16px; }
 .role-page .role-card h2, .role-page .review-section h2 { margin: 0; font-size: 16px; line-height: 1.5; }
 .role-page .role-card p { font-size: 13px; line-height: 1.6; }
 .role-page .role-card > p:first-child { color: var(--muted); font-size: 12px; }
@@ -19,14 +19,14 @@
 .role-profile-initials { display: grid; width: 48px; height: 48px; flex: 0 0 48px; place-items: center; border: 1px solid var(--line); border-radius: 4px; color: var(--primary-hover); background: var(--accent-soft); font-size: 16px; font-weight: 650; }
 .role-page dl > div { min-width: 0; border-top: 1px solid var(--line); padding-top: 12px; }
 .role-page dt { color: var(--muted); font-size: 12px; font-weight: 500; }
-.role-page dd { margin: 4px 0 0; color: var(--ink); font-size: 13px; font-weight: 600; }
+.role-page dd { margin: 3px 0 0; color: var(--ink); font-size: 13px; font-weight: 600; }
 .role-page .button { white-space: normal; text-align: center; }
 .role-page .status-badge { max-width: 100%; white-space: normal; }
 .role-page .review-count, .role-page .review-status-pill { border-radius: 3px; padding: 3px 8px; }
-.role-page .review-detail-grid { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: 14px; }
-.role-page .review-document-column, .role-page .review-detail-aside { gap: 14px; }
+.role-page .review-detail-grid { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: 12px; }
+.role-page .review-document-column, .role-page .review-detail-aside { gap: 12px; }
 .role-page .review-detail-aside { position: static; }
-.role-page .review-section { padding: 17px 18px; }
+.role-page .review-section { padding: 16px; }
 .role-page .review-info > span { text-transform: none; letter-spacing: normal; font-size: 12px; }
 .role-page .review-list-card { min-width: 0; }
 .role-page .table-scroll { max-width: 100%; border: 0; }
@@ -44,9 +44,10 @@
 .role-page .modal-panel { max-height: calc(100dvh - 40px); overflow-y: auto; }
 .role-page .modal-footer { flex-wrap: wrap; gap: 8px; }
 .role-page .review-pdf-frame { min-height: 360px; max-height: 900px; }
-@media (max-width: 1100px) { .role-page .review-detail-grid { grid-template-columns: minmax(0, 1fr); } .role-page .review-detail-aside { display: flex; } }
+@media (max-width: 1100px) { .role-page .review-detail-grid { grid-template-columns: minmax(0, 1fr);  gap: 12px; } .role-page .review-detail-aside { display: flex; } }
 @media (max-width: 767px) {
-  .role-page .role-card, .role-page .review-section { padding: 14px; }
+  .role-page .role-card { padding: 12px 16px; }
+  .role-page .review-section { padding: 16px; }
   .role-page .button, .role-page .review-back-link { min-height: 44px; }
   .role-page .review-back-link { display: inline-flex; align-items: center; }
   .role-page .review-page-header, .role-page .review-section-heading { flex-direction: column; gap: 10px; }

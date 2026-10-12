@@ -41,7 +41,7 @@ async function getReviewableManuscript(adviserId, manuscriptId) {
      LEFT JOIN users AS adviser ON adviser.id = m.adviser_id
      LEFT JOIN manuscript_versions AS version
        ON version.manuscript_id = m.id AND version.version_number = m.current_version
-     WHERE m.id = ? AND m.adviser_id = ? AND m.status = 'under_adviser_review'
+     WHERE m.id = ? AND m.adviser_id = ? AND m.status IN ('under_adviser_review', 'revision_required')
      LIMIT 1`,
     [manuscriptId, adviserId],
   );
@@ -83,7 +83,9 @@ async function getReviewableManuscript(adviserId, manuscriptId) {
     [manuscriptId],
   );
 
+  const revisionContext = await require("../services/revisionDeadlineService").active(adviserId, "adviser", manuscriptId);
   return {
+    activeRevision: revisionContext?.revision ?? null,
     ...manuscripts[0],
     members,
     versions,
@@ -98,7 +100,7 @@ async function getCurrentPdf(adviserId, manuscriptId) {
      FROM manuscripts AS m
      INNER JOIN manuscript_versions AS v
        ON v.manuscript_id = m.id AND v.version_number = m.current_version
-     WHERE m.id = ? AND m.adviser_id = ? AND m.status = 'under_adviser_review'
+     WHERE m.id = ? AND m.adviser_id = ? AND m.status IN ('under_adviser_review', 'revision_required')
      LIMIT 1`,
     [manuscriptId, adviserId],
   );

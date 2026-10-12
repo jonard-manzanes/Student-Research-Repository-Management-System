@@ -1,4 +1,5 @@
 import type { ManuscriptFeedbackEntry, ManuscriptProgressStep, StudentManuscriptDetail } from "../types/studentManuscript";
+import { manilaDate } from "./manuscriptRevision";
 
 export function getManuscriptProgress(data: StudentManuscriptDetail): ManuscriptProgressStep[] {
   const currentStages: Partial<Record<StudentManuscriptDetail["status"], number>> = {
@@ -60,7 +61,7 @@ export function formatRevisionRemainingTime(value: string | null, today = new Da
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return "No valid deadline recorded";
   const date = new Date(value + "T00:00:00");
   if (Number.isNaN(date.getTime()) || date.getFullYear() !== Number(value.slice(0, 4)) || date.getMonth() + 1 !== Number(value.slice(5, 7)) || date.getDate() !== Number(value.slice(8, 10))) return "No valid deadline recorded";
-  const days = Math.round((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000);
+  const days = Math.round((Date.parse(value + "T00:00:00Z") - Date.parse(manilaDate(today) + "T00:00:00Z")) / 86400000);
   if (days === 0) return "Due today";
   const count = Math.abs(days);
   return days < 0 ? count + " day" + (count === 1 ? "" : "s") + " overdue" : days + " day" + (days === 1 ? "" : "s") + " remaining";
@@ -84,8 +85,9 @@ export function getRevisionDeadline(value: string | null, today = new Date()) {
   if (Number.isNaN(date.getTime()) || date.getFullYear() !== Number(value.slice(0, 4)) ||
     date.getMonth() + 1 !== Number(value.slice(5, 7)) || date.getDate() !== Number(value.slice(8, 10))) return null;
   const remaining = formatRevisionRemainingTime(value, today);
-  const dayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const threshold = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 3);
+  const dayStart = new Date(manilaDate(today) + "T00:00:00");
+  const threshold = new Date(dayStart);
+  threshold.setDate(threshold.getDate() + 3);
   return {
     date: value,
     label: "Due " + new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(date),

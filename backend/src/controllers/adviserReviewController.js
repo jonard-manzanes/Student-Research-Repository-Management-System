@@ -137,7 +137,7 @@ async function requestRevision(req, res) {
   if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== dueDate) {
     return res.status(400).json({ success: false, message: "Enter a valid revision due date." });
   }
-  if (dueDate < new Date().toISOString().slice(0, 10)) {
+  if (dueDate < require("../utils/revisionDeadline").todayInManila()) {
     return res.status(400).json({ success: false, message: "The revision due date cannot be in the past." });
   }
 
