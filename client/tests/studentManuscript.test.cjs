@@ -149,7 +149,8 @@ test('manuscript cards expose one accessible details link for every workflow sta
     assert.equal((markup.match(/<a\b/g) || []).length, 1, status);
     assert.match(markup, /class="manuscript-card-link"[^>]*aria-label="Open manuscript: A long manuscript title"[^>]*href="\/student\/manuscripts\/101"/);
     assert.doesNotMatch(markup, /View requested changes|View Details|Version history|Continue editing|button-primary|#revision-requests|#version-history|onClick|tabindex/);
-    for (const label of ['A long manuscript title', 'Version 2', 'Review stage', 'Submitted', 'Last updated']) assert.ok(markup.includes(label), label);
+    for (const label of ['A long manuscript title', 'Version 2', 'Review stage', 'Submitted', 'Adviser']) assert.ok(markup.includes(label), label);
+    assert.doesNotMatch(markup, /Last updated/);
   }
   assert.match(renderCard('draft', true), /href="\/student\/manuscripts\/101"/);
   assert.match(renderCard('rejected', false, null), /href="\/student\/manuscripts\/101"/);

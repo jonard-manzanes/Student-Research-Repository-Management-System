@@ -1,4 +1,7 @@
 /* My Manuscripts uses the existing Student layout and EVSU theme tokens. */
+.manuscript-results { display: flex; min-width: 0; flex-direction: column; gap: 5px; }
+.manuscript-results > .student-result-description { margin: 0; padding: 0; }
+.manuscript-results > .student-record-list { margin: 0; }
 @media (max-width: 640px) {
   .student-page-header:has(+ .manuscript-controls) > .student-page-actions,
   .student-page-header:has(+ .manuscript-controls) > .student-page-actions > a[href="/student/submit"] { width: 100%; }
@@ -8,10 +11,12 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 220px) auto;
   align-items: end;
-  gap: 12px;
+  gap: 8px;
 }
-.manuscript-search-controls .submit-field { min-width: 0; }
-.manuscript-search-controls :is(input, select) { width: 100%; min-width: 0; min-height: 40px; }
+.manuscript-search-controls .submit-field { min-width: 0; gap: 6px; margin: 0; }
+.manuscript-search-controls .submit-field > label { font-size: 12px; }
+.student-page .manuscript-search-controls :is(input, select, .manuscript-filter-toggle) { height: 40px; min-height: 40px; font-size: 14px; margin: 0; }
+.manuscript-search-controls :is(input, select) { width: 100%; min-width: 0; padding: 8px 10px; }
 .manuscript-status-filters {
   display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px;
   min-width: 0; max-width: 100%;
@@ -24,32 +29,36 @@
 .manuscript-sort-filter-row {
   display: contents;
 }
-.manuscript-sort-filter-row select { min-height: 44px; }
+
 .manuscript-sort-filter-row .manuscript-filter-toggle {
-  display: inline-flex; min-height: 44px; padding: 8px 10px; white-space: nowrap;
+  display: inline-flex; min-height: 40px; padding: 8px 10px; white-space: nowrap;
 }
 .manuscript-filter-count {
   margin-left: 6px; padding: 1px 5px; border-radius: 4px; font-size: 11px;
   color: var(--primary); background: var(--accent-soft);
 }
 @media (max-width: 767px) {
-  .manuscript-search-controls { grid-template-columns: minmax(0, 1fr); }
+  .manuscript-controls { padding: 12px; }
+  .manuscript-search-controls { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
   .manuscript-sort-filter-row {
     display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; min-width: 0;
   }
 }
+.student-record-list:has(> .manuscript-card) { gap: 12px; align-items: start; }
 .student-page .manuscript-card {
   position: relative;
   min-width: 0;
   padding: 16px;
+  height: auto;
+  min-height: 0;
   cursor: pointer;
   transition: border-color 120ms ease, background-color 120ms ease;
 }
-.manuscript-card .student-record-heading { gap: 8px 16px; }
-.manuscript-card .student-record-heading > div:first-child { flex: 1 1 280px; }
-.manuscript-card .student-record-heading h2 { font-size: 15px; line-height: 1.6; }
+.manuscript-card .student-record-heading { flex-wrap: nowrap; gap: 6px 12px; }
+.manuscript-card .student-record-heading > div:first-child { flex: 1 1 0; }
+.manuscript-card .student-record-heading h2 { font-size: 15px; line-height: 1.4; }
 .manuscript-card-title-text { display: block; overflow-wrap: anywhere; }
-.manuscript-card .student-record-heading p { margin-top: 4px; font-size: 12px; }
+.manuscript-card .student-record-heading p { margin: 2px 0 0; font-size: 12px; }
 .manuscript-card:hover .manuscript-card-title { color: var(--primary); }
 .manuscript-card .student-record-heading > .manuscript-card-status {
   display: flex;
@@ -64,9 +73,9 @@
 .manuscript-card .status-badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .manuscript-card .manuscript-metadata {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px 16px;
-  margin: 12px 0 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 12px;
+  margin: 8px 0 0;
 }
 .manuscript-metadata > div { min-width: 0; }
 .manuscript-metadata dt { color: var(--muted); font-size: 12px; }
@@ -89,14 +98,14 @@
   .manuscript-card .manuscript-metadata { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
-  .manuscript-search-controls { grid-template-columns: 1fr; gap: 10px; }
-  .manuscript-search-controls :is(input, select) { min-height: 44px; font-size: 16px; }
+  .manuscript-card .student-record-heading { flex-wrap: wrap; }
+  .manuscript-card .student-record-heading > div:first-child { flex-basis: 100%; }
   .manuscript-status-filters .student-filter-button { min-height: 44px; }
   .manuscript-card .student-record-heading > .manuscript-card-status {
     flex: 1 1 100%; align-items: flex-start; margin-left: 0; text-align: left;
   }
   .manuscript-deadline-error { justify-content: flex-start; }
-  .manuscript-card .manuscript-metadata { grid-template-columns: 1fr; gap: 8px; }
+  .manuscript-card .manuscript-metadata { grid-template-columns: 1fr; gap: 6px; }
   .manuscript-metadata > div { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
   .manuscript-metadata dt { flex: 0 0 90px; }
   .manuscript-metadata dd { flex: 1 1 150px; min-width: 0; }

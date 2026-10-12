@@ -101,6 +101,7 @@ export default function My_Manuscript() {
       </div>
       </Card>
       {isLoading ? <Card><LoadingState label="Loading your manuscripts" /></Card> : error ? <Card><ErrorState title="Unable to load your manuscripts" description={error} /><div className="student-page-actions"><Button onClick={refresh}>Try again</Button></div></Card> : data && (<>
+      <div className="manuscript-results">
       <p className="student-result-description" role="status">
         {data.pagination.total === 0 ? "No manuscripts found" : `${data.pagination.total} manuscript${data.pagination.total === 1 ? "" : "s"} found`}
       </p>
@@ -117,6 +118,7 @@ export default function My_Manuscript() {
             <ManuscriptCard key={manuscript.id} manuscript={manuscript} />
           ))
         )}
+      </div>
       </div>
       {data.pagination.totalPages > 1 && <nav className="student-page-actions" aria-label="Manuscript pagination">
         <Button disabled={data.pagination.page === 1} onClick={() => setQuery(current => ({ ...current, page: data.pagination.page - 1 }))}>Previous</Button>

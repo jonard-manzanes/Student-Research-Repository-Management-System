@@ -327,3 +327,9 @@ The version selector beside Download PDF has been removed from Head Manuscript D
 On mobile, the Head PDF Manuscript card keeps its title/filename on the left and Download PDF on the right in one row; long filenames truncate with a tooltip.
 
 On mobile only, Head Manuscript Details uses CSS ordering with one instance of each section: breadcrumbs/header, Manuscript Information, available Review Actions, PDF Manuscript, Analysis & Insights, then Review History. Desktop placement and all interactions are unchanged.
+
+My Manuscripts cards use 16px padding, 12px list gaps, tighter title/version spacing and a compact three-column metadata grid (two on tablets, one on mobile). Review stage, Submitted and Adviser remain; Last updated is omitted from cards while the existing Recently updated sort remains unchanged. Titles retain their existing display behavior, and card heights follow content. Whole-card navigation and revision deadline/retry actions are preserved.
+
+On mobile, My Manuscripts Search by title, Sort manuscripts and Filter share one compact grid row with flexible search/sort widths, 6px gaps and 44px controls. Filtering, search and sorting behavior are unchanged.
+
+My Manuscripts toolbar now uses a full-width mobile search row followed by a flexible Sort dropdown and compact Filter button. Controls are 40px tall with 14px values/buttons and 12px labels; mobile padding is 12px, horizontal gaps 8px and row gaps 12px. Desktop keeps its horizontal arrangement.

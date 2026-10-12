@@ -61,7 +61,6 @@ export function ManuscriptCard({ manuscript }: { manuscript: StudentManuscript }
       <dl className="manuscript-metadata">
         <div><dt>Review stage</dt><dd>{manuscriptReviewStages[manuscript.status]}</dd></div>
         <div><dt>Submitted</dt><dd>{formatManuscriptDate(manuscript.submitted_at)}</dd></div>
-        <div><dt>Last updated</dt><dd>{formatManuscriptDate(manuscript.updated_at)}</dd></div>
         <div><dt>Adviser</dt><dd>{manuscript.adviser_name || "Not assigned"}</dd></div>
       </dl>
     </Card>
