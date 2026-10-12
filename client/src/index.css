@@ -409,8 +409,15 @@ textarea {
 
 .submit-section-heading > div {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 11px;
+}
+
+.submit-section-heading > div > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .submit-section-heading h2 {
@@ -419,7 +426,7 @@ textarea {
 }
 
 .submit-section-heading p {
-  margin: 3px 0 0;
+  margin: 0;
   color: var(--muted);
   font-size: 12px;
 }

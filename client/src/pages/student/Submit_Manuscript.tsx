@@ -334,7 +334,6 @@ export default function Submit_Manuscript() {
         <Card className="submit-section submit-upload-section">
           <div className="submit-section-heading">
             <div>
-              <span className="submit-section-step">01</span>
               <div>
                 <h2>Manuscript PDF <span className="required-mark">*</span></h2>
                 <p>Upload the PDF version of your research manuscript.</p>
@@ -427,7 +426,6 @@ export default function Submit_Manuscript() {
         <Card className="submit-section">
           <div className="submit-section-heading">
             <div>
-              <span className="submit-section-step">02</span>
               <div>
                 <h2>Manuscript Information</h2>
                 <p>Provide the title and academic details for your research.</p>
@@ -562,7 +560,6 @@ export default function Submit_Manuscript() {
         <Card className="submit-section">
           <div className="submit-section-heading">
             <div>
-              <span className="submit-section-step">03</span>
               <div>
                 <h2>Research Information</h2>
                 <p>Add keywords and optional context to help describe your work.</p>
