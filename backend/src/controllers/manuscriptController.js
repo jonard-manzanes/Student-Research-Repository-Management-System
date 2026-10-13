@@ -2,7 +2,7 @@ const manuscriptModel = require("../models/manuscriptModel");
 const { uploadPdf } = require("../services/r2Service");
 const { randomUUID } = require("node:crypto");
 
-const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024;
+const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024;
 
 function parseKeywords(rawValue) {
   if (!rawValue) return [];
@@ -135,7 +135,7 @@ async function saveManuscript(req, res, status) {
     }
 
     if (req.file.size > MAX_FILE_SIZE_BYTES) {
-      return res.status(400).json({ success: false, message: "PDF file must be 20 MB or smaller." });
+      return res.status(400).json({ success: false, message: "PDF file must be 50 MB or smaller." });
     }
 
     if (!req.file.buffer || !Buffer.isBuffer(req.file.buffer)) {

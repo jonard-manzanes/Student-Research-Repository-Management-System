@@ -23,7 +23,7 @@ app.use("/api/student/repository", require("./routes/studentRepositoryRoutes"));
 app.use((error, req, res, next) => {
   if (error instanceof multer.MulterError) {
     if (error.code === "LIMIT_FILE_SIZE") {
-      return res.status(400).json({ success: false, message: "The PDF must be 20 MB or smaller." });
+      return res.status(400).json({ success: false, message: "The PDF must be 50 MB or smaller." });
     }
 
     if (error.code === "LIMIT_UNEXPECTED_FILE") {

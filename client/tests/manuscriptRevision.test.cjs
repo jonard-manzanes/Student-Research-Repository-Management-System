@@ -11,12 +11,13 @@ const { submitManuscriptRevision,MANUSCRIPTS_CHANGED_EVENT }=require('../src/ser
 test('PDF validation accepts actual signatures and rejects missing, renamed, empty and oversized files',async()=>{
   await validateRevisionPdf(new File(['%PDF-1.7\nfile'],'revised.pdf',{type:'application/pdf'}));
   await validateRevisionPdf(new File(['%PDF-1.7\nfile'],'REVISED.PDF'));
+  await validateRevisionPdf({name:'limit.pdf',type:'application/pdf',size:50*1024*1024,slice:()=>new Blob(['%PDF-'])});
   for(const file of [
     null,new File(['%PDF-1.7'],'revised.txt',{type:'application/pdf'}),
     new File(['renamed text'],'revised.pdf',{type:'application/pdf'}),
     new File([],'empty.pdf',{type:'application/pdf'}),
     new File(['%PDF-1.7'],'revised.pdf',{type:'text/plain'}),
-    {name:'large.pdf',type:'application/pdf',size:20*1024*1024+1},
+    {name:'large.pdf',type:'application/pdf',size:50*1024*1024+1},
   ]) await assert.rejects(()=>validateRevisionPdf(file));
 });
 

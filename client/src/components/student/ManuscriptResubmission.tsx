@@ -56,7 +56,7 @@ export function ManuscriptResubmission({ manuscript, revision, token, today, onS
         <label htmlFor="revision-pdf">Revised manuscript PDF</label>
         <input id="revision-pdf" type="file" accept=".pdf,application/pdf" required disabled={busy}
           aria-describedby="revision-file-help" onChange={event => { setFile(event.target.files?.[0] ?? null); setError(""); }} />
-        <p id="revision-file-help" className="manuscript-detail-note">{file ? "Selected: " + file.name : "Select one PDF, up to 20 MB."}</p>
+        <p id="revision-file-help" className="manuscript-detail-note">{file ? "Selected: " + file.name : "Select one PDF, up to 50 MB."}</p>
       </div>
       <div className="form-field">
         <label htmlFor="revision-response">Response to reviewer <span className="manuscript-detail-note">(optional)</span></label>

@@ -25,7 +25,7 @@ type Notice = {
   message: string;
 };
 
-const MAX_PDF_FILE_SIZE = 20 * 1024 * 1024;
+const MAX_PDF_FILE_SIZE = 50 * 1024 * 1024;
 
 function formatFileSize(size: number) {
   if (size < 1024 * 1024) return `${Math.max(1, Math.round(size / 1024))} KB`;
@@ -146,7 +146,7 @@ export default function Submit_Manuscript() {
     }
 
     if (selectedFile.size > MAX_PDF_FILE_SIZE) {
-      setErrors((current) => ({ ...current, pdf: "The PDF must be 20 MB or smaller." }));
+      setErrors((current) => ({ ...current, pdf: "The PDF must be 50 MB or smaller." }));
       return;
     }
 
@@ -395,9 +395,6 @@ export default function Submit_Manuscript() {
               onDragLeave={() => setIsDragging(false)}
               onDrop={handleDrop}
             >
-              <span className="pdf-dropzone-icon" aria-hidden="true">PDF</span>
-              <strong>Upload your manuscript</strong>
-              <p>Drag and drop your PDF here, or</p>
               <Button
                 type="button"
                 variant="secondary"
@@ -406,7 +403,8 @@ export default function Submit_Manuscript() {
               >
                 Choose PDF
               </Button>
-              <span className="pdf-file-hint">PDF files only</span>
+              <strong>Upload your manuscript</strong>
+              <p>Or drag and drop your PDF here</p>
               <input
                 ref={fileInputRef}
                 className="visually-hidden-file-input"

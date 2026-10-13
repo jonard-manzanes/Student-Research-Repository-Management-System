@@ -194,7 +194,7 @@ Student read errors: 400 invalid query/ID; 401 missing, invalid or expired token
 - departmentId, programId: optional profile consistency checks. The server derives both IDs from the authenticated active student row locked in the transaction; supplied mismatches return 400. Both assignments must exist and the program must belong to the assigned department for drafts and submissions. Missing/inconsistent assignments direct the student to contact the administrator. Saving never modifies academic profile assignments.
 - adviserId: required for submission; when provided must be an active adviser in the student's assigned department. Advisers from other programs in the same department are allowed.
 - manuscriptId: optional owned draft ID. Providing it updates that draft rather than creating a second manuscript.
-- pdf: at most one PDF, max 20 MB. Required for new submissions. A saved draft may be submitted without uploading the PDF again only if version 1 already has a saved file.
+- pdf: at most one PDF, max 50 MB. Required for new submissions. A saved draft may be submitted without uploading the PDF again only if version 1 already has a saved file.
 
 Saving without a new file retains the saved PDF. Submission still performs owner/status checks inside its existing transaction. Example response:
 ```json
@@ -224,7 +224,7 @@ Health GET returns a message. The existing database check returns success/data w
 
 ## File uploads and error handling
 
-Multer uses memory storage, one PDF, 20 MB limit. Stored objects remain private. Existing upload and review mutations use database transactions. Unexpected new read errors reach the centralized server handler and do not expose database details in responses.
+Multer uses memory storage, one PDF, 50 MB limit. Stored objects remain private. Existing upload and review mutations use database transactions. Unexpected new read errors reach the centralized server handler and do not expose database details in responses.
 
 ## Testing
 
@@ -299,7 +299,7 @@ Authentication: bearer token; role student and active database account. The subm
 
 | Field | Validation |
 |---|---|
-| pdf | Required; one PDF with .pdf filename (at most 255 characters), %PDF- file signature, nonzero size and maximum 20 MB |
+| pdf | Required; one PDF with .pdf filename (at most 255 characters), %PDF- file signature, nonzero size and maximum 50 MB |
 | revisionId | Required positive safe decimal integer; must identify the eligible current-version request |
 | currentVersion | Required positive safe decimal integer; must match the manuscript pointer |
 | response | Optional text, at most 10,000 characters; trimmed and stored as the new version's change_summary |

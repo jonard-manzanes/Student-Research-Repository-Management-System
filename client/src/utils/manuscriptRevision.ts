@@ -34,7 +34,7 @@ export async function validateRevisionPdf(file: File | null) {
   if (!file.name.toLowerCase().endsWith(".pdf") || (file.type && file.type !== "application/pdf")) {
     throw new Error("Please select a PDF file.");
   }
-  if (!file.size || file.size > 20 * 1024 * 1024) throw new Error("The PDF must be 20 MB or smaller.");
+  if (!file.size || file.size > 50 * 1024 * 1024) throw new Error("The PDF must be 50 MB or smaller.");
   const header = new TextDecoder().decode(await file.slice(0, 5).arrayBuffer());
   if (header !== "%PDF-") throw new Error("The selected file is not a valid PDF.");
 }

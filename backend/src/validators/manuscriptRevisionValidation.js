@@ -20,7 +20,7 @@ function validate(req) {
       !Buffer.isBuffer(file.buffer) || file.buffer.subarray(0, 5).toString() !== "%PDF-") {
     invalid("Please upload a valid PDF file.");
   }
-  if (!file.size || file.size > 20 * 1024 * 1024) invalid("The PDF must be 20 MB or smaller.");
+  if (!file.size || file.size > 50 * 1024 * 1024) invalid("The PDF must be 50 MB or smaller.");
   return { manuscriptId, revisionId, currentVersion, response: response.trim() };
 }
 module.exports = { validate };
