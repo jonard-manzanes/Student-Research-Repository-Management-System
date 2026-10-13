@@ -2,33 +2,31 @@
 .advisee-control-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 260px); gap: 12px; align-items: end; }
 .advisee-control-grid :is(input, select) { width: 100%; min-width: 0; min-height: 40px; }
 .advisee-result-count { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
-.advisee-records { display: grid; gap: 10px; }
-.advisee-monitor-card { min-width: 0; padding: 16px; }
-.advisee-student-header { min-width: 0; margin-bottom: 12px; }
-.advisee-students-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; min-width: 0; }
-.role-page .advisee-students-heading h2 { min-width: 0; margin: 0; font-size: 14px; font-weight: 600; }
-.advisee-program { min-width: 0; max-width: 100%; margin: 0; text-align: right; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
-.advisee-student-count { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
-.advisee-manuscripts { list-style: none; margin: 0; padding: 0; }
-.advisee-manuscript-row { position: relative; display: grid; min-width: 0; gap: 8px; }
-.advisee-manuscript-row + .advisee-manuscript-row { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
-.role-page .advisee-monitor-title { min-width: 0; margin: 0; font-size: 15px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
-.advisee-manuscript-link { color: inherit; text-decoration: none; }
-.advisee-manuscript-link::after { content: ""; position: absolute; inset: 0; border-radius: 4px; }
-.advisee-manuscript-link:hover { color: var(--primary); }
-.advisee-manuscript-link:focus-visible { outline: none; }
-.advisee-manuscript-link:focus-visible::after { outline: 2px solid var(--focus); outline-offset: 2px; }
-.advisee-monitor-progress { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
-.advisee-monitor-progress > span { min-width: 0; overflow-wrap: anywhere; }
-.advisee-monitor-progress .status-badge { margin-left: auto; max-width: 100%; white-space: normal; }
-.advisee-deadline { display: flex; flex-wrap: wrap; gap: 4px 8px; color: var(--muted); font-size: 12px; }
-.advisee-deadline a { position: relative; z-index: 1; color: var(--primary); font-weight: 600; }
-.advisee-deadline a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.advisee-empty-manuscripts { margin: 0; color: var(--muted); font-size: 13px; }
+.advisee-records { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 10px; align-items: stretch; }
+.advisee-monitor-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px; }
+.advisee-student-header { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 2px 8px; min-width: 0; }
+.role-page .advisee-student-header h2 { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 15px; font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
+.advisee-student-header .status-badge { flex-shrink: 0; }
+.advisee-program { flex-basis: 100%; min-width: 0; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.advisee-manuscripts-section { display: flex; flex: 1; flex-direction: column; gap: 6px; min-width: 0; border-top: 1px solid var(--line); padding-top: 12px; }
+.advisee-section-label { margin: 0; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+.advisee-manuscripts { display: flex; flex: 1; flex-direction: column; list-style: none; margin: 0; padding: 0; }
+.advisee-manuscript-row { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.advisee-manuscript-row:only-child { flex: 1; justify-content: space-between; }
+.advisee-manuscript-row + .advisee-manuscript-row { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.role-page .advisee-monitor-title { min-width: 0; margin: 0; color: var(--ink); font-size: 14px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
+.advisee-monitor-title .line-clamp-2 { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.advisee-manuscript-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.advisee-monitor-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.advisee-monitor-progress .status-badge { max-width: 100%; white-space: normal; }
+.advisee-version, .advisee-deadline { min-width: 0; overflow-wrap: anywhere; }
+.advisee-view-link { flex-shrink: 0; margin-left: auto; color: var(--primary); font-size: 12px; font-weight: 600; text-decoration: none; }
+.advisee-view-link:hover { text-decoration: underline; }
+.advisee-view-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+.advisee-empty-manuscripts { flex: 1; margin: 0; border-top: 1px solid var(--line); padding-top: 12px; color: var(--muted); font-size: 13px; }
 @media (max-width: 600px) {
   .advisee-control-grid { grid-template-columns: minmax(0, 1fr); }
   .advisee-control-grid :is(input, select) { min-height: 44px; font-size: 16px; }
   .advisee-monitor-card { padding: 12px; }
-  .advisee-program { text-align: left; }
-  .advisee-monitor-progress .status-badge { margin-left: 0; }
+  .advisee-view-link { margin-left: 0; }
 }

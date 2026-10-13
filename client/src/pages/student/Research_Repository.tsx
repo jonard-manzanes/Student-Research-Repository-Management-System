@@ -39,9 +39,8 @@ export default function Research_Repository({ repositoryPath = "/student/reposit
     setParams(next, { replace: true });
   }
   return (
-    <StudentPage title="Research Repository" description="Explore approved and archived research across departments. Access is limited to signed-in students and advisers.">
-      <div className="student-repository-search-panel">
-        <form role="search" onSubmit={event => event.preventDefault()}>
+    <StudentPage title="Research Repository" description="Explore approved and archived research across departments. Access is limited to signed-in students and advisers."
+      action={<form className="student-repository-header-search" role="search" onSubmit={event => event.preventDefault()}>
           <div className="student-search-row">
             <div className="submit-field">
               <label className="sr-only" htmlFor="student-repository-search">Search repository</label>
@@ -50,9 +49,11 @@ export default function Research_Repository({ repositoryPath = "/student/reposit
             </div>
             <Button variant="primary" type="button" aria-expanded={advancedOpen} aria-controls="student-repository-filters"
               onClick={() => setAdvancedOpen(open => !open)}>
-              Advanced search{hasFilters ? " (filters applied)" : ""}
+              Filters{hasFilters ? " (applied)" : ""}
             </Button>
           </div>
+        </form>}>
+      <div className="student-repository-search-panel">
           <fieldset id="student-repository-filters" className="student-research-filters" hidden={!advancedOpen}>
             <legend className="sr-only">Advanced search filters</legend>
             {studentResearchFilterFields.map(({ key, label: fieldLabel, allLabel }) => {
@@ -72,7 +73,6 @@ export default function Research_Repository({ repositoryPath = "/student/reposit
               );
             })}
           </fieldset>
-        </form>
         {(query || hasFilters) && <div className="student-research-search-summary">
           <Button variant="quiet" type="button" onClick={clearSearch}>Clear search &amp; filters</Button>
         </div>}

@@ -7,7 +7,7 @@ import { useStudentResource } from "../../hooks/useStudentResource";
 import { getAdviserAdvisees, getReviewableManuscript } from "../../services/adviserReviewService";
 import type { AdviseeStatusFilter } from "../../types/adviserReview";
 import { filterAdviserAdvisees, groupAssignedStudents } from "../../utils/adviserAdvisees";
-import { manuscriptReviewStages, manuscriptStatusLabels, manuscriptStatusTone } from "../../utils/studentManuscript";
+import { formatManuscriptDate, manuscriptStatusLabels, manuscriptStatusTone } from "../../utils/studentManuscript";
 import "./my-advisees.css";
 import { AdviserAssignmentManagement } from '../../components/workspace/AdviserAssignmentManagement';
 
@@ -62,31 +62,28 @@ export default function My_Advices() {
       {matchingStudents.length > 0 ? <div className="advisee-records">{matchingStudents.map(student =>
         <Card key={student.id} className="advisee-monitor-card">
           <header className="advisee-student-header">
-            <div className="advisee-students-heading">
-              <h2>{student.name || "Student name unavailable"}</h2>
-              <p className="advisee-program">{student.program_name || "Program unavailable"}</p>
-              {student.is_assigned !== undefined && <p className="submit-field-hint">{student.is_assigned ? 'Current adviser assignment' : 'Existing manuscript association'}</p>}
-            </div>
-            <p className="advisee-student-count">{student.manuscripts.length} manuscript{student.manuscripts.length === 1 ? "" : "s"}</p>
+            <h2>{student.name || "Student name unavailable"}</h2>
+            {student.is_assigned === false && <span className="status-badge status-draft">Previous association</span>}
+            <p className="advisee-program">{student.program_name || "Program unavailable"}</p>
           </header>
-          {student.manuscripts.length ? <ul className="advisee-manuscripts">{student.manuscripts.map(manuscript => {
-            const deadline = manuscript.status === "revision_required" ? data.deadlines?.find(item => item.manuscriptId === manuscript.id) : null;
-            return <li key={manuscript.id} className="advisee-manuscript-row">
-              <h3 className="advisee-monitor-title"><Link className="advisee-manuscript-link" to={"/adviser/reviews/" + manuscript.id} title={manuscript.title}>
-                <span className="line-clamp-2">{manuscript.title || "Manuscript title unavailable"}</span>
-              </Link></h3>
-              <div className="advisee-monitor-progress">
-                <span>{manuscript.latest_version != null ? "Latest version: v" + manuscript.latest_version : "Latest version unavailable"}</span>
-                <span aria-hidden="true">·</span>
-                <span>Review stage: {manuscriptReviewStages[manuscript.status] || "Unavailable"}</span>
-                <span className={"status-badge status-" + manuscriptStatusTone(manuscript.status)}>{manuscriptStatusLabels[manuscript.status] || "Status unavailable"}</span>
-              </div>
-              {deadline && <div className="advisee-deadline">
-                {deadline.due_date && <span>Revision due <time dateTime={deadline.due_date}>{deadline.due_date}</time></span>}
-                <Link to={"/adviser/reviews/" + manuscript.id}>Manage revision deadline</Link>
-              </div>}
-            </li>;
-          })}</ul> : <p className="advisee-empty-manuscripts">No manuscripts yet.</p>}
+          {student.manuscripts.length ? <section className="advisee-manuscripts-section" aria-label={"Manuscripts by " + (student.name || "this student")}>
+            <p className="advisee-section-label">{student.manuscripts.length === 1 ? "Latest manuscript" : "Manuscripts"}</p>
+            <ul className="advisee-manuscripts">{student.manuscripts.map(manuscript => {
+              const deadline = manuscript.status === "revision_required" ? data.deadlines?.find(item => item.manuscriptId === manuscript.id) : null;
+              const title = manuscript.title || "Manuscript title unavailable";
+              return <li key={manuscript.id} className="advisee-manuscript-row">
+                <h3 className="advisee-monitor-title" title={title}><span className="line-clamp-2">{title}</span></h3>
+                <div className="advisee-manuscript-footer">
+                  <div className="advisee-monitor-progress">
+                    <span className={"status-badge status-" + manuscriptStatusTone(manuscript.status)}>{manuscriptStatusLabels[manuscript.status] || "Status unavailable"}</span>
+                    {manuscript.latest_version != null && <span className="advisee-version">v{manuscript.latest_version}</span>}
+                    {deadline?.due_date && <span className="advisee-deadline">Revision due <time dateTime={deadline.due_date}>{formatManuscriptDate(deadline.due_date)}</time></span>}
+                  </div>
+                  <Link className="advisee-view-link" to={"/adviser/reviews/" + manuscript.id} aria-label={"View manuscript: " + title}>View Manuscript</Link>
+                </div>
+              </li>;
+            })}</ul>
+          </section> : <p className="advisee-empty-manuscripts">No manuscripts yet.</p>}
         </Card>
       )}</div> : <Card>
         <WorkspaceEmptyState title={filtered ? "No matching manuscripts or students" : "No assigned students"}

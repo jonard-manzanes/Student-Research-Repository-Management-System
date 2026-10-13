@@ -532,3 +532,17 @@ Adviser repository access uses these same three institutional endpoints and elig
 ## Student and Adviser Notifications
 
 Bearer-authenticated students and advisers use GET /api/notifications?state=all|unread|read&page=1&pageSize=10, PATCH /api/notifications/read-all and PATCH /api/notifications/:id/read. Read responses return items (id, event_id, manuscript_id, title, description, created_at, is_read, manuscript_title), unreadCount and pagination. Mutations return {success:true,data:{updated:number}} and are idempotent. State, positive IDs and pagination are validated (pageSize up to 50). Only active accounts may access notifications addressed to their user ID; manuscript notifications also require current student authorship/membership or adviser assignment. Account notices require only recipient ownership. Wrong roles/inactive accounts return 403, invalid input 400, unavailable/other-user notices 404. Reads and mutations run in transactions and do not change the schema or existing Head endpoints. Only stored notification rows are shown, rather than inferred dashboard activity.
+
+## Profile photos
+
+Run `npm run migrate:profile-photos` once to add the nullable `users.profile_photo_key` and `users.profile_photo_updated_at` columns (additive and idempotent). Photos use the existing Cloudflare R2 bucket and `R2_*` variables, stored as private objects under `profile-photos/<userId>/<uuid>.<ext>`.
+
+- `GET /api/profile/photo` streams the signed-in user's photo (`404` when none) with `Cache-Control: private, no-store`.
+- `PUT /api/profile/photo` accepts one multipart `photo` field up to 2 MB. JPEG, PNG and WebP are detected from file signatures, not names or MIME types. The previous object is deleted after the database points at the new one.
+- `DELETE /api/profile/photo` clears the key and deletes the object.
+
+All three require a valid token and an active account; users can only read or change their own photo. Covered by `tests/profilePhotos.test.js`.
+
+## Online presence
+
+Run `npm run migrate:presence` once to add the nullable `users.last_seen_at` column (additive and idempotent). Signed-in clients call `POST /api/presence/heartbeat` every 60 seconds; `POST /api/presence/offline` clears it on sign-out. The student adviser status includes `assignment.adviser_online`, true only when the adviser pinged within the last 2 minutes. Presence never changes `is_active`, so signing out cannot disable an account. If the migration has not been run yet, `adviser_online` is simply `false` and assignment, submission and draft features keep working.

@@ -10,6 +10,7 @@ import { getUserRole } from "../auth/roles";
 import { AuthContext, type AuthContextValue } from "./AuthContextStore";
 import { AUTH_SESSION_EXPIRED_EVENT } from "./sessionEvents";
 import { markLoginNotice } from "../services/notificationService";
+import { markPresenceOffline, PRESENCE_HEARTBEAT_MS, sendPresenceHeartbeat } from "../services/presenceService";
 
 type AuthSession = {
   token: string;
@@ -88,6 +89,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(() => {
     markLoginNotice(false);
     try {
+      const token = window.localStorage.getItem("authToken");
+      if (token) void markPresenceOffline(token); // Shows the user as offline immediately.
+    } catch { /* Presence is best-effort. */ }
+    try {
       window.localStorage.removeItem("authToken");
       window.localStorage.removeItem("authUser");
     } catch {
@@ -96,6 +101,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setSession(null);
   }, []);
+
+  // While signed in, check in so others see this user as online; stops on sign-out or expiry.
+  const sessionToken = session?.token;
+  useEffect(() => {
+    if (!sessionToken) return;
+    void sendPresenceHeartbeat(sessionToken);
+    const timer = window.setInterval(() => void sendPresenceHeartbeat(sessionToken), PRESENCE_HEARTBEAT_MS);
+    return () => window.clearInterval(timer);
+  }, [sessionToken]);
 
   useEffect(() => {
     if (!session) return;

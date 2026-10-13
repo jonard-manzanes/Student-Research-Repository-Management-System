@@ -25,3 +25,5 @@
 @media (max-width: 700px) { .history-controls, .history-metadata { grid-template-columns: 1fr; } .history-controls :is(input, select) { min-height: 44px; font-size: 16px; } }
 
 .history-member-fallback { display: flex; flex-wrap: wrap; gap: 2px 8px; }
+/* Review History: let the page description use the full header width. */
+.role-page:has(.history-controls) > .role-page-header p { max-width: none; }

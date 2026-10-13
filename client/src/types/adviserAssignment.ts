@@ -1,5 +1,5 @@
 export type AdviserAssignment = { id: number; student_id: number; adviser_id: number; assigned_at: string;
-  adviser_name: string; department_id: number | null; department_name: string | null };
+  adviser_name: string; department_id: number | null; department_name: string | null; adviser_active?: boolean | number; adviser_online?: boolean };
 export type AdviserJoinRequest = { id: number; student_id: number; adviser_id: number; status: 'pending' | 'approved' | 'rejected' | 'cancelled';
   created_at: string; adviser_name: string; department_name: string | null };
 export type StudentAdviserStatus = { status: 'assigned' | 'pending' | 'rejected' | 'unassigned'; assignment: AdviserAssignment | null;

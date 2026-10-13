@@ -24,10 +24,22 @@ async function latestRequest(studentId, connection) {
     WHERE r.student_id=? ORDER BY r.id DESC LIMIT 1`, [studentId]);
   return rows[0] || null;
 }
+// Online = signed in and pinged recently (see routes/presenceRoutes.js); independent of account is_active.
+const ONLINE_WINDOW_MINUTES = 2;
+async function online(userId, connection) {
+  try {
+    const [rows] = await connection.execute(`SELECT last_seen_at IS NOT NULL AND last_seen_at >= NOW() - INTERVAL ${ONLINE_WINDOW_MINUTES} MINUTE AS online FROM users WHERE id = ?`, [userId]);
+    return Boolean(Number(rows[0]?.online));
+  } catch (error) {
+    if (error.code === 'ER_BAD_FIELD_ERROR') return false; // Presence migration not yet run: never block assignment features.
+    throw error;
+  }
+}
 async function studentStatus(studentId, connection) {
   const student = await user(studentId, 'student', connection);
   const assignment = await active(studentId, connection);
   const request = await latestRequest(studentId, connection);
+  if (assignment) assignment.adviser_online = await online(assignment.adviser_id, connection);
   const usable = Boolean(assignment && assignment.adviser_active && assignment.adviser_role === 'adviser' && student.department_id && assignment.department_id === student.department_id);
   return { status: assignment ? 'assigned' : request?.status === 'pending' ? 'pending' : request?.status === 'rejected' ? 'rejected' : 'unassigned',
     assignment, request, canSubmit: usable };

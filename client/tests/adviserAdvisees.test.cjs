@@ -43,13 +43,33 @@ function render(data = { total: students.length, students }, path = '/adviser/ad
 }
 test('My Advisees groups unique students with compact linked manuscripts and accurate dot-separated counts', () => {
   const markup = render();
-  for (const text of ['My Advisees', '3 assigned students', '2 manuscripts', 'Assigned Author', 'Group Author', 'Actual Program', 'Energy study', 'Climate study', 'Latest version: v2', 'No manuscripts yet.']) assert.ok(markup.includes(text), text);
+  for (const text of ['My Advisees', '3 assigned students', '2 manuscripts', 'Assigned Author', 'Group Author', 'Actual Program', 'Energy study', 'Climate study', '>v2<', 'No manuscripts yet.', 'View Manuscript', '>Manuscripts<', '>Latest manuscript<']) assert.ok(markup.includes(text), text);
   assert.match(markup, /2 manuscripts \u00b7 3 assigned students/);
   assert.equal((markup.match(/class="surface-card advisee-monitor-card"/g) || []).length, 3);
   assert.equal(markup.split('>Energy study</span>').length - 1, 2);
   assert(markup.includes('href="/adviser/reviews/101"'));
   assert.match(markup, /line-clamp-2/);
   assert.doesNotMatch(markup, /Research Manuscript|ASSIGNED STUDENTS|Manage revision deadline/);
+  // Progress only: no assignment boilerplate, per-card counts, repeated review stage or review controls.
+  assert.doesNotMatch(markup, /Current adviser assignment|Review stage|Latest version:|>Approve<|>Request revision<|<button/);
+  assert.equal((markup.match(/aria-label="View manuscript: Energy study"/g) || []).length, 2);
+  assert.ok(markup.includes('href="/adviser/reviews/102"') && markup.includes('aria-label="View manuscript: Climate study"'));
+});
+
+test('advisee cards flag only historical associations and keep long names and titles intact', () => {
+  const longTitle = 'A '.repeat(150) + 'very long manuscript title';
+  const markup = render({ total: 2, students: [
+    { id: 4, name: 'Maria Concepcion Dela Cruz Villanueva-Santiago', program_name: 'Bachelor of Science in Information Technology', is_assigned: true,
+      manuscripts: [{ id: 201, title: longTitle, status: 'approved', latest_version: 3, author_role: 'lead' }] },
+    { id: 5, name: 'Former Advisee', program_name: 'Program', is_assigned: false,
+      manuscripts: [{ id: 202, title: 'Old study', status: 'department_head_revision_required', latest_version: null, author_role: 'lead' }] },
+  ] });
+  assert.equal((markup.match(/Previous association/g) || []).length, 1);
+  assert.ok(markup.includes('Maria Concepcion Dela Cruz Villanueva-Santiago'));
+  assert.ok(markup.includes(longTitle.trim()), 'full title is rendered; CSS clamps it to two lines');
+  assert.match(markup, /status-approved/);
+  assert.match(markup, /status-needs-attention/);
+  assert.doesNotMatch(markup, />vnull</);
 });
 
 test('search and status match the same manuscript and preserve distinct student counts', () => {
@@ -117,9 +137,10 @@ test('missing and conflicting metadata is unavailable without inferring a member
   assert.equal(conflicting.status, null);
   assert.equal(conflicting.latest_version, null);
   const markup = render({ total: 1, students: [missingStudent] });
-  for (const text of ['Manuscript title unavailable', 'Another Program', 'Latest version unavailable']) assert.ok(markup.includes(text));
+  for (const text of ['Manuscript title unavailable', 'Another Program']) assert.ok(markup.includes(text));
+  assert.doesNotMatch(markup, /advisee-version/); // No invented version when none is recorded.
   const unavailable = render({ total: 2, students: [students[0], { ...students[1], manuscripts: [{ ...students[1].manuscripts[0], status: 'approved' }] }] });
-  assert.equal((unavailable.match(/Review stage:/g) || []).length, 3, 'each student retains their recorded associations');
+  assert.equal((unavailable.match(/class="advisee-manuscript-row"/g) || []).length, 3, 'each student retains their recorded associations');
 });
 
  test('student grouping merges repeated IDs and manuscript associations without mutating source data', () => {
@@ -132,9 +153,10 @@ test('missing and conflicting metadata is unavailable without inferring a member
   assert.equal(students[0].manuscripts.length, 2);
 });
 
-test('deadline actions appear only with a confirmed active revision and keep the recorded due date', () => {
+test('revision due dates show as read-only progress only with a confirmed active revision', () => {
   const markup = render({ students, deadlines: [{ manuscriptId:102, id:8, due_date:'2026-10-18' }] });
-  assert.equal((markup.match(/Manage revision deadline/g) || []).length, 1);
+  assert.equal((markup.match(/Revision due/g) || []).length, 1);
   assert.match(markup, /dateTime="2026-10-18"/);
-  assert.doesNotMatch(render({ students, deadlines: [] }), /Manage revision deadline/);
+  assert.doesNotMatch(markup, /Manage revision deadline/); // Deadlines are managed in Manuscript Reviews.
+  assert.doesNotMatch(render({ students, deadlines: [] }), /Revision due/);
 });

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, Card } from '../ui';
+import { Button, Card, Modal } from '../ui';
 import { useAuth } from '../../hooks/useAuth';
 import { useAdviserAssignment } from '../../hooks/useAdviserAssignment';
 import { requestAdviser } from '../../services/adviserAssignmentService';
@@ -22,11 +22,11 @@ export function AdviserJoinForm({ onJoined }: { onJoined?: (status: StudentAdvis
     try {
       const status = await requestAdviser(token, code);
       setSubmitted(true);
-      showNotification('success', 'Your request is awaiting adviser approval.');
+      showNotification('success', 'Your request is awaiting adviser approval.', undefined, 3000);
       onJoined?.(status);
     } catch (failure) {
       const message = failure instanceof Error ? failure.message : 'Unable to request an adviser.';
-      setError(message); showNotification('error', message);
+      setError(message); showNotification('error', message, undefined, 3000);
     } finally { guard.current = false; setBusy(false); }
   }
   return submitted ? <p className="submit-field-hint" role="status">Request submitted. Awaiting adviser approval.</p> : <div>
@@ -41,9 +41,15 @@ export function AdviserJoinForm({ onJoined }: { onJoined?: (status: StudentAdvis
     {error && <p className="submit-field-error" role="alert">{error}</p>}
   </div>;
 }
-export function StudentAdviserDetails({ data }: { data: StudentAdviserStatus }) {
+export function StudentAdviserDetails({ data, onJoined }: { data: StudentAdviserStatus; onJoined?: (status: StudentAdviserStatus) => void }) {
   if (data.status === 'assigned' && data.assignment) return <>
-    <p><strong>{data.assignment.adviser_name}</strong> <span className="status-badge status-approved">Assigned</span></p>
+    <div className="student-adviser-heading">
+      <p className="student-adviser-name">
+        {Boolean(data.assignment.adviser_active) && data.assignment.adviser_online === true && <span className="adviser-active-dot" role="img" aria-label="Adviser is online" title="Online" />}
+        <strong>{data.assignment.adviser_name}</strong>
+      </p>
+      <span className="status-badge status-approved">Assigned</span>
+    </div>
     <p className="submit-field-hint">{data.assignment.department_name}</p>
     {!data.canSubmit && <p className="submit-field-error">This assignment is unavailable for submission. Contact your Department Head.</p>}
   </>;
@@ -54,7 +60,7 @@ export function StudentAdviserDetails({ data }: { data: StudentAdviserStatus }) 
   </>;
   return <>
     {data.status === 'rejected' && <p className="submit-field-hint">Your previous request was rejected. You may request another adviser.</p>}
-    <AdviserJoinForm />
+    <AdviserJoinForm onJoined={onJoined} />
   </>;
 }
 export function StudentAdviserPanel({ compact = false }: { compact?: boolean }) {
@@ -65,18 +71,34 @@ export function StudentAdviserPanel({ compact = false }: { compact?: boolean }) 
   </>;
   return compact ? content : <Card className="assignment-panel student-adviser-panel">{content}</Card>;
 }
-// Dashboard variant: an assigned adviser is announced once per login as a toast instead of a permanent card.
-export function DashboardAdviserPanel() {
-  const resource = useAdviserAssignment();
-  const data = resource.data;
+const adviserActionLabels: Record<StudentAdviserStatus['status'], { button: string; title: string }> = {
+  assigned: { button: 'View Adviser', title: 'Adviser' },
+  pending: { button: 'Pending Approval', title: 'Adviser Request' },
+  rejected: { button: 'Join Adviser', title: 'Join Adviser' },
+  unassigned: { button: 'Join Adviser', title: 'Join Adviser' },
+};
+// Dashboard: assigned students get a one-time toast after sign-in instead of a permanent adviser card.
+export function AdviserLoginNotice() {
+  const { data } = useAdviserAssignment();
   useEffect(() => {
     if (!data || !consumeLoginNotice()) return;
     const assignment = data.status === 'assigned' ? data.assignment : null;
     if (assignment) showNotification('success', [`${assignment.adviser_name} Assigned`, assignment.department_name].filter(Boolean).join('\n'), undefined, 3000);
   }, [data]);
-  if (resource.error) return <Card className="assignment-panel student-adviser-panel">
-    <p className="submit-field-error" role="alert">{resource.error}</p><Button type="button" variant="quiet" onClick={resource.refresh}>Try again</Button>
-  </Card>;
-  if (!data || data.status === 'assigned') return null;
-  return <Card className="assignment-panel student-adviser-panel"><StudentAdviserDetails data={data} /></Card>;
+  return null;
+}
+// Page header action: one contextual button for joining, checking or viewing the adviser.
+export function StudentAdviserAction() {
+  const { data, error, refresh } = useAdviserAssignment();
+  const [open, setOpen] = useState(false);
+  const labels = data ? adviserActionLabels[data.status] : { button: error ? 'Adviser' : 'Loading adviser…', title: 'Adviser' };
+  return <>
+    <Button type="button" variant="secondary" aria-haspopup="dialog" disabled={!data && !error} onClick={() => setOpen(true)}>{labels.button}</Button>
+    <Modal title={labels.title} open={open} onClose={() => setOpen(false)}>
+      <div className="assignment-panel student-adviser-modal">
+        {error ? <><p className="submit-field-error" role="alert">{error}</p><Button type="button" variant="quiet" onClick={refresh}>Try again</Button></>
+          : data && <StudentAdviserDetails data={data} onJoined={refresh} />}
+      </div>
+    </Modal>
+  </>;
 }

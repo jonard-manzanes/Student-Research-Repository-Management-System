@@ -4,6 +4,7 @@ import { useStudentResource } from "../../hooks/useStudentResource";
 import { getStudentManuscripts } from "../../services/manuscriptService";
 import type { ManuscriptListQuery } from "../../types/studentManuscript";
 import { ManuscriptCard } from "../../components/student/ManuscriptCard";
+import { StudentAdviserAction } from "../../components/student/StudentAdviser";
 import "./my-manuscripts.css";
 import { Link } from "react-router";
 import { Button, LoadingState, ErrorState, Card } from "../../components/ui";
@@ -48,11 +49,12 @@ export default function My_Manuscript() {
     <StudentPage
       title="My Manuscripts"
       description="Review your submissions, follow their status, and open the latest manuscript details."
-      action={
+      action={<>
+        <StudentAdviserAction />
         <Link className="button button-primary" to="/student/submit">
           Submit a manuscript
         </Link>
-      }
+      </>}
     >
       <div className="manuscript-controls">
         <form className="manuscript-search-controls" role="search" onSubmit={event => {

@@ -1,5 +1,11 @@
 /* Student repository only; reuse EVSU tokens and shared Student primitives. */
 .student-repository-search-panel { min-width: 0; }
+.student-repository-search-panel:not(:has(> :not([hidden]))) { display: none; }
+/* Search shares the page-title row on wide screens and wraps below it on narrow ones. */
+.student-page-header:has(.student-repository-header-search) > .student-page-actions { flex: 0 1 460px; max-width: 460px; }
+.student-repository-header-search { width: 100%; min-width: 0; }
+.student-repository-header-search .student-search-row { flex-wrap: nowrap; align-items: center; }
+.student-repository-header-search .student-search-row > .button { flex-shrink: 0; white-space: nowrap; }
 .student-repository-details { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .student-repository-details .student-page-header h1 { font-size: clamp(22px, 2.5vw, 28px); line-height: 1.4; }
 .student-page .student-repository-document { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 16px; padding: 12px 16px; }
@@ -116,6 +122,8 @@
   .student-research-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
+  .student-page-header:has(.student-repository-header-search) > .student-page-actions { max-width: none; }
+  .student-repository-header-search .student-search-row { flex-wrap: wrap; align-items: stretch; }
   .student-research-filters { grid-template-columns: 1fr; gap: 10px; }
   .student-research-filters select { min-height: 44px; font-size: 16px; }
 }

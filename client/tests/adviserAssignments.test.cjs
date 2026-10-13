@@ -13,7 +13,7 @@ const resources = require('../src/hooks/useStudentResource.ts');
 const assignmentHook = require('../src/hooks/useAdviserAssignment.ts');
 const api = require('../src/services/adviserAssignmentService.ts');
 const notifications = require('../src/services/notificationService.ts');
-const { StudentAdviserDetails, StudentAdviserPanel, AdviserJoinForm } = require('../src/components/student/StudentAdviser.tsx');
+const { StudentAdviserDetails, StudentAdviserPanel, AdviserJoinForm, StudentAdviserAction } = require('../src/components/student/StudentAdviser.tsx');
 const { AdviserAssignmentManagement } = require('../src/components/workspace/AdviserAssignmentManagement.tsx');
 const { HeadAdviserAssignments } = require('../src/components/workspace/HeadAdviserAssignments.tsx');
 const Profile = require('../src/pages/student/Profile.tsx').default;
@@ -54,6 +54,33 @@ test('dashboard adviser panel renders unassigned, pending, approved, rejected an
   assignmentHook.useAdviserAssignment=()=>({data:null,error:'Assignment unavailable',refresh(){}});
   try{const markup=renderToStaticMarkup(React.createElement(StudentAdviserPanel));assert.match(markup,/Assignment unavailable/);assert.match(markup,/Try again/);assert.doesNotMatch(markup,/Adviser Join Code/);}
   finally{assignmentHook.useAdviserAssignment=original;}
+}));
+
+test('student adviser button is contextual and its modal matches every assignment state', () => withAuth(() => {
+  const original=assignmentHook.useAdviserAssignment;
+  const cases=[
+    [unassigned,'Join Adviser','Join Adviser',/Adviser Join Code/,/Assigned|Pending Approval/],
+    [{...unassigned,status:'rejected'},'Join Adviser','Join Adviser',/previous request was rejected[\s\S]*Adviser Join Code/,/Pending Approval/],
+    [pending,'Pending Approval','Adviser Request',/Requested Adviser[\s\S]*Pending Approval[\s\S]*Engineering/,/Adviser Join Code/],
+    [assigned,'View Adviser','Adviser',/Approved Adviser[\s\S]*Assigned[\s\S]*Engineering/,/Adviser Join Code/],
+  ];
+  try{
+    for(const [data,button,title,shown,hidden] of cases){
+      assignmentHook.useAdviserAssignment=()=>({data,error:'',refresh(){}});
+      const closed=renderToStaticMarkup(React.createElement(StudentAdviserAction));
+      assert.match(closed,new RegExp('>'+button+'</button>'));
+      assert.doesNotMatch(closed,/Adviser Join Code|Approved Adviser|Requested Adviser/); // Details only appear in the modal.
+      let body;
+      withHooks(StudentAdviserAction,[true],render=>{
+        const modal=find(render(),node=>node.props.title===title);
+        assert.equal(modal.props.open,true);body=modal.props.children;
+      });
+      const markup=renderToStaticMarkup(body);
+      assert.match(markup,shown);assert.doesNotMatch(markup,hidden);
+    }
+    assignmentHook.useAdviserAssignment=()=>({data:null,error:'',refresh(){}});
+    assert.match(renderToStaticMarkup(React.createElement(StudentAdviserAction)),/disabled=""[^>]*>Loading adviser…/);
+  }finally{assignmentHook.useAdviserAssignment=original;}
 }));
 
 test('profile displays read-only program, department, adviser and approval status without a join form', () => withAuth(() => {
@@ -169,3 +196,11 @@ test('assignment controls retain responsive wrapping for desktop/tablet rows and
   assert.match(css,/\.assignment-request\s*\{[^}]*flex-direction:\s*column/);
   assert.match(css,/\.assignment-code\s*\{[^}]*overflow-wrap:\s*anywhere/);
 });
+
+test('assigned adviser shows the online dot only while signed in, with the Assigned badge after the name', () => withAuth(() => {
+  const render=(active,online=true)=>renderToStaticMarkup(React.createElement(StudentAdviserDetails,{data:{...assigned,assignment:{...assigned.assignment,adviser_active:active,adviser_online:online}}}));
+  assert.match(render(1),/class="student-adviser-heading"><p class="student-adviser-name"><span class="adviser-active-dot"[^>]*><\/span><strong>Approved Adviser<\/strong><\/p><span class="status-badge status-approved">Assigned<\/span>/);
+  assert.doesNotMatch(render(0),/adviser-active-dot/);
+  assert.doesNotMatch(render(1,false),/adviser-active-dot/); // Signed out or idle past the window.
+  assert.doesNotMatch(renderToStaticMarkup(React.createElement(StudentAdviserDetails,{data:{...assigned,assignment:{...assigned.assignment,adviser_active:1}}})),/adviser-active-dot/); // Older API without presence.
+}));

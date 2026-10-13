@@ -6,6 +6,8 @@
   "scripts": {
     "migrate:adviser-assignments": "node scripts/migrateAdviserAssignments.js",
     "migrate:analytics": "node scripts/migrateAnalytics.js",
+    "migrate:profile-photos": "node scripts/migrateProfilePhotos.js",
+    "migrate:presence": "node scripts/migratePresence.js",
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "seed:users": "node scripts/seedUsers.js",

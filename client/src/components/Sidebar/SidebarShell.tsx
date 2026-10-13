@@ -1,6 +1,8 @@
 import { NotificationMessage } from "../../components/Notifications";
 import { useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useAuth } from "../../hooks/useAuth";
+import { Button, Modal } from "../ui";
 
 export default function SidebarShell({
   title,
@@ -13,9 +15,11 @@ export default function SidebarShell({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [signOutError, setSignOutError] = useState("");
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const { signOut } = useAuth();
 
   function handleSignOut() {
+    setConfirmOpen(false);
     setSignOutError("");
     try {
       signOut();
@@ -53,11 +57,22 @@ export default function SidebarShell({
         {children}
         {showSignOut && signOutError && <NotificationMessage kind="error" message={signOutError} onDismiss={() => setSignOutError("")} />}
         {showSignOut && (
-          <button className="sidebar-signout" type="button" onClick={handleSignOut}>
+          <button className="sidebar-signout" type="button" aria-haspopup="dialog" onClick={() => setConfirmOpen(true)}>
             Sign out
           </button>
         )}
       </nav>
+      {/* Portal: the sticky mobile sidebar creates a stacking context that would trap the overlay. */}
+      {confirmOpen && createPortal(
+        <Modal title="Sign out?" open onClose={() => setConfirmOpen(false)}
+          footer={<>
+            <Button type="button" variant="secondary" onClick={() => setConfirmOpen(false)}>Cancel</Button>
+            <Button type="button" variant="primary" onClick={handleSignOut}>Sign out</Button>
+          </>}>
+          <p>Are you sure you want to sign out?</p>
+        </Modal>,
+        document.body,
+      )}
     </div>
   );
 }

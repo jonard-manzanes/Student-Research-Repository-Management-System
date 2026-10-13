@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Card } from "../ui";
 import { StudentPage, StudentSection } from "../student/StudentUI";
 import { useAuth } from "../../hooks/useAuth";
+import { ProfilePhoto } from "../ProfilePhoto";
 import "../../pages/student/profile.css";
 
 export default function StaffProfile({ role, academicInformation }: { role: "Adviser" | "Department Head"; academicInformation?: ReactNode }) {
@@ -13,10 +14,9 @@ export default function StaffProfile({ role, academicInformation }: { role: "Adv
     <StudentPage title="My Profile" description="Review your account and university-managed academic information.">
       <div className="student-profile-overview">
         <Card className="student-section">
-          <div className="student-profile-summary">
-            <span className="student-profile-initials" aria-hidden="true">{initials}</span>
-            <div><h2>{name}</h2><p>{user?.email || "Email unavailable"}</p></div>
-          </div>
+          <ProfilePhoto initials={initials} name={name}>
+            <h2>{name}</h2><p>{user?.email || "Email unavailable"}</p>
+          </ProfilePhoto>
         </Card>
         <StudentSection title="Account information" description={"Your signed-in " + role.toLowerCase() + " account."}>
           <dl className="student-profile-details">

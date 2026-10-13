@@ -24,7 +24,7 @@ export default function HeadRepository({ resource: supplied }: { resource?: Head
         <div className="head-controls">
           <div className="submit-field head-field head-search-field"><label htmlFor="head-research-search">Title, author, or keyword</label>
             <input id="head-research-search" type="search" placeholder="Search department research" value={query.search ?? ""} onChange={event => update("search", event.target.value)} /></div>
-          <Button aria-expanded={advanced} aria-controls="head-research-filters" onClick={() => setAdvanced(value => !value)}>Advanced search</Button>
+          <Button aria-expanded={advanced} aria-controls="head-research-filters" onClick={() => setAdvanced(value => !value)}>Filters</Button>
           {(query.search || query.programId || query.year || query.status !== "all") && <Button variant="quiet" onClick={clear}>Clear filters</Button>}
         </div>
         <fieldset id="head-research-filters" className="head-controls head-research-filters" hidden={!advanced}>

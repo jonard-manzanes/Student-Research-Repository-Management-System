@@ -26,6 +26,7 @@ before(async () => {
   for (const definition of definitions) await admin.query(definition);
   await require('../scripts/migrateAdviserAssignments')(admin);
   await require('../scripts/migrateAdviserAssignments')(admin); // Idempotence.
+  await require('../scripts/migratePresence')(admin);
   await admin.query("INSERT INTO departments(id,name) VALUES (1,'Engineering'),(2,'Other Department')");
   await admin.query("INSERT INTO programs(id,department_id,name,code) VALUES (1,1,'Engineering A','EA'),(2,1,'Engineering B','EB'),(3,2,'Other Program','OTHER')");
   const accounts = [...Array.from({ length: 10 }, (_, i) => [i + 1, 'student', i === 9 ? 2 : 1, 1]),
@@ -41,6 +42,7 @@ before(async () => {
   process.env.ADVISER_CODE_SECRET = 'assignment-encryption-tests-only';
   const app = express(); app.use(express.json());
   app.use(root, require('../src/routes/adviserAssignmentRoutes'));
+  app.use('/api/presence', require('../src/routes/presenceRoutes'));
   app.use('/api/manuscripts', require('../src/routes/manuscriptRoutes'));
   app.use('/api/adviser', require('../src/routes/adviserReviewRoutes'));
   app.use('/api/notifications', require('../src/routes/notificationRoutes'));
@@ -187,6 +189,22 @@ test('head reassignment requires exact active-manuscript acknowledgment and reco
   const future = await manuscript(1,[1],11);
   assert.equal(future.response.status,201);
   assert.equal((await pool.execute('SELECT adviser_id FROM manuscripts WHERE id=?',[future.body.data.manuscriptId]))[0][0].adviser_id,12);
+});
+
+test('adviser online status follows heartbeats and sign-out without touching is_active', async () => {
+  const assignment = async () => (await request(root+'/student')).body.data.assignment;
+  const adviserId = (await assignment()).adviser_id, adviser = token(adviserId,'adviser');
+  assert.equal((await assignment()).adviser_online, false); // Never signed in through the app.
+  assert.equal((await request('/api/presence/heartbeat','POST',{},adviser)).response.status,200);
+  assert.equal((await assignment()).adviser_online, true);
+  await pool.execute('UPDATE users SET last_seen_at = NOW() - INTERVAL 3 MINUTE WHERE id = ?', [adviserId]);
+  assert.equal((await assignment()).adviser_online, false); // Closed without signing out: lapses after the window.
+  await request('/api/presence/heartbeat','POST',{},adviser);
+  assert.equal((await request('/api/presence/offline','POST',{},adviser)).response.status,200);
+  assert.equal((await assignment()).adviser_online, false);
+  const [[row]] = await pool.execute('SELECT is_active FROM users WHERE id = ?', [adviserId]);
+  assert.equal(Number(row.is_active), 1); // Sign-out never disables the account.
+  assert.equal((await request('/api/presence/heartbeat','POST',{},null)).response.status,401);
 });
 
 test('head can remove assignments and resolve pending students; database uniqueness protects active and pending records', async () => {

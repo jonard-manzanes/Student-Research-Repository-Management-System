@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Outlet } from "react-router";
 import { useAuth } from "../hooks/useAuth";
+import { useProfilePhoto } from "../hooks/useProfilePhoto";
 
 type DashboardLayoutProps = {
   roleLabel: string;
@@ -14,6 +15,7 @@ export default function DashboardLayout({
   className = "",
 }: DashboardLayoutProps) {
   const { user } = useAuth();
+  const photoUrl = useProfilePhoto(); // Reloads when the profile page saves a new photo.
 
   return (
     <div className={`workspace ${className}`}>
@@ -25,9 +27,8 @@ export default function DashboardLayout({
           </div>
           <div className="workspace-profile">
             <span className="profile-avatar" aria-hidden="true">
-              {user
-                ? `${user.first_name?.[0] ?? ""}${user.last_name?.[0] ?? ""}`.toUpperCase()
-                : ""}
+              {photoUrl ? <img className="profile-avatar-image" src={photoUrl} alt="" />
+                : user ? `${user.first_name?.[0] ?? ""}${user.last_name?.[0] ?? ""}`.toUpperCase() : ""}
             </span>
             <div className="profile-details">
               <span className="profile-name">

@@ -46,9 +46,10 @@ type ModalProps = {
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  className?: string;
 };
 
-export function Modal({ title, open, onClose, children, footer }: ModalProps) {
+export function Modal({ title, open, onClose, children, footer, className }: ModalProps) {
   useEffect(() => {
     if (!open) return;
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -65,7 +66,7 @@ export function Modal({ title, open, onClose, children, footer }: ModalProps) {
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <section
-        className="modal-panel"
+        className={className ? "modal-panel " + className : "modal-panel"}
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"

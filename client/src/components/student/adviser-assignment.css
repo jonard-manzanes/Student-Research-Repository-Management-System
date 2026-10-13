@@ -34,3 +34,7 @@
   .assignment-join-form > button { width: 100%; }
 }
 .adviser-assigned-notice p { margin: 3px 0 0; }
+.student-adviser-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.assignment-panel .student-adviser-name { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.student-adviser-heading > .status-badge { flex-shrink: 0; }
+.adviser-active-dot { flex-shrink: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--success); }

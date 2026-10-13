@@ -12,6 +12,7 @@ import {
 import type { SubmissionOptions } from "../../types/manuscript";
 import { useAdviserAssignment } from '../../hooks/useAdviserAssignment';
 import { StudentAdviserPanel } from '../../components/student/StudentAdviser';
+import "./submit-manuscript.css";
 
 type Author = {
   id: number;
@@ -329,14 +330,11 @@ export default function Submit_Manuscript() {
 
       <form onSubmit={handleSubmit} noValidate>
         <fieldset className="submit-form" disabled={isLoadingOptions || Boolean(optionsError) || !token}>
-        <Card className="submit-section submit-upload-section">
+        <Card className="submit-form-panel">
+        <section className="submit-form-section" aria-labelledby="submit-pdf-heading">
           <div className="submit-section-heading">
-            <div>
-              <div>
-                <h2>Manuscript PDF <span className="required-mark">*</span></h2>
-                <p>Upload the PDF version of your research manuscript.</p>
-              </div>
-            </div>
+            <h2 id="submit-pdf-heading">Manuscript PDF <span className="required-mark">*</span></h2>
+            <p>PDF only, up to 50 MB.</p>
           </div>
 
           {savedFileName && !file && <p className="submit-field-hint">Saved PDF: {savedFileName}. This file will be retained unless you attach a replacement.</p>}
@@ -395,6 +393,8 @@ export default function Submit_Manuscript() {
               onDragLeave={() => setIsDragging(false)}
               onDrop={handleDrop}
             >
+              <strong>Drag and drop your manuscript PDF here</strong>
+              <p>or</p>
               <Button
                 type="button"
                 variant="secondary"
@@ -403,8 +403,6 @@ export default function Submit_Manuscript() {
               >
                 Choose PDF
               </Button>
-              <strong>Upload your manuscript</strong>
-              <p>Or drag and drop your PDF here</p>
               <input
                 ref={fileInputRef}
                 className="visually-hidden-file-input"
@@ -417,16 +415,11 @@ export default function Submit_Manuscript() {
             </div>
           )}
           {errors.pdf && <p className="submit-field-error" role="alert">{errors.pdf}</p>}
-        </Card>
+        </section>
 
-        <Card className="submit-section">
+        <section className="submit-form-section" aria-labelledby="submit-information-heading">
           <div className="submit-section-heading">
-            <div>
-              <div>
-                <h2>Manuscript Information</h2>
-                <p>Provide the title and academic details for your research.</p>
-              </div>
-            </div>
+            <h2 id="submit-information-heading">Manuscript Information</h2>
           </div>
 
           <div className="submit-fields-grid">
@@ -446,16 +439,16 @@ export default function Submit_Manuscript() {
 
             <div className="submit-field submit-field-full">
               <div className="submit-label-row">
-                <label>Authors <span className="required-mark">*</span></label>
-                <span className="submit-field-hint">Select the students who authored this manuscript.</span>
+                <span className="submit-academic-label">Authors <span className="required-mark">*</span></span>
+                <span className="submit-field-hint">You are the primary author.</span>
               </div>
               <div className="author-list">
                 {authors.map((author, index) => (
                   <div className="author-row" key={author.id}>
-                    <label className="visually-hidden" htmlFor={`author-${author.id}`}>
-                      Author {index + 1} name
+                    <label className="author-role" htmlFor={`author-${author.id}`}>
+                      {index === 0 ? "Primary Author" : `Co-author ${index}`}
                     </label>
-                    {index === 0 ? <input id={`author-${author.id}`} value={studentName} readOnly aria-label="Author 1 name" /> : <select
+                    {index === 0 ? <input id={`author-${author.id}`} value={studentName} readOnly /> : <select
                       id={`author-${author.id}`}
                       value={author.userId}
                       aria-invalid={Boolean(errors.authors && !author.userId)}
@@ -540,16 +533,11 @@ export default function Submit_Manuscript() {
             </div>
             {academicProfileError && <p className="submit-field-error submit-field-full" role="alert">{academicProfileError}</p>}
           </div>
-        </Card>
+        </section>
 
-        <Card className="submit-section">
+        <section className="submit-form-section" aria-labelledby="submit-research-heading">
           <div className="submit-section-heading">
-            <div>
-              <div>
-                <h2>Research Information</h2>
-                <p>Add keywords and optional context to help describe your work.</p>
-              </div>
-            </div>
+            <h2 id="submit-research-heading">Research Details</h2>
           </div>
 
           <div className="submit-fields-grid">
@@ -595,7 +583,7 @@ export default function Submit_Manuscript() {
               <textarea
                 id="manuscript-abstract"
                 value={abstractText}
-                rows={5}
+                rows={4}
                 placeholder="Briefly summarize the purpose, methods, and findings of your research."
                 onChange={(event) => setAbstractText(event.target.value)}
               />
@@ -626,10 +614,10 @@ export default function Submit_Manuscript() {
               />
             </div>
           </div>
-        </Card>
+        </section>
 
         <div className="submit-actions">
-          <p>Your information stays on this page until you submit.</p>
+          <p>Save as Draft keeps your progress. Submitting sends the manuscript to your adviser.</p>
           <div>
             <Button
               type="button"
@@ -648,6 +636,7 @@ export default function Submit_Manuscript() {
             </Button>
           </div>
         </div>
+        </Card>
         </fieldset>
       </form>
 

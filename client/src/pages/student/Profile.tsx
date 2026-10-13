@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Button, Card, ErrorState, LoadingState, Modal } from "../../components/ui";
 import { StudentPage, StudentSection } from "../../components/student/StudentUI";
 import { useAuth } from "../../hooks/useAuth";
+import { ProfilePhoto } from "../../components/ProfilePhoto";
 import { useStudentResource } from "../../hooks/useStudentResource";
 import { getManuscriptSubmissionOptions } from "../../services/manuscriptService";
 import "./profile.css";
@@ -30,10 +31,9 @@ export default function StudentProfile() {
       <div className="student-profile-overview">
         <Card className="student-section">
           <div className="student-profile-summary-row">
-          <div className="student-profile-summary">
-            <span className="student-profile-initials" aria-hidden="true">{initials}</span>
-            <div><h2>{name}</h2><p>{user?.email || "Email unavailable"}</p></div>
-          </div>
+          <ProfilePhoto initials={initials} name={name}>
+            <h2>{name}</h2><p>{user?.email || "Email unavailable"}</p>
+          </ProfilePhoto>
           <Button type="button" onClick={() => setPasswordOpen(true)} disabled={!user}>Security</Button>
           </div>
         </Card>

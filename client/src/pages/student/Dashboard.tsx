@@ -3,7 +3,7 @@ import { useCallback } from "react";
 import { useAuth } from "../../hooks/useAuth";
 import { useStudentResource } from "../../hooks/useStudentResource";
 import { getStudentDashboard } from "../../services/manuscriptService";
-import { DashboardAdviserPanel } from '../../components/student/StudentAdviser';
+import { AdviserLoginNotice } from '../../components/student/StudentAdviser';
 import { formatManuscriptDate, manuscriptStatusLabels } from "../../utils/studentManuscript";
 import { Button, ErrorState, LoadingState, Card } from "../../components/ui";
 import {
@@ -25,7 +25,7 @@ export default function StudentDashboard() {
   ] : [];
   return (
     <StudentPage>
-      <DashboardAdviserPanel />
+      <AdviserLoginNotice />
       {isLoading ? <Card><LoadingState label="Loading your manuscript dashboard" /></Card> : error ? (
         <Card><ErrorState description={error} /><Button onClick={refresh}>Try again</Button></Card>
       ) : data && (<>
