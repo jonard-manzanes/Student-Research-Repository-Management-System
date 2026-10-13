@@ -13,6 +13,9 @@ import type { SubmissionOptions } from "../../types/manuscript";
 import { useAdviserAssignment } from '../../hooks/useAdviserAssignment';
 import { StudentAdviserPanel } from '../../components/student/StudentAdviser';
 import "./submit-manuscript.css";
+import { KeywordSuggestions } from '../../components/student/KeywordSuggestions';
+import { AbstractSummarySuggestions } from '../../components/student/AbstractSummarySuggestions';
+import { mergeResearchKeywords } from '../../utils/researchKeywords';
 
 type Author = {
   id: number;
@@ -63,6 +66,7 @@ export default function Submit_Manuscript() {
   const [submitted, setSubmitted] = useState(false);
   const [draftId, setDraftId] = useState<number | null>(null);
   const [joinOpen, setJoinOpen] = useState(false);
+  const [keywordContext, setKeywordContext] = useState(0);
   const adviserResource = useAdviserAssignment();
   const assignmentStatus = adviserResource.data || submissionOptions?.adviserAssignment;
   const canSubmitAssignment = Boolean(assignmentStatus?.canSubmit && !adviserResource.error);
@@ -98,6 +102,7 @@ export default function Submit_Manuscript() {
         if (!isCurrent) return;
         if (draft && !draft.permissions.canEditDraft) throw new Error("This draft is not editable by your account.");
         setSubmissionOptions(options);
+        setKeywordContext(current => current + 1);
         setOptionsError("");
         const authorIds = [...new Set([options.student.id, ...(draft?.members.map(member => member.id) ?? [])])];
         setAuthors(authorIds.map((id, index) => ({ id: index + 1, userId: String(id) })));
@@ -120,6 +125,7 @@ export default function Submit_Manuscript() {
   }, [token, requestedDraftId, authenticatedStudentId]);
 
   function clearForm() {
+    setKeywordContext(current => current + 1);
     setSavedFileName(null);
     if (requestedDraftId) setSearchParams({}, { replace: true });
     setFile(null);
@@ -153,6 +159,7 @@ export default function Submit_Manuscript() {
     }
 
     setFile(selectedFile);
+    setKeywordContext(current => current + 1);
     setUploadProgress(0);
     setErrors((current) => ({ ...current, pdf: undefined }));
     setNotice(null);
@@ -193,7 +200,7 @@ export default function Submit_Manuscript() {
     if (!value || keywords.some((keyword) => keyword.toLowerCase() === value.toLowerCase())) {
       return;
     }
-    setKeywords((current) => [...current, value]);
+    setKeywords((current) => mergeResearchKeywords(current, [value]));
     setKeywordInput("");
   }
 
@@ -352,6 +359,7 @@ export default function Submit_Manuscript() {
                 className="remove-file-button"
                 disabled={isSaving || isSubmitting}
                 onClick={() => {
+                  setKeywordContext(current => current + 1);
                   setFile(null);
                   setUploadProgress(0);
                   setErrors((current) => ({ ...current, pdf: undefined }));
@@ -576,10 +584,19 @@ export default function Submit_Manuscript() {
                 <Button type="button" variant="secondary" size="sm" onClick={addKeyword}>Add</Button>
               </div>
               <span className="submit-field-hint">Press Enter or choose Add to create a keyword.</span>
+              <KeywordSuggestions key={`${keywordContext}:${title}:${abstractText}`} token={token} title={title} abstract={abstractText} pdf={file ?? undefined} manuscriptId={savedFileName ? draftId ?? undefined : undefined}
+                keywords={keywords} disabled={isSaving || isSubmitting || isLoadingOptions || submitted}
+                onNotice={setNotice} onApply={values => {
+                  setKeywords(current => mergeResearchKeywords(current, values));
+                  setNotice({ kind: 'success', message: 'Keywords applied. You can remove or replace them before saving.' });
+                }} />
             </div>
 
             <div className="submit-field submit-field-full">
               <label htmlFor="manuscript-abstract">Abstract <span className="optional-mark">Optional</span></label>
+              <AbstractSummarySuggestions key={`summary:${keywordContext}:${title}:${draftId}`} token={token} title={title} abstract={abstractText}
+                pdf={file ?? undefined} manuscriptId={savedFileName ? draftId ?? undefined : undefined}
+                disabled={isSaving || isSubmitting || isLoadingOptions || submitted} onNotice={setNotice} onApply={setAbstractText}>
               <textarea
                 id="manuscript-abstract"
                 value={abstractText}
@@ -587,6 +604,7 @@ export default function Submit_Manuscript() {
                 placeholder="Briefly summarize the purpose, methods, and findings of your research."
                 onChange={(event) => setAbstractText(event.target.value)}
               />
+              </AbstractSummarySuggestions>
             </div>
 
             <div className="submit-field">

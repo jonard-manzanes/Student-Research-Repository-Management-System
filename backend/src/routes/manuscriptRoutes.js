@@ -29,6 +29,8 @@ const upload = multer({
 });
 
 router.get("/options", authenticateToken, getSubmissionOptions);
+router.post("/keyword-suggestions", authenticateToken, requireRoles("student"), require("../middleware/keywordSuggestionLimit"), upload.single("pdf"), require("../controllers/keywordSuggestionController").suggest);
+router.post("/abstract-suggestions", authenticateToken, requireRoles("student"), require("../middleware/keywordSuggestionLimit").createSuggestionLimit("summary"), upload.single("pdf"), require("../controllers/abstractSuggestionController").suggest);
 router.get("/dashboard", authenticateToken, requireRoles("student"), studentController.dashboard);
 router.get("/", authenticateToken, requireRoles("student"), studentController.list);
 router.get("/:id/file", authenticateToken, requireRoles("student"), studentController.file);

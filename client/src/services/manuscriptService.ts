@@ -4,10 +4,43 @@ import type {
   ManuscriptSubmissionInput,
   ManuscriptSubmissionResponse,
   SubmissionOptions,
+  KeywordSuggestionInput,
+  KeywordSuggestionResult,
+  ManuscriptSuggestionInput,
+  AbstractSuggestionResult,
 } from "../types/manuscript";
 import type { ManuscriptRevisionInput, ManuscriptRevisionResult, ManuscriptListQuery, StudentDashboardData, StudentManuscriptDetail, StudentManuscriptList } from "../types/studentManuscript";
 
 const MANUSCRIPT_API_URL = API_ORIGIN + "/api/manuscripts";
+async function requestManuscriptSuggestion<T>(path: string, input: ManuscriptSuggestionInput, token: string, signal?: AbortSignal): Promise<T> {
+  if (!token) throw new Error("Please sign in again.");
+  const body = new FormData();
+  body.append("title", input.title);
+  body.append("abstract", input.abstract || "");
+  if (input.manuscriptId) body.append("manuscriptId", String(input.manuscriptId));
+  if (input.pdf) body.append("pdf", input.pdf, input.pdf.name);
+  let response: Response;
+  try {
+    response = await fetch(MANUSCRIPT_API_URL + path, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body, signal });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new Error("Could not connect to the backend. Please try again.", { cause: error });
+  }
+  if (response.status === 401) notifyAuthSessionExpired();
+  const result = parseSubmissionResponse<T>(await response.text());
+  if (!response.ok || !result.success || !result.data) throw new Error(result.message || "Unable to generate manuscript suggestions.");
+  return result.data;
+}
+export function suggestManuscriptKeywords(input: KeywordSuggestionInput, token: string, signal?: AbortSignal): Promise<KeywordSuggestionResult> {
+  return requestManuscriptSuggestion("/keyword-suggestions", input, token, signal);
+}
+export async function suggestManuscriptAbstract(input: ManuscriptSuggestionInput, token: string, signal?: AbortSignal): Promise<AbstractSuggestionResult> {
+  const result = await requestManuscriptSuggestion<AbstractSuggestionResult>("/abstract-suggestions", input, token, signal);
+  if (typeof result.summary !== "string" || !result.summary.trim() || typeof result.incomplete !== "boolean") {
+    throw new Error("The backend returned an unreadable summary. Please try again.");
+  }
+  return result;
+}
 export const MANUSCRIPTS_CHANGED_EVENT = "manuscripts-changed";
 
 async function getStudentData<T>(path: string, token: string | null, signal?: AbortSignal): Promise<T> {

@@ -16,6 +16,7 @@ Module._load = function(request, ...args) {
   return originalLoad.call(this, request, ...args);
 };
 const Page = require('../src/pages/student/Submit_Manuscript.tsx').default;
+const { AbstractSummarySuggestions } = require('../src/components/student/AbstractSummarySuggestions.tsx');
 Module._load = originalLoad;
 const options = {
   adviserAssignment: { status: 'assigned', canSubmit: true, request: null, assignment: { id: 11, student_id: 17, adviser_id: 202, adviser_name: 'Other Program', department_id: 6, department_name: 'Recorded department' } },
@@ -130,6 +131,26 @@ test('draft save automatically sends profile IDs and clearing the form retains a
       assert.equal(captured.adviserId, 202);
       assert.deepEqual(captured.authorIds, [17]);
       assert(find(render(), element => element.props.className === 'submit-academic-value' && element.props.children === 'Recorded department'));
+    });
+  } finally { service.saveManuscriptDraft = original; }
+});
+
+test('accepted AI summary populates the existing editable Abstract field and saves student revisions', async () => {
+  const service = require('../src/services/manuscriptService.ts');
+  const original = service.saveManuscriptDraft;
+  let captured;
+  service.saveManuscriptDraft = async input => { captured = input; return { success: true }; };
+  try {
+    await withPage(options, async (render, state) => {
+      state[5] = 'Research title';
+      find(render(), element => element.type === AbstractSummarySuggestions).props.onApply('Suggested abstract');
+      const abstract = find(render(), element => element.props.id === 'manuscript-abstract');
+      assert.equal(abstract.props.value, 'Suggested abstract');
+      abstract.props.onChange({ target: { value: 'Suggested abstract edited by the student.' } });
+      const actions = find(render(), element => element.props.className === 'submit-actions');
+      await find(actions, element => element.props.children === 'Save as Draft').props.onClick();
+      assert.equal(captured.abstract, 'Suggested abstract edited by the student.');
+      assert.equal(captured.title, 'Research title');
     });
   } finally { service.saveManuscriptDraft = original; }
 });

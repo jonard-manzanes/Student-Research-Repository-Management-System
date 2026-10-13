@@ -1,5 +1,41 @@
 # Research Repository Backend
 
+## FR-12.1: AI-Assisted Abstract Summary Suggestions
+
+| Method | Endpoint | Authentication |
+|---|---|---|
+| POST | /api/manuscripts/abstract-suggestions | Bearer token; active student |
+
+Content-Type: `multipart/form-data`. No path/query parameters. Body: `title` (required string, maximum 500 characters), `abstract` (optional string, maximum 10,000 characters), `manuscriptId` (optional positive safe integer for an owned editable draft), and `pdf` (one valid PDF, maximum 50 MB). A new manuscript needs an uploaded PDF. An owned draft with a saved file can omit `pdf`; the existing private R2 service streams its current PDF only after ownership validation. Supplying a replacement PDF still checks draft ownership.
+
+HTTP 200 response: `{ "success": true, "data": { "summary": "Suggested academic abstract text...", "incomplete": false } }`. Summary text is normalized plain prose, normally 150–250 words. If evidence is incomplete or findings/conclusions are absent from the available content, `incomplete: true` permits 20–250 words rather than fabricated material. The frontend labels all results as suggestions, and separately labels incomplete evidence. Generating suggestions makes no database writes, uploads no file to R2, and never changes manuscript review status.
+
+Errors use `{ "success": false, "message": "..." }`: 400 invalid metadata, missing/invalid/oversized file; 401 missing/invalid token; 403 wrong role/inactive student; 404 draft not owned/editable; 422 unreadable/encrypted/scanned or insufficient meaningful PDF text; 429 student request limit or OpenAI throttling; 502 invalid JSON/schema/word count, refusal or incomplete AI response; 503 missing OpenAI configuration or provider failure/timeout; 500 unexpected database/storage failure. Provider details, credentials and manuscript content are not included in error messages or application logs.
+
+The existing `OPENAI_API_KEY` and `OPENAI_MODEL` backend environment variables configure both suggestion features through `openaiSuggestionService`. Summary generation uses strict JSON structured output, a 30-second API timeout and maximum 2,000 completion tokens. No new environment variables, runtime dependencies or database migrations are required for FR-12.1.
+
+PDF.js extraction now shares cached per-page text and final excerpts between keyword/summary requests for the same file hash, with ten-minute expiry and at most 100 files. Summary extraction samples at most 12 pages: opening pages, evenly spaced body pages and final pages. Long-page excerpts retain both opening and ending text. At most 16,000 extracted characters, 500 title characters and 4,000 existing-abstract characters reach OpenAI. Keyword extraction retains its existing first-20-pages behavior. Sampling may omit research sections, so the AI is instructed to use only the supplied evidence and the student must review the result.
+
+Summary requests have a separate per-process student budget of five attempts per ten minutes and one concurrent request, using the existing limiter factory. `Retry-After` accompanies local 429 responses. Multi-instance deployments need a shared rate-limit store. Suggestions remain transient: Use Summary populates the existing Abstract field; replacing nonempty text requires inline confirmation; Dismiss leaves the abstract unchanged. Only saving/submitting the final edited form persists `manuscripts.abstract` through the existing APIs.
+
+Verification: `node --test tests/abstractSuggestions.test.js tests/keywordSuggestions.test.js` covers real PDF extraction, bounded long-manuscript excerpts, active-student/draft authorization, invalid/empty/oversized uploads, incomplete content, JSON validation, provider errors, repeat/concurrent requests and the existing abstract save contract. OpenAI, storage and database boundaries are mocked in these tests.
+
+## FR-12.2: AI-Suggested Research Keywords
+
+| Method | Endpoint | Authentication |
+|---|---|---|
+| POST | /api/manuscripts/keyword-suggestions | Bearer token; active student |
+
+Multipart body: `title` (string, max 500 characters), optional `abstract` (max 10,000 characters), optional positive `manuscriptId` (an owned editable draft), and `pdf` (one PDF, max 50 MB). A new manuscript requires a PDF; an owned draft can reuse its current private R2 PDF. No path/query parameters. Uploaded files must have a valid PDF signature and parse successfully. Suggestions do not upload files to R2, change metadata, or save manuscripts.
+
+Success: HTTP 200 `{ "success": true, "data": { "keywords": ["machine learning", "random forest", "crop disease detection", "image classification", "precision agriculture"] } }`. Errors use `{ "success": false, "message": "..." }`: 400 invalid input/missing file; 401 missing/invalid token; 403 wrong role/inactive student; 404 draft not owned/editable; 422 unreadable, encrypted, scanned or insufficient-text PDF; 429 repeated requests/provider throttling; 502 malformed/refused/incomplete AI response; 503 missing configuration/provider failure/timeout; 500 database/storage failure.
+
+Configure backend-only `OPENAI_API_KEY` and `OPENAI_MODEL` using a model supporting Chat Completions structured outputs. The service uses the configured model, a 30-second API timeout, at most 1,200 completion tokens, title/abstract bounds of 500/4,000 characters sent to AI, and at most 16,000 PDF text characters from the first 20 pages. PDF.js extracts text without OCR; extracted text is cached by content hash for ten minutes (100 entries). Responses are normalized and validated to contain 5–8 distinct short phrases. Students explicitly apply suggestions and save using existing keyword metadata; no schema changes are needed.
+
+PDF.js requires Node.js 22.13+ or 24+. Install the backend dependencies before starting the API.
+
+The per-process student limit is five attempts per ten minutes with one concurrent request. Multi-instance deployments should share a rate-limit store. Keyword tests use mocked AI/storage/database boundaries; no paid API request is required.
+
 ## Revision deadline extensions
 
 | Method | Endpoint | Authentication |

@@ -1,3 +1,8 @@
+export type ManuscriptSuggestionInput = { title: string; abstract?: string; manuscriptId?: number; pdf?: File };
+export type KeywordSuggestionInput = ManuscriptSuggestionInput;
+export type KeywordSuggestionResult = { keywords: string[] };
+export type AbstractSuggestionResult = { summary: string; incomplete: boolean };
+
 export type ManuscriptSubmissionInput = {
   title: string;
   abstract?: string;
