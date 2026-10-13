@@ -1,58 +1,32 @@
-﻿import type { ReactNode } from "react";
-import { Link } from "react-router";
-import { Card } from "../ui";
-import type { PublicResearchRecord } from "../../types/publicResearch";
+import type { ReactNode } from "react";
+import { Breadcrumbs, type BreadcrumbItem } from "../Breadcrumbs";
 
-export function PageHeading({
-  label,
-  title,
-  children,
-}: {
-  label: string;
-  title: string;
-  children?: ReactNode;
+export function PublicPageHeader({ title, description, breadcrumbs, children }: {
+  title: string; description?: string; breadcrumbs?: BreadcrumbItem[]; children?: ReactNode;
 }) {
-  return (
-    <header className="repository-heading">
-      <p className="repository-eyebrow">{label}</p>
-      <h1>{title}</h1>
-      {children && <p>{children}</p>}
-    </header>
-  );
+  return <header className="public-page-header">
+    {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
+    <h1>{title}</h1>
+    {description && <p>{description}</p>}
+    {children}
+  </header>;
 }
 
-export function ResearchCard({ record }: { record: PublicResearchRecord }) {
-  return (
-    <Card className="repository-research-card">
-      <div className="repository-row">
-        <span className="repository-eyebrow">
-          {record.department} · {record.year}
-        </span>
-        <span
-          className={`repository-badge ${record.status === "Restricted" ? "repository-badge-restricted" : ""}`}
-        >
-          {record.status === "Public" ? "Public access" : "Abstract only"}
-        </span>
-      </div>
-      <h2>
-        <Link to={`/explore/${record.id}`}>{record.title}</Link>
-      </h2>
-      <p className="repository-authors">{record.authors.join(" · ")}</p>
-      <p className="repository-program">{record.program}</p>
-      <p className="repository-preview">{record.abstract}</p>
-      <div className="repository-tags">
-        {record.keywords.map((keyword) => (
-          <Link key={keyword} to={`/explore?q=${encodeURIComponent(keyword)}`}>
-            {keyword}
-          </Link>
-        ))}
-      </div>
-      <footer className="repository-card-footer">
-        <span>{record.category}</span>
-        <Link className="button button-secondary" to={`/explore/${record.id}`}>
-          View details <span aria-hidden="true">→</span>
-        </Link>
-      </footer>
-    </Card>
-  );
+/** Compact numbered pagination; windowed so long result sets stay on one line. */
+export function PublicPagination({ page, pages, onPage }: { page: number; pages: number; onPage: (page: number) => void }) {
+  if (pages <= 1) return null;
+  const numbers = Array.from({ length: pages }, (_, index) => index + 1)
+    .filter(number => number === 1 || number === pages || Math.abs(number - page) <= 1);
+  return <nav className="public-pagination" aria-label="Search results pages">
+    <button type="button" disabled={page === 1} onClick={() => onPage(page - 1)}>Previous</button>
+    {numbers.map((number, index) => <span key={number} className="public-pagination-item">
+      {index > 0 && number - numbers[index - 1] > 1 && <span className="public-pagination-gap" aria-hidden="true">…</span>}
+      <button type="button" aria-label={`Page ${number}`} aria-current={number === page ? "page" : undefined} onClick={() => onPage(number)}>{number}</button>
+    </span>)}
+    <button type="button" disabled={page === pages} onClick={() => onPage(page + 1)}>Next</button>
+  </nav>;
+}
+
+export function PublicSampleNotice() {
+  return <p className="public-sample-notice">Public preview: research records shown here are fictional samples until the repository's public catalog is connected.</p>;
 }

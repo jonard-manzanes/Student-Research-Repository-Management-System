@@ -1,108 +1,95 @@
-import { NotificationMessage } from "../../components/Notifications";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
-import { Button, Card, EmptyState } from "../../components/ui";
-import { ResearchCard } from "../../components/public/RepositoryUI";
-import { Breadcrumbs } from "../../components/Breadcrumbs";
-import { RepositoryMetadata } from "../../components/student/RepositoryMetadata";
-import { ManuscriptResearch } from "../../components/student/ManuscriptResearch";
-import { publicResearch } from "./publicResearch";
+import { FileText } from "lucide-react";
+import { NotificationMessage } from "../../components/Notifications";
+import { PublicPageHeader, PublicSampleNotice } from "../../components/public/RepositoryUI";
+import { ResearchResultList } from "../../components/public/ResearchResultItem";
+import { getPublicResearch, getRelatedResearch } from "../../services/publicRepositoryService";
+import { researchCitation } from "../../utils/publicResearch";
+
+const formatDate = (value: string) => new Intl.DateTimeFormat("en-PH", { year: "numeric", month: "long", day: "numeric" }).format(new Date(value + "T00:00:00"));
 
 export default function ResearchDetailsPage() {
   const { id } = useParams();
-  const [copyStatus, setCopyStatus] = useState("");
-  const [copyKind, setCopyKind] = useState<"success" | "error">("success");
-  const record = publicResearch.find((item) => item.id === id);
-  if (!record)
-    return (
-      <div className="repository-container repository-page">
-        <Card>
-          <EmptyState
-            title="Manuscript not found"
-            description="This sample record is unavailable. Browse the repository to find another study."
-            action={
-              <Link className="button button-primary" to="/explore">
-                Browse research
-              </Link>
-            }
-          />
-        </Card>
-      </div>
-    );
-  const citation = `${record.authors.join(", ")} (${record.year}). ${record.title}. University Research Repository.`;
+  const [copy, setCopy] = useState<{ kind: "success" | "error"; message: string } | null>(null);
+  const record = getPublicResearch(id);
+
+  if (!record) return <div className="public-container public-page">
+    <PublicPageHeader title="Research record not found" breadcrumbs={[{ label: "Home", to: "/" }, { label: "Browse Research", to: "/explore" }, { label: "Research Details" }]}
+      description="This record is not available in the public repository. It may have been moved, or the link may be incorrect." />
+    <p><Link className="public-text-link" to="/explore">Browse research</Link></p>
+  </div>;
+
+  const citation = researchCitation(record);
+  const related = getRelatedResearch(record);
   async function copyCitation() {
-    setCopyStatus("");
     try {
       await navigator.clipboard.writeText(citation);
-      setCopyKind("success");
-      setCopyStatus("Citation copied.");
+      setCopy({ kind: "success", message: "Citation copied." });
     } catch {
-      setCopyKind("error");
-      setCopyStatus("Copy unavailable. Select and copy the citation below.");
+      setCopy({ kind: "error", message: "Copy unavailable. Select and copy the citation text instead." });
     }
   }
-  const related = publicResearch
-    .filter(
-      (item) => item.id !== record.id && item.department === record.department,
-    )
-    .slice(0, 3);
-  return (
-    <div className="repository-container repository-page">
-      <Breadcrumbs items={[{ label: "Research Repository", to: "/explore" }, { label: "Research Details" }]} />
-      <div className="repository-detail-grid">
-        <div className="repository-stack">
-          <Card>
-            <h1 className="repository-detail-title">{record.title}</h1>
-            <RepositoryMetadata authors={record.authors} year={record.year} program={record.program} adviser={record.adviser} institutional={record.status === "Restricted"} />
-          </Card>
-          <Card>
-            <div className="repository-section-heading">
-              <h2>Abstract and keywords</h2>
-            </div>
-            <ManuscriptResearch repository abstract={record.abstract} keywords={JSON.stringify(record.keywords)} keywordTo={keyword => `/explore?q=${encodeURIComponent(keyword)}`} />
-          </Card>
-          <Card>
-            <div className="repository-section-heading repository-between">
-              <h2>Cite this research</h2>
-              <Button onClick={copyCitation}>Copy citation</Button>
-            </div>
-            <p className="repository-citation">{citation}</p>
-            {copyStatus && <NotificationMessage kind={copyKind} message={copyStatus} onDismiss={() => setCopyStatus("")} />}
-          </Card>
-        </div>
-        <aside className="repository-stack">
-          <Card className="repository-access-note">
-            <h2>
-              {record.status === "Restricted"
-                ? "Limited access"
-                : "Reading this manuscript"}
-            </h2>
-            <p>
-              {record.status === "Restricted"
-                ? "Only the abstract and public metadata are available for this sample record."
-                : "This is a sample research record. Full manuscript files will be available when the repository is connected."}
-            </p>
-            <Link
-              className="button button-secondary"
-              to={`/verify?code=${record.verificationCode}`}
-            >
-              Look up verification code
-            </Link>
-          </Card>
-        </aside>
-      </div>
-      {related.length > 0 && (
-        <section>
-          <div className="repository-section-heading">
-            <h2>Related research</h2>
-          </div>
-          <div className="repository-grid">
-            {related.map((item) => (
-              <ResearchCard key={item.id} record={item} />
-            ))}
+
+  return <div className="public-container public-page">
+    <PublicPageHeader title={record.title} breadcrumbs={[{ label: "Home", to: "/" }, { label: "Browse Research", to: "/explore" }, { label: "Research Details" }]}>
+      <p className="public-record-authors">{record.authors.join(", ")}</p>
+      <p className="public-record-meta">{record.department} · {record.program} · {record.year}</p>
+      {record.historical && <p className="public-record-note">Historical research record from the campus archive, listed with its original authors, adviser, and research year.</p>}
+    </PublicPageHeader>
+
+    <div className="public-detail-grid">
+      <div className="public-detail-main">
+        <section className="public-detail-section" aria-labelledby="abstract-title">
+          <h2 id="abstract-title">Abstract</h2>
+          <p className="public-abstract">{record.abstract}</p>
+        </section>
+        <section className="public-detail-section" aria-labelledby="keywords-title">
+          <h2 id="keywords-title">Keywords</h2>
+          <ul className="public-keywords">
+            {record.keywords.map(keyword => <li key={keyword}><Link to={`/explore?q=${encodeURIComponent(keyword)}`}>{keyword}</Link></li>)}
+          </ul>
+        </section>
+        <section className="public-detail-section" aria-labelledby="pdf-title">
+          <h2 id="pdf-title">Manuscript PDF</h2>
+          <div className="public-pdf-access">
+            <FileText size={20} aria-hidden="true" />
+            {record.status === "Restricted"
+              ? <p><strong>Abstract only.</strong> Public access to the full text of this research record is limited.</p>
+              : <p><strong>Full text is not available in the public preview.</strong> EVSU students and faculty can read approved manuscripts after signing in. <Link to="/login">Sign in</Link></p>}
           </div>
         </section>
-      )}
+        <section className="public-detail-section" aria-labelledby="cite-title">
+          <div className="public-section-heading">
+            <h2 id="cite-title">Cite this research</h2>
+            <button type="button" className="public-button public-button-small" onClick={copyCitation}>Copy citation</button>
+          </div>
+          <p className="public-citation">{citation}</p>
+          {copy && <NotificationMessage kind={copy.kind} message={copy.message} onDismiss={() => setCopy(null)} />}
+        </section>
+        {related.length > 0 && <section className="public-detail-section" aria-labelledby="related-title">
+          <h2 id="related-title">Related Research</h2>
+          <ResearchResultList label="Related research" records={related} />
+        </section>}
+      </div>
+
+      <aside className="public-detail-aside" aria-labelledby="info-title">
+        <h2 id="info-title">Research Information</h2>
+        <dl className="public-info-list">
+          <div><dt>Adviser</dt><dd>{record.adviser || "Not recorded"}</dd></div>
+          <div><dt>Research type</dt><dd>{record.category}</dd></div>
+          <div><dt>Record type</dt><dd>{record.historical ? "Historical import" : "Approved through the repository workflow"}</dd></div>
+          <div><dt>Repository identifier</dt><dd className="public-mono">{record.verificationCode}</dd></div>
+          <div><dt>Added to repository</dt><dd>{formatDate(record.addedAt)}</dd></div>
+          <div><dt>QR verification</dt><dd>
+            <span className={"public-status public-status-" + (record.verificationStatus === "Verified" ? "verified" : "invalid")}>
+              {record.verificationStatus === "Verified" ? "Verified repository record" : "Verification revoked"}
+            </span>
+            <Link className="public-text-link" to={`/verify?code=${encodeURIComponent(record.verificationCode)}`}>Open verification record</Link>
+          </dd></div>
+        </dl>
+      </aside>
     </div>
-  );
+    <PublicSampleNotice />
+  </div>;
 }

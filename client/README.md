@@ -10,7 +10,7 @@ Revision deadlines are enforced through the end of the deadline day in Philippin
 
 Advisers can manage active revision deadlines from My Advisees → Manage revision deadline, the manuscript details page, or the expanded active review in Review History. Department Heads use the Revision deadline card in Manuscript Details. Both roles share the same compact Extend Deadline form with future/later-date validation, immediate deadline feedback and success/error messages. The API enforces ownership, active-request/version checks and deadlines; extending does not change review routing or approval history. The student is notified through existing notifications.
 
-Result-count labels above manuscript/research cards, review lists, feedback lists and department tables use a shared 5px spacing group, including Student My Manuscripts, repositories, Adviser My Advisees/Review History/Manuscript Reviews, Department Head manuscript/final-review tables and Public Explore. Notification count/filter headers use a 5px bottom margin. Card and row spacing, filters, typography and APIs are preserved; Admin pages without result counts are unchanged.
+Result-count labels above manuscript/research cards, review lists, feedback lists and department tables use a shared 5px spacing group, including Student My Manuscripts, repositories, Adviser My Advisees/Review History/Manuscript Reviews, Department Head manuscript/final-review tables and Public Browse Research. Notification count/filter headers use a 5px bottom margin. Card and row spacing, filters, typography and APIs are preserved; Admin pages without result counts are unchanged.
 
 The Adviser Dashboard review queue shows up to five manuscripts sorted by most recent submission, with a View all link when more are available. Each compact card links to the existing review details route and shows a two-line title with a full-title tooltip, top-right status and a wrapping metadata row separated by middle dots. Student names and dates come from the existing dashboard API; statistics and review integrations are unchanged.
 
@@ -65,7 +65,7 @@ Browser API requests use the frontend origin. Vite development and preview serve
 
 ## Application routing and roles
 
-Public routes: /, /explore, /explore/:id, /verify, /about, /login, /register.
+Public routes: / (Home), /explore (Browse Research), /explore/:id (Research Details), /search (Advanced Search), /verify (QR Verification), /about, /login, /register.
 
 Student workspace: /student, /student/manuscripts, /student/manuscripts/:id, /student/submit, /student/repository, /student/repository/:id, /student/notifications, /student/profile, /student/revisions, /student/versions.
 
@@ -117,6 +117,18 @@ The Administrator pages (Dashboard, User Management, Repository Management, Digi
 - `src/components/admin/` holds the Admin page shell, the responsive table (it becomes labelled cards below 768px), filters, the confirmation dialog, and the user, manuscript-detail, and import modals. These reuse the Student/Department Head cards, summaries, charts, pagination, and status badges.
 
 Dashboard, My Manuscripts, and Manuscript Detail no longer use hardcoded manuscript data. The submission form uses real backend options and saved drafts. Other pre-existing placeholder pages, including standalone Revision Requests, Versions and some other-role summaries, remain outside this integration; do not interpret their sample data as database-backed features.
+
+### Public research catalog
+
+The Guest/Public interface (`PublicLayout`, `src/pages/public/`, styles in `src/pages/public/repository.css` scoped to `.public-shell`) is designed as an academic research catalog:
+
+- **Header and footer:** a compact institutional header with Home, Browse Research, Advanced Search, QR Verification, About and Sign In, a gold active-page indicator, and a mobile menu below 1080px. The footer repeats these links. No EVSU logo file exists in the project yet, so the maroon "R" brand mark used in the workspaces stands in for it.
+- **`ResearchResultItem`** (`src/components/public/ResearchResultItem.tsx`) is the single research-record presentation on Home (Recently Added Research), Browse Research, Advanced Search results and Related Research. Each record shows the title link, authors and year, department and program, a three-line abstract preview, up to four keywords, and a View Research link. Records are separated by dividers inside one bordered list rather than shown as individual cards.
+- **Browse Research** keeps search, department, year and sort in the URL, with 8 results per page. **Advanced Search** searches title, author, keywords, abstract/topic, department, program and a year range, and shows results only after a search.
+- **Research Details** shows the title, authors and department/program/year in the header. The main column holds the abstract, keyword search links, PDF access information, the citation, and related research (same department, ranked by shared keywords). The sidebar shows adviser, research type, record type (current or historical import), repository identifier, date added, and QR verification status; it moves below the content on narrow screens.
+- **QR Verification** reads `?code=` so a scanned QR link shows its result immediately. The possible results are Verified Repository Record, Verification Not Found, and Verification Revoked or Invalid. Historical records state that verification confirms the repository record, not a new academic approval.
+
+**Data source:** the backend has no unauthenticated repository endpoint, so public pages read the fictional sample collection in `src/data/mock/public/publicResearch.ts` (16 approved records, 4 historical, 1 revoked identifier, 1 abstract-only) through `src/services/publicRepositoryService.ts`. Pages call only that service, so a future public API can replace its internals. Statistics and collection counts are computed from the records, and each page states that the records are samples. The PDF section explains access rather than offering a download, because the sample records have no files.
 
 ## Styling, responsiveness, and EVSU theme
 
@@ -319,7 +331,7 @@ Research repository author lists use the same styling for every name, preserving
 
 ### Shared repository details metadata and abstract states
 
-RepositoryMetadata is reused by Student, Department Head repository mode and Public Research Details. Each view preserves names/order and its existing access rules; Head retains Department only access information. ManuscriptResearch has an optional repository presentation mode: abstract and keyword tags when available, No abstract available. when only the abstract is missing, no unnecessary keyword placeholder, and one No abstract or keywords available. message when both are missing. Long abstracts remain expandable, and Public keyword tags retain their existing explore-search links. Normal manuscript workflow pages retain their original metadata, review actions and abstract presentation; Head repository version/PDF history is preserved under Research Document.
+RepositoryMetadata is reused by Student and Department Head repository mode (Public Research Details uses the public catalog layout described under Public research catalog). Each view preserves names/order and its existing access rules; Head retains Department only access information. ManuscriptResearch has an optional repository presentation mode: abstract and keyword tags when available, No abstract available. when only the abstract is missing, no unnecessary keyword placeholder, and one No abstract or keywords available. message when both are missing. Long abstracts remain expandable, and Public keyword tags retain their existing explore-search links. Normal manuscript workflow pages retain their original metadata, review actions and abstract presentation; Head repository version/PDF history is preserved under Research Document.
 
 Student and Head repository requests remain live API integrations. Public Research Details still uses its existing sample source because there is no public repository API; this client-only presentation change does not fabricate a new data source or publication permissions. Adviser Repository now shares the institutional repository and has its own protected details route. All API endpoints, shared data types, citation generation/copy actions and PDF permissions remain unchanged.
 

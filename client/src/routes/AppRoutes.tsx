@@ -35,6 +35,7 @@ import HeadProfile from "../pages/department_head/Profile";
 import HeadReports from "../pages/department_head/Reports";
 import HeadRepository from "../pages/department_head/Repository";
 import PublicAboutPage from "../pages/public/AboutPage";
+import PublicAdvancedSearchPage from "../pages/public/AdvancedSearchPage";
 import PublicExplorePage from "../pages/public/ExploreResearchPage";
 import PublicHomePage from "../pages/public/HomePage";
 import PublicQrVerificationPage from "../pages/public/QrVerificationPage";
@@ -60,6 +61,7 @@ export default function AppRoutes() {
         <Route index element={<PublicHomePage />} />
         <Route path="explore" element={<PublicExplorePage />} />
         <Route path="explore/:id" element={<PublicResearchDetailsPage />} />
+        <Route path="search" element={<PublicAdvancedSearchPage />} />
         <Route path="verify" element={<PublicQrVerificationPage />} />
         <Route path="about" element={<PublicAboutPage />} />
       </Route>
