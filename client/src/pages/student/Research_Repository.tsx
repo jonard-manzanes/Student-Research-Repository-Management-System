@@ -40,7 +40,7 @@ export default function Research_Repository({ repositoryPath = "/student/reposit
   }
   return (
     <StudentPage title="Research Repository" description="Explore approved and archived research across departments. Access is limited to signed-in students and advisers.">
-      <Card className="student-repository-search-panel">
+      <div className="student-repository-search-panel">
         <form role="search" onSubmit={event => event.preventDefault()}>
           <div className="student-search-row">
             <div className="submit-field">
@@ -76,7 +76,7 @@ export default function Research_Repository({ repositoryPath = "/student/reposit
         {(query || hasFilters) && <div className="student-research-search-summary">
           <Button variant="quiet" type="button" onClick={clearSearch}>Clear search &amp; filters</Button>
         </div>}
-      </Card>
+      </div>
       {isLoading ? <Card><LoadingState label="Loading research repository" /></Card> : error ? <Card><ErrorState description={error} /><Button onClick={refresh}>Try again</Button></Card> : data && <>
       <div className="result-count-group">
 <p className="student-result-description" role="status">{data.pagination.total} research record{data.pagination.total === 1 ? "" : "s"} found</p>

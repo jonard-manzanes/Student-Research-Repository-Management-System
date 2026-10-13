@@ -1,5 +1,5 @@
 /* Student repository only; reuse EVSU tokens and shared Student primitives. */
-.student-repository-search-panel { padding: 12px 16px; }
+.student-repository-search-panel { min-width: 0; }
 .student-repository-details { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .student-repository-details .student-page-header h1 { font-size: clamp(22px, 2.5vw, 28px); line-height: 1.4; }
 .student-page .student-repository-document { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 16px; padding: 12px 16px; }

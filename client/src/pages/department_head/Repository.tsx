@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { HeadContentState, HeadPage, HeadPaginationControls, HeadEmptyState } from "../../components/workspace/HeadUI";
 import { StudentResearchCard } from "../../components/student/StudentResearchCard";
-import { Button, Card } from "../../components/ui";
+import { Button } from "../../components/ui";
 import { useAuth } from "../../hooks/useAuth";
 import { useHeadResource } from "../../hooks/useHeadResource";
 import { useHeadQuery } from "../../hooks/useHeadQuery";
@@ -19,7 +19,7 @@ export default function HeadRepository({ resource: supplied }: { resource?: Head
   const resource = useHeadResource(load, supplied);
   const records = resource.data?.items ?? [];
   return <HeadPage title="Departmental research repository" description="Browse approved and archived research within your department.">
-    <Card className="student-section">
+    <div className="head-repository-search">
       <form role="search" onSubmit={event => event.preventDefault()}>
         <div className="head-controls">
           <div className="submit-field head-field head-search-field"><label htmlFor="head-research-search">Title, author, or keyword</label>
@@ -38,7 +38,7 @@ export default function HeadRepository({ resource: supplied }: { resource?: Head
         </fieldset>
       </form>
       <p className="head-note">Department-only access. Research year uses the recorded approval date, or archive/submission date when unavailable.</p>
-    </Card>
+    </div>
     <HeadContentState resource={resource} unavailable="Department research is unavailable.">
       <div className="result-count-group">
 {records.length > 0 && <p className="head-result-count" role="status">{resource.data?.pagination.total ?? 0} research records found</p>}

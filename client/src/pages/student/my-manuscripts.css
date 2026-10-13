@@ -6,7 +6,7 @@
   .student-page-header:has(+ .manuscript-controls) > .student-page-actions,
   .student-page-header:has(+ .manuscript-controls) > .student-page-actions > a[href="/student/submit"] { width: 100%; }
 }
-.manuscript-controls { padding: 14px 16px; }
+.manuscript-controls { min-width: 0; }
 .manuscript-search-controls {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 220px) auto;
@@ -38,7 +38,6 @@
   color: var(--primary); background: var(--accent-soft);
 }
 @media (max-width: 767px) {
-  .manuscript-controls { padding: 12px; }
   .manuscript-search-controls { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
   .manuscript-sort-filter-row {
     display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; min-width: 0;

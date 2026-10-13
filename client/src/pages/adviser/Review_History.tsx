@@ -26,11 +26,11 @@ export default function Review_History() {
   }
   const filtered = Boolean(query.search || query.decision !== "all");
   return <WorkspacePage title="Review History" description="Inspect your previous manuscript decisions and reviewed versions. Historical records are read-only.">
-    <Card><form className="history-controls" role="search" onSubmit={event => event.preventDefault()}>
+    <form className="history-controls" role="search" onSubmit={event => event.preventDefault()}>
       <div className="submit-field"><label htmlFor="history-search">Search title or student</label><input id="history-search" type="search" value={query.search} maxLength={200} onChange={event => update("search", event.target.value)} placeholder="Manuscript title or student name" /></div>
       <div className="submit-field"><label htmlFor="history-decision">Review decision</label><select id="history-decision" value={query.decision} onChange={event => update("decision", event.target.value)} aria-describedby="history-filter-help"><option value="all">All decisions</option><option value="approved">Approved</option><option value="revision_required">Revision Requested</option></select></div>
       <div className="submit-field"><label htmlFor="history-sort">Latest review date</label><select id="history-sort" value={query.sort} onChange={event => update("sort", event.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></div>
-    </form></Card>
+    </form>
     <p id="history-filter-help" className="history-count">Decision filters match any review in a manuscript; timelines show all its decisions.</p>
     {isLoading ? <Card><LoadingState label="Loading your review history" /></Card> : error ? <Card><ErrorState description={error} /><Button onClick={refresh}>Try again</Button></Card> : data && <>
       <div className="result-count-group">

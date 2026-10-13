@@ -42,7 +42,7 @@ export default function My_Advices() {
   const filtered = Boolean(search.trim() || status !== "all");
   return <WorkspacePage title="My Advisees" description="View your assigned students and their manuscript progress."
     action={<AdviserAssignmentManagement />}>
-    <Card className="advisee-controls">
+    <div className="advisee-controls">
       <form className="advisee-control-grid" role="search" onSubmit={event => event.preventDefault()}>
         <div className="submit-field"><label htmlFor="advisee-search">Search students or manuscripts</label>
           <input id="advisee-search" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Student name or manuscript title" />
@@ -54,7 +54,7 @@ export default function My_Advices() {
           }}>{statuses.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
         </div>
       </form>
-    </Card>
+    </div>
     {isLoading ? <Card><LoadingState label="Loading your assigned students" /></Card> : error ?
       <Card><ErrorState title="Could not load advisees" description={error} /><Button onClick={refresh}>Try again</Button></Card> : data && <>
       <div className="result-count-group">

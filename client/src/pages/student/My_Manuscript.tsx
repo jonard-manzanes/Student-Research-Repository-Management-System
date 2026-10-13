@@ -54,7 +54,7 @@ export default function My_Manuscript() {
         </Link>
       }
     >
-      <Card className="manuscript-controls">
+      <div className="manuscript-controls">
         <form className="manuscript-search-controls" role="search" onSubmit={event => {
           event.preventDefault();
           setQuery(current => ({ ...current, search: searchInput.trim(), page: 1 }));
@@ -97,7 +97,7 @@ export default function My_Manuscript() {
           </button>
         ))}
       </div>
-      </Card>
+      </div>
       {isLoading ? <Card><LoadingState label="Loading your manuscripts" /></Card> : error ? <Card><ErrorState title="Unable to load your manuscripts" description={error} /><div className="student-page-actions"><Button onClick={refresh}>Try again</Button></div></Card> : data && (<>
       <div className="manuscript-results result-count-group">
       <p className="student-result-description" role="status">
