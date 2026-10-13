@@ -22,6 +22,9 @@ app.use("/api/student/repository", require("./routes/studentRepositoryRoutes"));
 app.use("/api/adviser-assignments", require("./routes/adviserAssignmentRoutes"));
 app.use("/api/profile/photo", require("./routes/profilePhotoRoutes"));
 app.use("/api/presence", require("./routes/presenceRoutes"));
+app.use("/api/admin/repository", require("./routes/historicalImportRoutes"));
+app.get('/api/repository/verify/:code', require('./controllers/historicalImportController').publicVerification);
+app.get('/api/repository/historical', require('./controllers/historicalImportController').publicRecords);
 
 app.use((error, req, res, next) => {
   if (error instanceof multer.MulterError) {
@@ -41,6 +44,7 @@ app.use((error, req, res, next) => {
   }
 
   if (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
     console.error("Unhandled server error:", error);
     return res.status(500).json({ success: false, message: "An internal server error occurred" });
   }

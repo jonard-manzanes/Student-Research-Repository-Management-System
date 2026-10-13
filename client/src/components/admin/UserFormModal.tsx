@@ -1,0 +1,64 @@
+import { useState, type FormEvent } from "react";
+import { Button, Modal } from "../ui";
+import type { AdminDepartment, AdminProgram, AdminUser } from "../../types/admin";
+import type { UserRole } from "../../types/User";
+import type { AdminUserInput } from "../../data/mock/admin/store";
+import { adminRoleLabels } from "../../utils/adminStats";
+import { validateUserInput } from "../../utils/adminForms";
+
+const roles: UserRole[] = ["student", "adviser", "department_head", "administrator"];
+const emptyUser: AdminUserInput = { firstName: "", lastName: "", email: "", role: "student", departmentId: null, programId: null, status: "Active" };
+
+/** Add/Edit account form. Mount it with a `key` per user so the form starts from that record. */
+export function UserFormModal({ user, users, departments, programs, onSave, onClose }: {
+  user: AdminUser | null; users: AdminUser[]; departments: AdminDepartment[]; programs: AdminProgram[];
+  onSave: (input: AdminUserInput) => void; onClose: () => void;
+}) {
+  const [form, setForm] = useState<AdminUserInput>(() => user ? { ...user } : emptyUser);
+  const [error, setError] = useState<string | null>(null);
+  const update = <K extends keyof AdminUserInput>(key: K, value: AdminUserInput[K]) => setForm(current => {
+    const next = { ...current, [key]: value };
+    if (key === "role" && value === "administrator") next.departmentId = null;
+    if ((key === "role" && value !== "student") || key === "departmentId") next.programId = null;
+    return next;
+  });
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const input = { ...form, firstName: form.firstName.trim(), lastName: form.lastName.trim(), email: form.email.trim().toLowerCase() };
+    const problem = validateUserInput(input, users, user?.id);
+    if (problem) { setError(problem); return; }
+    onSave(input);
+  };
+  const departmentPrograms = programs.filter(program => program.departmentId === form.departmentId);
+
+  return <Modal open title={user ? "Edit user" : "Add user"} onClose={onClose} className="admin-modal"
+    footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" type="submit" form="admin-user-form">{user ? "Save changes" : "Add user"}</Button></>}>
+    <form id="admin-user-form" className="admin-form-grid" onSubmit={submit} noValidate>
+      <div className="submit-field"><label htmlFor="user-first">First name</label>
+        <input id="user-first" value={form.firstName} onChange={event => update("firstName", event.target.value)} /></div>
+      <div className="submit-field"><label htmlFor="user-last">Last name</label>
+        <input id="user-last" value={form.lastName} onChange={event => update("lastName", event.target.value)} /></div>
+      <div className="submit-field submit-field-full"><label htmlFor="user-email">Email</label>
+        <input id="user-email" type="email" placeholder="name@demo.evsu.edu.ph" value={form.email} onChange={event => update("email", event.target.value)} /></div>
+      <div className="submit-field"><label htmlFor="user-role">Role</label>
+        <select id="user-role" value={form.role} onChange={event => update("role", event.target.value as UserRole)}>
+          {roles.map(role => <option key={role} value={role}>{adminRoleLabels[role]}</option>)}
+        </select></div>
+      <div className="submit-field"><label htmlFor="user-status">Account status</label>
+        <select id="user-status" value={form.status} onChange={event => update("status", event.target.value as AdminUser["status"])}>
+          <option>Active</option><option>Inactive</option>
+        </select></div>
+      <div className="submit-field"><label htmlFor="user-department">Department</label>
+        <select id="user-department" value={form.departmentId ?? ""} disabled={form.role === "administrator"} onChange={event => update("departmentId", event.target.value || null)}>
+          <option value="">{form.role === "administrator" ? "Not applicable" : "Select department"}</option>
+          {departments.map(department => <option key={department.id} value={department.id}>{department.name}</option>)}
+        </select></div>
+      <div className="submit-field"><label htmlFor="user-program">Program</label>
+        <select id="user-program" value={form.programId ?? ""} disabled={form.role !== "student" || !form.departmentId} onChange={event => update("programId", event.target.value || null)}>
+          <option value="">{form.role !== "student" ? "Not applicable" : "Select program"}</option>
+          {departmentPrograms.map(program => <option key={program.id} value={program.id}>{program.name}</option>)}
+        </select></div>
+      {error && <p className="admin-form-error submit-field-full" role="alert">{error}</p>}
+    </form>
+  </Modal>;
+}

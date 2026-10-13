@@ -59,7 +59,7 @@ Browser API requests use the frontend origin. Vite development and preview serve
 - `src/auth/`: role mapping and protected routes.
 - `src/routes/AppRoutes.tsx`: existing route registration.
 - `src/layouts/`: shared and role layouts.
-- `src/assets/`, `src/config/`, `src/data/`: existing assets/configuration/static data.
+- `src/assets/`, `src/config/`: existing assets and configuration. `src/data/mock/admin/`: fictional Administrator demo records (see Administrator demo data).
 - `src/index.css`, `src/theme.css`: common styles and EVSU tokens.
 - `tests/`: frontend service tests.
 
@@ -105,6 +105,16 @@ Loading/error/empty states replace invented counts and sample activity. Empty da
 ## Mock data and remaining scope
 
 Submit Manuscript uses one form panel (`submit-manuscript.css`) with divided Manuscript PDF, Manuscript Information and Research Details sections, a ~120px PDF drop zone and the Save as Draft/Submit actions in the panel footer. It fixes the Primary Author to the authenticated student's full name in a read-only field, retains their user ID first, and prevents duplicate coauthors. Draft authors reload in stored order. The approved Research Adviser, Program and Department are read-only in one desktop row and stack on mobile. The adviser may belong to another program within the same department. Academic values share typography and a 38px minimum height. Drafts use the current profile rather than saved academic IDs. Missing/inconsistent program or department blocks saving/submission with an administrator message; missing adviser approval blocks submission but permits drafts. The backend derives academic IDs and adviser ownership from the registered profile and approved assignment, checks conflicts, and never changes the profile from submission input.
+
+### Administrator demo data
+
+The Administrator pages (Dashboard, User Management, Repository Management, Digital Preservation, QR Verification Management, Activity Logs, System Settings) have no backend endpoints yet, so they run on **fictional sample records** in `src/data/mock/admin/`. Every page shows a "Demo data" notice. Names, emails (`@demo.evsu.edu.ph`), research titles, and `DEMO-QR-…` identifiers are invented; they are not institutional records and the identifiers verify nothing.
+
+- `academicStructure.ts`, `users.ts` (44 accounts across all four roles), `manuscripts.ts` (50 records covering Submitted through Archived), `preservation.ts` (archival copies and backup history), `activityLogs.ts` (about 90 audit events), `settings.ts`. Versions, approvals, logs, alerts, and preservation records are derived from the manuscript and user seeds, so every log entry points at an existing user or manuscript. `dates.ts` fixes the reference time at 14 Oct 2026 so the records stay identical between loads.
+- `store.ts` holds the records in a session store. Adding, editing, and deactivating users, importing a manuscript, demo integrity checks, archival, demo backups, and saving settings update that store only. Each change appends a "Demo operation" audit entry. Nothing is sent to the backend, no file is uploaded, and a reload restores the original sample data.
+- Pages read the store only through `src/hooks/useAdminData.ts`. To switch to API data, replace that hook's source; the page components don't change. Shared shapes are in `src/types/admin.ts`.
+- `src/utils/adminStats.ts` computes all dashboard, repository, and preservation figures and system alerts from the records. Nothing is hardcoded. `usePagination` provides client-side pagination.
+- `src/components/admin/` holds the Admin page shell, the responsive table (it becomes labelled cards below 768px), filters, the confirmation dialog, and the user, manuscript-detail, and import modals. These reuse the Student/Department Head cards, summaries, charts, pagination, and status badges.
 
 Dashboard, My Manuscripts, and Manuscript Detail no longer use hardcoded manuscript data. The submission form uses real backend options and saved drafts. Other pre-existing placeholder pages, including standalone Revision Requests, Versions and some other-role summaries, remain outside this integration; do not interpret their sample data as database-backed features.
 

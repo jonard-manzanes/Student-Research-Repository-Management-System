@@ -1,13 +1,15 @@
 const ELIGIBLE = require('./repositoryEligibility');
-const FROM = `FROM manuscripts m INNER JOIN users student ON student.id=m.student_id
-  LEFT JOIN programs program ON program.id=student.program_id
-  LEFT JOIN departments department ON department.id=student.department_id
+const FROM = `FROM manuscripts m LEFT JOIN users student ON student.id=m.student_id
+  LEFT JOIN historical_imports historical ON historical.manuscript_id=m.id
+  LEFT JOIN programs program ON program.id=COALESCE(historical.program_id,student.program_id)
+  LEFT JOIN departments department ON department.id=COALESCE(historical.department_id,student.department_id)
   LEFT JOIN users adviser ON adviser.id=m.adviser_id
   LEFT JOIN manuscript_versions version ON version.manuscript_id=m.id AND version.version_number=m.current_version`;
-const YEAR = 'YEAR(COALESCE(m.approved_at,m.archived_at))';
+const YEAR = 'COALESCE(historical.research_year,YEAR(COALESCE(m.approved_at,m.archived_at)))';
 const FIELDS = `m.id,m.student_id,m.title,m.abstract,m.keywords,m.status AS manuscript_status,m.current_version,
   m.approved_at,m.archived_at,${YEAR} AS year,program.name AS program,department.name AS department,
-  CONCAT(adviser.first_name,' ',adviser.last_name) AS adviser,
+  m.source_type,historical.authors AS historical_authors,historical.verification_id,historical.verified_at,
+  COALESCE(historical.adviser_name,CONCAT(adviser.first_name,' ',adviser.last_name)) AS adviser,
   student.first_name,student.last_name,version.file_name,version.created_at AS version_created_at`;
 function scope(options = {}) {
   let sql = ELIGIBLE;
@@ -20,9 +22,10 @@ function scope(options = {}) {
     sql += ` AND (m.title LIKE ? ESCAPE '!' OR m.keywords LIKE ? ESCAPE '!' OR m.abstract LIKE ? ESCAPE '!'
       OR CONCAT(student.first_name,' ',student.last_name) LIKE ? ESCAPE '!'
       OR program.name LIKE ? ESCAPE '!' OR department.name LIKE ? ESCAPE '!'
+      OR CAST(historical.authors AS CHAR) LIKE ? ESCAPE '!' OR historical.adviser_name LIKE ? ESCAPE '!'
       OR EXISTS (SELECT 1 FROM manuscript_members mm INNER JOIN users member ON member.id=mm.student_id
         WHERE mm.manuscript_id=m.id AND CONCAT(member.first_name,' ',member.last_name) LIKE ? ESCAPE '!'))`;
-    values.push(...Array(7).fill(pattern));
+    values.push(...Array(9).fill(pattern));
   }
   return { sql, values };
 }
@@ -33,14 +36,14 @@ async function present(rows, connection) {
     WHERE mm.manuscript_id IN (${rows.map(() => '?').join(',')}) ORDER BY mm.is_lead DESC,u.last_name,u.first_name,u.id`, rows.map(row => row.id));
   return rows.map(row => {
     const people = new Map();
-    people.set(row.student_id, { id: row.student_id, first_name: row.first_name, last_name: row.last_name, is_lead: 1 });
+    if (row.student_id) people.set(row.student_id, { id: row.student_id, first_name: row.first_name, last_name: row.last_name, is_lead: 1 });
     for (const member of members.filter(member => member.manuscript_id === row.id)) {
       const { manuscript_id, ...person } = member;
       if (!people.has(person.id)) people.set(person.id, person);
     }
     const { student_id, first_name, last_name, ...record } = row;
     return { ...record, id: String(row.id), status: 'Restricted', domain: null,
-      members: [...people.values()], authors: [...people.values()].map(person => (person.first_name + ' ' + person.last_name).trim()),
+      members: [...people.values()], authors: row.source_type === 'historical_import' ? (Array.isArray(row.historical_authors) ? row.historical_authors : JSON.parse(row.historical_authors)) : [...people.values()].map(person => (person.first_name + ' ' + person.last_name).trim()),
       keywords: parseKeywords(row.keywords) };
   });
 }

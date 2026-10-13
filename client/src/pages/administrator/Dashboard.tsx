@@ -1,62 +1,71 @@
-import { WorkspacePage } from "../../components/workspace/WorkspaceUI";
 import { Link } from "react-router";
+import { AlertTriangle, XCircle } from "lucide-react";
+import { AdminBadge, AdminPage } from "../../components/admin/AdminUI";
+import { StudentSection } from "../../components/student/StudentUI";
+import { HeadSummary } from "../../components/workspace/HeadUI";
+import { HeadAnalyticsChart } from "../../components/workspace/HeadAnalyticsChart";
+import { useAdminData } from "../../hooks/useAdminData";
+import { adminRoleLabels, buildAdminAlerts, dashboardStats, formatAdminDateTime, manuscriptsByDepartment, submissionsByYear } from "../../utils/adminStats";
 
-const stats = [
-  { label: "Total users", value: "1,482" },
-  { label: "Total manuscripts", value: "1,284" },
-  { label: "Repository statistics", value: "92% active" },
-  { label: "System activity", value: "Healthy" },
-];
-
-const items = [
-  "Review system-wide user activity and role permissions.",
-  "Check preservation integrity and QR verification records.",
-  "Monitor archive health and backup completion status.",
-];
-
-const summaryDescriptions = [
-  "All registered accounts",
-  "Research manuscript records",
-  "Active repository coverage",
-  "Current operational status"
-];
+const alertLinks = { integrity: "/admin/digital-preservation", archival: "/admin/digital-preservation", backup: "/admin/digital-preservation", qr: "/admin/qr-verification" };
 
 export default function AdminDashboard() {
-  return (
-    <WorkspacePage>
+  const data = useAdminData();
+  const stats = dashboardStats(data);
+  const alerts = buildAdminAlerts(data);
+  const approvedShare = stats.totalManuscripts ? Math.round(stats.approved / stats.totalManuscripts * 100) : 0;
 
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-        {stats.map((stat, index) => (
-          <div key={stat.label} className="surface-card role-card">
-            <p className="text-sm text-slate-500">{stat.label}</p>
-            <p className="mt-3 text-lg font-semibold text-slate-900">{stat.value}</p>
-            <span className="role-summary-helper">{summaryDescriptions[index]}</span>
-          </div>
-        ))}
-      </div>
+  return <AdminPage title="Administrator dashboard" description="Repository-wide accounts, manuscripts, and operational health."
+    action={<>
+      <Link className="button button-secondary button-md" to="/admin/settings">Review settings</Link>
+      <Link className="button button-primary button-md" to="/admin/users">Manage users</Link>
+    </>}>
+    <HeadSummary items={[
+      { label: "Total users", value: stats.totalUsers, helper: `${stats.activeUsers} active accounts` },
+      { label: "Total manuscripts", value: stats.totalManuscripts, helper: `${stats.inWorkflow} in the approval workflow` },
+      { label: "Approved manuscripts", value: stats.approved, helper: `${approvedShare}% of all manuscripts, including archived` },
+      { label: "Pending administrative issues", value: stats.pendingIssues, helper: "Integrity, archival, QR, and backup alerts" },
+    ]} />
 
-      <div className="grid gap-3 xl:grid-cols-[1.1fr_0.9fr]">
-        <section className="surface-card role-card">
-          <h2 className="text-lg font-semibold text-slate-900">System activity</h2>
-          <ul className="mt-4 space-y-3 text-sm text-slate-600">
-            {items.map((item) => (
-              <li key={item} className="role-list-item">{item}</li>
-            ))}
-          </ul>
-        </section>
+    <div className="admin-grid-3">
+      <StudentSection title="Manuscripts by department">
+        <HeadAnalyticsChart title="Manuscripts by department" rows={manuscriptsByDepartment(data)} showScale={false} />
+      </StudentSection>
+      <StudentSection title="Approved vs. pending">
+        <div className="admin-split" role="img" aria-label={`${stats.approved} approved, ${stats.inWorkflow} pending`}>
+          <span style={{ width: approvedShare + "%" }} /><span style={{ width: 100 - approvedShare + "%" }} />
+        </div>
+        <ul className="admin-split-legend">
+          <li><i aria-hidden="true" />Approved or archived · {stats.approved}</li>
+          <li><i aria-hidden="true" />Pending in workflow · {stats.inWorkflow}</li>
+        </ul>
+      </StudentSection>
+      <StudentSection title="Submissions by academic year">
+        <HeadAnalyticsChart title="Submissions by academic year" rows={submissionsByYear(data)} showScale={false} />
+      </StudentSection>
+    </div>
 
-        <section className="surface-card role-card">
-          <h2 className="text-lg font-semibold text-slate-900">Operational links</h2>
-          <div className="mt-4 space-y-3">
-            <Link className="button button-primary button-md w-full" to="/admin/users">
-              Manage users
-            </Link>
-            <Link className="button button-secondary button-md w-full" to="/admin/settings">
-              Review settings
-            </Link>
-          </div>
-        </section>
-      </div>
-    </WorkspacePage>
-  );
+    <div className="admin-grid-2">
+      <StudentSection title="Recent system activity" action={<Link className="student-text-link" to="/admin/activity-logs">View all logs</Link>}>
+        <ul className="head-compact-list">
+          {data.logs.slice(0, 7).map(log => <li key={log.id} className="head-activity-row">
+            <h3 className="head-title-clamp">{log.action}</h3>
+            <p className="head-title-clamp">{log.targetLabel}</p>
+            <span>{log.userName} · {adminRoleLabels[log.role]} · {formatAdminDateTime(log.timestamp)}</span>
+          </li>)}
+        </ul>
+      </StudentSection>
+      <StudentSection title="System alerts" action={<AdminBadge status={alerts.length ? "Warning" : "Success"} label={`${alerts.length} open`} />}>
+        {alerts.length ? <ul className="head-compact-list">
+          {alerts.slice(0, 7).map(alert => <li key={alert.id} className={"admin-alert" + (alert.severity === "error" ? " admin-alert-error" : "")}>
+            {alert.severity === "error" ? <XCircle size={16} aria-hidden="true" /> : <AlertTriangle size={16} aria-hidden="true" />}
+            <strong><Link to={alertLinks[alert.kind]}>{alert.title}</Link></strong>
+            <p className="head-title-clamp">{alert.detail}</p>
+            <p>{formatAdminDateTime(alert.date)}</p>
+          </li>)}
+        </ul> : <p className="head-note">No open alerts.</p>}
+        {alerts.length > 7 && <p className="head-note">{alerts.length - 7} more alerts on the Digital Preservation and QR Verification pages.</p>}
+      </StudentSection>
+    </div>
+  </AdminPage>;
 }
