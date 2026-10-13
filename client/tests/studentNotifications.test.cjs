@@ -40,12 +40,12 @@ test('presentation shows a source event name and manuscript once without repeati
 const auth = require('../src/hooks/useAuth.ts');
 const resources = require('../src/hooks/useStudentResource.ts');
 const Page = require('../src/pages/student/Notification.tsx').default;
-function render(resource, filter = 'all') {
+function render(resource, filter = 'all', component = Page) {
   const originals = { auth: auth.useAuth, resource: resources.useStudentResource, state: React.useState };
   auth.useAuth = () => ({ token: 'test-token' });
   resources.useStudentResource = () => ({ isLoading: false, refresh() {}, ...resource });
   React.useState = () => [filter, () => {}];
-  try { return renderToStaticMarkup(React.createElement(MemoryRouter, null, React.createElement(Page))); }
+  try { return renderToStaticMarkup(React.createElement(MemoryRouter, null, React.createElement(component))); }
   finally { auth.useAuth = originals.auth; resources.useStudentResource = originals.resource; React.useState = originals.state; }
 }
 test('notification rows retain navigation, compact unread semantics, count, filters and loading/error/empty states', () => {
@@ -66,4 +66,17 @@ test('notification rows retain navigation, compact unread semantics, count, filt
   assert.match(render({ error: 'Offline' }), /Offline/);
   assert.match(render({ error: 'Offline' }), /Try again/);
   assert.doesNotMatch(render({ data: { ...data, updates: [{ ...event, manuscript_id: null }] } }), /<a\b/);
+});
+
+test('adviser notifications share student UI and use recorded review updates without inventing read state', () => {
+  const AdviserPage = require('../src/pages/adviser/Notifications.tsx').default;
+  const data = { manuscripts: [{ id:101, title:'Recorded submission', version_created_at:'2026-10-12', submitted_at:'2026-10-10' }] };
+  const markup = render({data}, 'all', AdviserPage);
+  assert.match(markup, /1 notification/);
+  assert.match(markup, /student-notification-center/);
+  assert.match(markup, /href="\/adviser\/reviews\/101"/);
+  assert.match(markup, /Recorded submission/);
+  assert.doesNotMatch(markup, /notification-unread-dot|Mark as read/);
+  assert.match(render({data}, 'unread', AdviserPage), /No unread notifications/);
+  assert.match(render({data}, 'read', AdviserPage), /No read notifications/);
 });

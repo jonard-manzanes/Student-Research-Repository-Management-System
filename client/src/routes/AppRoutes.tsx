@@ -18,6 +18,7 @@ import AdminSystemSettings from "../pages/administrator/System_Settings";
 import AdminUserManagement from "../pages/administrator/User_Management";
 import AdminQrVerification from "../pages/administrator/QR_Verification";
 import AdviserDashboard from "../pages/adviser/Dashboard";
+import AdviserNotifications from "../pages/adviser/Notifications";
 import ManuscriptReviews from "../pages/adviser/Manuscript_Reviews";
 import MyAdvices from "../pages/adviser/My_Advices";
 import AdviserProfile from "../pages/adviser/Profile";
@@ -107,6 +108,7 @@ export default function AppRoutes() {
           <Route path="repository" element={<AdviserRepository />} />
           <Route path="repository/:id" element={<StudentRepositoryDetail repositoryPath="/adviser/repository" />} />
           <Route path="history" element={<ReviewHistory />} />
+          <Route path="notifications" element={<AdviserNotifications />} />
           <Route path="profile" element={<AdviserProfile />} />
         </Route>
       </Route>

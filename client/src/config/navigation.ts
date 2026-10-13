@@ -20,6 +20,7 @@ export const navigationConfig: Record<string, NavigationConfig> = {
       { label: "My Advisees", to: "/adviser/advisees" },
       { label: "Research Repository", to: "/adviser/repository" },
       { label: "Review History", to: "/adviser/history" },
+      { label: "Notifications", to: "/adviser/notifications" },
       { label: "My Profile", to: "/adviser/profile" },
     ],
   },

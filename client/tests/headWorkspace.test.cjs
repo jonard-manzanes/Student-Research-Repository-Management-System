@@ -67,7 +67,7 @@ test('all existing head routes and the private research details route retain nav
   for (const [path,heading] of [
     ['/head',null],['/head/manuscripts','Department manuscripts'],['/head/approvals','Pending final approvals'],
     ['/head/manuscripts/101','Manuscript Details'],['/head/repository','Departmental research repository'],['/head/repository/102','Manuscript Details'],
-    ['/head/analytics','Department analytics'],['/head/reports','Research Reports'],['/head/notifications','Department notifications'],['/head/profile','My Profile'],
+    ['/head/analytics','Department analytics'],['/head/reports','Research Reports'],['/head/notifications','Notifications'],['/head/profile','My Profile'],
   ]) {
     const markup=render(AppRoutes,{},path);
     if (heading) assert(new RegExp('<h1[^>]*>' + heading + '</h1>').test(markup),path);
@@ -141,12 +141,12 @@ test('notifications preserve real read states and expose supported idempotent re
   const items=[{id:1,event_id:'notification-1',title:'Unread notice',description:'Stored message',is_read:0,created_at:'2026-10-10',manuscript_id:101},
     {id:2,event_id:'notification-2',title:'Read notice',description:'Read message',is_read:1,created_at:null,manuscript_id:null}];
   const markup=render(pages.Notifications,{resource:{data:{items,pagination,unreadCount:1}}});
-  assert(markup.includes('head-notification-unread'));
+  assert(markup.includes('notification-unread'));
   assert(markup.includes('Stored message'));
   assert(markup.includes('href="/head/manuscripts/101"'));
   assert.equal(markup.split('>Mark as read<').length-1,1);
   assert(markup.includes('Mark all as read'));
-  assert(markup.includes('1 unread'));
+  assert(markup.includes('2 notifications'));
 });
 test('head detail preserves history and actual version PDF actions; repository mode has no review actions',()=>{
   const markup=render(pages.Manuscript_Detail,{resource:{data:detail}});
