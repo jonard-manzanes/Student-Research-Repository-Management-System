@@ -17,6 +17,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/manuscripts", manuscriptRoutes);
 app.use("/api/adviser", adviserReviewRoutes);
 app.use("/api/head", require("./routes/headWorkspaceRoutes"));
+app.use("/api/notifications", require("./routes/notificationRoutes"));
 app.use("/api/student/repository", require("./routes/studentRepositoryRoutes"));
 
 app.use((error, req, res, next) => {

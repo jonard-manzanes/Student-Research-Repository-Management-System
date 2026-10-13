@@ -1,6 +1,6 @@
 import { NotificationMessage } from "../../components/Notifications";
 import "../student/notifications.css";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { HeadContentState, HeadPage, HeadPaginationControls, HeadEmptyState } from "../../components/workspace/HeadUI";
 import { Button, Card } from "../../components/ui";
@@ -13,10 +13,12 @@ import { NotificationFilters, NotificationItem } from "../../components/student/
 export default function HeadNotifications({ resource: supplied }: { resource?: HeadResource<HeadNotificationList> }) {
   const { token } = useAuth();
   const [params, setParams] = useSearchParams();
-  const filter = params.get("state") ?? "all";
+  const state = params.get("state");
+  const filter = state === "read" || state === "unread" ? state : "all";
   const page = Math.max(1, Number(params.get("page")) || 1);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
+  const marking = useRef(false);
   const load = useCallback((signal: AbortSignal) => getHeadNotifications(token, filter, page, signal), [token, filter, page]);
   const resource = useHeadResource(load, supplied);
   const notifications = resource.data?.items ?? [];
@@ -27,17 +29,22 @@ export default function HeadNotifications({ resource: supplied }: { resource?: H
     setParams(next, { replace: true });
   }
   async function mark(id?: number) {
-    if (busy) return;
+    if (marking.current) return;
+    marking.current = true;
     setBusy(true); setActionError("");
-    try { await markHeadNotificationsRead(token, id); }
+    try {
+      await markHeadNotificationsRead(token, id);
+      if (page > 1) update("page", 1);
+      resource.onRetry?.();
+    }
     catch (failure) { setActionError(failure instanceof Error ? failure.message : "Could not update notifications."); }
-    finally { setBusy(false); }
+    finally { marking.current = false; setBusy(false); }
   }
   return <HeadPage title="Notifications" description="Follow manuscript feedback and recent updates in one place.">
     <Card className="student-section student-notification-center" aria-label="Department notification list">
       <div className="notification-center-header">
         {!resource.isLoading && !resource.error && resource.data && <p className="notification-result-count" role="status">{resource.data.pagination.total} {resource.data.pagination.total === 1 ? "notification" : "notifications"}</p>}
-        <NotificationFilters value={filter} onChange={value => update("state", value)} />
+        <NotificationFilters value={filter} disabled={busy} onChange={value => update("state", value)} />
         {resource.data && resource.data.unreadCount > 0 && <Button disabled={busy || resource.isLoading || resource.data.unreadCount === 0} onClick={() => void mark()}>Mark all as read</Button>}
       </div>
       {actionError && <NotificationMessage kind="error" message={actionError} onDismiss={() => setActionError("")} />}

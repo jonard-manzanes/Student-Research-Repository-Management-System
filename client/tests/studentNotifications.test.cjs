@@ -44,12 +44,12 @@ function render(resource, filter = 'all', component = Page) {
   const originals = { auth: auth.useAuth, resource: resources.useStudentResource, state: React.useState };
   auth.useAuth = () => ({ token: 'test-token' });
   resources.useStudentResource = () => ({ isLoading: false, refresh() {}, ...resource });
-  React.useState = () => [filter, () => {}];
-  try { return renderToStaticMarkup(React.createElement(MemoryRouter, null, React.createElement(component))); }
+
+  try { return renderToStaticMarkup(React.createElement(MemoryRouter, {initialEntries:['/?state='+filter]}, React.createElement(component))); }
   finally { auth.useAuth = originals.auth; resources.useStudentResource = originals.resource; React.useState = originals.state; }
 }
 test('notification rows retain navigation, compact unread semantics, count, filters and loading/error/empty states', () => {
-  const data = { updates: [event, { ...event }], recentManuscripts: [{ id: 101, title: 'Recorded manuscript' }] };
+  const data = { items: [{...event,id:10,manuscript_title:'Recorded manuscript'}], unreadCount:1, pagination:{page:1,pageSize:10,total:1,totalPages:1} };
   const markup = render({ data });
   assert.match(markup, /1 notification/);
   assert.doesNotMatch(markup, />Refresh<|Manuscript update|Up to eight|notification-read-state/);
@@ -60,23 +60,38 @@ test('notification rows retain navigation, compact unread semantics, count, filt
   assert.match(markup, /notification-timestamp/);
   assert.doesNotMatch(markup, /Notification center/);
   assert.ok(markup.indexOf('notification-result-count') < markup.indexOf('Notification filters'));
-  assert.match(render({ data }, 'read'), /0 notifications/);
-  assert.match(render({ data }, 'read'), /No read notifications/);
+  assert.match(render({ data:{...data,items:[],pagination:{...data.pagination,total:0}} }, 'read'), /0 notifications/);
+  assert.match(render({ data:{...data,items:[],pagination:{...data.pagination,total:0}} }, 'read'), /No read notifications/);
   assert.match(render({ isLoading: true }), /Loading your notifications/);
   assert.match(render({ error: 'Offline' }), /Offline/);
   assert.match(render({ error: 'Offline' }), /Try again/);
-  assert.doesNotMatch(render({ data: { ...data, updates: [{ ...event, manuscript_id: null }] } }), /<a\b/);
+  assert.doesNotMatch(render({ data: { ...data, items: [{ ...event, id:10, manuscript_id: null }] } }), /<a\b/);
 });
 
-test('adviser notifications share student UI and use recorded review updates without inventing read state', () => {
+test('adviser notifications share student UI with stored notifications and read actions', () => {
   const AdviserPage = require('../src/pages/adviser/Notifications.tsx').default;
-  const data = { manuscripts: [{ id:101, title:'Recorded submission', version_created_at:'2026-10-12', submitted_at:'2026-10-10' }] };
+  const data = { items: [{...event,id:10,title:'Recorded submission'}], unreadCount:1, pagination:{page:1,pageSize:10,total:1,totalPages:1} };
   const markup = render({data}, 'all', AdviserPage);
   assert.match(markup, /1 notification/);
   assert.match(markup, /student-notification-center/);
   assert.match(markup, /href="\/adviser\/reviews\/101"/);
   assert.match(markup, /Recorded submission/);
-  assert.doesNotMatch(markup, /notification-unread-dot|Mark as read/);
-  assert.match(render({data}, 'unread', AdviserPage), /No unread notifications/);
-  assert.match(render({data}, 'read', AdviserPage), /No read notifications/);
+  assert.match(markup, /notification-unread-dot/);assert.match(markup, /Mark as read/);assert.match(markup, /Mark all as read/);
+  assert.match(render({data:{...data,items:[],pagination:{...data.pagination,total:0}}}, 'unread', AdviserPage), /No unread notifications/);
+  assert.match(render({data:{...data,items:[],pagination:{...data.pagination,total:0}}}, 'read', AdviserPage), /No read notifications/);
+});
+
+test('student/adviser notification API preserves filters, authentication, cancellation and read mutations',async()=>{
+  const api=require('../src/services/userNotificationService.ts'),old=global.fetch,calls=[],controller=new AbortController();
+  global.fetch=async(url,options)=>{calls.push({url:String(url),options});return new Response(JSON.stringify({success:true,data:{updated:1}}));};
+  try{
+    for(const state of ['all','unread','read'])await api.getUserNotifications('user-token',state,2,controller.signal);
+    await api.markUserNotificationsRead('user-token',10);await api.markUserNotificationsRead('user-token');
+    for(let i=0;i<3;i++){assert(calls[i].url.includes('state='+['all','unread','read'][i]));assert(calls[i].url.includes('page=2'));assert.equal(calls[i].options.signal,controller.signal);}
+    assert(calls[3].url.endsWith('/api/notifications/10/read'));assert(calls[4].url.endsWith('/api/notifications/read-all'));
+    for(const call of calls){assert.equal(call.options.headers.Authorization,'Bearer user-token');assert.equal(call.options.cache,'no-store');}
+    assert.equal(calls[3].options.method,'PATCH');assert.equal(calls[4].options.method,'PATCH');
+    global.fetch=async()=>new Response(JSON.stringify({success:false,message:'Notification not found.'}),{status:404});
+    await assert.rejects(()=>api.markUserNotificationsRead('user-token',99),/Notification not found/);
+  }finally{global.fetch=old;}
 });

@@ -4,11 +4,11 @@ import type { NotificationFilter, StudentDashboardData } from '../../types/stude
 import { formatNotificationTimestamp, studentNotificationContent } from '../../utils/studentNotifications';
 import '../../pages/student/notifications.css';
 
-export function NotificationFilters({ value, onChange }: { value: string; onChange: (value: NotificationFilter) => void }) {
+export function NotificationFilters({ value, onChange, disabled = false }: { value: string; onChange: (value: NotificationFilter) => void; disabled?: boolean }) {
   return <div className="student-filter-bar notification-filters" role="group" aria-label="Notification filters">
     {(['all', 'unread', 'read'] as const).map(filter => <button key={filter} type="button"
       className={'student-filter-button ' + (value === filter ? 'student-filter-selected' : '')}
-      aria-pressed={value === filter} onClick={() => onChange(filter)}>{filter[0].toUpperCase() + filter.slice(1)}</button>)}
+      disabled={disabled} aria-pressed={value === filter} onClick={() => onChange(filter)}>{filter[0].toUpperCase() + filter.slice(1)}</button>)}
   </div>;
 }
 

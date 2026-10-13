@@ -341,3 +341,39 @@ test('PDF viewer uses latest version without a selector and preserves current_ve
     pdfHook.useManuscriptPdf=originals.hook; api.getHeadManuscriptPdf=originals.api;
   }
 });
+
+test('head notification controls update all three filters, reset pagination and refresh after read actions', async()=>{
+  const router=require('react-router'), authHook=require('../src/hooks/useAuth.ts'), resources=require('../src/hooks/useHeadResource.ts'), api=require('../src/services/headWorkspaceService.ts');
+  const {NotificationFilters}=require('../src/components/student/NotificationUI.tsx');
+  const old={state:React.useState,ref:React.useRef,callback:React.useCallback,params:router.useSearchParams,auth:authHook.useAuth,resource:resources.useHeadResource,mark:api.markHeadNotificationsRead};
+  const changes=[],calls=[],states=[]; let refreshes=0,finish;
+  React.useState=initial=>[initial,value=>states.push(value)];React.useRef=value=>({current:value});React.useCallback=callback=>callback;
+  router.useSearchParams=()=>[new URLSearchParams('state=unread&page=3'),next=>changes.push(new URLSearchParams(next))];
+  authHook.useAuth=()=>({token:'head-token'});
+  resources.useHeadResource=()=>({data:{items:[],pagination:{...pagination,page:3},unreadCount:2},onRetry:()=>refreshes++});
+  api.markHeadNotificationsRead=(token,id)=>{calls.push({token,id});return new Promise(resolve=>{finish=resolve;});};
+  const find=(node,predicate)=>{
+    if(!node||typeof node!=='object')return undefined;
+    if(predicate(node))return node;
+    for(const child of React.Children.toArray(node.props?.children)){const result=find(child,predicate);if(result)return result;}
+  };
+  try{
+    const filename=require.resolve('../src/pages/department_head/Notifications.tsx');
+    const cached=require.cache[filename];delete require.cache[filename];
+    const Module=require('module'),originalLoad=Module._load;
+    Module._load=function(name,...args){if(name==='react-router')return {...router,useSearchParams:()=>[new URLSearchParams('state=unread&page=3'),next=>changes.push(new URLSearchParams(next))]};return originalLoad.call(this,name,...args);};
+    let Component;try{Component=require(filename).default;}finally{require.cache[filename]=cached;Module._load=originalLoad;}
+    const tree=Component({});
+    const filters=find(tree,node=>node.type===NotificationFilters);
+    for(const value of ['all','unread','read']){filters.props.onChange(value);assert.equal(changes.at(-1).get('state'),value);assert.equal(changes.at(-1).has('page'),false);}
+    const markAll=find(tree,node=>node.props?.children==='Mark all as read');
+    markAll.props.onClick();markAll.props.onClick();assert.equal(calls.length,1,'duplicate clicks issue one mutation');
+    assert.deepEqual(calls[0],{token:'head-token',id:undefined});finish({updated:2,unreadCount:0});
+    await Promise.resolve();await Promise.resolve();
+    assert.equal(refreshes,1);assert.equal(changes.at(-1).get('page'),'1');
+    api.markHeadNotificationsRead=async()=>{throw new Error('Offline');};markAll.props.onClick();
+    await Promise.resolve();await Promise.resolve();assert(states.includes('Offline'));assert.equal(refreshes,1,'failed mutations do not refresh as successful');
+  }finally{
+    React.useState=old.state;React.useRef=old.ref;React.useCallback=old.callback;router.useSearchParams=old.params;authHook.useAuth=old.auth;resources.useHeadResource=old.resource;api.markHeadNotificationsRead=old.mark;
+  }
+});

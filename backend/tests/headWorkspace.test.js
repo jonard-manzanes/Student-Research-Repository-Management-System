@@ -45,6 +45,7 @@ before(async()=>{
   process.env.JWT_SECRET="head-integration-test-secret";
   const app=express();app.use(express.json());
   app.use("/api/head",require("../src/routes/headWorkspaceRoutes"));
+  app.use("/api/notifications",require("../src/routes/notificationRoutes"));
   app.use("/api/student/repository",require("../src/routes/studentRepositoryRoutes"));
   app.use("/api/manuscripts",require("../src/routes/manuscriptRoutes"));
   app.use("/api/adviser",require("../src/routes/adviserReviewRoutes"));
@@ -541,4 +542,26 @@ test('all five report types generate scoped paginated previews and complete matc
     const original=connection.execute;connection.execute=async function(sql,...args){if(sql.includes('leadAuthor'))throw new Error('private report SQL');return original.call(this,sql,...args);};
     try{const failed=await request('/api/head/reports?type=output');assert.equal(failed.response.status,500);assert(!JSON.stringify(failed.body).includes('private report SQL'));}finally{connection.execute=original;}
   }finally{await connection.query('DELETE FROM manuscripts WHERE id BETWEEN 9200 AND 9235');}
+});
+
+test('student and adviser notifications persist read state and enforce account and manuscript access',async()=>{
+  await connection.query("INSERT INTO notifications(user_id,manuscript_id,title,message,is_read) VALUES (1,101,'Student notice','Stored',0),(1,103,'Inaccessible','Private',0),(4,101,'Adviser notice','Stored',0),(4,103,'Inaccessible','Private',0)");
+  for(const [id,role] of [[1,'student'],[4,'adviser']]){
+    const identity=token(id,role),all=await request('/api/notifications?state=all',{},identity);
+    assert.equal(all.response.status,200);assert(all.body.data.items.some(item=>item.title=== (role==='student'?'Student notice':'Adviser notice')));
+    assert(!all.body.data.items.some(item=>item.title==='Inaccessible'));
+    const item=all.body.data.items.find(item=>item.title===(role==='student'?'Student notice':'Adviser notice'));
+    assert.equal((await request('/api/notifications/'+item.id+'/read',{method:'PATCH'},token(id===1?4:1,id===1?'adviser':'student'))).response.status,404);
+    assert.equal((await request('/api/notifications/'+item.id+'/read',{method:'PATCH'},identity)).body.data.updated,1);
+    assert.equal((await request('/api/notifications/'+item.id+'/read',{method:'PATCH'},identity)).body.data.updated,0);
+    await request('/api/notifications/read-all',{method:'PATCH'},identity);
+    assert.equal((await request('/api/notifications?state=unread',{},identity)).body.data.pagination.total,0);
+    assert((await request('/api/notifications?state=read',{},identity)).body.data.items.some(row=>row.id===item.id));
+    assert.equal((await request('/api/notifications?state=invalid',{},identity)).response.status,400);
+    assert.equal((await request('/api/notifications/-1/read',{method:'PATCH'},identity)).response.status,400);
+  }
+  assert.equal((await request('/api/notifications',{},null)).response.status,401);
+  assert.equal((await request('/api/notifications',{},token())).response.status,403);
+  await connection.execute('UPDATE users SET is_active=0 WHERE id=4');
+  try{assert.equal((await request('/api/notifications',{},token(4,'adviser'))).response.status,403);}finally{await connection.execute('UPDATE users SET is_active=1 WHERE id=4');}
 });
