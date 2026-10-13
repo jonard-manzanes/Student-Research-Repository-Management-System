@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '../ui';
 import { suggestManuscriptKeywords } from '../../services/manuscriptService';
 import type { KeywordSuggestionInput } from '../../types/manuscript';
 
 type Props = KeywordSuggestionInput & {
   token: string | null; keywords: string[]; disabled: boolean;
+  children?: ReactNode;
   onApply: (keywords: string[]) => void;
   onNotice: (notice: { kind: 'success' | 'error'; message: string }) => void;
 };
-export function KeywordSuggestions({ token, keywords, disabled, onApply, onNotice, ...input }: Props) {
+export function KeywordSuggestions({ token, keywords, disabled, children, onApply, onNotice, ...input }: Props) {
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const request = useRef<AbortController | null>(null);
@@ -28,7 +29,11 @@ export function KeywordSuggestions({ token, keywords, disabled, onApply, onNotic
   }
   const applied = (word: string) => keywords.some(value => value.toLowerCase() === word.toLowerCase());
   return <div className="keyword-suggestions" aria-busy={loading}>
-    <Button type="button" size="sm" variant="quiet" disabled={disabled || loading || !token || (!input.pdf && !input.manuscriptId)} onClick={() => void generate()}>{loading ? 'Suggesting…' : 'Suggest Keywords'}</Button>
+    <div className="submit-label-row ai-suggestion-label-row flex items-center justify-between">
+      <label htmlFor="keyword-input">Keywords</label>
+      <Button type="button" size="sm" variant="secondary" className="ai-suggestion-button" disabled={disabled || loading || !token || (!input.pdf && !input.manuscriptId)} onClick={() => void generate()}>{loading ? 'Suggesting…' : 'Suggest Keywords'}</Button>
+    </div>
+    {children}
     {suggestions.length > 0 && <>
       <span className="submit-field-hint">AI-Suggested Keywords · Review before applying.</span>
       <div className="keyword-suggestion-chips" aria-label="AI-suggested keywords">

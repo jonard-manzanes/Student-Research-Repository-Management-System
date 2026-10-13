@@ -445,7 +445,7 @@ export default function Submit_Manuscript() {
               {errors.title && <p id="manuscript-title-error" className="submit-field-error">{errors.title}</p>}
             </div>
 
-            <div className="submit-field submit-field-full">
+            <div className="submit-field submit-field-full submit-authors-field">
               <div className="submit-label-row">
                 <span className="submit-academic-label">Authors <span className="required-mark">*</span></span>
                 <span className="submit-field-hint">You are the primary author.</span>
@@ -454,7 +454,7 @@ export default function Submit_Manuscript() {
                 {authors.map((author, index) => (
                   <div className="author-row" key={author.id}>
                     <label className="author-role" htmlFor={`author-${author.id}`}>
-                      {index === 0 ? "Primary Author" : `Co-author ${index}`}
+                      {`Author ${index + 1}`}
                     </label>
                     {index === 0 ? <input id={`author-${author.id}`} value={studentName} readOnly /> : <select
                       id={`author-${author.id}`}
@@ -550,23 +550,12 @@ export default function Submit_Manuscript() {
 
           <div className="submit-fields-grid">
             <div className="submit-field submit-field-full">
-              <label htmlFor="keyword-input">Keywords</label>
-              {keywords.length > 0 && (
-                <div className="keyword-list" aria-label="Added keywords">
-                  {keywords.map((keyword) => (
-                    <span className="keyword-chip" key={keyword}>
-                      {keyword}
-                      <button
-                        type="button"
-                        aria-label={`Remove keyword ${keyword}`}
-                        onClick={() => setKeywords((current) => current.filter((item) => item !== keyword))}
-                      >
-                        ×
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
+              <KeywordSuggestions key={`${keywordContext}:${title}:${abstractText}`} token={token} title={title} abstract={abstractText} pdf={file ?? undefined} manuscriptId={savedFileName ? draftId ?? undefined : undefined}
+                keywords={keywords} disabled={isSaving || isSubmitting || isLoadingOptions || submitted}
+                onNotice={setNotice} onApply={values => {
+                  setKeywords(current => mergeResearchKeywords(current, values));
+                  setNotice({ kind: 'success', message: 'Keywords applied. You can remove or replace them before saving.' });
+                }}>
               <div className="keyword-entry">
                 <input
                   id="keyword-input"
@@ -583,17 +572,27 @@ export default function Submit_Manuscript() {
                 />
                 <Button type="button" variant="secondary" size="sm" onClick={addKeyword}>Add</Button>
               </div>
+              {keywords.length > 0 && (
+                <div className="keyword-list" aria-label="Added keywords">
+                  {keywords.map((keyword) => (
+                    <span className="keyword-chip" key={keyword}>
+                      {keyword}
+                      <button
+                        type="button"
+                        aria-label={`Remove keyword ${keyword}`}
+                        onClick={() => setKeywords((current) => current.filter((item) => item !== keyword))}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
               <span className="submit-field-hint">Press Enter or choose Add to create a keyword.</span>
-              <KeywordSuggestions key={`${keywordContext}:${title}:${abstractText}`} token={token} title={title} abstract={abstractText} pdf={file ?? undefined} manuscriptId={savedFileName ? draftId ?? undefined : undefined}
-                keywords={keywords} disabled={isSaving || isSubmitting || isLoadingOptions || submitted}
-                onNotice={setNotice} onApply={values => {
-                  setKeywords(current => mergeResearchKeywords(current, values));
-                  setNotice({ kind: 'success', message: 'Keywords applied. You can remove or replace them before saving.' });
-                }} />
+              </KeywordSuggestions>
             </div>
 
             <div className="submit-field submit-field-full">
-              <label htmlFor="manuscript-abstract">Abstract <span className="optional-mark">Optional</span></label>
               <AbstractSummarySuggestions key={`summary:${keywordContext}:${title}:${draftId}`} token={token} title={title} abstract={abstractText}
                 pdf={file ?? undefined} manuscriptId={savedFileName ? draftId ?? undefined : undefined}
                 disabled={isSaving || isSubmitting || isLoadingOptions || submitted} onNotice={setNotice} onApply={setAbstractText}>

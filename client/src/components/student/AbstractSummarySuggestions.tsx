@@ -52,9 +52,12 @@ export function AbstractSummarySuggestions({ token, disabled, children, onApply,
   }
 
   return <div className="abstract-summary-assistance">
-    <Button type="button" size="sm" variant="quiet" disabled={disabled || loading || !token || (!input.pdf && !input.manuscriptId)} onClick={() => void generate()}>
+    <div className="submit-label-row ai-suggestion-label-row flex items-center justify-between">
+      <label htmlFor="manuscript-abstract">Abstract <span className="optional-mark">Optional</span></label>
+    <Button type="button" size="sm" variant="secondary" className="ai-suggestion-button" disabled={disabled || loading || !token || (!input.pdf && !input.manuscriptId)} onClick={() => void generate()}>
       {loading ? 'Suggesting summary…' : 'Suggest Summary'}
     </Button>
+    </div>
     {children}
     {loading && <span className="submit-field-hint" role="status">Reading manuscript content and generating a summary…</span>}
     {suggestion && <section className="abstract-summary-preview" aria-label="AI-assisted abstract summary suggestion">
