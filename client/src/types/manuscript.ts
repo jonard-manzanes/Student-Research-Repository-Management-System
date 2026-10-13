@@ -43,6 +43,7 @@ export type SubmissionOptions = {
   departments: DepartmentOption[];
   programs: ProgramOption[];
   advisers: AdviserOption[];
+  adviserAssignment: import('./adviserAssignment').StudentAdviserStatus;
 };
 
 export type ManuscriptSubmissionResponse = {

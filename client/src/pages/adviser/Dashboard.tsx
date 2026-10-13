@@ -35,12 +35,12 @@ export default function AdviserDashboard() {
           <span className="role-summary-helper">{stat.helper}</span>
         </Card>)}
       </div>
-      <Card className="role-card">
+      <section className="adviser-dashboard-queue-section" aria-labelledby="adviser-review-queue-title">
         <div className="adviser-dashboard-queue-header">
-          <h2 className="adviser-dashboard-section-title">Manuscripts Requiring Review</h2>
+          <h2 id="adviser-review-queue-title" className="adviser-dashboard-section-title">Manuscripts Requiring Review</h2>
           {data.manuscripts.length > 5 && <Link className="student-text-link" to="/adviser/reviews">View all</Link>}
         </div>
-        {!data.manuscripts.length ? <WorkspaceEmptyState title="No manuscripts awaiting review" description="You have no manuscripts requiring adviser review." /> :
+        {!data.manuscripts.length ? <Card><WorkspaceEmptyState title="No manuscripts awaiting review" description="You have no manuscripts requiring adviser review." /></Card> :
           <ul className="adviser-dashboard-queue">
             {reviewQueue.map(manuscript => <li key={manuscript.id}>
               <Link className="adviser-dashboard-review" to={"/adviser/reviews/" + manuscript.id}>
@@ -53,7 +53,7 @@ export default function AdviserDashboard() {
               </Link>
             </li>)}
           </ul>}
-      </Card>
+      </section>
     </>}
   </WorkspacePage>;
 }

@@ -21,8 +21,9 @@ async function summary(adviserId, connection) {
       (SELECT COUNT(*) FROM users student WHERE student.role = 'student' AND student.is_active = 1 AND (
         EXISTS (SELECT 1 FROM manuscripts m WHERE m.adviser_id = ? AND m.student_id = student.id)
         OR EXISTS (SELECT 1 FROM manuscript_members mm INNER JOIN manuscripts m ON m.id = mm.manuscript_id
-                   WHERE m.adviser_id = ? AND mm.student_id = student.id))) AS assignedStudents`,
-    [adviserId, adviserId, adviserId, adviserId, adviserId, adviserId],
+                   WHERE m.adviser_id = ? AND mm.student_id = student.id)
+        OR EXISTS (SELECT 1 FROM student_adviser_assignments sa WHERE sa.adviser_id=? AND sa.student_id=student.id AND sa.ended_at IS NULL))) AS assignedStudents`,
+    [adviserId, adviserId, adviserId, adviserId, adviserId, adviserId, adviserId],
   );
   return Object.fromEntries(Object.entries(rows[0]).map(([key, value]) => [key, Number(value)]));
 }

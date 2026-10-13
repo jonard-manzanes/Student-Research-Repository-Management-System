@@ -79,6 +79,7 @@ export type AdviserDashboardData = {
 };
 
 export type AdviserAdvisee = {
+  is_assigned?: boolean;
   id: number;
   name: string;
   program_name: string | null;

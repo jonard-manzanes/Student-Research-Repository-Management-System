@@ -1,5 +1,5 @@
 const manuscriptModel = require("../models/manuscriptModel");
-const { uploadPdf } = require("../services/r2Service");
+const { uploadPdf, deletePdf } = require("../services/r2Service");
 const { randomUUID } = require("node:crypto");
 
 const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024;
@@ -117,13 +117,6 @@ async function saveManuscript(req, res, status) {
     return res.status(400).json({ success: false, message: "Each student author may be selected only once." });
   }
 
-  if (status === "submitted" && !adviserId) {
-    return res.status(400).json({
-      success: false,
-      message: "Select an adviser from your department.",
-    });
-  }
-
   if (req.body.manuscriptId && !manuscriptId) {
     return res.status(400).json({ success: false, message: "Invalid draft identifier." });
   }
@@ -143,13 +136,19 @@ async function saveManuscript(req, res, status) {
     }
   }
 
+  let uploadedKey = null;
   try {
+    if (status === 'submitted') {
+      const assignment = await require('../services/adviserAssignmentService').status(req.user.id);
+      if (!assignment.canSubmit) return res.status(409).json({ success: false, message: 'An approved research adviser assignment is required before submission.' });
+    }
     let fileName = null;
     let fileUrl = null;
     if (req.file) {
       fileName = String(req.file.originalname || "manuscript.pdf");
       const objectKey = `students/${req.user.id}/manuscripts/${randomUUID()}.pdf`;
       fileUrl = await uploadPdf(req.file, objectKey);
+      uploadedKey = objectKey;
     }
 
     const savedManuscriptId = await manuscriptModel.saveManuscript({
@@ -177,6 +176,9 @@ async function saveManuscript(req, res, status) {
       },
     });
   } catch (error) {
+    if (uploadedKey && deletePdf) {
+      try { await deletePdf(uploadedKey); } catch (cleanupError) { console.error('Cleaning up rejected manuscript upload failed:', cleanupError.code || 'storage error'); }
+    }
     if (error.statusCode) {
       return res.status(error.statusCode).json({ success: false, message: error.message });
     }

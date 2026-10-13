@@ -60,14 +60,12 @@ export default function My_Manuscript() {
           setQuery(current => ({ ...current, search: searchInput.trim(), page: 1 }));
         }}>
           <div className="submit-field">
-            <label htmlFor="manuscript-search">Search by title</label>
-            <input id="manuscript-search" type="search" value={searchInput} maxLength={200}
+            <input id="manuscript-search" type="search" aria-label="Search by title" value={searchInput} maxLength={200}
               placeholder="Enter a manuscript title" onChange={event => setSearchInput(event.target.value)} />
           </div>
           <div className="manuscript-sort-filter-row">
           <div className="submit-field">
-            <label htmlFor="manuscript-sort">Sort manuscripts</label>
-            <select id="manuscript-sort" value={query.sort} onChange={event => {
+            <select id="manuscript-sort" aria-label="Sort manuscripts" value={query.sort} onChange={event => {
               const selected = sorts.find(sort => sort.value === event.target.value);
               if (selected) setQuery(current => ({ ...current, sort: selected.value, page: 1 }));
             }}>

@@ -24,7 +24,7 @@ export function dismissNotification(id: number, notify = true) {
   emit();
   if (notify) callbacks?.forEach(callback => callback());
 }
-export function showNotification(kind: NotificationKind, message: string, onDismiss?: () => void) {
+export function showNotification(kind: NotificationKind, message: string, onDismiss?: () => void, duration = notificationDurations[kind]) {
   const text = message.trim();
   if (!text) return null;
   const existing = notifications.find(item => item.kind === kind && item.message === text);
@@ -32,7 +32,7 @@ export function showNotification(kind: NotificationKind, message: string, onDism
   if (!existing) {
     notifications = [...notifications, { id, kind, message: text }];
     emit();
-    timers.set(id, setTimeout(() => dismissNotification(id), notificationDurations[kind]));
+    timers.set(id, setTimeout(() => dismissNotification(id), duration));
   }
   if (onDismiss) {
     const callbacks = dismissCallbacks.get(id) ?? new Set<() => void>();
@@ -48,4 +48,19 @@ export function releaseNotification(id: number, callback: () => void) {
 }
 export function clearNotifications() {
   for (const item of notifications) dismissNotification(item.id, false);
+}
+// One-shot marker set on sign-in so login-only notices are not repeated on reloads or re-renders.
+const loginNoticeKey = "pendingLoginNotice";
+export function markLoginNotice(pending: boolean) {
+  try {
+    if (pending) window.sessionStorage.setItem(loginNoticeKey, "1");
+    else window.sessionStorage.removeItem(loginNoticeKey);
+  } catch { /* Login notices are optional. */ }
+}
+export function consumeLoginNotice() {
+  try {
+    if (window.sessionStorage.getItem(loginNoticeKey) !== "1") return false;
+    window.sessionStorage.removeItem(loginNoticeKey);
+    return true;
+  } catch { return false; }
 }

@@ -25,6 +25,7 @@ Run `npm install` in `backend/`. Copy `.env.example` to `.env` and configure:
 | DB_HOST, DB_PORT | MySQL host and port; port defaults to 3306 |
 | DB_USER, DB_PASSWORD, DB_NAME | MySQL credentials and existing database |
 | JWT_SECRET | Secret for one-hour signed access tokens |
+| ADVISER_CODE_SECRET | Optional stable secret for AES-GCM join-code encryption; falls back to JWT_SECRET. Keep it private and stable across restarts. |
 | R2_ACCOUNT_ID, R2_ENDPOINT | R2 account identifier and S3 endpoint |
 | R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME | Private object storage credentials and bucket |
 
@@ -34,9 +35,9 @@ Use `npm run dev` for nodemon or `npm start` for the server. There is no backend
 
 The existing schema is recorded in `research_repository_system`. It is a SQL dump containing DROP statements: do not import it into a database containing records you want to preserve.
 
-Tables: users, departments, programs, manuscripts, manuscript_members, manuscript_versions, reviews, revision_requests, notifications, activity_logs, similarity_reports.
+Tables: users, departments, programs, manuscripts, manuscript_members, manuscript_versions, reviews, revision_requests, notifications, activity_logs, similarity_reports, adviser_join_codes, adviser_join_requests, student_adviser_assignments, adviser_join_rate_limits.
 
-No migration or persistent schema change was introduced by the student integration. Manuscript academic metadata comes from the lead student's current program and department, following the existing model; it is not a manuscript-specific historical snapshot.
+Run `npm run migrate:adviser-assignments` before starting this version. The additive, idempotent migration creates join-code, request, assignment-history and persistent rate-limit tables with foreign keys and unique generated keys for one active code per adviser, one pending request per student and one active assignment per student. It does not infer approved assignments from old manuscripts or change existing records. Students with historical manuscripts still need an explicit approval or Department Head assignment for new submissions. Manuscript academic metadata comes from the lead student's current program and department; it is not a manuscript-specific historical snapshot.
 
 ## Folder structure
 
@@ -81,7 +82,7 @@ Existing adviser endpoints require role `adviser`, assignment to that adviser, a
 
 ## API overview
 
-Submission selection validation: `GET /api/manuscripts/options` returns active advisers only from the authenticated active student's stored department, without a program restriction. Its response shape is unchanged; missing department means an empty `advisers` array. `POST /api/manuscripts/drafts` and `POST /api/manuscripts` require Author 1 (`authorIds[0]`, when supplied for a draft) to match the authenticated student, reject duplicate or non-student/inactive author IDs, and verify adviser role, active status and department against the locked student database row. Submitted manuscripts require author IDs; drafts with omitted authors retain the authenticated lead. Client-supplied department IDs must match the stored department and cannot override it. Invalid selections return 400 and inactive submitting accounts return 403. Program/department relationship validation remains in place, but an adviser may belong to a different program in the same department. `GET /api/manuscripts/:id` now returns members with the lead first and remaining authors in stored membership order. Routes, response fields, workflow and schema are unchanged.
+Submission validation: `GET /api/manuscripts/options` returns the student's `adviserAssignment` status alongside existing academic options. Author 1 must match the authenticated student; duplicate or inactive/nonstudent coauthors are rejected. Program and department always come from the student's registered profile. The server derives adviser ownership from the student's active approved assignment and ignores client-supplied adviser IDs. New submissions require an active same-department adviser; drafts can be saved without one. A coauthor with a different active adviser assignment causes a 409 conflict directing students to the Department Head. Different programs within the same department are permitted. Existing manuscripts and revision review stages retain their recorded reviewers.
 
 | Method | Full path | Description | Auth / role |
 |---|---|---|---|
@@ -91,6 +92,16 @@ Submission selection validation: `GET /api/manuscripts/options` returns active a
 | POST | /api/auth/login | Sign in | Public |
 | GET | /api/auth/me | Current active user | Bearer; any existing role |
 | GET | /api/manuscripts/options | Students, departments, programs, advisers, current student | Bearer; active student |
+| GET | /api/adviser-assignments/student | Own assignment/request status | Bearer; active student |
+| POST | /api/adviser-assignments/student/requests | Submit a join request | Bearer; active student; rate-limited |
+| GET | /api/adviser-assignments/adviser | Own active code and pending requests | Bearer; active adviser |
+| POST | /api/adviser-assignments/adviser/code | Generate own code | Bearer; active adviser |
+| POST | /api/adviser-assignments/adviser/code/regenerate | Replace own code | Bearer; active adviser |
+| DELETE | /api/adviser-assignments/adviser/code | Revoke own code | Bearer; active adviser |
+| POST | /api/adviser-assignments/adviser/requests/:id/:decision | Approve or reject own pending request | Bearer; active adviser |
+| GET | /api/adviser-assignments/head | Department advisers, students and pending requests | Bearer; active department head |
+| GET | /api/adviser-assignments/head/students/:studentId | Current assignment and active manuscripts | Bearer; own department head |
+| PUT | /api/adviser-assignments/head/students/:studentId | Assign, reassign or remove a student assignment | Bearer; own department head |
 | POST | /api/manuscripts/drafts | Create or update an owned draft | Bearer; student |
 | POST | /api/manuscripts/:id/revisions | Resubmit a manuscript awaiting revision before its deadline | Bearer; active student / owner or research member |
 | POST | /api/manuscripts | Initial submission or submission of an owned draft | Bearer; student |
@@ -192,7 +203,7 @@ Student read errors: 400 invalid query/ID; 401 missing, invalid or expired token
 - keywords: JSON string array or comma-separated text.
 - authorIds: JSON array of positive active student IDs; submission requires at least one author. Owner is always included.
 - departmentId, programId: optional profile consistency checks. The server derives both IDs from the authenticated active student row locked in the transaction; supplied mismatches return 400. Both assignments must exist and the program must belong to the assigned department for drafts and submissions. Missing/inconsistent assignments direct the student to contact the administrator. Saving never modifies academic profile assignments.
-- adviserId: required for submission; when provided must be an active adviser in the student's assigned department. Advisers from other programs in the same department are allowed.
+- adviserId: ignored for ownership. The server uses the submitting student's approved active assignment. Submissions without a usable assignment or with conflicting coauthor assignments return 409. Drafts without an assignment save a null adviser.
 - manuscriptId: optional owned draft ID. Providing it updates that draft rather than creating a second manuscript.
 - pdf: at most one PDF, max 50 MB. Required for new submissions. A saved draft may be submitted without uploading the PDF again only if version 1 already has a saved file.
 
@@ -200,9 +211,9 @@ Saving without a new file retains the saved PDF. Submission still performs owner
 ```json
 { "success": true, "message": "Draft saved successfully.", "data": { "manuscriptId": 12, "fileName": null, "fileUrl": null } }
 ```
-Creation returns 201; updating an existing draft returns 200. Existing upload responses may include storage URLs; the new read endpoints do not. Errors: 400 validation/upload failure, 401 token failure, 403 nonstudent, 404 draft absent/not owned/not editable, 500 database/storage failure.
+Creation returns 201; updating an existing draft returns 200. Existing upload responses may include storage URLs; the new read endpoints do not. Errors: 400 validation/upload failure, 401 token failure, 403 nonstudent, 404 draft absent/not owned/not editable, 409 assignment/conflicting-coauthor failure, 500 database/storage failure. Missing approval is checked before uploading to storage and repeated in the save transaction. New objects are cleaned up if saving fails.
 
-`GET /api/manuscripts/options` returns `{ success: true, data: { student, students, departments, programs, advisers } }`. No request parameters/body. Errors: 401, 403, 500.
+`GET /api/manuscripts/options` returns `{ success: true, data: { student, students, departments, programs, advisers, adviserAssignment } }`. No request parameters/body. Errors: 401, 403, 500.
 
 ## Existing adviser endpoints and workflow
 
@@ -221,6 +232,42 @@ Login JSON: valid email ending in @evsu.edu.ph and nonempty password. Returns su
 Current-user GET: no body/parameters. Returns success, message, data.user; 401 missing/invalid/inactive session or 500 server error. Safe user fields: id, first_name, last_name, email, role, is_active, created_at, updated_at.
 
 Health GET returns a message. The existing database check returns success/data with SELECT 1, or a 500 database connection error.
+
+## Adviser join codes and student assignments
+
+Run `npm run migrate:adviser-assignments` against the configured database before using these endpoints. The migration has no backfill and leaves historical manuscripts/review decisions intact. No new npm dependency is used: generation, hashing and authenticated encryption use `node:crypto`. Codes have the form `ADV-` followed by 16 random uppercase hexadecimal characters (64 bits). A unique SHA-256 hash supports lookup; AES-256-GCM ciphertext allows only the authenticated adviser to retrieve their current code. Never log or publish raw codes. Set a stable `ADVISER_CODE_SECRET` for deployment; if omitted, encryption derives from `JWT_SECRET`. Changing the encryption secret makes old ciphertext unreadable, so revoke/regenerate affected codes through the adviser mutation endpoints after a key change.
+
+All endpoints below are under `/api/adviser-assignments`, require a bearer token and verify the actor's current active database role. Responses use `{ success: true, data }`, `Cache-Control: no-store`. Client-supplied actor IDs, roles and departments never determine scope. Common failures: 400 malformed input, 401 missing/invalid/expired token, 403 wrong/inactive role or department, 404 unavailable request, 409 stale/duplicate/conflicting state, 429 too many join attempts, 500 sanitized database/configuration failures.
+
+| Endpoint | Request | Successful data / behavior |
+|---|---|---|
+| `GET /student` | No parameters/body | `{ status, assignment, request, canSubmit }`; status is assigned, pending, rejected or unassigned. An inactive/moved adviser leaves an existing assignment visible but `canSubmit: false`. |
+| `POST /student/requests` | `{ "code": "ADV-0123456789ABCDEF" }` | 201 with updated student status. Trimmed/case-normalized code must be active/unexpired; same department required; different programs allowed. Assigned students or students with a pending request receive 409. |
+| `GET /adviser` | No parameters/body | `{ code: { id, code, expires_at } \| null, pendingRequests: [...] }` for the authenticated adviser only. Requests include student/adviser IDs/names, program/department names and created_at. |
+| `POST /adviser/code` | Optional `{ "expiresOn": "YYYY-MM-DD" }` | 201 `{ id, code, expires_at }`; existing active code returns 409. Missing/empty expiry means no expiration. Expiry includes the end of the selected Philippine calendar day and is stored/compared in UTC. |
+| `POST /adviser/code/regenerate` | Same optional expiry | 201 new code; previous code immediately revoked in the same transaction. |
+| `DELETE /adviser/code` | No body | `{ revoked: boolean }`; safe to repeat. |
+| `POST /adviser/requests/:id/:decision` | Positive request ID; decision `approve` or `reject`; empty JSON body | `{ id, status }`. Only the request's adviser may review a pending request. Approval verifies current department/active roles and creates the approved assignment atomically. Replays return 409 and produce no duplicate notifications. |
+| `GET /head` | No parameters/body | `{ advisers, students, pendingRequests }` within the Head's department. Students include assignment_id/adviser_id/adviser_name or null. No code is exposed. |
+| `GET /head/students/:studentId` | Positive student ID | `{ student, assignment, activeManuscripts }`, own department only. |
+| `PUT /head/students/:studentId` | `{ adviserId: number \| null, expectedAssignmentId: number \| null, reason: string, reviewHandling?: "retain-existing", acknowledgedManuscriptIds?: number[] }` | Updated student status. Null adviserId removes the assignment. Reason must have 5–1,000 characters. expectedAssignmentId must match current state. Active manuscripts require explicit retain-existing handling and acknowledgment of every currently active manuscript ID. |
+
+Head conflict response example:
+```json
+{ "success": false, "message": "Review and explicitly retain the existing manuscript reviewers before changing this assignment.", "data": { "activeManuscripts": [{ "id": 44, "title": "Existing Research", "adviser_id": 11, "status": "under_adviser_review" }] } }
+```
+
+Reassignment closes the previous assignment history row and creates a new row (or removes it), cancels an outstanding pending request, records actor/reason/old and new adviser/retained manuscript IDs in activity_logs, and notifies the student and affected advisers. Existing manuscript adviser_id, department_head_id, review stages, versions, decisions, revision requests and deadlines are not rewritten. The new assignment controls future initial submissions; existing resubmissions still go to their recorded responsible reviewer. Coauthors with a different active assignment block new submission with 409; unassigned coauthors remain allowed under existing membership rules.
+
+Join attempts are limited to ten per authenticated student per ten-minute UTC window in `adviser_join_rate_limits`, including malformed/invalid codes. The limit persists across restarts and server instances; rejection returns 429 with `Retry-After: 600`. Database-generated unique keys and user/request locks protect concurrent joins and approvals; transient deadlocks are retried up to three attempts. Notifications and activity records are committed with successful state transitions so retries cannot duplicate them. Revoking/regenerating codes blocks new joins but does not silently cancel already pending requests.
+
+Verification: `node --test tests/adviserAssignments.test.js` uses a uniquely named disposable MySQL database and real concurrent connections. It covers code lifecycle, different programs/departments, pending/approved/rejected states, ownership/role checks, simultaneous requests/approvals, notification deduplication, forged adviser IDs, missing approval, coauthor conflicts, Head reassignment/removal, stale acknowledgment, retained review/version records, persistent rate limits and sanitized database errors. The configured application's records are not used as test fixtures.
+
+Backend file map for this feature:
+
+- Created: `scripts/migrateAdviserAssignments.js`, `src/routes/adviserAssignmentRoutes.js`, `src/controllers/adviserAssignmentController.js`, `src/models/adviserAssignmentModel.js`, `src/validators/adviserAssignmentValidation.js`, `src/middleware/adviserJoinRateLimit.js`, `src/services/adviserAssignmentService.js`, `src/services/adviserAssignmentTransaction.js`, `src/services/adviserJoinCodeService.js`, `tests/adviserAssignments.test.js`.
+- Modified: `src/server.js`, `src/controllers/manuscriptController.js`, `src/models/manuscriptModel.js`, `src/models/adviserDashboardModel.js`, `src/services/adviserAdviseeService.js`, `tests/studentManuscripts.test.js`, `tests/headWorkspace.test.js`, `package.json`, `.env.example`, `README.md`.
+- Frontend file map and page integration details are in `../client/README.md`.
 
 ## File uploads and error handling
 
@@ -269,9 +316,9 @@ Verification: all 15 backend database integration tests and all 46 client tests 
 
 Requires a valid adviser bearer token and an active adviser database account. No path/query parameters or request body. The signed token determines adviser identity; supplied adviserId parameters do not change scope. Responses use the existing success/data envelope with private, no-store caching.
 
-`data` contains total (distinct assigned students) and students. Each student has id, name, program_name, department_name and manuscripts. Each manuscript has id, title, status, latest_version (nullable), and author_role (lead or member). Program/department belong to that student; group authors are not assigned the lead author's program. latest_version is joined through manuscripts.current_version to the actual manuscript_versions row and remains null when no version exists. No private file URLs or unrelated student fields are returned.
+`data` contains total (distinct students) and students. Each student has id, name, program_name, department_name, is_assigned and manuscripts. Current assignments include students without manuscripts (`manuscripts: []`). Historical manuscript authors remain accessible for existing review responsibilities and have `is_assigned: false` when no current assignment exists. Each manuscript has id, title, status, latest_version (nullable), and author_role (lead or member). Program/department belong to that student; group authors are not assigned the lead author's program. No private file URLs or unrelated student fields are returned.
 
-A single association query retrieves active student lead authors and manuscript members on manuscripts whose current adviser_id matches the authenticated adviser, across all statuses. EXISTS avoids duplicate lead/member associations, and the service groups multiple manuscripts into one student record. Active-adviser validation and associations share a repeatable-read transaction. Counts match Adviser Dashboard Assigned Students. No student/adviser assignment table exists: the backend cannot establish an assigned student without a manuscript relationship, and does not infer assignment from shared program or department. No schema changes were made.
+The service merges current approved assignments with active student lead/member associations on manuscripts whose adviser_id matches the authenticated adviser. EXISTS and identity grouping avoid duplicate students/manuscripts. Active-adviser validation and both reads share a repeatable-read transaction. Adviser Dashboard Assigned Students counts the same union. Assignment changes do not rewrite historical manuscript ownership.
 
 Empty response: `{ "success": true, "data": { "total": 0, "students": [] } }`. Missing academic fields are null; manuscripts are arrays. Errors: 401 missing/invalid/expired token; 403 wrong role or missing/inactive adviser; 500 unexpected database failure through the central sanitized handler. Example error: `{ "success": false, "message": "An active adviser account is required." }`. Decision mutations retain their under_adviser_review restriction. Assigned revision_required manuscript details/current PDFs are also readable for deadline management.
 

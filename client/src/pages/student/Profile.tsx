@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Button, Card, ErrorState, LoadingState, Modal } from "../../components/ui";
 import { StudentPage, StudentSection } from "../../components/student/StudentUI";
 import { useAuth } from "../../hooks/useAuth";
@@ -14,6 +14,10 @@ export default function StudentProfile() {
     return getManuscriptSubmissionOptions(token, signal);
   }, [token]);
   const { data, isLoading, error, refresh } = useStudentResource(load);
+  useEffect(() => {
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, 30000);
+    return () => window.clearInterval(timer);
+  }, [refresh]);
   const academicData = data?.student.id === user?.id ? data : null;
   const program = academicData?.programs.find(item => item.id === academicData.student.program_id);
   const department = academicData?.departments.find(item => item.id === academicData.student.department_id);
@@ -46,7 +50,8 @@ export default function StudentProfile() {
             <dl className="student-profile-details">
               <div><dt>Program</dt><dd>{program?.name || "Not available"}</dd></div>
               <div><dt>Department</dt><dd>{department?.name || "Not available"}</dd></div>
-              <div><dt>Assigned adviser</dt><dd>Not available in your profile</dd></div>
+              <div><dt>Research Adviser</dt><dd>{academicData?.adviserAssignment.assignment?.adviser_name || (academicData?.adviserAssignment.status === 'pending' ? 'Pending Approval' : 'Not Assigned')}</dd></div>
+              <div><dt>Adviser Assignment Status</dt><dd>{academicData?.adviserAssignment.status === 'assigned' ? 'Assigned' : academicData?.adviserAssignment.status === 'pending' ? 'Pending Approval' : 'Not Assigned'}</dd></div>
             </dl>
           )}
         </StudentSection>

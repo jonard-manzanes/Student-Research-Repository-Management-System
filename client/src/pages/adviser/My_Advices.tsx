@@ -9,6 +9,7 @@ import type { AdviseeStatusFilter } from "../../types/adviserReview";
 import { filterAdviserAdvisees, groupAssignedStudents } from "../../utils/adviserAdvisees";
 import { manuscriptReviewStages, manuscriptStatusLabels, manuscriptStatusTone } from "../../utils/studentManuscript";
 import "./my-advisees.css";
+import { AdviserAssignmentManagement } from '../../components/workspace/AdviserAssignmentManagement';
 
 const statuses: { value: AdviseeStatusFilter; label: string }[] = [
   { value: "all", label: "All statuses" },
@@ -39,7 +40,8 @@ export default function My_Advices() {
   const matchingStudents = filterAdviserAdvisees(students, search, status);
   const manuscriptCount = new Set(matchingStudents.flatMap(student => student.manuscripts.map(manuscript => manuscript.id))).size;
   const filtered = Boolean(search.trim() || status !== "all");
-  return <WorkspacePage title="My Advisees" description="View your assigned students and their manuscript progress.">
+  return <WorkspacePage title="My Advisees" description="View your assigned students and their manuscript progress."
+    action={<AdviserAssignmentManagement />}>
     <Card className="advisee-controls">
       <form className="advisee-control-grid" role="search" onSubmit={event => event.preventDefault()}>
         <div className="submit-field"><label htmlFor="advisee-search">Search students or manuscripts</label>
@@ -63,6 +65,7 @@ export default function My_Advices() {
             <div className="advisee-students-heading">
               <h2>{student.name || "Student name unavailable"}</h2>
               <p className="advisee-program">{student.program_name || "Program unavailable"}</p>
+              {student.is_assigned !== undefined && <p className="submit-field-hint">{student.is_assigned ? 'Current adviser assignment' : 'Existing manuscript association'}</p>}
             </div>
             <p className="advisee-student-count">{student.manuscripts.length} manuscript{student.manuscripts.length === 1 ? "" : "s"}</p>
           </header>

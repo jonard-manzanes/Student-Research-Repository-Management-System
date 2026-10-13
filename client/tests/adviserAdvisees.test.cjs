@@ -13,6 +13,7 @@ const { renderToStaticMarkup } = require('react-dom/server');
 const { MemoryRouter, Routes, Route } = require('react-router');
 const { AuthContext } = require('../src/contexts/AuthContextStore.ts');
 const resources = require('../src/hooks/useStudentResource.ts');
+const assignments = require('../src/components/workspace/AdviserAssignmentManagement.tsx');
 const Advisees = require('../src/pages/adviser/My_Advices.tsx').default;
 const { filterAdviserAdvisees, collectAssignedManuscripts, filterAssignedManuscripts, groupAssignedStudents } = require('../src/utils/adviserAdvisees.ts');
 const api = require('../src/services/adviserReviewService.ts');
@@ -32,11 +33,13 @@ const students = [
 ];
 function render(data = { total: students.length, students }, path = '/adviser/advisees', resource = {}) {
   const original = resources.useStudentResource;
+  const originalManagement = assignments.AdviserAssignmentManagement;
+  assignments.AdviserAssignmentManagement = () => null; // Assignment controls have their own resource/tests.
   resources.useStudentResource = () => ({ data, isLoading: false, error: '', refresh() {}, ...resource });
   try { return renderToStaticMarkup(React.createElement(MemoryRouter, { initialEntries: [path] },
     React.createElement(AuthContext.Provider, { value: { token: 'adviser-token' } },
       React.createElement(Routes, null, React.createElement(Route, { path: '/adviser/advisees/:studentId?', element: React.createElement(Advisees) }))))); }
-  finally { resources.useStudentResource = original; }
+  finally { resources.useStudentResource = original; assignments.AdviserAssignmentManagement = originalManagement; }
 }
 test('My Advisees groups unique students with compact linked manuscripts and accurate dot-separated counts', () => {
   const markup = render();

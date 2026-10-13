@@ -19,6 +19,7 @@ app.use("/api/adviser", adviserReviewRoutes);
 app.use("/api/head", require("./routes/headWorkspaceRoutes"));
 app.use("/api/notifications", require("./routes/notificationRoutes"));
 app.use("/api/student/repository", require("./routes/studentRepositoryRoutes"));
+app.use("/api/adviser-assignments", require("./routes/adviserAssignmentRoutes"));
 
 app.use((error, req, res, next) => {
   if (error instanceof multer.MulterError) {

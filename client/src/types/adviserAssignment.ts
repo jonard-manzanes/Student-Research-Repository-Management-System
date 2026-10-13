@@ -1,0 +1,17 @@
+export type AdviserAssignment = { id: number; student_id: number; adviser_id: number; assigned_at: string;
+  adviser_name: string; department_id: number | null; department_name: string | null };
+export type AdviserJoinRequest = { id: number; student_id: number; adviser_id: number; status: 'pending' | 'approved' | 'rejected' | 'cancelled';
+  created_at: string; adviser_name: string; department_name: string | null };
+export type StudentAdviserStatus = { status: 'assigned' | 'pending' | 'rejected' | 'unassigned'; assignment: AdviserAssignment | null;
+  request: AdviserJoinRequest | null; canSubmit: boolean };
+export type PendingAdviserRequest = { id: number; student_id: number; adviser_id: number; created_at: string; student_name: string;
+  adviser_name: string; program_name: string | null; department_name: string | null };
+export type AdviserJoinCode = { id: number; code: string; expires_at: string | null };
+export type AdviserAssignmentOverview = { code: AdviserJoinCode | null; pendingRequests: PendingAdviserRequest[] };
+export type HeadAssignmentStudent = { id: number; name: string; program_name: string | null; assignment_id: number | null;
+  adviser_id: number | null; adviser_name: string | null };
+export type HeadAssignmentOverview = { advisers: { id: number; name: string }[]; students: HeadAssignmentStudent[]; pendingRequests: PendingAdviserRequest[] };
+export type AssignmentManuscript = { id: number; title: string; status: string; adviser_id: number | null };
+export type HeadAssignmentDetail = { assignment: AdviserAssignment | null; activeManuscripts: AssignmentManuscript[] };
+export type ReassignmentInput = { adviserId: number | null; expectedAssignmentId: number | null; reason: string;
+  reviewHandling?: 'retain-existing'; acknowledgedManuscriptIds?: number[] };

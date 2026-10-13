@@ -9,6 +9,7 @@ require.extensions['.css'] = () => {};
 const React = require('react');
 const Module = require('node:module');
 const auth = require('../src/hooks/useAuth.ts');
+const assignmentHook = require('../src/hooks/useAdviserAssignment.ts');
 const originalLoad = Module._load;
 Module._load = function(request, ...args) {
   if (request === 'react-router') return { ...originalLoad.call(this, request, ...args), useSearchParams: () => [new URLSearchParams(), () => {}] };
@@ -17,6 +18,7 @@ Module._load = function(request, ...args) {
 const Page = require('../src/pages/student/Submit_Manuscript.tsx').default;
 Module._load = originalLoad;
 const options = {
+  adviserAssignment: { status: 'assigned', canSubmit: true, request: null, assignment: { id: 11, student_id: 17, adviser_id: 202, adviser_name: 'Other Program', department_id: 6, department_name: 'Recorded department' } },
   student: { id: 17, department_id: 6, program_id: 7 },
   students: [{ id: 17, first_name: 'Signed-in', last_name: 'Student' }, { id: 18, first_name: 'Second', last_name: 'Author' }],
   departments: [{ id: 6, name: 'Recorded department' }], programs: [{ id: 7, department_id: 6, name: 'Recorded program', code: 'TEST' }],
@@ -32,10 +34,11 @@ function find(tree, predicate) {
   for (const child of React.Children.toArray(tree.props.children)) { const match = find(child, predicate); if (match) return match; }
 }
 function withPage(settings, run) {
-  const originals = { auth: auth.useAuth, state: React.useState, ref: React.useRef, effect: React.useEffect };
+  const originals = { auth: auth.useAuth, state: React.useState, ref: React.useRef, effect: React.useEffect, assignment: assignmentHook.useAdviserAssignment };
   auth.useAuth = () => ({ token: 'selection-test', user: { id: 17, first_name: 'Signed-in', last_name: 'Student' } });
   const state = [];
-  Object.assign(state, { 6: '202', 7: settings });
+  Object.assign(state, { 6: settings });
+  assignmentHook.useAdviserAssignment = () => ({ data: settings.adviserAssignment, error: '', isLoading: false, refresh() {} });
   let index = 0;
   React.useState = initial => {
     const slot = index++;
@@ -45,7 +48,7 @@ function withPage(settings, run) {
   React.useRef = () => ({ current: null });
   React.useEffect = () => {};
   const render = () => { index = 0; return Page(); };
-  const restore = () => { auth.useAuth = originals.auth; React.useState = originals.state; React.useRef = originals.ref; React.useEffect = originals.effect; };
+  const restore = () => { auth.useAuth = originals.auth; React.useState = originals.state; React.useRef = originals.ref; React.useEffect = originals.effect; assignmentHook.useAdviserAssignment = originals.assignment; };
   try {
     const result = run(render, state);
     if (result?.then) return result.finally(restore);
@@ -70,31 +73,32 @@ test('Author 1 uses authenticated identity and is read-only; coauthors cannot du
     assert.deepEqual(state[3].map(author => author.userId), ['17', '18']);
   });
 });
-test('academic assignments are read-only and advisers include all programs in the profile department', () => {
-  withPage(options, (render, state) => {
+test('academic assignments and the approved adviser are read-only, including different programs in one department', () => {
+  withPage(options, render => {
     const tree = render();
     assert.equal(find(tree, element => element.props.id === 'manuscript-program'), undefined);
     assert.equal(find(tree, element => element.props.id === 'manuscript-department'), undefined);
     assert(find(tree, element => element.props.className === 'submit-academic-value' && element.props.children === 'TEST - Recorded program'));
     assert(find(tree, element => element.props.className === 'submit-academic-value' && element.props.children === 'Recorded department'));
-    const select = find(tree, element => element.props.id === 'manuscript-adviser');
-    assert.equal(select.props.disabled, false);
-    assert.deepEqual(select.props.children[1].map(element => element.props.value), [201,202]);
-    select.props.onChange({ target: { value: '201' } });
-    assert.equal(state[6], '201');
+    const input = find(tree, element => element.props.id === 'manuscript-adviser');
+    assert.equal(input.type, 'input');
+    assert.equal(input.props.readOnly, true);
+    assert.equal(input.props.value, 'Other Program');
+    assert.equal(input.props.onChange, undefined);
   });
 });
-test('missing department and empty departmental adviser lists have explicit disabled states', () => {
-  withPage({ ...options, student: { ...options.student, department_id: null } }, render => {
-    const select = find(render(), element => element.props.id === 'manuscript-adviser');
-    assert.equal(select.props.disabled, true);
-    assert.match(select.props.children[0].props.children, /Contact the administrator/);
-    assert.deepEqual(select.props.children[1], []);
+test('unassigned students can join through a modal while pending students cannot request again or submit', () => {
+  withPage({ ...options, adviserAssignment: { status: 'unassigned', assignment: null, request: null, canSubmit: false } }, render => {
+    const tree = render();
+    assert.equal(find(tree, element => element.props.id === 'manuscript-adviser').props.value, 'No research adviser assigned.');
+    assert(find(tree, element => element.props.children === 'Join Adviser'));
+    assert.equal(find(tree, element => element.props.type === 'submit').props.disabled, true);
   });
-  withPage({ ...options, advisers: [] }, render => {
-    const select = find(render(), element => element.props.id === 'manuscript-adviser');
-    assert.equal(select.props.disabled, true);
-    assert.equal(select.props.children[0].props.children, 'No advisers available in your department.');
+  withPage({ ...options, adviserAssignment: { status: 'pending', assignment: null, request: { adviser_name: 'Pending Adviser' }, canSubmit: false } }, render => {
+    const tree = render();
+    assert.equal(find(tree, element => element.props.id === 'manuscript-adviser').props.value, 'Awaiting adviser approval.');
+    assert.equal(find(tree, element => element.props.children === 'Join Adviser'), undefined);
+    assert.equal(find(tree, element => element.props.type === 'submit').props.disabled, true);
   });
 });
 
@@ -106,7 +110,7 @@ test('missing program or inconsistent academic relationship blocks submission wi
     const tree = render();
     assert.match(find(tree, element => element.props.role === 'alert').props.children, /Contact the administrator/);
     assert.equal(find(tree, element => element.props.type === 'submit').props.disabled, true);
-    assert.equal(find(tree, element => element.props.id === 'manuscript-adviser').props.disabled, true);
+    assert.equal(find(tree, element => element.props.id === 'manuscript-adviser').props.readOnly, true);
   });
 });
 

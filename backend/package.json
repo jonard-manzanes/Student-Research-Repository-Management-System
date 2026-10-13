@@ -4,6 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "migrate:adviser-assignments": "node scripts/migrateAdviserAssignments.js",
     "migrate:analytics": "node scripts/migrateAnalytics.js",
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",

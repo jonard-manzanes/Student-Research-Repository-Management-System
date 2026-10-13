@@ -10,6 +10,8 @@ import {
   submitManuscript,
 } from "../../services/manuscriptService";
 import type { SubmissionOptions } from "../../types/manuscript";
+import { useAdviserAssignment } from '../../hooks/useAdviserAssignment';
+import { StudentAdviserPanel } from '../../components/student/StudentAdviser';
 
 type Author = {
   id: number;
@@ -44,7 +46,6 @@ export default function Submit_Manuscript() {
   const [authors, setAuthors] = useState<Author[]>(user ? [{ id: 1, userId: String(user.id) }] : []);
   const [nextAuthorId, setNextAuthorId] = useState(2);
   const [title, setTitle] = useState("");
-  const [adviser, setAdviser] = useState("");
   const [submissionOptions, setSubmissionOptions] = useState<SubmissionOptions | null>(null);
   const [optionsError, setOptionsError] = useState("");
   const [keywords, setKeywords] = useState<string[]>([]);
@@ -60,6 +61,11 @@ export default function Submit_Manuscript() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [draftId, setDraftId] = useState<number | null>(null);
+  const [joinOpen, setJoinOpen] = useState(false);
+  const adviserResource = useAdviserAssignment();
+  const assignmentStatus = adviserResource.data || submissionOptions?.adviserAssignment;
+  const canSubmitAssignment = Boolean(assignmentStatus?.canSubmit && !adviserResource.error);
+  const adviser = canSubmitAssignment && assignmentStatus?.assignment ? String(assignmentStatus.assignment.adviser_id) : '';
   const isLoadingOptions = Boolean(token) && (!submissionOptions || loadedDraftId !== requestedDraftId) && !optionsError;
   const program = String(submissionOptions?.student.program_id ?? "");
   const department = String(submissionOptions?.student.department_id ?? "");
@@ -68,9 +74,6 @@ export default function Submit_Manuscript() {
   const academicProfileError = submissionOptions && (!studentProgram || !studentDepartment || studentProgram.department_id !== studentDepartment.id)
     ? "Your program or department is missing or incorrectly assigned. Contact the administrator to update your academic profile before submitting."
     : "";
-  const availableAdvisers = submissionOptions?.advisers.filter(
-    (option) => Boolean(submissionOptions.student.department_id) && option.department_id === submissionOptions.student.department_id,
-  ) ?? [];
   const studentName = [user?.first_name, user?.last_name].filter(Boolean).join(" ").trim()
     || submissionOptions?.students.filter(student => student.id === submissionOptions.student.id).map(student => `${student.first_name} ${student.last_name}`).join("")
     || "Name not available";
@@ -95,7 +98,6 @@ export default function Submit_Manuscript() {
         if (draft && !draft.permissions.canEditDraft) throw new Error("This draft is not editable by your account.");
         setSubmissionOptions(options);
         setOptionsError("");
-        setAdviser(draft?.adviser_id && options.advisers.some(option => option.id === draft.adviser_id && option.department_id === options.student.department_id) ? String(draft.adviser_id) : "");
         const authorIds = [...new Set([options.student.id, ...(draft?.members.map(member => member.id) ?? [])])];
         setAuthors(authorIds.map((id, index) => ({ id: index + 1, userId: String(id) })));
         setNextAuthorId(authorIds.length + 1);
@@ -125,7 +127,6 @@ export default function Submit_Manuscript() {
     );
     setNextAuthorId(2);
     setTitle("");
-    setAdviser("");
     setKeywords([]);
     setKeywordInput("");
     setAbstractText("");
@@ -203,7 +204,7 @@ export default function Submit_Manuscript() {
       nextErrors.authors = "Select at least one author for the manuscript.";
     }
     if (academicProfileError) nextErrors.options = academicProfileError;
-    if (!availableAdvisers.some(option => option.id === Number(adviser))) nextErrors.adviser = "Select an adviser from your department.";
+    if (!canSubmitAssignment) nextErrors.adviser = 'An approved research adviser assignment is required before submission.';
     if (!submissionOptions) nextErrors.options = "Database options are not available.";
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
@@ -310,12 +311,11 @@ export default function Submit_Manuscript() {
     }
   }
 
-  function updateField<K extends "title" | "adviser">(
+  function updateField<K extends "title">(
     field: K,
     value: string,
   ) {
     if (field === "title") setTitle(value);
-    if (field === "adviser") setAdviser(value);
     setErrors((current) => ({ ...current, [field]: undefined }));
     setNotice(null);
     setSubmitted(false);
@@ -515,28 +515,17 @@ export default function Submit_Manuscript() {
             <div className="submit-academic-row submit-field-full">
               <div className="submit-field">
                 <label htmlFor="manuscript-adviser">Adviser <span className="required-mark">*</span></label>
-                <select
+                <div className="submit-adviser-control">
+                <input
                   id="manuscript-adviser"
-                  value={adviser}
+                  value={assignmentStatus?.assignment?.adviser_name || (assignmentStatus?.status === 'pending' ? 'Awaiting adviser approval.' : 'No research adviser assigned.')}
+                  readOnly
                   aria-invalid={Boolean(errors.adviser)}
-                  disabled={isLoadingOptions || !submissionOptions || Boolean(academicProfileError) || availableAdvisers.length === 0}
-                  onChange={(event) => updateField("adviser", event.target.value)}
-                >
-                  <option value="">
-                    {isLoadingOptions
-                      ? "Loading advisers..."
-                      : !submissionOptions?.student.department_id
-                        ? "Contact the administrator to assign your department."
-                      : availableAdvisers.length
-                        ? "Select Adviser"
-                        : "No advisers available in your department."}
-                  </option>
-                  {availableAdvisers.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.first_name} {option.last_name}
-                    </option>
-                  ))}
-                </select>
+                />
+                {!assignmentStatus?.assignment && assignmentStatus?.status !== 'pending' && <Button type="button" variant="quiet" size="sm" onClick={() => setJoinOpen(true)}>Join Adviser</Button>}
+                </div>
+                {adviserResource.error && <p className="submit-field-error">{adviserResource.error}</p>}
+                {assignmentStatus?.assignment && !canSubmitAssignment && <p className="submit-field-hint">Contact your Department Head to resolve this assignment.</p>}
                 {errors.adviser && <p className="submit-field-error">{errors.adviser}</p>}
               </div>
               <div className="submit-field">
@@ -653,7 +642,7 @@ export default function Submit_Manuscript() {
             <Button
               type="submit"
               variant="primary"
-              disabled={isSaving || isSubmitting || submitted || isLoadingOptions || !submissionOptions || Boolean(academicProfileError)}
+              disabled={isSaving || isSubmitting || submitted || isLoadingOptions || !submissionOptions || Boolean(academicProfileError) || !canSubmitAssignment}
             >
               {isSubmitting ? "Submitting..." : submitted ? "Submitted" : "Submit Manuscript"}
             </Button>
@@ -662,6 +651,10 @@ export default function Submit_Manuscript() {
         </fieldset>
       </form>
 
+      <Modal title="Join Research Adviser" open={joinOpen} onClose={() => setJoinOpen(false)}
+        footer={<Button type="button" variant="quiet" onClick={() => setJoinOpen(false)}>Close</Button>}>
+        <StudentAdviserPanel compact />
+      </Modal>
       <Modal
         title="Submit Manuscript?"
         open={confirmOpen}
@@ -679,7 +672,7 @@ export default function Submit_Manuscript() {
             <Button
               type="button"
               variant="primary"
-              disabled={isSubmitting}
+              disabled={isSubmitting || !canSubmitAssignment}
               onClick={confirmSubmission}
             >
               {isSubmitting ? "Submitting..." : "Submit"}

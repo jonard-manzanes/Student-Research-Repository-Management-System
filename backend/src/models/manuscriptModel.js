@@ -1,4 +1,5 @@
 const db = require("../db/database");
+const assignmentModel = require("./adviserAssignmentModel");
 
 async function getSubmissionOptions(studentId) {
   const [studentRows] = await db.execute(
@@ -39,6 +40,7 @@ async function getSubmissionOptions(studentId) {
     departments,
     programs,
     advisers,
+    adviserAssignment: await assignmentModel.studentStatus(studentId, db),
   };
 }
 
@@ -61,6 +63,10 @@ async function saveManuscript({
 
   try {
     await connection.beginTransaction();
+
+    // Serialize submission with assignment changes for every participating author.
+    const lockedIds = [...new Set([studentId, ...(authorIds || [])])].sort((a, b) => a - b);
+    await connection.execute(`SELECT id FROM users WHERE id IN (${lockedIds.map(() => '?').join(',')}) ORDER BY id FOR UPDATE`, lockedIds);
 
     const [studentRows] = await connection.execute(
       `SELECT id, program_id, department_id FROM users WHERE id = ? AND role = 'student' AND is_active = 1 FOR UPDATE`,
@@ -104,11 +110,13 @@ async function saveManuscript({
       error.statusCode = 400;
       throw error;
     }
-    if (status === "submitted" && !adviserId) {
-      const error = new Error("Select an adviser from your department before submitting.");
-      error.statusCode = 400;
-      throw error;
+    const assignment = await assignmentModel.active(studentId, connection, true);
+    const validAssignment = assignment && assignment.adviser_active && assignment.adviser_role === 'adviser' && assignment.department_id === student.department_id;
+    if (status === 'submitted' && !validAssignment) {
+      throw Object.assign(new Error('An approved research adviser assignment is required before submission.'), { statusCode: 409 });
     }
+    // Submitted IDs never control ownership. Drafts may be saved before approval.
+    adviserId = validAssignment ? assignment.adviser_id : null;
 
     if (adviserId) {
       const [adviserRows] = await connection.execute(
@@ -138,6 +146,11 @@ async function saveManuscript({
       const error = new Error("One or more selected authors are not active student accounts.");
       error.statusCode = 400;
       throw error;
+    }
+    if (status === 'submitted') {
+      const [conflicts] = await connection.execute(`SELECT sa.student_id FROM student_adviser_assignments sa
+        WHERE sa.student_id IN (${placeholders}) AND sa.ended_at IS NULL AND sa.adviser_id<>?`, [...uniqueAuthorIds, adviserId]);
+      if (conflicts.length) throw Object.assign(new Error('One or more coauthors are assigned to a different adviser. Ask your Department Head to resolve the assignments before submitting.'), { statusCode: 409 });
     }
 
     let savedManuscriptId = manuscriptId;

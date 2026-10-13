@@ -1,0 +1,36 @@
+.assignment-panel h2 { margin: 0 0 8px; font-size: 15px; }
+.assignment-panel { min-width: 0; }
+.surface-card.student-adviser-panel { padding-top: 8px; }
+.student-adviser-panel .assignment-join-form { margin-top: 0; }
+.assignment-panel p { margin: 5px 0; }
+.assignment-join-form { display: flex; align-items: end; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.assignment-join-form .submit-field { flex: 1 1 220px; }
+.submit-adviser-control { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.submit-adviser-control input { flex: 1; width: 0; }
+.submit-adviser-control > button { flex-shrink: 0; min-height: 38px; white-space: nowrap; border: 1px solid #c9a227; }
+.assignment-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.assignment-request { display: flex; gap: 12px; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.assignment-request:last-child { border-bottom: 0; }
+.assignment-request > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.assignment-request p { margin: 3px 0; }
+.assignment-code { display: block; font-size: 17px; letter-spacing: .06em; overflow-wrap: anywhere; margin: 12px 0; }
+.assignment-code-row { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+.assignment-code-row .assignment-code { flex: 1; min-width: 0; margin: 0; }
+.assignment-code-row > button { flex-shrink: 0; }
+.assignment-code-settings { margin-top: 12px; }
+.assignment-code-settings > summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; }
+.assignment-code-settings-row { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.assignment-code-settings-row > .submit-field { flex: 1 1 180px; }
+.assignment-code-settings-row > .assignment-actions { min-height: 38px; }
+.role-page-header-with-action { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.role-page-header-with-action > div { min-width: 0; }
+.role-page-header-with-action > button { flex-shrink: 0; }
+.assignment-head-filters { display: flex; gap: 12px; flex-wrap: wrap; margin: 10px 0; }
+.assignment-head-filters .submit-field { flex: 1 1 180px; }
+.assignment-review-list { padding-left: 20px; }
+.assignment-review-list li { margin-bottom: 6px; }
+@media (max-width: 600px) {
+  .assignment-request { align-items: start; flex-direction: column; gap: 8px; }
+  .assignment-join-form > button { width: 100%; }
+}
+.adviser-assigned-notice p { margin: 3px 0 0; }

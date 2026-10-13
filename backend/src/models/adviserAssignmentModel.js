@@ -1,0 +1,66 @@
+const { fail } = require('../validators/adviserAssignmentValidation');
+
+async function user(id, role, connection, lock = false) {
+  const [rows] = await connection.execute(`SELECT u.id,u.first_name,u.last_name,u.role,u.is_active,u.department_id,u.program_id,
+    d.name AS department_name,p.name AS program_name FROM users u
+    LEFT JOIN departments d ON d.id=u.department_id LEFT JOIN programs p ON p.id=u.program_id
+    WHERE u.id=? ${lock ? 'FOR UPDATE' : ''}`, [id]);
+  const result = rows[0];
+  if (!result || result.role !== role || !result.is_active) fail('An active ' + role.replace('_', ' ') + ' account is required.', 403);
+  return result;
+}
+async function active(studentId, connection, lock = false) {
+  const [rows] = await connection.execute(`SELECT sa.id,sa.student_id,sa.adviser_id,sa.assigned_at,
+    CONCAT(a.first_name,' ',a.last_name) AS adviser_name,a.department_id,d.name AS department_name,
+    a.is_active AS adviser_active,a.role AS adviser_role
+    FROM student_adviser_assignments sa INNER JOIN users a ON a.id=sa.adviser_id
+    LEFT JOIN departments d ON d.id=a.department_id WHERE sa.student_id=? AND sa.ended_at IS NULL ${lock ? 'FOR UPDATE' : ''}`, [studentId]);
+  return rows[0] || null;
+}
+async function latestRequest(studentId, connection) {
+  const [rows] = await connection.execute(`SELECT r.id,r.student_id,r.adviser_id,r.status,r.created_at,
+    CONCAT(a.first_name,' ',a.last_name) AS adviser_name,d.name AS department_name
+    FROM adviser_join_requests r INNER JOIN users a ON a.id=r.adviser_id LEFT JOIN departments d ON d.id=a.department_id
+    WHERE r.student_id=? ORDER BY r.id DESC LIMIT 1`, [studentId]);
+  return rows[0] || null;
+}
+async function studentStatus(studentId, connection) {
+  const student = await user(studentId, 'student', connection);
+  const assignment = await active(studentId, connection);
+  const request = await latestRequest(studentId, connection);
+  const usable = Boolean(assignment && assignment.adviser_active && assignment.adviser_role === 'adviser' && student.department_id && assignment.department_id === student.department_id);
+  return { status: assignment ? 'assigned' : request?.status === 'pending' ? 'pending' : request?.status === 'rejected' ? 'rejected' : 'unassigned',
+    assignment, request, canSubmit: usable };
+}
+async function pending(adviserId, connection, departmentId) {
+  const [rows] = await connection.execute(`SELECT r.id,r.student_id,r.adviser_id,r.created_at,
+    CONCAT(s.first_name,' ',s.last_name) AS student_name,CONCAT(a.first_name,' ',a.last_name) AS adviser_name,
+    p.name AS program_name,d.name AS department_name FROM adviser_join_requests r
+    INNER JOIN users s ON s.id=r.student_id INNER JOIN users a ON a.id=r.adviser_id
+    LEFT JOIN programs p ON p.id=s.program_id LEFT JOIN departments d ON d.id=s.department_id
+    WHERE r.status='pending' AND ${adviserId ? 'r.adviser_id=?' : 'a.department_id=? AND s.department_id=?'}
+    ORDER BY r.created_at,r.id`, adviserId ? [adviserId] : [departmentId, departmentId]);
+  return rows;
+}
+async function assignedStudents(adviserId, connection) {
+  const [rows] = await connection.execute(`SELECT s.id,CONCAT(s.first_name,' ',s.last_name) AS name,
+    p.name AS program_name,d.name AS department_name FROM student_adviser_assignments sa
+    INNER JOIN users s ON s.id=sa.student_id LEFT JOIN programs p ON p.id=s.program_id
+    LEFT JOIN departments d ON d.id=s.department_id
+    WHERE sa.adviser_id=? AND sa.ended_at IS NULL AND s.is_active=1 AND s.role='student' ORDER BY s.last_name,s.first_name`, [adviserId]);
+  return rows;
+}
+async function activeManuscripts(studentId, connection, lock = false) {
+  const [rows] = await connection.execute(`SELECT m.id,m.title,m.adviser_id,m.status FROM manuscripts m
+    WHERE (m.student_id=? OR EXISTS(SELECT 1 FROM manuscript_members mm WHERE mm.manuscript_id=m.id AND mm.student_id=?))
+    AND m.status IN ('submitted','under_adviser_review','revision_required','adviser_approved','under_department_head_review','department_head_revision_required')
+    ORDER BY m.id ${lock ? 'FOR UPDATE' : ''}`, [studentId, studentId]);
+  return rows;
+}
+async function notify(connection, userId, title, message) {
+  await connection.execute("INSERT INTO notifications(user_id,manuscript_id,title,message,type) VALUES (?,NULL,?,?, 'adviser_assignment')", [userId, title, message]);
+}
+async function log(connection, actorId, action, description) {
+  await connection.execute('INSERT INTO activity_logs(user_id,manuscript_id,action,description) VALUES (?,NULL,?,?)', [actorId, action, description]);
+}
+module.exports = { user, active, latestRequest, studentStatus, pending, assignedStudents, activeManuscripts, notify, log };

@@ -9,6 +9,7 @@ import type { HeadDashboardData, HeadResource } from "../../types/headWorkspace"
 import { formatNotificationTimestamp } from "../../utils/studentNotifications";
 import { headActivityContent, latestHeadActivity } from "../../utils/headPresentation";
 import { manuscriptStatusLabels, manuscriptStatusTone } from "../../utils/studentManuscript";
+import { HeadAdviserAssignments } from '../../components/workspace/HeadAdviserAssignments';
 
 export default function HeadDashboard({ resource: supplied }: { resource?: HeadResource<HeadDashboardData> }) {
   const { token } = useAuth();
@@ -39,6 +40,7 @@ export default function HeadDashboard({ resource: supplied }: { resource?: HeadR
             </li>)}</ul>}
         </StudentSection>}
     </div>
+    <HeadAdviserAssignments />
     {data && <StudentSection title="Recent Activity" className="head-dashboard-section" action={<Link className="student-text-link" to="/head/notifications">Notifications{data.unreadCount > 0 ? " (" + data.unreadCount + " unread)" : ""}</Link>}>
         {!data.activity.length ? <div className="state-panel head-dashboard-empty"><p>No department manuscript activity is recorded.</p></div> :
           <ul className="student-list head-compact-list">{latestHeadActivity(data.activity).map(item => {

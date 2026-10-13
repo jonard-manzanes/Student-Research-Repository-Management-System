@@ -24,7 +24,7 @@
   box-shadow: 0 4px 16px rgb(0 0 0 / 12%);
   pointer-events: auto;
 }
-.toast-notification p { flex: 1; min-width: 0; margin: 0; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.toast-notification p { flex: 1; min-width: 0; margin: 0; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
 .toast-success { border-left-color: var(--success); background: var(--success-soft); }
 .toast-error { border-left-color: var(--error); background: var(--error-soft); }
 .toast-warning { border-left-color: var(--warning); background: var(--warning-soft, var(--surface)); }

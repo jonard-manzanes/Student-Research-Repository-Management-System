@@ -20,6 +20,7 @@ before(async()=>{
   }
   await connection.query("CREATE DATABASE "+database);created=true;await connection.query("USE "+database);
   for(const definition of definitions)await connection.query(definition);
+  await require('../scripts/migrateAdviserAssignments')(connection);
   await require('../scripts/migrateAnalytics')(connection);
   await connection.query("INSERT INTO departments(id,name) VALUES (1,'Test Department'),(2,'Other Department')");
   await connection.query("INSERT INTO programs(id,department_id,name,code) VALUES (1,1,'Engineering','ENG'),(2,1,'Education','EDU'),(3,2,'Private Program','PRIVATE')");
@@ -27,6 +28,7 @@ before(async()=>{
     await connection.execute("INSERT INTO users(id,first_name,last_name,email,password_hash,role,is_active,department_id,program_id) VALUES (?,'Test',?,?,'unused',?,?,?,?)",
       [id,"User "+id,id+"@example.invalid",role,active,department,department===2?3:1]);
   }
+  await connection.query('INSERT INTO student_adviser_assignments(student_id,adviser_id,assigned_by) VALUES (1,4,4),(2,4,4),(3,5,5)');
   const fixtures=[[101,1,4,6,"under_adviser_review","Energy 100%_study"],[102,1,4,6,"under_department_head_review","Education study"],[103,3,5,7,"under_department_head_review","Other private research"],[104,1,4,6,"draft","Private student draft"],[105,1,4,6,"approved","Approved research"],[106,1,4,6,"archived","Archived research"],[107,1,4,6,"approved","Incomplete approval evidence"]];
   for(const [id,student,adviser,head,status,title] of fixtures){
     await connection.execute("INSERT INTO manuscripts(id,student_id,adviser_id,department_head_id,title,status,current_version,submitted_at,approved_at,archived_at,academic_year,keywords,abstract) VALUES (?,?,?,?,?,?,1,?,?,?,?,?,?)",

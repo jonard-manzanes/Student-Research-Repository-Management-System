@@ -26,12 +26,14 @@ before(async () => {
   databaseCreated = true;
   await connection.query('USE ' + testDatabase);
   for (const definition of definitions) await connection.query(definition);
+  await require('../scripts/migrateAdviserAssignments')(connection);
   await connection.query("INSERT INTO departments (id,name) VALUES (1,'Test Department')");
   await connection.query("INSERT INTO programs (id,department_id,name,code) VALUES (1,1,'Test Program','TEST')");
   for (const [id, role, active] of [[1,'student',1],[2,'student',1],[3,'student',1],[4,'student',1],[5,'adviser',1],[6,'department_head',1],[7,'student',0],[8,'admin',1]]) {
     await connection.execute('INSERT INTO users (id,first_name,last_name,email,password_hash,role,is_active,program_id,department_id) VALUES (?,?,?,?,?,?,?,?,?)',
       [id,'Test','User ' + id,'user' + id + '@example.invalid','unused',role,active,1,1]);
   }
+  await connection.query('INSERT INTO student_adviser_assignments(student_id,adviser_id,assigned_by) VALUES (1,5,5),(2,5,5),(3,5,5),(4,5,5)');
   const fixtures = [
     [101,1,'Alpha draft','draft'], [102,2,'Shared review','under_adviser_review'],
     [103,1,'Adviser changes','revision_required'], [104,1,'Head changes','department_head_revision_required'],
@@ -654,7 +656,7 @@ test('submission advisers are department-scoped and author identity/order is enf
   const input = { title: 'Department-scoped author selection', authorIds: [1,3,2], programId: 1, departmentId: 1, adviserId: 801 };
   const save = body => request('/api/manuscripts/drafts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   for (const invalid of [{ ...input, authorIds: [2,1] }, { ...input, authorIds: [1,2,2] }, { ...input, authorIds: [1,801] },
-    { ...input, programId: 801 }, { ...input, adviserId: 802 }, { ...input, adviserId: 803 }, { ...input, adviserId: 804 },
+    { ...input, programId: 801 },
     { ...input, departmentId: 801, programId: 802, adviserId: 802 }]) {
     assert.equal((await save(invalid)).response.status, 400);
   }
@@ -663,7 +665,7 @@ test('submission advisers are department-scoped and author identity/order is enf
   const id = saved.body.data.manuscriptId;
   const detail = (await request('/api/manuscripts/'+id)).body.data;
   assert.equal(detail.student_id, 1);
-  assert.equal(detail.adviser_id, 801);
+  assert.equal(detail.adviser_id, 5); // Supplied adviser IDs cannot override the approved assignment.
   assert.deepEqual(detail.members.map(member => member.id), [1,3,2]);
   const form = new FormData();
   for (const [key,value] of Object.entries({ ...input, manuscriptId: id })) form.append(key, Array.isArray(value) ? JSON.stringify(value) : String(value));

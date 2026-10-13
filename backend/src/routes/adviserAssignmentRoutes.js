@@ -1,0 +1,17 @@
+const router = require('express').Router();
+const authenticate = require('../middleware/authMiddleware');
+const roles = require('../middleware/roleMiddleware');
+const controller = require('../controllers/adviserAssignmentController');
+router.use(authenticate);
+router.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+router.get('/student', roles('student'), controller.status);
+router.post('/student/requests', roles('student'), require('../middleware/adviserJoinRateLimit'), controller.join);
+router.get('/adviser', roles('adviser'), controller.adviserOverview);
+router.post('/adviser/code', roles('adviser'), controller.generate);
+router.post('/adviser/code/regenerate', roles('adviser'), controller.regenerate);
+router.delete('/adviser/code', roles('adviser'), controller.revoke);
+router.post('/adviser/requests/:id/:decision', roles('adviser'), controller.decide);
+router.get('/head', roles('department_head'), controller.headOverview);
+router.get('/head/students/:studentId', roles('department_head'), controller.headStudent);
+router.put('/head/students/:studentId', roles('department_head'), controller.reassign);
+module.exports = router;
