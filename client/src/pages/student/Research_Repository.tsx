@@ -13,13 +13,13 @@ import "./research-repository.css";
 export default function Research_Repository({ repositoryPath = "/student/repository" }: { repositoryPath?: string }) {
   const [params, setParams] = useSearchParams();
   const { token } = useAuth();
-  const apiQuery = useMemo(() => ({ search: params.get("q") ?? "", program: params.get("program") ?? "", department: params.get("department") ?? "", year: params.get("year") ?? "", domain: params.get("domain") ?? "", access: params.get("access") ?? "", page: Math.max(1, Math.floor(Number(params.get("page")) || 1)), pageSize: 20 }), [params]);
+  const apiQuery = useMemo(() => ({ search: params.get("q") ?? "", program: params.get("program") ?? "", department: params.get("department") ?? "", year: params.get("year") ?? "", domain: "", access: "", page: Math.max(1, Math.floor(Number(params.get("page")) || 1)), pageSize: 20 }), [params]);
   const load = useCallback((signal: AbortSignal) => getStudentRepository(token, apiQuery, signal), [token, apiQuery]);
   const { data, isLoading, error, refresh } = useStudentResource(load);
   const query = params.get("q") ?? "";
   const filters: StudentResearchFilters = {
     program: params.get("program") ?? "", department: params.get("department") ?? "",
-    year: params.get("year") ?? "", domain: params.get("domain") ?? "", access: params.get("access") ?? "",
+    year: params.get("year") ?? "", domain: "", access: "",
   };
   const hasFilters = studentResearchFilterFields.some(({ key }) => Boolean(filters[key]));
   const [advancedOpen, setAdvancedOpen] = useState(hasFilters);
@@ -28,6 +28,8 @@ export default function Research_Repository({ repositoryPath = "/student/reposit
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
     else next.delete(key);
+    next.delete("domain");
+    next.delete("access");
     next.delete("page");
     setParams(next, { replace: true });
   }
@@ -35,6 +37,8 @@ export default function Research_Repository({ repositoryPath = "/student/reposit
     const next = new URLSearchParams(params);
     next.delete("q");
     studentResearchFilterFields.forEach(({ key }) => next.delete(key));
+    next.delete("domain");
+    next.delete("access");
     next.delete("page");
     setParams(next, { replace: true });
   }

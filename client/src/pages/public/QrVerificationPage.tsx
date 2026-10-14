@@ -17,8 +17,8 @@ export default function QrVerificationPage() {
     setParams(code.trim() ? { code: code.trim().toUpperCase() } : {});
   }
 
-  return <div className="public-container public-page public-narrow">
-    <PublicPageHeader title="QR Verification" description="Confirm that a printed manuscript corresponds to a record in the EVSU Research Repository." />
+  return <div className="public-container public-page">
+    <PublicPageHeader title="Verify" description="Confirm that a printed manuscript corresponds to a record in the EVSU Research Repository." />
     <form className="public-verify-form" onSubmit={verify}>
       <div className="public-field">
         <label htmlFor="verification-code">Repository identifier</label>

@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { PublicPageHeader } from "../../components/public/RepositoryUI";
 
 export default function AboutPage() {
-  return <div className="public-container public-page public-narrow">
+  return <div className="public-container public-page">
     <PublicPageHeader title="About the Repository" description="Information about the EVSU Research Repository and how research records are published." />
 
     <article className="public-prose">
@@ -17,7 +17,7 @@ export default function AboutPage() {
           <li><strong>Research discovery.</strong> Readers can <Link to="/explore">browse research</Link> by department and year, or use <Link to="/search">Advanced Search</Link> to search titles, authors, keywords, and abstracts.</li>
           <li><strong>Institutional knowledge preservation.</strong> Approved manuscripts and historical research from the campus archive are kept together so earlier work remains findable.</li>
           <li><strong>Access to approved research.</strong> Only research approved through the review process is listed publicly.</li>
-          <li><strong>Verification of repository records.</strong> Each record has a repository identifier that can be checked on the <Link to="/verify">QR Verification</Link> page.</li>
+          <li><strong>Verification of repository records.</strong> Each record has a repository identifier that can be checked on the <Link to="/verify">Verify</Link> page.</li>
         </ul>
       </section>
 

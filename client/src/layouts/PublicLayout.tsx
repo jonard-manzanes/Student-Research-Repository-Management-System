@@ -7,7 +7,7 @@ const links = [
   { label: "Home", to: "/", end: true },
   { label: "Browse Research", to: "/explore" },
   { label: "Advanced Search", to: "/search" },
-  { label: "QR Verification", to: "/verify" },
+  { label: "Verify", to: "/verify" },
   { label: "About", to: "/about" },
 ];
 

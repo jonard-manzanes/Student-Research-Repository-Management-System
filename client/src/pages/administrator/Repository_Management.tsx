@@ -5,7 +5,10 @@ import { ManuscriptDetailModal } from "../../components/admin/ManuscriptDetailMo
 import { StudentSection } from "../../components/student/StudentUI";
 import { HeadPaginationControls, HeadSummary } from "../../components/workspace/HeadUI";
 import { Button } from "../../components/ui";
-import { adminActions, useAdminData } from "../../hooks/useAdminData";
+import { useAdminData } from "../../hooks/useAdminData";
+import { useAuth } from "../../hooks/useAuth";
+import { getAdminRepository } from "../../services/historicalImportService";
+import type { RepositoryAdminData } from "../../types/historicalImport";
 import { usePagination } from "../../hooks/usePagination";
 import { showNotification } from "../../services/notificationService";
 import type { AdminManuscript } from "../../types/admin";
@@ -25,7 +28,20 @@ export default function Repository_Management() {
   const [filters, setFilters] = useState(emptyFilters);
   const [sort, setSort] = useState("newest");
   const [selected, setSelected] = useState<AdminManuscript | null>(null);
-  const [importing, setImporting] = useState(false);
+  const { token } = useAuth();
+  const [importData, setImportData] = useState<RepositoryAdminData | null>(null);
+  const [loadingImport, setLoadingImport] = useState(false);
+
+  async function openImport() {
+    setLoadingImport(true);
+    try {
+      setImportData(await getAdminRepository(token));
+    } catch (error) {
+      showNotification("error", error instanceof Error ? error.message : "Unable to load import options.");
+    } finally {
+      setLoadingImport(false);
+    }
+  }
 
   const manuscripts = data.manuscripts.filter(item =>
     matchesSearch(filters.search, item.title, item.authors.join(" "), item.keywords.join(" "), item.adviserName)
@@ -53,7 +69,7 @@ export default function Repository_Management() {
   ];
 
   return <AdminPage title="Repository management" description="Manuscript records, approval progress, and repository publication status."
-    action={<Button variant="primary" onClick={() => setImporting(true)}>Import existing manuscript</Button>}>
+    action={<Button variant="primary" disabled={loadingImport} onClick={openImport}>{loadingImport ? "Loading import options…" : "Import existing manuscript"}</Button>}>
     <HeadSummary items={[
       { label: "Manuscript records", value: data.manuscripts.length, helper: `${data.manuscripts.filter(item => item.imported).length} imported legacy records` },
       { label: "In approval workflow", value: data.manuscripts.filter(item => !isApproved(item)).length, helper: "Submitted through department head review" },
@@ -77,13 +93,9 @@ export default function Repository_Management() {
     </StudentSection>
 
     {selected && <ManuscriptDetailModal manuscript={selected} department={names.department(selected.departmentId)} program={names.program(selected.programId)} onClose={() => setSelected(null)} />}
-    {importing && <ImportManuscriptModal programs={data.programs} onClose={() => setImporting(false)} onImport={input => {
-      adminActions.importManuscript(input);
-      showNotification("success", `"${input.title}" added to this session as a demo record.`);
-      setImporting(false);
-      setFilters(emptyFilters);
-      setSort("newest");
-      setPage(1);
+    {importData && <ImportManuscriptModal data={importData} onClose={() => setImportData(null)} onSaved={() => {
+      showNotification("success", "Historical manuscript saved for administrator verification.");
+      setImportData(null);
     }} />}
   </AdminPage>;
 }

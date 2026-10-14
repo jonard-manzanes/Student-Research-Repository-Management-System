@@ -2,7 +2,7 @@
    Every rule is scoped to .public-shell so signed-in workspaces are unaffected. */
 .public-shell {
   --public-width: 1120px;
-  --public-serif: Georgia, "Times New Roman", serif;
+  --public-serif: var(--font-serif);
   display: flex;
   min-height: 100vh;
   flex-direction: column;

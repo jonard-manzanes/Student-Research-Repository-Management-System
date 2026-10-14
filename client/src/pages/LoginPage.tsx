@@ -20,6 +20,7 @@ function LoginPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSubmitting) return;
     setError("");
     setSuccess("");
     if (!isEvsuEmail(email)) {
@@ -118,8 +119,9 @@ function LoginPage() {
             {error && <NotificationMessage kind="error" message={error} onDismiss={() => setError("")} />}
             {success && <NotificationMessage kind="success" message={success} onDismiss={() => setSuccess("")} />}
 
-            <button className="login-submit" type="submit" disabled={isSubmitting}>
-              <span>{isSubmitting ? "Signing in..." : "Sign in"}</span>
+            <button className="login-submit" type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
+              <span role="status" aria-live="polite">{isSubmitting ? "Signing in..." : "Sign in"}</span>
+              {isSubmitting && <span className="login-spinner" aria-hidden="true" />}
               {!isSubmitting && <span aria-hidden="true">→</span>}
             </button>
           </form>

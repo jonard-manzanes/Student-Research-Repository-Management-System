@@ -11,8 +11,7 @@ export function AdminPage({ title, description, action, children }: {
   title: string; description: string; action?: ReactNode; children: ReactNode;
 }) {
   return <div className="head-page admin-page">
-    <StudentPage title={title} description={description} action={action}
-      headerContent={<p className="admin-demo-note"><strong>Demo data</strong> Fictional sample records for UI demonstration. Changes last only for this browser session.</p>}>
+    <StudentPage title={title} description={description} action={action}>
       {children}
     </StudentPage>
   </div>;

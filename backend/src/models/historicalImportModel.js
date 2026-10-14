@@ -28,6 +28,7 @@ const FIELDS = `m.id,m.title,m.abstract,m.keywords,m.status,m.source_type,m.crea
   h.evidence_file_name,h.publication_authorized,h.access_level,h.imported_by,h.imported_at,
   h.verification_status,h.verified_by,h.verified_at,h.verification_notes,h.published_at,h.verification_id,h.metadata_revision,
   COALESCE(h.department_id,student.department_id) AS department_id,COALESCE(h.program_id,student.program_id) AS program_id,
+  (SELECT v.file_name FROM manuscript_versions v WHERE v.manuscript_id=m.id AND v.version_number=1) AS file_name,
   d.name AS department,p.name AS program,CONCAT(adviser.first_name,' ',adviser.last_name) AS account_adviser`;
 function parseList(value) { if (Array.isArray(value)) return value; try { return JSON.parse(value || '[]'); } catch { return (value || '').split(',').map(s => s.trim()).filter(Boolean); } }
 async function present(rows, connection) {

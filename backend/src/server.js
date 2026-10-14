@@ -78,6 +78,12 @@ app.get("/api/test-db", async (req, res) => {
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+// Repository queries depend on this additive migration. Never serve requests
+// against a partially initialized schema on an existing installation.
+require('../scripts/migrateHistoricalImports')().then(() => {
+  app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
+}).catch(error => {
+  console.error('Historical repository schema initialization failed:', error.code || error.message);
+  process.exitCode = 1;
+  db.end();
 });

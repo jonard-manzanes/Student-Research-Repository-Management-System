@@ -1252,7 +1252,7 @@ a {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-family: Manrope, sans-serif;
+  font-family: var(--font-serif);
   font-size: 16px;
   font-weight: 700;
 }
@@ -1271,6 +1271,10 @@ a {
 .brand-mark-light {
   color: var(--primary-hover);
   background: var(--accent);
+}
+/* Login and Register share the public catalog's serif headings; the sidebar mark is unchanged. */
+.login-page .brand-mark {
+  font-family: var(--font-serif);
 }
 .intro-copy {
   position: relative;
@@ -1295,7 +1299,7 @@ a {
 }
 .intro-copy h1 {
   margin: 26px 0 18px;
-  font-family: Manrope, sans-serif;
+  font-family: var(--font-serif);
   font-size: clamp(46px, 5.1vw, 70px);
   font-weight: 600;
   line-height: 1.08;
@@ -1352,7 +1356,7 @@ a {
 .login-heading h2 {
   color: var(--primary);
   margin: 11px 0 6px;
-  font-family: Manrope, sans-serif;
+  font-family: var(--font-serif);
   font-size: 31px;
   font-weight: 700;
   letter-spacing: 0;
@@ -1455,6 +1459,21 @@ a {
   cursor: wait;
   opacity: 0.72;
   transform: none;
+}
+.login-spinner {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: login-spin 0.7s linear infinite;
+}
+@keyframes login-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-spinner { animation: none; }
 }
 .auth-switch {
   margin: 23px 0 0;
@@ -2140,6 +2159,55 @@ a {
 
 .auth-note {
   margin-top: 18px;
+}
+
+/* Login and Register forms use the public catalog's serif typeface throughout. */
+.login-page .login-form-wrap,
+.login-page .login-form-wrap :is(input, button, label, select, textarea) {
+  font-family: var(--font-serif);
+}
+
+/* Compact Login and Register forms: tighter vertical rhythm, same fields and sizes. */
+.login-page .login-panel {
+  padding-block: 28px;
+}
+.login-page .login-form-wrap {
+  padding: 20px 22px;
+}
+.login-page .login-heading h2 {
+  margin: 4px 0 2px;
+  font-family: var(--font-serif);
+  line-height: 1.25;
+}
+.login-page .login-panel .login-form {
+  margin-top: 16px;
+}
+.login-page :is(.login-form label, .auth-field label) {
+  margin-bottom: 4px;
+}
+.login-page :is(.login-form > input, .password-field input, .auth-field input) {
+  height: 38px;
+}
+.login-page .password-label-row,
+.login-page .register-form > label:not(.confirm-label),
+.login-page .register-form .confirm-label {
+  margin-top: 12px;
+}
+.login-page .name-fields {
+  gap: 10px;
+}
+.login-page .login-error {
+  margin-top: 8px;
+}
+.login-page .login-submit {
+  height: 40px;
+  margin-top: 16px;
+}
+.login-page .auth-switch {
+  margin-top: 14px;
+}
+.login-page .auth-note {
+  margin-top: 12px;
 }
 
 @media (max-width: 800px) {

@@ -4,8 +4,6 @@ export const studentResearchFilterFields: { key: keyof StudentResearchFilters; l
   { key: "program", label: "Program", allLabel: "All programs" },
   { key: "department", label: "Department", allLabel: "All departments" },
   { key: "year", label: "Publication year", allLabel: "All years" },
-  { key: "domain", label: "Research domain", allLabel: "All domains" },
-  { key: "access", label: "Access level", allLabel: "All access levels" },
 ];
 
 // Presentation label only: restricted records retain their existing access rules.

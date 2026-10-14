@@ -54,6 +54,8 @@
   --accent-glow: rgb(246 197 0 / 22%);
   --on-dark-line: rgb(255 255 255 / 13%);
   --on-dark-glow: rgb(255 255 255 / 2.5%);
+  /* Serif headings for the public catalog and Login/Register. */
+  --font-serif: Georgia, "Times New Roman", serif;
 
   /* Existing shared CSS names remain available as neutral aliases. */
   --ink: var(--text);
