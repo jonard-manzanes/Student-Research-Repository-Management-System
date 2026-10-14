@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from "react-router";
-import { PublicPageHeader, PublicPagination, PublicSampleNotice } from "../../components/public/RepositoryUI";
+import { PublicPageHeader, PublicPagination } from "../../components/public/RepositoryUI";
 import { ResearchResultList } from "../../components/public/ResearchResultItem";
-import { getPublicFilterOptions, searchPublicResearch } from "../../services/publicRepositoryService";
+import { usePublicRepository } from "../../contexts/PublicRepositoryContext";
 import type { PublicResearchSort } from "../../types/publicResearch";
 import { clampPage, pageCount, pageSlice, resultSummary } from "../../utils/publicResearch";
 
@@ -13,6 +13,7 @@ const sortOptions: { value: PublicResearchSort; label: string }[] = [
 ];
 
 export default function ExploreResearchPage() {
+  const { getPublicFilterOptions, searchPublicResearch } = usePublicRepository();
   const [params, setParams] = useSearchParams();
   const query = params.get("q") ?? "";
   const department = params.get("department") ?? "";
@@ -77,6 +78,5 @@ export default function ExploreResearchPage() {
         <p>Try fewer or broader terms, clear a filter, or use <Link to="/search">Advanced Search</Link> to search specific fields.</p>
       </div>}
     <PublicPagination page={page} pages={pages} onPage={changePage} />
-    <PublicSampleNotice />
   </div>;
 }

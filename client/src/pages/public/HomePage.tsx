@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { ArrowRight, Search } from "lucide-react";
-import { PublicSampleNotice } from "../../components/public/RepositoryUI";
 import { ResearchResultList } from "../../components/public/ResearchResultItem";
-import { getDepartmentCollections, getRecentlyAddedResearch, getRepositoryStatistics } from "../../services/publicRepositoryService";
+import { usePublicRepository } from "../../contexts/PublicRepositoryContext";
 
 export default function PublicHomePage() {
+  const { getDepartmentCollections, getRecentlyAddedResearch, getRepositoryStatistics } = usePublicRepository();
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
   const stats = getRepositoryStatistics();
@@ -40,7 +40,6 @@ export default function PublicHomePage() {
       <div><dt>Academic departments</dt><dd>{stats.departments}</dd></div>
       <div><dt>Research collections</dt><dd>{stats.collections}</dd></div>
     </dl>
-    <PublicSampleNotice />
 
     <section className="public-section" aria-labelledby="departments-title">
       <h2 id="departments-title">Browse by Department</h2>

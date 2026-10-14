@@ -9,8 +9,10 @@ require.extensions['.css'] = () => {};
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { MemoryRouter, Routes, Route } = require('react-router');
-const service = require('../src/services/publicRepositoryService.ts');
+const { createPublicRepository, loadPublicRepository } = require('../src/services/publicRepositoryService.ts');
+const { PublicRepositoryContext } = require('../src/contexts/PublicRepositoryContext.tsx');
 const { publicResearch } = require('../src/data/mock/public/publicResearch.ts');
+const service = createPublicRepository(publicResearch);
 const { ResearchResultItem } = require('../src/components/public/ResearchResultItem.tsx');
 const PublicLayout = require('../src/layouts/PublicLayout.tsx').default;
 const pages = {
@@ -24,10 +26,26 @@ const pages = {
 function render(url) {
   const path = url.split('?')[0];
   return renderToStaticMarkup(React.createElement(MemoryRouter, { initialEntries: [url] },
-    React.createElement(Routes, null, React.createElement(Route, { element: React.createElement(PublicLayout) },
+    React.createElement(Routes, null, React.createElement(Route, { element: React.createElement(PublicRepositoryContext.Provider, { value: service }, React.createElement(require('react-router').Outlet)) },
       React.createElement(Route, { path, element: React.createElement(pages[path]) })))));
 }
 const count = (markup, pattern) => (markup.match(pattern) ?? []).length;
+
+test('public catalog loads database metadata and never substitutes samples on empty or failed responses', async () => {
+  const original = global.fetch;
+  try {
+    global.fetch = async (url, options) => {
+      assert.match(url, /\/api\/public\/repository$/);
+      assert.equal(options.cache, 'no-store');
+      assert.equal(options.headers, undefined);
+      return { ok: true, json: async () => ({ success: true, data: [] }) };
+    };
+    assert.deepEqual(await loadPublicRepository(), []);
+    assert.equal(createPublicRepository([]).getRepositoryStatistics().papers, 0);
+    global.fetch = async () => ({ ok: false, json: async () => ({ success: false, message: 'Unavailable' }) });
+    await assert.rejects(loadPublicRepository(), /Unavailable/);
+  } finally { global.fetch = original; }
+});
 
 test('search combines free text, fields, department and year range', () => {
   assert.equal(service.searchPublicResearch({}).length, publicResearch.length);
@@ -64,11 +82,10 @@ test('the shared result item shows catalog metadata with a clamped abstract and 
 });
 
 test('every public page shares the header navigation and reuses the result component', () => {
-  for (const url of Object.keys(pages)) {
-    const markup = render(url);
-    for (const label of ['Home', 'Browse Research', 'Advanced Search', 'QR Verification', 'About', 'Sign In']) assert.ok(markup.includes('>' + label + '</a>'), `${url}: ${label}`);
-    assert.match(markup, /Eastern Visayas State University – Ormoc Campus/);
-  }
+  const markup = renderToStaticMarkup(React.createElement(MemoryRouter, null, React.createElement(PublicLayout)));
+  for (const label of ['Home', 'Browse Research', 'Advanced Search', 'Verify', 'About', 'Sign In']) assert.ok(markup.includes('>' + label + '</a>'));
+  assert.match(markup, /Loading research repository/);
+  assert.doesNotMatch(markup, /class="public-result"/);
   assert.equal(count(render('/'), /class="public-result"/g), 5);
   assert.equal(count(render('/explore'), /class="public-result"/g), 8);
   assert.match(render('/explore?page=2'), /9–16 of 16 results/);
@@ -76,12 +93,7 @@ test('every public page shares the header navigation and reuses the result compo
   assert.equal(count(render('/search?department=Education'), /class="public-result"/g), 4);
 });
 
-test('QR verification reports verified, revoked and missing identifiers', () => {
-  const verified = publicResearch.find(record => record.verificationStatus === 'Verified' && !record.historical);
-  const revoked = publicResearch.find(record => record.verificationStatus === 'Revoked');
-  assert.match(render('/verify?code=' + verified.verificationCode), /Verified Repository Record/);
-  const revokedMarkup = render('/verify?code=' + revoked.verificationCode);
-  assert.match(revokedMarkup, /Verification Revoked or Invalid/);
-  assert.match(revokedMarkup, /does not represent a new academic approval/);
-  assert.match(render('/verify?code=EVSU-OC-1999-0001'), /Verification Not Found/);
+test('verification checks the database rather than sample identifiers', () => {
+  assert.match(render('/verify?code=sample'), /Checking repository record/);
+  assert.doesNotMatch(render('/verify?code=sample'), /Verified Repository Record/);
 });

@@ -26,7 +26,3 @@ export function PublicPagination({ page, pages, onPage }: { page: number; pages:
     <button type="button" disabled={page === pages} onClick={() => onPage(page + 1)}>Next</button>
   </nav>;
 }
-
-export function PublicSampleNotice() {
-  return <p className="public-sample-notice">Public preview: research records shown here are fictional samples until the repository's public catalog is connected.</p>;
-}

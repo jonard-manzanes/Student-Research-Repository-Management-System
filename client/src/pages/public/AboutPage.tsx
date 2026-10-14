@@ -16,14 +16,14 @@ export default function AboutPage() {
         <ul>
           <li><strong>Research discovery.</strong> Readers can <Link to="/explore">browse research</Link> by department and year, or use <Link to="/search">Advanced Search</Link> to search titles, authors, keywords, and abstracts.</li>
           <li><strong>Institutional knowledge preservation.</strong> Approved manuscripts and historical research from the campus archive are kept together so earlier work remains findable.</li>
-          <li><strong>Access to approved research.</strong> Only research approved through the review process is listed publicly.</li>
-          <li><strong>Verification of repository records.</strong> Each record has a repository identifier that can be checked on the <Link to="/verify">Verify</Link> page.</li>
+          <li><strong>Access to approved research.</strong> Public records include research with final approval and historical imports authorized for public metadata access.</li>
+          <li><strong>Verification of repository records.</strong> Authorized historical records have a repository identifier that can be checked on the <Link to="/verify">Verify</Link> page.</li>
         </ul>
       </section>
 
       <section aria-labelledby="access-title">
         <h2 id="access-title">Research Access and Preservation</h2>
-        <p>Public visitors can read research metadata and abstracts. Signed-in members of the university can read approved manuscripts in full; the authors may limit public access to a record's abstract. Drafts, manuscripts under review, and review comments are never shown publicly.</p>
+        <p>Public visitors can read research metadata and abstracts. Signed-in members of the university can read approved manuscripts in full. Public pages display metadata and abstracts only. Drafts, manuscripts under review, and review comments are never shown publicly.</p>
         <p>Historical research is added by repository administrators with its original authors, adviser, and research year. Its authors do not need repository accounts, and verification confirms that the record is held in the repository rather than representing a new academic approval.</p>
       </section>
 
@@ -33,7 +33,7 @@ export default function AboutPage() {
           <li>Students submit their manuscript and research details through their repository account.</li>
           <li>The research adviser reviews the manuscript and either requests revisions or approves it.</li>
           <li>The department head conducts the final review.</li>
-          <li>After final approval, the manuscript is published to the repository and given a repository identifier for QR verification.</li>
+          <li>After final approval, the manuscript metadata and abstract appear in the public catalog. Full manuscripts remain available through the signed-in institutional repository.</li>
         </ol>
         <p>Students, advisers, and department heads use the repository through their accounts. <Link to="/login">Sign in</Link></p>
       </section>

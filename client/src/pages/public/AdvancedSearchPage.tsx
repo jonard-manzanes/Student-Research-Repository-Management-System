@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
-import { PublicPageHeader, PublicPagination, PublicSampleNotice } from "../../components/public/RepositoryUI";
+import { PublicPageHeader, PublicPagination } from "../../components/public/RepositoryUI";
 import { ResearchResultList } from "../../components/public/ResearchResultItem";
-import { getPublicFilterOptions, searchPublicResearch } from "../../services/publicRepositoryService";
+import { usePublicRepository } from "../../contexts/PublicRepositoryContext";
 import type { PublicResearchQuery } from "../../types/publicResearch";
 import { clampPage, pageCount, pageSlice, resultSummary } from "../../utils/publicResearch";
 
@@ -18,6 +18,7 @@ const textFields: { key: "title" | "author" | "keywords" | "topic"; label: strin
 ];
 
 export default function AdvancedSearchPage() {
+  const { getPublicFilterOptions, searchPublicResearch } = usePublicRepository();
   const [params, setParams] = useSearchParams();
   const [fields, setFields] = useState<Fields>(() => ({ ...emptyFields, ...Object.fromEntries(fieldKeys.map(key => [key, params.get(key) ?? ""])) }));
   const options = getPublicFilterOptions(fields.department);
@@ -98,6 +99,5 @@ export default function AdvancedSearchPage() {
         : <div className="public-empty"><h3>No research matches all fields</h3><p>Remove a field or widen the year range. You can also <Link to="/explore">browse all research</Link>.</p></div>}
       <PublicPagination page={page} pages={pages} onPage={changePage} />
     </section>}
-    <PublicSampleNotice />
   </div>;
 }

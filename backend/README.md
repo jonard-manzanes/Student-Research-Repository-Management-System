@@ -582,3 +582,14 @@ All three require a valid token and an active account; users can only read or ch
 ## Online presence
 
 Run `npm run migrate:presence` once to add the nullable `users.last_seen_at` column (additive and idempotent). Signed-in clients call `POST /api/presence/heartbeat` every 60 seconds; `POST /api/presence/offline` clears it on sign-out. The student adviser status includes `assignment.adviser_online`, true only when the adviser pinged within the last 2 minutes. Presence never changes `is_active`, so signing out cannot disable an account. If the migration has not been run yet, `adviser_online` is simply `false` and assignment, submission and draft features keep working.
+
+
+## Public discovery catalog
+
+The final-approved manuscript metadata catalog is now public under the authorized discovery policy. Earlier references to approval granting no public access are superseded for card metadata. Full PDFs and existing institutional and department repository routes retain their authentication requirements.
+
+| Method | Endpoint | Description | Auth |
+|---|---|---|---|
+| GET | /api/public/repository | Database-backed research cards | None |
+
+No path parameters, query parameters or body are used. Returns { success: true, data: [...] }, with only id, title, authors, year, department, program, abstract, keywords, historical and addedAt. Student submissions require approved/archived status, assigned head approval of the current version and assigned adviser approval of that or an earlier version. Historical imports require verified provenance, publication authorization/date, repository_verified status and public_metadata access. Institutional-only imports are excluded. Files, storage URLs, member IDs, reviewer remarks, similarity reports and emails are excluded. Cache-Control is no-store; database failures return sanitized 500 responses. Empty catalogs return an empty array. Queries share a repeatable-read snapshot. No schema change or production-record write is needed. QR verification remains the historical provenance endpoint; student approval does not create QR identifiers.

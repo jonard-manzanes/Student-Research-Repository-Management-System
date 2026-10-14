@@ -11,6 +11,8 @@ const { renderToStaticMarkup } = require('react-dom/server');
 const { MemoryRouter, Routes, Route } = require('react-router');
 const { ManuscriptResearch } = require('../src/components/student/ManuscriptResearch.tsx');
 const { RepositoryMetadata } = require('../src/components/student/RepositoryMetadata.tsx');
+const { PublicRepositoryContext } = require('../src/contexts/PublicRepositoryContext.tsx');
+const { createPublicRepository } = require('../src/services/publicRepositoryService.ts');
 const PublicDetail = require('../src/pages/public/ResearchDetailsPage.tsx').default;
 const { publicResearch } = require('../src/data/mock/public/publicResearch.ts');
 const render = element => renderToStaticMarkup(React.createElement(MemoryRouter,null,element));
@@ -49,13 +51,13 @@ test('shared metadata keeps all authors in recorded order and adviser on the nex
 test('public details show a publication record with abstract, keyword navigation, citation and research information', () => {
   const record=publicResearch[0];
   const markup=renderToStaticMarkup(React.createElement(MemoryRouter,{initialEntries:['/explore/'+record.id]},React.createElement(Routes,null,
-    React.createElement(Route,{path:'/explore/:id',element:React.createElement(PublicDetail)}))));
+    React.createElement(Route,{path:'/explore/:id',element:React.createElement(PublicRepositoryContext.Provider,{value:createPublicRepository(publicResearch)},React.createElement(PublicDetail))}))));
   assert.ok(markup.indexOf('aria-label="Breadcrumb"') < markup.indexOf('<h1'));
   assert.ok(markup.includes(record.authors.join(', ')));
   assert.match(markup,/>Abstract</);
-  assert.match(markup,/Research Information/);
-  assert.ok(markup.includes(record.adviser));
-  assert.ok(markup.includes(record.verificationCode));
+  assert.doesNotMatch(markup,/Research Information/);
+  assert.ok(!markup.includes(record.adviser));
+  assert.ok(!markup.includes(record.verificationCode));
   assert.doesNotMatch(markup,/<dt>Department<\/dt>/);
   assert.match(markup,/Copy citation/);
   assert.ok(markup.includes('href="/explore?q='+encodeURIComponent(record.keywords[0])+'"'));

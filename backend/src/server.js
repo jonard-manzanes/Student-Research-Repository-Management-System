@@ -19,6 +19,7 @@ app.use("/api/adviser", adviserReviewRoutes);
 app.use("/api/head", require("./routes/headWorkspaceRoutes"));
 app.use("/api/notifications", require("./routes/notificationRoutes"));
 app.use("/api/student/repository", require("./routes/studentRepositoryRoutes"));
+app.use("/api/public/repository", require("./routes/publicRepositoryRoutes"));
 app.use("/api/adviser-assignments", require("./routes/adviserAssignmentRoutes"));
 app.use("/api/profile/photo", require("./routes/profilePhotoRoutes"));
 app.use("/api/presence", require("./routes/presenceRoutes"));

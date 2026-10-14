@@ -16,6 +16,6 @@ export const pageSlice = <T,>(items: T[], page: number) => items.slice((page - 1
 export const pageCount = (total: number) => Math.max(1, Math.ceil(total / PUBLIC_PAGE_SIZE));
 
 /** Plain APA-style reference for a repository record. */
-export function researchCitation(record: { authors: string[]; year: number; title: string; program: string }) {
-  return `${record.authors.join(", ")} (${record.year}). ${record.title} [Undergraduate research, ${record.program}]. Eastern Visayas State University – Ormoc Campus.`;
+export function researchCitation(record: { authors: string[]; year: number | null; title: string; program: string }) {
+  return `${record.authors.join(", ")} (${record.year ?? "n.d."}). ${record.title} [Undergraduate research, ${record.program}]. Eastern Visayas State University – Ormoc Campus.`;
 }

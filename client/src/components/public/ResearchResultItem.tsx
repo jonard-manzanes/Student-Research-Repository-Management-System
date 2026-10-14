@@ -16,7 +16,7 @@ export function ResearchResultItem({ record, headingLevel = 3, showKeywords = tr
   const keywords = record.keywords.slice(0, maxKeywords);
   return <article className="public-result" aria-labelledby={titleId}>
     <Heading id={titleId} className="public-result-title"><Link to={url}>{record.title}</Link></Heading>
-    <p className="public-result-byline">{record.authors.join(", ") || "Authors not recorded"} · {record.year}</p>
+    <p className="public-result-byline">{record.authors.join(", ") || "Authors not recorded"} · {record.year ?? "Year not recorded"}</p>
     <p className="public-result-meta">
       {record.department} · {record.program}
       {record.historical && <> · <span className="public-result-historical">Historical record</span></>}

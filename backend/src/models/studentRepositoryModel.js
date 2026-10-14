@@ -14,6 +14,7 @@ const FIELDS = `m.id,m.student_id,m.title,m.abstract,m.keywords,m.status AS manu
 function scope(options = {}) {
   let sql = ELIGIBLE;
   const values = [];
+  if (options.publicOnly) sql += " AND (m.source_type='student_submission' OR historical.access_level='public_metadata')";
   for (const [key, column] of [['program', 'program.name'], ['department', 'department.name'], ['year', YEAR]]) {
     if (options[key]) { sql += ' AND ' + column + '=?'; values.push(options[key]); }
   }

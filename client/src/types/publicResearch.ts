@@ -6,20 +6,20 @@ export interface PublicResearchRecord {
   authors: string[];
   department: string;
   program: string;
-  year: number;
-  category: string;
+  year: number | null;
+  category?: string;
   keywords: string[];
   abstract: string;
-  adviser: string;
+  adviser?: string;
   /** Repository identifier printed beside the manuscript QR code. */
-  verificationCode: string;
-  verificationStatus: PublicVerificationStatus;
-  verifiedAt: string;
+  verificationCode?: string;
+  verificationStatus?: PublicVerificationStatus;
+  verifiedAt?: string;
   /** Date the approved record was added to the public repository. */
   addedAt: string;
   /** Imported from the campus archive; the original authors need no accounts. */
   historical: boolean;
-  status: "Public" | "Restricted";
+  status?: "Public" | "Restricted";
 }
 
 export type PublicResearchSort = "newest" | "oldest" | "title" | "recent";

@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { Menu, X } from "lucide-react";
 import "../pages/public/repository.css";
+import { createPublicRepository, loadPublicRepository } from '../services/publicRepositoryService';
+import { PublicRepositoryContext } from '../contexts/PublicRepositoryContext';
+import type { PublicResearchRecord } from '../types/publicResearch';
 
 const links = [
   { label: "Home", to: "/", end: true },
@@ -22,6 +25,18 @@ function PublicLinks({ onNavigate }: { onNavigate?: () => void }) {
 export default function PublicLayout() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
+  const [records, setRecords] = useState<PublicResearchRecord[] | null>(null);
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    loadPublicRepository(controller.signal).then(data => {
+      if (!controller.signal.aborted) { setRecords(data); setError(''); }
+    }).catch(() => {
+      if (!controller.signal.aborted) setError('Could not load the public repository. Please try again.');
+    });
+    return () => controller.abort();
+  }, [attempt, location.pathname]);
   useEffect(() => { window.scrollTo(0, 0); }, [location.pathname]);
 
   return <div className="public-shell">
@@ -45,7 +60,10 @@ export default function PublicLayout() {
     </header>
 
     <main id="public-content" tabIndex={-1} className="public-main">
-      <Outlet key={location.pathname} />
+      {error ? <div className="public-container public-page" role="alert"><p>{error}</p>
+        <button className="public-button" onClick={() => { setError(''); setRecords(null); setAttempt(value => value + 1); }}>Retry</button></div>
+        : records === null ? <p className="public-container public-page" role="status">Loading research repository…</p>
+        : <PublicRepositoryContext.Provider value={createPublicRepository(records)}><Outlet key={location.pathname} /></PublicRepositoryContext.Provider>}
     </main>
 
     <footer className="public-footer">

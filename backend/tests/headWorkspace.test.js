@@ -22,6 +22,7 @@ before(async()=>{
   for(const definition of definitions)await connection.query(definition);
   await require('../scripts/migrateAdviserAssignments')(connection);
   await require('../scripts/migrateAnalytics')(connection);
+  await require('../scripts/migrateHistoricalImports')(connection);
   await connection.query("INSERT INTO departments(id,name) VALUES (1,'Test Department'),(2,'Other Department')");
   await connection.query("INSERT INTO programs(id,department_id,name,code) VALUES (1,1,'Engineering','ENG'),(2,1,'Education','EDU'),(3,2,'Private Program','PRIVATE')");
   for(const [id,role,department,active] of [[1,"student",1,1],[2,"student",1,1],[3,"student",2,1],[4,"adviser",1,1],[5,"adviser",2,1],[6,"department_head",1,1],[7,"department_head",2,1],[8,"department_head",1,0],[9,"department_head",null,1],[10,"department_head",1,1]]){
@@ -48,6 +49,7 @@ before(async()=>{
   const app=express();app.use(express.json());
   app.use("/api/head",require("../src/routes/headWorkspaceRoutes"));
   app.use("/api/notifications",require("../src/routes/notificationRoutes"));
+  app.use("/api/public/repository",require("../src/routes/publicRepositoryRoutes"));
   app.use("/api/student/repository",require("../src/routes/studentRepositoryRoutes"));
   app.use("/api/manuscripts",require("../src/routes/manuscriptRoutes"));
   app.use("/api/adviser",require("../src/routes/adviserReviewRoutes"));
@@ -59,6 +61,35 @@ after(async()=>{
   if(created&&/^rrms_head_test_[a-f0-9]{16}$/.test(database))await connection.query("DROP DATABASE "+database);
   if(connection)connection.release();await pool.end();
 });
+test('anonymous public catalog exposes final-approved card metadata only', async () => {
+  for (const [id, access, authorized, verified] of [[9801, 'public_metadata', 1, 'verified'], [9802, 'institutional', 1, 'verified'], [9803, 'public_metadata', 0, 'verified'], [9804, 'public_metadata', 1, 'pending']]) {
+    await connection.execute("INSERT INTO manuscripts(id,title,status,source_type,current_version) VALUES (?,?,'repository_verified','historical_import',1)", [id, 'Historical public test ' + id]);
+    await connection.execute(`INSERT INTO historical_imports(manuscript_id,authors,adviser_name,research_year,department_id,program_id,source_information,publication_authorized,access_level,imported_by,verification_status,published_at,original_metadata,duplicate_key)
+      VALUES (?,'["Historical Author"]','Recorded adviser',2001,1,1,'Archive',?,?,1,?,NOW(),'{}',?)`, [id, authorized, access, verified, String(id).padStart(64, '0')]);
+  }
+  const response = await request('/api/public/repository', {}, null);
+  assert.equal(response.response.status, 200);
+  assert.equal(response.response.headers.get('cache-control'), 'no-store');
+  const items = response.body.data;
+  assert(items.some(row => row.id === '105'));
+  assert(items.some(row => row.id === '106'));
+  assert(items.some(row => row.id === '9801' && row.historical));
+  for (const id of ['9802','9803','9804']) assert(!items.some(row => row.id === id));
+  for (const id of ['101','102','103','104','107']) assert(!items.some(row => row.id === id));
+  for (const row of items) assert.deepEqual(Object.keys(row).sort(), ['id','title','authors','year','department','program','abstract','keywords','historical','addedAt'].sort());
+  const original = connection.execute;
+  connection.execute = async function(sql, ...args) { if (sql.includes('COUNT(*) AS total')) throw new Error('private SQL failure'); return original.call(this, sql, ...args); };
+  try {
+    const failed = await request('/api/public/repository', {}, null);
+    assert.equal(failed.response.status, 500);
+    assert(!JSON.stringify(failed.body).includes('private SQL failure'));
+  } finally {
+    connection.execute = original;
+    await connection.query('DELETE FROM historical_imports WHERE manuscript_id BETWEEN 9801 AND 9804');
+    await connection.query('DELETE FROM manuscripts WHERE id BETWEEN 9801 AND 9804');
+  }
+});
+
 test("head endpoints reject invalid roles, inactive and unassigned heads and cross-department resources",async()=>{
   for(const path of ["/dashboard","/manuscripts","/repository","/analytics","/reports","/notifications","/profile"]){
     assert.equal((await request("/api/head"+path,{},null)).response.status,401);
