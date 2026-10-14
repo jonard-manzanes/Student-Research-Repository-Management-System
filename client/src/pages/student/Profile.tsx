@@ -1,24 +1,34 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Button, Card, ErrorState, LoadingState, Modal } from "../../components/ui";
 import { StudentPage, StudentSection } from "../../components/student/StudentUI";
 import { useAuth } from "../../hooks/useAuth";
 import { ProfilePhoto } from "../../components/ProfilePhoto";
 import { useStudentResource } from "../../hooks/useStudentResource";
 import { getManuscriptSubmissionOptions } from "../../services/manuscriptService";
+import { ADVISER_ASSIGNMENTS_CHANGED_EVENT } from "../../services/adviserAssignmentService";
+import type { SubmissionOptions } from "../../types/manuscript";
 import "./profile.css";
+
+// Academic details rarely change, so repeat visits and tab switches reuse them for a few minutes
+// instead of refetching; an adviser assignment change in this browser clears them immediately.
+const ACADEMIC_CACHE_MS = 5 * 60 * 1000;
+let academicCache: { token: string; loadedAt: number; data: SubmissionOptions } | null = null;
+if (typeof window !== "undefined") window.addEventListener(ADVISER_ASSIGNMENTS_CHANGED_EVENT, () => { academicCache = null; });
+async function loadAcademicInformation(token: string, signal: AbortSignal) {
+  if (academicCache?.token === token && Date.now() - academicCache.loadedAt < ACADEMIC_CACHE_MS) return academicCache.data;
+  const data = await getManuscriptSubmissionOptions(token, signal);
+  academicCache = { token, loadedAt: Date.now(), data };
+  return data;
+}
 
 export default function StudentProfile() {
   const { user, token } = useAuth();
   const [passwordOpen, setPasswordOpen] = useState(false);
   const load = useCallback((signal: AbortSignal) => {
     if (!token) throw new Error("Your session is no longer active. Please sign in again.");
-    return getManuscriptSubmissionOptions(token, signal);
+    return loadAcademicInformation(token, signal);
   }, [token]);
   const { data, isLoading, error, refresh } = useStudentResource(load);
-  useEffect(() => {
-    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, 30000);
-    return () => window.clearInterval(timer);
-  }, [refresh]);
   const academicData = data?.student.id === user?.id ? data : null;
   const program = academicData?.programs.find(item => item.id === academicData.student.program_id);
   const department = academicData?.departments.find(item => item.id === academicData.student.department_id);
