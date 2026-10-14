@@ -149,3 +149,71 @@
 .manuscript-submission-success { color: var(--success); font-size: 13px; margin: 0; }
 .manuscript-resubmission:focus-visible, .manuscript-revision-form :is(input, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 @media (max-width: 600px) { .manuscript-revision-notice .button { width: 100%; } }
+
+/* Presentation scoped to the student's manuscript overview. */
+.manuscript-details-page .manuscript-overview-compact { gap: 12px; }
+.manuscript-overview-compact > .student-section + .student-section {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.manuscript-overview-compact .student-section-heading { margin-bottom: 10px; }
+.manuscript-overview-compact .manuscript-detail-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px 20px;
+  margin: 0;
+}
+.manuscript-overview-compact .manuscript-detail-grid > div {
+  display: grid;
+  grid-column: auto;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+}
+.manuscript-overview-compact .manuscript-detail-grid :is(dt, dd) {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.manuscript-overview-compact .manuscript-draft-action { margin: 12px 0 0; }
+.manuscript-overview-compact .manuscript-research-info {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.manuscript-overview-compact .manuscript-research-info :is(h3, p) { margin: 0; }
+.manuscript-overview-compact .manuscript-research-info h3:not(:first-child) { margin-top: 4px; }
+.manuscript-overview-compact .manuscript-research-info #manuscript-abstract {
+  width: 100%;
+  max-width: 900px;
+  margin: 0;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.manuscript-overview-compact .manuscript-abstract-clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+}
+.manuscript-overview-compact .manuscript-abstract-toggle {
+  width: auto;
+  min-height: 0;
+  padding-block: 2px;
+  padding-inline: 4px;
+  margin: 0;
+}
+.manuscript-overview-compact .manuscript-keywords { gap: 6px; }
+.manuscript-overview-compact .manuscript-keywords li {
+  padding: 2px 7px;
+  line-height: 1.5;
+  background: transparent;
+}
+@media (max-width: 1000px) {
+  .manuscript-overview-compact .manuscript-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .manuscript-overview-compact .manuscript-detail-grid { grid-template-columns: minmax(0, 1fr); }
+}

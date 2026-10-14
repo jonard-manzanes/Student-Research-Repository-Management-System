@@ -91,7 +91,7 @@ export default function Manuscript_Detail() {
                 onClick={() => selectTab(index)} onKeyDown={event => onTabKeyDown(event, index)}>{tab.label}</button>)}
             </div>
             <section id="manuscript-overview" role="tabpanel" aria-labelledby="manuscript-tab-overview" tabIndex={0}
-              hidden={activeTab !== "overview"} className="manuscript-tab-panel">
+              hidden={activeTab !== "overview"} className="manuscript-tab-panel manuscript-overview-compact">
               {needsRevision && <div className="manuscript-revision-notice">
                 <div><p>Review the requested changes before uploading your revised manuscript.</p>
                   {deadline ? <p className={"manuscript-detail-note manuscript-deadline-" + deadline.tone}><time dateTime={deadline.date}>{deadline.label}</time> · {deadline.remaining}</p> : needsRevision && <p className="manuscript-detail-note">No deadline recorded.</p>}
@@ -120,7 +120,7 @@ export default function Manuscript_Detail() {
                 </div>}
               </StudentSection>
               <StudentSection title="Research information">
-                <ManuscriptResearch key={data.id + ":" + data.abstract} abstract={data.abstract} keywords={data.keywords} />
+                <ManuscriptResearch key={data.id + ":" + data.abstract} abstract={data.abstract} keywords={data.keywords} clampAbstract />
               </StudentSection>
             </section>
             <section id="revision-requests" role="tabpanel" aria-labelledby="manuscript-tab-feedback" tabIndex={0}

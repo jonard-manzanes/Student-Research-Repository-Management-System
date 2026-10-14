@@ -17,6 +17,37 @@ const PublicDetail = require('../src/pages/public/ResearchDetailsPage.tsx').defa
 const { publicResearch } = require('../src/data/mock/public/publicResearch.ts');
 const render = element => renderToStaticMarkup(React.createElement(MemoryRouter,null,element));
 
+test('student abstract preview retains all text and Show More / Less only changes the clamp', () => {
+  const original = { state: React.useState, ref: React.useRef, effect: React.useEffect };
+  const states = [];
+  let index = 0;
+  React.useState = initial => {
+    const slot = index++;
+    if (!(slot in states)) states[slot] = initial;
+    return [states[slot], value => { states[slot] = typeof value === 'function' ? value(states[slot]) : value; }];
+  };
+  React.useRef = () => ({ current: null });
+  React.useEffect = () => {};
+  const abstract = 'Complete stored research abstract. '.repeat(40) + 'Final sentence preserved.';
+  const tree = () => { index = 0; return ManuscriptResearch({ abstract, keywords: '["Solar energy","Long keyword value"]', clampAbstract: true }); };
+  try {
+    let children = tree().props.children;
+    assert.equal(children[1].props.children, abstract);
+    assert.equal(children[1].props.className, 'manuscript-abstract-clamped');
+    assert.equal(children[2].props['aria-expanded'], false);
+    assert.equal(children[2].props.children, 'Show More');
+    children[2].props.onClick();
+    children = tree().props.children;
+    assert.equal(children[1].props.children, abstract);
+    assert.equal(children[1].props.className, undefined);
+    assert.equal(children[2].props['aria-expanded'], true);
+    assert.equal(children[2].props.children, 'Show Less');
+    assert.deepEqual(children[4].props.children.map(tag => tag.props.children), ['Solar energy', 'Long keyword value']);
+    children[2].props.onClick();
+    assert.equal(tree().props.children[1].props.className, 'manuscript-abstract-clamped');
+  } finally { React.useState = original.state; React.useRef = original.ref; React.useEffect = original.effect; }
+});
+
 test('repository abstract/keyword states preserve available data without redundant empty messages', () => {
   const both = render(React.createElement(ManuscriptResearch,{repository:true,abstract:'Stored abstract',keywords:'["energy","methods"]'}));
   assert.match(both,/Stored abstract/);
