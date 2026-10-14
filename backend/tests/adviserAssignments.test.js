@@ -137,6 +137,26 @@ test('adviser approves/rejects only own requests; replay and simultaneous approv
   assert.equal((await request(root+'/student/requests','POST',{code:code12})).response.status,409);
 });
 
+const toastClaim = (identity = token()) => request('/api/notifications/adviser-assignment-toast/claim','POST',undefined,identity);
+async function showAssignmentToast(expectedTitle) {
+  // Simultaneous logins on two devices: only one may receive the toast.
+  const claims = (await Promise.all([toastClaim(),toastClaim()])).map(item=>item.body.data);
+  const shown = claims.filter(Boolean);
+  assert.equal(shown.length,1); assert.equal(shown[0].title,expectedTitle); assert.equal(shown[0].department,'Engineering');
+  assert.equal((await request(`/api/notifications/${shown[0].id}/displayed`,'PATCH',{claimToken:crypto.randomUUID()})).response.status,404);
+  assert.equal((await request(`/api/notifications/${shown[0].id}/displayed`,'PATCH',{claimToken:'invalid'})).response.status,400);
+  const displayed = await request(`/api/notifications/${shown[0].id}/displayed`,'PATCH',{claimToken:shown[0].claimToken});
+  assert.equal(displayed.response.status,200); assert.equal(displayed.body.data.updated,1);
+  const [rows] = await pool.execute('SELECT is_read,displayed_at FROM notifications WHERE id=?',[shown[0].id]);
+  assert.equal(rows[0].is_read,0); assert.notEqual(rows[0].displayed_at,null); // Showing the toast does not read the notice.
+  // Later logins, refreshes and other browsers find nothing left to show.
+  assert.equal((await toastClaim()).body.data,null);
+}
+test('adviser assignment toast is offered once per assignment, across devices, without marking it read', async () => {
+  assert.equal((await toastClaim(token(11,'adviser'))).response.status,403);
+  await showAssignmentToast('Fixture Account 11 Assigned');
+});
+
 async function manuscript(studentId, authorIds, adviserId) {
   const form = new FormData();
   form.append('title','Assignment workflow manuscript'); form.append('authorIds',JSON.stringify(authorIds));
@@ -189,6 +209,7 @@ test('head reassignment requires exact active-manuscript acknowledgment and reco
   const future = await manuscript(1,[1],11);
   assert.equal(future.response.status,201);
   assert.equal((await pool.execute('SELECT adviser_id FROM manuscripts WHERE id=?',[future.body.data.manuscriptId]))[0][0].adviser_id,12);
+  await showAssignmentToast('Fixture Account 12 Assigned'); // A new adviser earns one new toast.
 });
 
 test('adviser online status follows heartbeats and sign-out without touching is_active', async () => {

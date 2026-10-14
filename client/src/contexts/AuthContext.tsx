@@ -9,7 +9,6 @@ import type { AuthUser } from "../types/User";
 import { getUserRole } from "../auth/roles";
 import { AuthContext, type AuthContextValue } from "./AuthContextStore";
 import { AUTH_SESSION_EXPIRED_EVENT } from "./sessionEvents";
-import { markLoginNotice } from "../services/notificationService";
 import { markPresenceOffline, PRESENCE_HEARTBEAT_MS, sendPresenceHeartbeat } from "../services/presenceService";
 
 type AuthSession = {
@@ -82,12 +81,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error("Sign-in succeeded, but this browser could not save your session.");
     }
 
-    markLoginNotice(true);
     setSession({ token, user });
   }
 
   const signOut = useCallback(() => {
-    markLoginNotice(false);
     try {
       const token = window.localStorage.getItem("authToken");
       if (token) void markPresenceOffline(token); // Shows the user as offline immediately.

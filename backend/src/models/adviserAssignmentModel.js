@@ -72,7 +72,11 @@ async function activeManuscripts(studentId, connection, lock = false) {
 async function notify(connection, userId, title, message) {
   await connection.execute("INSERT INTO notifications(user_id,manuscript_id,title,message,type) VALUES (?,NULL,?,?, 'adviser_assignment')", [userId, title, message]);
 }
+async function notifyAssigned(connection, studentId, assignmentId, title, message) {
+  await connection.execute(`INSERT INTO notifications(user_id,manuscript_id,title,message,type,adviser_assignment_id)
+    VALUES (?,NULL,?,?,'adviser_assignment',?) ON DUPLICATE KEY UPDATE id=id`, [studentId, title, message, assignmentId]);
+}
 async function log(connection, actorId, action, description) {
   await connection.execute('INSERT INTO activity_logs(user_id,manuscript_id,action,description) VALUES (?,NULL,?,?)', [actorId, action, description]);
 }
-module.exports = { user, active, latestRequest, studentStatus, pending, assignedStudents, activeManuscripts, notify, log };
+module.exports = { user, active, latestRequest, studentStatus, pending, assignedStudents, activeManuscripts, notify, notifyAssigned, log };

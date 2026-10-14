@@ -3,7 +3,8 @@ import { Button, Card, Modal } from '../ui';
 import { useAuth } from '../../hooks/useAuth';
 import { useAdviserAssignment } from '../../hooks/useAdviserAssignment';
 import { requestAdviser } from '../../services/adviserAssignmentService';
-import { consumeLoginNotice, showNotification } from '../../services/notificationService';
+import { showNotification } from '../../services/notificationService';
+import { claimAssignmentToast, markAssignmentToastDisplayed } from '../../services/userNotificationService';
 import type { StudentAdviserStatus } from '../../types/adviserAssignment';
 import { formatManuscriptDate } from '../../utils/studentManuscript';
 import './adviser-assignment.css';
@@ -77,14 +78,20 @@ const adviserActionLabels: Record<StudentAdviserStatus['status'], { button: stri
   rejected: { button: 'Join Adviser', title: 'Join Adviser' },
   unassigned: { button: 'Join Adviser', title: 'Join Adviser' },
 };
-// Dashboard: assigned students get a one-time toast after sign-in instead of a permanent adviser card.
+// One claim per session token per page load, so re-renders and Strict Mode remounts cannot repeat it.
+const assignmentToastClaims = new Map<string, Promise<void>>();
+// Dashboard: the server records when each adviser assignment's toast was shown, so it appears
+// once per assignment across logins, refreshes and devices instead of a permanent adviser card.
 export function AdviserLoginNotice() {
-  const { data } = useAdviserAssignment();
+  const { token } = useAuth();
   useEffect(() => {
-    if (!data || !consumeLoginNotice()) return;
-    const assignment = data.status === 'assigned' ? data.assignment : null;
-    if (assignment) showNotification('success', [`${assignment.adviser_name} Assigned`, assignment.department_name].filter(Boolean).join('\n'), undefined, 3000);
-  }, [data]);
+    if (!token || assignmentToastClaims.has(token)) return;
+    assignmentToastClaims.set(token, claimAssignmentToast(token).then(async claim => {
+      if (!claim) return;
+      showNotification('success', [claim.title, claim.department].filter(Boolean).join('\n'));
+      await markAssignmentToastDisplayed(token, claim);
+    }).catch(() => { /* The toast is optional; an unconfirmed claim expires and is offered again later. */ }));
+  }, [token]);
   return null;
 }
 // Page header action: one contextual button for joining, checking or viewing the adviser.

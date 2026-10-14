@@ -49,18 +49,3 @@ export function releaseNotification(id: number, callback: () => void) {
 export function clearNotifications() {
   for (const item of notifications) dismissNotification(item.id, false);
 }
-// One-shot marker set on sign-in so login-only notices are not repeated on reloads or re-renders.
-const loginNoticeKey = "pendingLoginNotice";
-export function markLoginNotice(pending: boolean) {
-  try {
-    if (pending) window.sessionStorage.setItem(loginNoticeKey, "1");
-    else window.sessionStorage.removeItem(loginNoticeKey);
-  } catch { /* Login notices are optional. */ }
-}
-export function consumeLoginNotice() {
-  try {
-    if (window.sessionStorage.getItem(loginNoticeKey) !== "1") return false;
-    window.sessionStorage.removeItem(loginNoticeKey);
-    return true;
-  } catch { return false; }
-}

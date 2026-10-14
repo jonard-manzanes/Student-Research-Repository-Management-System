@@ -49,14 +49,17 @@ async function decide(adviserId, requestId, decision) {
     const [rows] = await connection.execute('SELECT * FROM adviser_join_requests WHERE id=? AND adviser_id=? FOR UPDATE', [requestId, adviserId]);
     const request = rows[0];
     if (request.status !== 'pending') fail('This request has already been reviewed.', 409);
+    let assignmentId;
     if (decision === 'approve') {
       sameDepartment(student, adviser);
       if (await model.active(student.id, connection, true)) fail('This student already has an active assignment.', 409);
-      await connection.execute('INSERT INTO student_adviser_assignments(student_id,adviser_id,assigned_by) VALUES (?,?,?)', [student.id, adviserId, adviserId]);
+      const [created] = await connection.execute('INSERT INTO student_adviser_assignments(student_id,adviser_id,assigned_by) VALUES (?,?,?)', [student.id, adviserId, adviserId]);
+      assignmentId = created.insertId;
     }
     await connection.execute('UPDATE adviser_join_requests SET status=?,reviewed_at=UTC_TIMESTAMP(),reviewed_by=? WHERE id=?', [decision === 'approve' ? 'approved' : 'rejected', adviserId, requestId]);
-    await model.notify(connection, student.id, decision === 'approve' ? 'Adviser request approved' : 'Adviser request rejected',
-      decision === 'approve' ? 'You are now assigned to ' + adviser.first_name + ' ' + adviser.last_name + '.' : 'Your adviser request was rejected. You may enter another adviser join code.');
+    if (decision === 'approve') await model.notifyAssigned(connection, student.id, assignmentId, 'Adviser request approved',
+      'You are now assigned to ' + adviser.first_name + ' ' + adviser.last_name + ' — ' + (adviser.department_name || 'Department not recorded') + '.');
+    else await model.notify(connection, student.id, 'Adviser request rejected', 'Your adviser request was rejected. You may enter another adviser join code.');
     if (decision === 'approve') await model.notify(connection, adviserId, 'Student assignment completed', student.first_name + ' ' + student.last_name + ' is now assigned to you.');
     await model.log(connection, adviserId, 'adviser_join_' + (decision === 'approve' ? 'approved' : 'rejected'), `Request ${requestId}; student ${student.id}; adviser ${adviserId}.`);
     return { id: requestId, status: decision === 'approve' ? 'approved' : 'rejected' };
@@ -103,11 +106,16 @@ async function reassign(headId, studentId, body) {
       fail('Review and explicitly retain the existing manuscript reviewers before changing this assignment.', 409, { activeManuscripts: manuscripts });
     }
     if (previous) await connection.execute('UPDATE student_adviser_assignments SET ended_at=UTC_TIMESTAMP() WHERE id=?', [previous.id]);
-    if (adviser) await connection.execute('INSERT INTO student_adviser_assignments(student_id,adviser_id,assigned_by) VALUES (?,?,?)', [studentId, adviser.id, headId]);
+    let assignmentId;
+    if (adviser) {
+      const [created] = await connection.execute('INSERT INTO student_adviser_assignments(student_id,adviser_id,assigned_by) VALUES (?,?,?)', [studentId, adviser.id, headId]);
+      assignmentId = created.insertId;
+    }
     const pending = await model.latestRequest(studentId, connection);
     if (pending?.status === 'pending') await connection.execute("UPDATE adviser_join_requests SET status='cancelled',reviewed_at=UTC_TIMESTAMP(),reviewed_by=? WHERE id=?", [headId, pending.id]);
     const message = `Your adviser assignment was ${adviser ? 'changed to ' + adviser.first_name + ' ' + adviser.last_name : 'removed'} by your Department Head. Existing manuscript reviewers remain assigned.`;
-    await model.notify(connection, studentId, 'Adviser assignment changed', message);
+    if (adviser) await model.notifyAssigned(connection, studentId, assignmentId, 'Adviser assignment changed', message + ' Department: ' + (adviser.department_name || 'Not recorded') + '.');
+    else await model.notify(connection, studentId, 'Adviser assignment changed', message);
     const notifyAdvisers = new Set([previous?.adviser_id, adviser?.id, pending?.status === 'pending' ? pending.adviser_id : null].filter(Boolean));
     for (const target of notifyAdvisers) await model.notify(connection, target, 'Assignment changed by Department Head', `The assignment for ${student.first_name} ${student.last_name} was changed. Existing manuscript reviewers remain assigned.`);
     await model.log(connection, headId, 'adviser_assignment_changed', JSON.stringify({ studentId, previousAdviserId: previous?.adviser_id || null,

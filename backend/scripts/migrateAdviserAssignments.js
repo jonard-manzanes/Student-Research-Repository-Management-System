@@ -49,6 +49,7 @@ async function migrate(connection = db) {
     window_started_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   ) ENGINE=InnoDB`);
+  await require('./migrateAssignmentNotifications')(connection);
 }
 if (require.main === module) migrate().then(() => console.log('Adviser assignments migration complete.'))
   .catch(error => { console.error(error.code || error.message); process.exitCode = 1; }).finally(() => db.end());

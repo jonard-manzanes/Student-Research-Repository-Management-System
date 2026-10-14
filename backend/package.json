@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "migrate:adviser-assignments": "node scripts/migrateAdviserAssignments.js",
+    "migrate:assignment-notifications": "node scripts/migrateAssignmentNotifications.js",
     "migrate:analytics": "node scripts/migrateAnalytics.js",
     "migrate:profile-photos": "node scripts/migrateProfilePhotos.js",
     "migrate:presence": "node scripts/migratePresence.js",
