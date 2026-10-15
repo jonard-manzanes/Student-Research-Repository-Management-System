@@ -1,4 +1,5 @@
 const { randomUUID } = require("node:crypto");
+const { hashPdf } = require("../utils/manuscriptDuplicates");
 const db = require("../db/database");
 const studentModel = require("../models/studentManuscriptModel");
 const model = require("../models/manuscriptRevisionModel");
@@ -32,7 +33,7 @@ async function resubmit(studentId, manuscriptId, input, file) {
     uploaded = true;
     if (isExpired(context.revision.due_date)) fail(DEADLINE_PASSED, 409);
     const result = await model.createVersion(connection, context.manuscript, context.revision, studentId,
-      { name: file.originalname, url }, input.response);
+      { name: file.originalname, url, hash: hashPdf(file.buffer) }, input.response);
     await connection.commit();
     committed = true;
     return result;

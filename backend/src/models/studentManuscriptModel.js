@@ -123,4 +123,16 @@ async function readSnapshot(operation) {
   } catch (error) { await connection.rollback(); throw error; }
   finally { connection.release(); }
 }
-module.exports = { assertActiveStudent, list, statusCounts, actions, recentUpdates, detail, currentPdf, readSnapshot };
+async function verification(studentId, manuscriptId, connection) {
+  const [rows] = await connection.execute(`SELECT q.verification_id, q.verification_url, q.qr_svg, v.version_number
+    FROM manuscripts m JOIN manuscript_versions v ON v.manuscript_id = m.id AND v.version_number = m.current_version
+    JOIN manuscript_verifications q ON q.manuscript_version_id = v.id
+    WHERE m.id = ? AND ${ACCESS} AND m.source_type = 'student_submission'
+      AND m.approved_at IS NOT NULL AND v.status = 'approved' AND q.qr_svg IS NOT NULL
+      AND LENGTH(q.qr_svg) > 0 AND ${require('./repositoryEligibility')}
+      AND EXISTS (SELECT 1 FROM reviews r WHERE r.manuscript_version_id = v.id
+        AND r.reviewer_role = 'department_head' AND r.reviewer_id = m.department_head_id
+        AND r.decision = 'approved' AND r.reviewed_at IS NOT NULL)`, [manuscriptId, studentId, studentId]);
+  return rows[0] || null;
+}
+module.exports = { assertActiveStudent, list, statusCounts, actions, recentUpdates, detail, currentPdf, readSnapshot, verification };

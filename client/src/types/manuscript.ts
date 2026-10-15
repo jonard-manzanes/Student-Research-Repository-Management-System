@@ -4,6 +4,7 @@ export type KeywordSuggestionResult = { keywords: string[] };
 export type AbstractSuggestionResult = { summary: string; incomplete: boolean };
 
 export type ManuscriptSubmissionInput = {
+  acknowledgePossibleDuplicate?: boolean;
   title: string;
   abstract?: string;
   keywords?: string[];
@@ -13,6 +14,14 @@ export type ManuscriptSubmissionInput = {
   adviserId?: number;
   manuscriptId?: number;
   pdf?: File;
+};
+
+export type DuplicateSubmissionFeedback = {
+  code: 'MANUSCRIPT_ALREADY_SUBMITTED' | 'POSSIBLE_DUPLICATE_MANUSCRIPT';
+  title: string;
+  message: string;
+  accessMessage?: string;
+  existingManuscriptId?: number;
 };
 
 export type StudentOption = {

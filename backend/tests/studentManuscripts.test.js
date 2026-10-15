@@ -27,6 +27,7 @@ before(async () => {
   await connection.query('USE ' + testDatabase);
   for (const definition of definitions) await connection.query(definition);
   await require('../scripts/migrateAdviserAssignments')(connection);
+  await require("../scripts/migrateDuplicateManuscripts")(connection);
   await connection.query("INSERT INTO departments (id,name) VALUES (1,'Test Department')");
   await connection.query("INSERT INTO programs (id,department_id,name,code) VALUES (1,1,'Test Program','TEST')");
   for (const [id, role, active] of [[1,'student',1],[2,'student',1],[3,'student',1],[4,'student',1],[5,'adviser',1],[6,'department_head',1],[7,'student',0],[8,'admin',1]]) {

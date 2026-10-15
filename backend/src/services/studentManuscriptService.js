@@ -40,4 +40,12 @@ async function detail(studentId, manuscriptId) {
     return { ...withPermissions(manuscript, studentId), permissions: { ...permissions(manuscript, studentId), canResubmit: Boolean(revisionContext?.revision && !isExpired(revisionContext.revision.due_date)), revisionRequestId: revisionContext?.revision?.id ?? null } };
   });
 }
-module.exports = { list, dashboard, detail, summarize, permissions };
+async function verification(studentId, manuscriptId) {
+  return model.readSnapshot(async connection => {
+    await model.assertActiveStudent(studentId, connection);
+    const record = await model.verification(studentId, manuscriptId, connection);
+    if (!record) throw Object.assign(new Error('QR code is not available for this manuscript version.'), { statusCode: 404 });
+    return record;
+  });
+}
+module.exports = { list, dashboard, detail, summarize, permissions, verification };

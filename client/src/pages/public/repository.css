@@ -233,3 +233,13 @@
 @media (prefers-reduced-motion: no-preference) {
   .public-shell :is(a, button) { transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease; }
 }
+.public-qr-scanner { display: grid; gap: 14px; border: 1px solid var(--border); border-radius: 4px; padding: 18px; background: var(--surface); }
+.public-qr-scanner h2, .public-qr-scanner p { margin: 0; }
+.public-qr-scanner > p { color: var(--text-secondary); }
+.public-qr-actions { display: flex; align-items: end; flex-wrap: wrap; gap: 16px; }
+.public-qr-actions .public-field { flex: 1 1 220px; min-width: 0; }
+.public-qr-actions input { max-width: 100%; }
+.public-qr-camera { display: grid; justify-items: center; gap: 10px; }
+.public-qr-camera video { display: block; width: min(100%, 480px); aspect-ratio: 1; object-fit: contain; background: #111; border-radius: 4px; }
+.public-qr-scanner [role="alert"] { color: var(--error); }
+.public-qr-scanner button:disabled { opacity: .6; cursor: wait; }

@@ -1,0 +1,13 @@
+.modal-panel.student-qr-modal { width: min(440px, calc(100% - 32px)); }
+.student-qr-preview { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.student-qr-preview img { display: block; width: min(256px, 100%); height: auto; background: #fff; }
+.student-qr-preview p { margin: 0; }
+.student-qr-identifier { max-width: 100%; overflow-wrap: anywhere; }
+.student-qr-verification-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.student-qr-verification-label { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.student-qr-verification-label > svg { flex: 0 0 auto; color: var(--muted); }
+.student-qr-verification-label > div { min-width: 0; }
+.student-qr-verification-title { color: var(--text); font-size: 13px; font-weight: 600; line-height: 1.4; }
+.student-qr-verification-label p { margin: 2px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.manuscript-detail .student-qr-verification-row .student-qr-view-button { height: 34px; min-height: 34px; padding: 5px 10px; gap: 6px; white-space: nowrap; }
+.student-qr-view-button > svg { flex: 0 0 auto; }

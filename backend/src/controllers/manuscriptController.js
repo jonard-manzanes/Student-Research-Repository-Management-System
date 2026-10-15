@@ -1,5 +1,6 @@
 const manuscriptModel = require("../models/manuscriptModel");
 const { uploadPdf, deletePdf } = require("../services/r2Service");
+const { hashPdf, normalizeTitle } = require("../utils/manuscriptDuplicates");
 const { randomUUID } = require("node:crypto");
 
 const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024;
@@ -103,8 +104,8 @@ async function saveManuscript(req, res, status) {
   const adviserId = parseId(req.body.adviserId);
   const manuscriptId = req.body.manuscriptId ? parseId(req.body.manuscriptId) : null;
 
-  if (!title) {
-    return res.status(400).json({ success: false, message: "Manuscript title is required." });
+  if (!title || title.length > 500 || !normalizeTitle(title)) {
+    return res.status(400).json({ success: false, message: "Enter a manuscript title with letters or numbers, up to 500 characters." });
   }
 
   if (!authorIds || (status === "submitted" && authorIds.length === 0)) {
@@ -131,7 +132,7 @@ async function saveManuscript(req, res, status) {
       return res.status(400).json({ success: false, message: "PDF file must be 50 MB or smaller." });
     }
 
-    if (!req.file.buffer || !Buffer.isBuffer(req.file.buffer)) {
+    if (!req.file.buffer || !Buffer.isBuffer(req.file.buffer) || req.file.buffer.subarray(0,5).toString() !== "%PDF-") {
       return res.status(400).json({ success: false, message: "The uploaded PDF could not be read." });
     }
   }
@@ -144,12 +145,13 @@ async function saveManuscript(req, res, status) {
     }
     let fileName = null;
     let fileUrl = null;
-    if (req.file) {
+    const storeFile = req.file ? async () => {
       fileName = String(req.file.originalname || "manuscript.pdf");
       const objectKey = `students/${req.user.id}/manuscripts/${randomUUID()}.pdf`;
-      fileUrl = await uploadPdf(req.file, objectKey);
       uploadedKey = objectKey;
-    }
+      fileUrl = await uploadPdf(req.file, objectKey);
+      return {fileName, fileUrl};
+    } : null;
 
     const savedManuscriptId = await manuscriptModel.saveManuscript({
       studentId: Number(req.user.id),
@@ -164,6 +166,9 @@ async function saveManuscript(req, res, status) {
       fileUrl,
       manuscriptId,
       status,
+      storeFile,
+      documentHash: req.file ? hashPdf(req.file.buffer) : null,
+      acknowledgePossibleDuplicate: req.body.acknowledgePossibleDuplicate === "true",
     });
 
     return res.status(manuscriptId ? 200 : 201).json({
@@ -180,7 +185,7 @@ async function saveManuscript(req, res, status) {
       try { await deletePdf(uploadedKey); } catch (cleanupError) { console.error('Cleaning up rejected manuscript upload failed:', cleanupError.code || 'storage error'); }
     }
     if (error.statusCode) {
-      return res.status(error.statusCode).json({ success: false, message: error.message });
+      return res.status(error.statusCode).json({ success: false, message: error.message, ...(error.code ? {code:error.code,title:error.title,accessMessage:error.accessMessage,existingManuscriptId:error.existingManuscriptId} : {}) });
     }
 
     console.error(status === "draft" ? "Saving manuscript draft failed:" : "Manuscript submission failed:", error);

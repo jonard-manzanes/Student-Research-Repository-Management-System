@@ -8,13 +8,15 @@ import {
   getStudentManuscript,
   saveManuscriptDraft,
   submitManuscript,
+  ManuscriptDuplicateError,
 } from "../../services/manuscriptService";
-import type { SubmissionOptions } from "../../types/manuscript";
+import type { DuplicateSubmissionFeedback, SubmissionOptions } from "../../types/manuscript";
 import { useAdviserAssignment } from '../../hooks/useAdviserAssignment';
 import { StudentAdviserPanel } from '../../components/student/StudentAdviser';
 import "./submit-manuscript.css";
 import { KeywordSuggestions } from '../../components/student/KeywordSuggestions';
 import { AbstractSummarySuggestions } from '../../components/student/AbstractSummarySuggestions';
+import { DuplicateManuscriptModal } from '../../components/student/DuplicateManuscriptModal';
 import { mergeResearchKeywords } from '../../utils/researchKeywords';
 
 type Author = {
@@ -63,6 +65,7 @@ export default function Submit_Manuscript() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [duplicate, setDuplicate] = useState<DuplicateSubmissionFeedback | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [draftId, setDraftId] = useState<number | null>(null);
   const [joinOpen, setJoinOpen] = useState(false);
@@ -278,7 +281,7 @@ export default function Submit_Manuscript() {
     }
   }
 
-  async function confirmSubmission() {
+  async function confirmSubmission(acknowledged = false) {
     if (!validateForm()) return;
 
     if (!token) {
@@ -293,6 +296,7 @@ export default function Submit_Manuscript() {
     try {
       await submitManuscript(
         {
+          acknowledgePossibleDuplicate: acknowledged,
           title,
           abstract: abstractText,
           keywords,
@@ -308,11 +312,18 @@ export default function Submit_Manuscript() {
       );
 
       setConfirmOpen(false);
+      setDuplicate(null);
       clearForm();
       setSubmitted(true);
       setNotice({ kind: "success", message: "Manuscript submitted successfully. Your manuscript is now pending Adviser review." });
     } catch (error) {
+      if (error instanceof ManuscriptDuplicateError) {
+        setConfirmOpen(false);
+        setDuplicate(error.details);
+        return;
+      }
       const message = error instanceof Error ? error.message : "Unable to submit manuscript.";
+      setDuplicate(null);
       setNotice({ kind: "error", message });
     } finally {
       setIsSubmitting(false);
@@ -679,7 +690,7 @@ export default function Submit_Manuscript() {
               type="button"
               variant="primary"
               disabled={isSubmitting || !canSubmitAssignment}
-              onClick={confirmSubmission}
+              onClick={() => void confirmSubmission()}
             >
               {isSubmitting ? "Submitting..." : "Submit"}
             </Button>
@@ -688,6 +699,7 @@ export default function Submit_Manuscript() {
       >
         <p>Are you sure you want to submit this manuscript for Adviser review?</p>
       </Modal>
+      <DuplicateManuscriptModal duplicate={duplicate} busy={isSubmitting} onClose={() => setDuplicate(null)} onConfirm={() => void confirmSubmission(true)} />
     </div>
   );
 }

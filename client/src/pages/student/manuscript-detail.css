@@ -86,8 +86,9 @@
 }
 .manuscript-details-page .manuscript-tab-panel { gap: 12px; }
 .manuscript-header-metadata { margin-top: 0; }
-.manuscript-details-page .student-page-header h1 { display: inline; margin: 0; vertical-align: middle; }
-.manuscript-details-page .manuscript-header-metadata { display: inline-flex; margin-left: 12px; vertical-align: middle; }
+.manuscript-details-page .student-page-header > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; min-width: 0; }
+.manuscript-details-page .student-page-header h1 { display: block; min-width: 0; max-width: 100%; margin: 0; }
+.manuscript-details-page .manuscript-header-metadata { display: inline-flex; flex: 0 0 auto; margin-left: 0; }
 .manuscript-header-metadata .manuscript-deadline-warning { color: var(--warning); }
 .manuscript-header-metadata .manuscript-deadline-danger { color: var(--danger); font-weight: 600; }
 .manuscript-detail .manuscript-detail-grid { margin-bottom: 12px; gap: 10px 18px; }

@@ -234,20 +234,21 @@ Student read errors: 400 invalid query/ID; 401 missing, invalid or expired token
 
 `POST /api/manuscripts/drafts` and `POST /api/manuscripts` accept multipart/form-data:
 
-- title: required.
+- title: required, up to 500 characters, with a nonempty normalized title.
 - abstract: optional.
 - keywords: JSON string array or comma-separated text.
 - authorIds: JSON array of positive active student IDs; submission requires at least one author. Owner is always included.
 - departmentId, programId: optional profile consistency checks. The server derives both IDs from the authenticated active student row locked in the transaction; supplied mismatches return 400. Both assignments must exist and the program must belong to the assigned department for drafts and submissions. Missing/inconsistent assignments direct the student to contact the administrator. Saving never modifies academic profile assignments.
 - adviserId: ignored for ownership. The server uses the submitting student's approved active assignment. Submissions without a usable assignment or with conflicting coauthor assignments return 409. Drafts without an assignment save a null adviser.
 - manuscriptId: optional owned draft ID. Providing it updates that draft rather than creating a second manuscript.
-- pdf: at most one PDF, max 50 MB. Required for new submissions. A saved draft may be submitted without uploading the PDF again only if version 1 already has a saved file.
+- acknowledgePossibleDuplicate: optional multipart string `true`, only to confirm a possible-title warning; it never bypasses confirmed duplicates.
+- pdf: at most one PDF, max 50 MB, `.pdf` extension and `%PDF-` signature. Required for new submissions. A saved draft may be submitted without uploading the PDF again only if version 1 already has a saved file.
 
 Saving without a new file retains the saved PDF. Submission still performs owner/status checks inside its existing transaction. Example response:
 ```json
 { "success": true, "message": "Draft saved successfully.", "data": { "manuscriptId": 12, "fileName": null, "fileUrl": null } }
 ```
-Creation returns 201; updating an existing draft returns 200. Existing upload responses may include storage URLs; the new read endpoints do not. Errors: 400 validation/upload failure, 401 token failure, 403 nonstudent, 404 draft absent/not owned/not editable, 409 assignment/conflicting-coauthor failure, 500 database/storage failure. Missing approval is checked before uploading to storage and repeated in the save transaction. New objects are cleaned up if saving fails.
+Creation returns 201; updating an existing draft returns 200. Existing upload responses may include storage URLs; the new read endpoints do not. Errors: 400 validation/upload failure, 401 token failure, 403 nonstudent, 404 draft absent/not owned/not editable, 409 assignment/conflicting-coauthor or duplicate conflict, 503 duplicate-check lock timeout, 500 database/storage failure. Missing approval is checked before uploading to storage and repeated in the save transaction. New objects are cleaned up if saving fails.
 
 `GET /api/manuscripts/options` returns `{ success: true, data: { student, students, departments, programs, advisers, adviserAssignment } }`. No request parameters/body. Errors: 401, 403, 500.
 
@@ -594,7 +595,7 @@ The final-approved manuscript metadata catalog is now public under the authorize
 |---|---|---|---|
 | GET | /api/public/repository | Database-backed research cards | None |
 
-No path parameters, query parameters or body are used. Returns { success: true, data: [...] }, with only id, title, authors, year, department, program, abstract, keywords, historical and addedAt. Student submissions require approved/archived status, assigned head approval of the current version and assigned adviser approval of that or an earlier version. Historical imports require verified provenance, publication authorization/date, repository_verified status and public_metadata access. Institutional-only imports are excluded. Files, storage URLs, member IDs, reviewer remarks, similarity reports and emails are excluded. Cache-Control is no-store; database failures return sanitized 500 responses. Empty catalogs return an empty array. Queries share a repeatable-read snapshot. No schema change or production-record write is needed. QR verification remains the historical provenance endpoint; student approval does not create QR identifiers.
+No path parameters, query parameters or body are used. Returns { success: true, data: [...] }, with only id, title, authors, year, department, program, abstract, keywords, historical and addedAt. Student submissions require approved/archived status, assigned head approval of the current version and assigned adviser approval of that or an earlier version. Historical imports require verified provenance, publication authorization/date, repository_verified status and public_metadata access. Institutional-only imports are excluded. Files, storage URLs, member IDs, reviewer remarks, similarity reports and emails are excluded. Cache-Control is no-store; database failures return sanitized 500 responses. Empty catalogs return an empty array. Queries share a repeatable-read snapshot. No schema change or production-record write is needed. QR verification supports persisted student approval identifiers and historical provenance identifiers.
 
 ### Student academic profile
 
@@ -606,3 +607,64 @@ Public registration now requires numeric positive integer department_id and prog
 | PATCH | /api/auth/me/academic | Update own student department/program | Bearer token; active student |
 
 GET has no body or parameters and returns {success:true,data:{departments:[{id,name}],programs:[{id,department_id,name,code}]}}. PATCH has no query/path parameters and accepts {"department_id":1,"program_id":2}; validates positive integer IDs and program ownership; returns {success:true,message:"Academic information updated."}. Missing/invalid authentication returns 401; inactive/non-student accounts return 403; invalid IDs or mismatched selections return 400; database errors return sanitized 500. Updates use a transaction and affect only the authenticated account. Adviser assignments are retained and their existing department compatibility checks still apply.
+
+## Automatic QR generation on final Department Head approval
+
+POST /api/head/manuscripts/:id/approve retains Bearer authentication, active Department Head/department/assignment checks, positive manuscript ID, and JSON {"currentVersion":2,"remarks":"optional"}. No query parameters. Only an awaiting current version with recorded adviser approval may be approved. Final approval now calls manuscriptVerificationService.generateForApprovedVersion in the same transaction as the exact-version Head review, approved status, approval timestamp and notifications. Revision requests and adviser approvals do not create QR records.
+
+A successful response adds data.verification: {manuscript_version_id,verification_id,verification_url} to the existing {manuscriptId,current_version,status} result. The URL is PUBLIC_APP_ORIGIN + /verify?code=UUID. The existing qrcode library produces an SVG stored in manuscript_verifications.qr_svg; no PDF is embedded, rewritten, uploaded or replaced. The version foreign key, version primary key and unique UUID keep the record associated with one approved version. The service reuses an existing version record; replaying the approval endpoint still returns the existing 409 workflow conflict. Concurrent approvals retain the manuscript row lock.
+
+Configure PUBLIC_APP_ORIGIN as the frontend HTTP(S) origin (for local Vite development: http://localhost:5173; use the actual externally reachable origin in deployment). Credentials, paths, queries and fragments are rejected. A missing/invalid origin returns 503 and rolls back approval. QR encoding/database errors return the existing sanitized 500 and roll back review, statuses, notifications and verification together. Existing 401/403/404/409 approval errors remain unchanged. There is no success response if the QR transaction fails.
+
+Run npm run migrate:manuscript-verifications; it also runs before the server starts listening. The idempotent migration creates the table when absent, adds nullable qr_svg to existing tables, and makes the legacy qr_object_key, verified_pdf_object_key and placement columns nullable. Existing rows, identifiers, keys, constraints and PDFs are preserved. This step does not backfill previously approved manuscripts.
+
+Automatic generation and persistence are connected to the public verification API. Student QR viewing is available from manuscript details; Department Head QR visibility and dashboard generation states remain separate outstanding work.
+
+Validation: node --test tests/manuscriptVerification.test.js tests/headWorkspace.test.js. Unit cases cover generation, version eligibility, record reuse, invalid configuration and encoding/database failures. MySQL integration cases use a disposable database and cover exact revised-version association, independent-connection persistence, parallel approvals, migration repetition, role/assignment/stale-version restrictions and rollback on encoder, configuration and later-write failures. No real manuscripts are approved by these tests.
+
+## Public student QR verification
+
+GET /api/repository/verify/:code now uses publicVerificationController -> publicVerificationService -> publicVerificationModel. It remains anonymous, uses Cache-Control: no-store, accepts no body or query parameters, and validates the path code as a UUID (case-insensitive). The URL encoded at approval, /verify?code=UUID on the frontend, calls this endpoint without a token.
+
+Student results require an existing manuscript_verifications row bound to the current approved manuscript version, approved/archived student manuscript status, a non-null manuscript approval date, an approved review by the assigned Department Head on that exact version with a recorded review date, and the existing assigned-adviser approval evidence. This follows the existing final-approved public metadata policy. Authors and approval metadata are read within one repeatable-read snapshot. The approval date returned is the matching Head review timestamp.
+
+Success: {success:true,data:{source_type:"student_submission",title,authors:["Author name"],verification_id,approval_status:"approved",approved_at,version_number,verification_scope:"Department Head approval of the identified manuscript version."}}. No internal author/manuscript IDs, emails, remarks, analysis reports, QR SVG, PDF or storage keys/URLs are exposed. Missing, malformed, stale, unapproved or withdrawn records return 404 with Verification record not found.; unexpected database errors return the existing sanitized 500. An archive can still verify while its current approved version and review evidence remain valid. Unknown student codes fall back to the existing authorized/verified/published historical provenance lookup; its response remains unchanged and explicitly disclaims academic approval.
+
+Tests: node --test tests/headWorkspace.test.js tests/manuscriptVerification.test.js. Disposable-database tests exercise anonymous verification of a generated revised-version QR, metadata allowlisting, uppercase/unknown/malformed codes, archived records, stale versions, rejected/pending states, missing approval timestamps or Head decisions, historical publication permission, and sanitized database failures. No application data is changed by these tests. Previously approved manuscripts without verification records are not backfilled.
+
+## Student View QR Code
+
+| Method | Endpoint | Description | Auth |
+|---|---|---|---|
+| GET | /api/manuscripts/:id/qr | Retrieve the persisted current approved-version QR | Bearer; active student who submitted or is a manuscript member |
+
+Path id must be a positive safe manuscript integer. No query parameters or request body. The existing student role middleware and active-account check apply; manuscript ownership/membership is enforced in SQL within a repeatable-read snapshot. Requires a stored nonempty QR SVG, approved current version, approved/archived manuscript status, a recorded approval date, exact-version approval by the assigned Department Head with a review timestamp, and the existing adviser approval evidence.
+
+Success: {success:true,data:{verification_id,verification_url,qr_svg,version_number}}. Cache-Control: private, no-store. Missing/expired token returns 401, wrong role or inactive account 403, malformed ID 400, unavailable/unapproved/stale/missing-record or unrelated manuscript 404, and unexpected database failure a sanitized 500. No file keys, original PDF, email addresses or private reviews are returned. This read never generates or replaces a QR record and does not backfill legacy approvals.
+
+Student manuscript details expose View QR Code for approved/archived manuscripts. Loading the modal requests the saved SVG and public verification URL; missing legacy records show an unavailable message rather than a false pending/success state. The service follows studentManuscriptController -> studentManuscriptService -> studentManuscriptModel. Tests in headWorkspace.test.js cover the submitting student and coauthor, unauthorized/anonymous/inactive roles, unrelated students, invalid and stale manuscripts, missing records, saved-image reuse and sanitized SQL errors.
+
+## Duplicate manuscript submission prevention
+
+The existing POST /api/manuscripts final-submission endpoint now validates duplicates before uploading a PDF or writing manuscript/member records. Bearer authentication, active-student, primary-author identity, academic assignments and adviser/coauthor checks remain required. POST /api/manuscripts/drafts may retain matching work-in-progress; duplicate checks run again when a draft is finally submitted. A saved draft without a replacement PDF uses its stored version-1 SHA-256 fingerprint and checks for concurrent file changes.
+
+Rules:
+- Exact byte-identical PDF in any version of a previously submitted student manuscript or verified historical import: confirmed duplicate, even if the submitted title or author list differs.
+- Equal normalized title plus at least one overlapping student account ID (including the existing owner and stored manuscript members): confirmed duplicate even when PDF bytes have changed. Names and adviser identity never grant membership or establish author overlap.
+- Title normalization uses Unicode NFKC, lowercase, apostrophe removal, punctuation/symbol-to-space conversion, collapsed whitespace and trim. Existing titles are normalized at lookup, so legacy titles need no data rewrite.
+- Equal title with distinct authors, or titles with at least four distinct words each and a token Jaccard overlap of at least 0.8: possible duplicate. No semantic/topic-only match is a confirmed duplicate. A student can explicitly confirm independent work by retrying with acknowledgePossibleDuplicate=true. All backend checks are repeated; confirmed matches remain blocked.
+- Other title/group overlap alone does not block legitimate new research.
+
+Confirmed response: HTTP 409 {success:false,code:"MANUSCRIPT_ALREADY_SUBMITTED",title:"Manuscript Already Submitted",message:"A manuscript with this title and matching authors has already been submitted by a member of your research group. Please check with your co-authors before submitting again."}. Exact-file matches without matching title/team use a truthful exact-PDF message instead. existingManuscriptId is included only if the authenticated student is already the owner or an actual member. Otherwise a generic accessMessage suggests requesting access from the owner/adviser. No stored title, author list, names, private file URL or unauthorized manuscript identifier is returned. No membership is ever added to an existing manuscript.
+
+Possible response: HTTP 409 {success:false,code:"POSSIBLE_DUPLICATE_MANUSCRIPT",title:"Possible Duplicate Manuscript",message:"A manuscript with a similar title already exists. Please confirm that your research has not been submitted by another group member."}. It contains no matching manuscript details.
+
+Database: run npm run migrate:duplicate-manuscripts, then npm run backfill:manuscript-hashes. The idempotent migration adds nullable indexed manuscript_versions.document_sha256 (no unique constraint: legitimate revisions may repeat bytes); the migration also runs before server startup. The backfill streams existing version PDFs from the configured private storage, writes their SHA-256 metadata, never modifies PDF files, reports failures, and can be rerun. Complete the backfill on upgraded deployments for exact-file coverage of older PDFs. Titles/authors of legacy submissions are checked immediately. New draft/submission/revision uploads store their fingerprints automatically.
+
+Concurrency: sorted MySQL named locks derived from the database plus normalized title/hash are acquired before starting the save transaction and are held through final validation, upload and commit. Identical PDFs with different titles and modified PDFs with the same normalized title serialize safely. Existing sorted author-row locks remain. A 10-second lock acquisition timeout returns 503 with a retry message. Locks are released before returning the connection. Rejected duplicates never upload; subsequent storage/SQL failures roll back writes and attempt deletion of the new unique storage key (including uncertain upload failures). Existing draft PDFs remain intact on rejection.
+
+The existing POST /api/manuscripts/:id/revisions workflow is exempt from new-submission duplicate blocking; its ownership/deadline/request/version checks remain in place. It stores the revised PDF hash, so that revision cannot later be reused as a separate new submission. No approval or QR generation behavior is changed.
+
+Implementation: manuscriptDuplicateService and utils/manuscriptDuplicates, called inside manuscriptModel.saveManuscript before its deferred upload callback. The controller returns structured conflicts; the client retains form values and uses the existing modal design for the confirmed or possible warning.
+
+Validation: node --test tests/duplicateManuscripts.test.js tests/studentManuscripts.test.js tests/headWorkspace.test.js tests/adviserAssignments.test.js tests/keywordSuggestions.test.js tests/abstractSuggestions.test.js (105 passed). Covers initial submit, exact bytes, modified PDF plus normalized title/team, legitimate groups/topics, duplicate retry/acknowledgment, same-title and same-file concurrency, draft promotion, unauthorized/inactive accounts, PDF validation, SQL rollback/object cleanup, legacy hashing and legitimate revision resubmission. Integration writes use disposable databases and mocked storage. No real manuscript was submitted or approved.

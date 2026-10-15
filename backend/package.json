@@ -4,6 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "migrate:duplicate-manuscripts": "node scripts/migrateDuplicateManuscripts.js",
+    "backfill:manuscript-hashes": "node scripts/backfillManuscriptHashes.js",
+    "migrate:manuscript-verifications": "node scripts/migrateManuscriptVerifications.js",
     "migrate:adviser-assignments": "node scripts/migrateAdviserAssignments.js",
     "migrate:assignment-notifications": "node scripts/migrateAssignmentNotifications.js",
     "migrate:analytics": "node scripts/migrateAnalytics.js",

@@ -1,13 +1,15 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { API_ORIGIN } from '../../config/api';
 import { PublicPageHeader } from '../../components/public/RepositoryUI';
-type Verification = { title: string; research_year: number; verification_id: string; verification_scope: string };
+import { VerificationResult } from '../../components/public/VerificationResult';
+import type { PublicVerification } from '../../types/verification';
+import { QrScanner } from '../../components/public/QrScanner';
 export default function QrVerificationPage() {
   const [params, setParams] = useSearchParams();
   const submitted = params.get('code')?.trim() || '';
-  const [code, setCode] = useState(submitted);
-  const [result, setResult] = useState<{ code: string; record?: Verification; error?: string } | null>(null);
+  const [scanAttempt, setScanAttempt] = useState(0);
+  const [result, setResult] = useState<{ code: string; record?: PublicVerification; error?: string } | null>(null);
   useEffect(() => {
     if (!submitted) return;
     const controller = new AbortController();
@@ -20,22 +22,15 @@ export default function QrVerificationPage() {
         if (!controller.signal.aborted) setResult({ code: submitted, error: error instanceof Error ? error.message : 'Could not verify the record.' });
       });
     return () => controller.abort();
-  }, [submitted]);
-  function verify(event: FormEvent) { event.preventDefault(); setParams(code.trim() ? { code: code.trim() } : {}); }
+  }, [submitted, scanAttempt]);
+  const verify = useCallback((code: string) => { setResult(null); setScanAttempt(value => value + 1); setParams({ code }); }, [setParams]);
+  const startScan = useCallback(() => { setResult(null); setParams({}); }, [setParams]);
   return <div className="public-container public-page">
-    <PublicPageHeader title="Verify" description="Verify the provenance of a historical repository record using its recorded identifier." />
-    <form className="public-verify-form" onSubmit={verify}>
-      <div className="public-field"><label htmlFor="verification-code">Repository identifier</label>
-        <input id="verification-code" required value={code} onChange={event => setCode(event.target.value)} /></div>
-      <button className="public-button public-button-primary" type="submit">Verify Record</button>
-    </form>
+    <PublicPageHeader title="Verify" description="Scan a manuscript QR code to check its approval or repository provenance." />
+    <QrScanner onVerifiedCode={verify} onScanStart={startScan} />
     {submitted && <section className="public-verify-result" role="status">
-      {result?.code !== submitted ? <p>Checking repository record?</p> : result.error ? <p>{result.error}</p> : result.record && <>
-        <h2>Verified Repository Record</h2><p>{result.record.title}</p>
-        <p>Research year: {result.record.research_year}</p><p className="public-mono">{result.record.verification_id}</p>
-        <p>{result.record.verification_scope}</p>
-      </>}
+      {result?.code !== submitted ? <p>Checking repository record...</p> : result.error ? <p>{result.error}</p> : result.record && <VerificationResult record={result.record} />}
     </section>}
-    <p className="public-field-help">Student manuscript approval does not create a QR verification identifier.</p>
+    <p className="public-field-help">Verification confirms the recorded approval or provenance. Manuscript files remain protected.</p>
   </div>;
 }

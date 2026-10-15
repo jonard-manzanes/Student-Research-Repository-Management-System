@@ -1,6 +1,7 @@
 import { API_ORIGIN } from '../config/api';
 import { notifyAuthSessionExpired } from '../contexts/sessionEvents';
-import type { HistoricalMetadata, RepositoryAdminData, RepositoryAdminRecord, RepositoryVerification } from '../types/historicalImport';
+import type { HistoricalMetadata, RepositoryAdminData, RepositoryAdminRecord } from '../types/historicalImport';
+import type { PublicVerification } from '../types/verification';
 const base = '/api/admin/repository';
 async function request(path: string, token: string | null, init: RequestInit = {}) {
   const headers = new Headers(init.headers);
@@ -28,4 +29,4 @@ export async function downloadHistoricalFile(token: string | null, id: number, k
   const anchor = document.createElement('a'); anchor.href = url; anchor.download = `historical-${id}-${kind}.${kind === 'qr' ? 'svg' : 'pdf'}`; anchor.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-export const getRepositoryVerification = (code: string, signal?: AbortSignal) => json<RepositoryVerification>('/api/repository/verify/' + encodeURIComponent(code), null, { signal });
+export const getRepositoryVerification = (code: string, signal?: AbortSignal) => json<PublicVerification>('/api/repository/verify/' + encodeURIComponent(code), null, { signal });

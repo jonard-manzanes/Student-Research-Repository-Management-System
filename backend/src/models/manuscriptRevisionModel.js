@@ -45,9 +45,9 @@ async function createVersion(connection, manuscript, revision, studentId, file, 
   const number = Number(versions[0].latest || 0) + 1;
   const status = revision.reviewer_role === "adviser" ? "under_adviser_review" : "under_department_head_review";
   await connection.execute(
-    `INSERT INTO manuscript_versions (manuscript_id, version_number, file_name, file_url, uploaded_by, change_summary, status)
-     VALUES (?, ?, ?, ?, ?, ?, 'submitted')`,
-    [manuscript.id, number, file.name, file.url, studentId, response || null],
+    `INSERT INTO manuscript_versions (manuscript_id, version_number, file_name, file_url, uploaded_by, change_summary, document_sha256, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'submitted')`,
+    [manuscript.id, number, file.name, file.url, studentId, response || null, file.hash || null],
   );
   await connection.execute(
     "UPDATE manuscripts SET current_version = ?, status = ?, updated_at = NOW() WHERE id = ?",

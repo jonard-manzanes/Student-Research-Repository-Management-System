@@ -1,4 +1,5 @@
 const db = require("../db/database");
+const duplicates = require("../services/manuscriptDuplicateService");
 const assignmentModel = require("./adviserAssignmentModel");
 
 async function getSubmissionOptions(studentId) {
@@ -57,11 +58,20 @@ async function saveManuscript({
   fileUrl,
   manuscriptId,
   status,
+  documentHash,
+  storeFile,
+  acknowledgePossibleDuplicate = false,
 }) {
   const connection = await db.getConnection();
   const manuscriptStatus = status === "submitted" ? "under_adviser_review" : "draft";
 
+  let held = [];
   try {
+    if (manuscriptId && !storeFile) {
+      const [saved] = await connection.execute("SELECT v.document_sha256 FROM manuscript_versions v JOIN manuscripts m ON m.id=v.manuscript_id WHERE m.id=? AND m.student_id=? AND m.status='draft' AND v.version_number=1", [manuscriptId,studentId]);
+      documentHash = saved[0]?.document_sha256 || null;
+    }
+    if (status === 'submitted') held = await duplicates.lock(connection, title, documentHash);
     await connection.beginTransaction();
 
     // Serialize submission with assignment changes for every participating author.
@@ -153,6 +163,10 @@ async function saveManuscript({
       if (conflicts.length) throw Object.assign(new Error('One or more coauthors are assigned to a different adviser. Ask your Department Head to resolve the assignments before submitting.'), { statusCode: 409 });
     }
 
+    async function validateAndUpload() {
+      if (status === 'submitted') await duplicates.check(connection, {studentId,manuscriptId,title,hash:documentHash,authorIds:uniqueAuthorIds,acknowledged:acknowledgePossibleDuplicate});
+      if (storeFile) { const stored = await storeFile(); fileName=stored.fileName;fileUrl=stored.fileUrl; }
+    }
     let savedManuscriptId = manuscriptId;
     if (savedManuscriptId) {
       const [existingRows] = await connection.execute(
@@ -169,11 +183,12 @@ async function saveManuscript({
         throw error;
       }
 
-      if (status === "submitted" && !fileUrl) {
+      if (status === "submitted" && !fileUrl && !storeFile) {
         const [savedFiles] = await connection.execute(
-          `SELECT id FROM manuscript_versions WHERE manuscript_id = ? AND version_number = 1 LIMIT 1`,
+          `SELECT id, document_sha256 FROM manuscript_versions WHERE manuscript_id = ? AND version_number = 1 LIMIT 1`,
           [savedManuscriptId],
         );
+        if (savedFiles.length && savedFiles[0].document_sha256 !== documentHash) throw Object.assign(new Error("The saved PDF changed. Please retry your submission."), {statusCode:409});
         if (!savedFiles.length) {
           const error = new Error("Please attach a PDF manuscript.");
           error.statusCode = 400;
@@ -181,6 +196,7 @@ async function saveManuscript({
         }
       }
 
+      await validateAndUpload();
       await connection.execute(
         `UPDATE manuscripts
          SET adviser_id = ?, title = ?, abstract = ?, keywords = ?,
@@ -189,6 +205,7 @@ async function saveManuscript({
         [adviserId || null, title, abstract || null, keywords || null, manuscriptStatus, savedManuscriptId, studentId],
       );
     } else {
+      await validateAndUpload();
       const [manuscriptResult] = await connection.execute(
         `INSERT INTO manuscripts
            (student_id, adviser_id, title, abstract, keywords, status, current_version, submitted_at)
@@ -220,16 +237,16 @@ async function saveManuscript({
       if (versionRows.length > 0) {
         await connection.execute(
           `UPDATE manuscript_versions
-           SET file_name = ?, file_url = ?, uploaded_by = ?, status = 'submitted'
+           SET file_name = ?, file_url = ?, uploaded_by = ?, document_sha256 = ?, status = 'submitted'
            WHERE id = ?`,
-          [fileName, fileUrl, studentId, versionRows[0].id],
+          [fileName, fileUrl, studentId, documentHash || null, versionRows[0].id],
         );
       } else {
         await connection.execute(
           `INSERT INTO manuscript_versions
-             (manuscript_id, version_number, file_name, file_url, uploaded_by, status, created_at)
-           VALUES (?, 1, ?, ?, ?, 'submitted', NOW())`,
-          [savedManuscriptId, fileName, fileUrl, studentId],
+             (manuscript_id, version_number, file_name, file_url, uploaded_by, document_sha256, status, created_at)
+           VALUES (?, 1, ?, ?, ?, ?, 'submitted', NOW())`,
+          [savedManuscriptId, fileName, fileUrl, studentId, documentHash || null],
         );
       }
     }
@@ -240,7 +257,9 @@ async function saveManuscript({
     await connection.rollback();
     throw error;
   } finally {
-    connection.release();
+    try { await duplicates.unlock(connection, held); }
+    catch (error) { console.error('Submission lock cleanup failed:', error.code || 'database error'); connection.destroy?.(); }
+    finally { connection.release(); }
   }
 }
 

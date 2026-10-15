@@ -12,6 +12,14 @@ import type {
 import type { ManuscriptRevisionInput, ManuscriptRevisionResult, ManuscriptListQuery, StudentDashboardData, StudentManuscriptDetail, StudentManuscriptList } from "../types/studentManuscript";
 
 const MANUSCRIPT_API_URL = API_ORIGIN + "/api/manuscripts";
+export class ManuscriptDuplicateError extends Error {
+  readonly details: import('../types/manuscript').DuplicateSubmissionFeedback;
+  constructor(details: import('../types/manuscript').DuplicateSubmissionFeedback) {
+    super(details.message);
+    this.details = details;
+    this.name = 'ManuscriptDuplicateError';
+  }
+}
 async function requestManuscriptSuggestion<T>(path: string, input: ManuscriptSuggestionInput, token: string, signal?: AbortSignal): Promise<T> {
   if (!token) throw new Error("Please sign in again.");
   const body = new FormData();
@@ -72,6 +80,9 @@ export function getStudentManuscripts(token: string | null, query: ManuscriptLis
 export function getStudentManuscript(token: string | null, id: string, signal?: AbortSignal) {
   return getStudentData<StudentManuscriptDetail>("/" + encodeURIComponent(id), token, signal);
 }
+export function getStudentManuscriptQr(token: string | null, id: number, signal?: AbortSignal) {
+  return getStudentData<import('../types/verification').StudentVerificationQr>(`/${id}/qr`, token, signal);
+}
 export async function getStudentManuscriptPdf(token: string | null, id: number, signal?: AbortSignal) {
   if (!token) throw new Error("Please sign in again.");
   let response: Response;
@@ -91,7 +102,7 @@ export async function getStudentManuscriptPdf(token: string | null, id: number, 
 
 function parseSubmissionResponse<T>(
   responseText: string,
-): { success: boolean; message: string; data?: T } {
+): { success: boolean; message: string; data?: T; code?: string; title?: string; accessMessage?: string; existingManuscriptId?: number } {
   try {
     return JSON.parse(responseText) as { success: boolean; message: string; data?: T };
   } catch {
@@ -152,6 +163,7 @@ async function saveManuscript(
   if (input.adviserId) formData.append("adviserId", String(input.adviserId));
   if (input.manuscriptId) formData.append("manuscriptId", String(input.manuscriptId));
   if (input.pdf) formData.append("pdf", input.pdf, input.pdf.name);
+  if (input.acknowledgePossibleDuplicate) formData.append('acknowledgePossibleDuplicate', 'true');
 
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -174,7 +186,9 @@ async function saveManuscript(
         return;
       }
 
-      reject(new Error(payload.message || "Unable to submit manuscript."));
+      if (payload.code === 'MANUSCRIPT_ALREADY_SUBMITTED' || payload.code === 'POSSIBLE_DUPLICATE_MANUSCRIPT') {
+        reject(new ManuscriptDuplicateError({code:payload.code,title:payload.title || 'Duplicate manuscript',message:payload.message,accessMessage:payload.accessMessage,existingManuscriptId:payload.existingManuscriptId}));
+      } else reject(new Error(payload.message || "Unable to submit manuscript."));
     };
 
     xhr.onerror = () => {

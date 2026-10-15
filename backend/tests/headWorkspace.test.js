@@ -21,8 +21,12 @@ before(async()=>{
   await connection.query("CREATE DATABASE "+database);created=true;await connection.query("USE "+database);
   for(const definition of definitions)await connection.query(definition);
   await require('../scripts/migrateAdviserAssignments')(connection);
+  await require("../scripts/migrateDuplicateManuscripts")(connection);
   await require('../scripts/migrateAnalytics')(connection);
   await require('../scripts/migrateHistoricalImports')(connection);
+  await require('../scripts/migrateManuscriptVerifications')(connection);
+  await require('../scripts/migrateManuscriptVerifications')(connection);
+  process.env.PUBLIC_APP_ORIGIN='https://repository.example';
   await connection.query("INSERT INTO departments(id,name) VALUES (1,'Test Department'),(2,'Other Department')");
   await connection.query("INSERT INTO programs(id,department_id,name,code) VALUES (1,1,'Engineering','ENG'),(2,1,'Education','EDU'),(3,2,'Private Program','PRIVATE')");
   for(const [id,role,department,active] of [[1,"student",1,1],[2,"student",1,1],[3,"student",2,1],[4,"adviser",1,1],[5,"adviser",2,1],[6,"department_head",1,1],[7,"department_head",2,1],[8,"department_head",1,0],[9,"department_head",null,1],[10,"department_head",1,1]]){
@@ -47,6 +51,7 @@ before(async()=>{
     exports:{getPdfObject:async()=>{reads++;return{Body:Readable.from(["%PDF-test"])};},uploadPdf:async()=>"https://storage.invalid/revision.pdf",deletePdf:async()=>{}}};
   process.env.JWT_SECRET="head-integration-test-secret";
   const app=express();app.use(express.json());
+  app.get('/api/repository/verify/:code',require('../src/controllers/publicVerificationController').verify);
   app.use("/api/head",require("../src/routes/headWorkspaceRoutes"));
   app.use("/api/notifications",require("../src/routes/notificationRoutes"));
   app.use("/api/public/repository",require("../src/routes/publicRepositoryRoutes"));
@@ -193,6 +198,15 @@ test("real submission forwards to head, requests revision, returns new version d
   const json={method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({currentVersion:2})};
   const final=await request("/api/head/manuscripts/"+workflowId+"/approve",json);
   assert.equal(final.response.status,200);assert.equal(final.body.data.status,"approved");
+  const verification = final.body.data.verification;
+  const [qrRows] = await connection.execute('SELECT q.*,v.manuscript_id,v.version_number FROM manuscript_verifications q JOIN manuscript_versions v ON v.id=q.manuscript_version_id WHERE v.manuscript_id=?', [workflowId]);
+  assert.equal(qrRows.length,1);assert.equal(qrRows[0].version_number,2);
+  assert.equal(qrRows[0].verification_id,verification.verification_id);
+  assert.equal(qrRows[0].verification_url,'https://repository.example/verify?code='+verification.verification_id);
+  assert.match(qrRows[0].qr_svg,/<svg/);assert.equal(qrRows[0].verified_pdf_object_key,null);
+  const independent = await pool.getConnection();
+  try { await independent.query('USE '+database); const [persisted]=await independent.execute('SELECT verification_id FROM manuscript_verifications WHERE manuscript_version_id=?',[verification.manuscript_version_id]);assert.equal(persisted[0].verification_id,verification.verification_id); }
+  finally { await independent.query('USE '+connection.config.database);independent.release(); }
   assert.equal((await request("/api/head/manuscripts/"+workflowId+"/approve",json)).response.status,409);
   const history=(await request("/api/head/manuscripts/"+workflowId)).body.data;
   assert.equal(history.reviews.length,3);assert.equal(history.permissions.canReview,false);
@@ -238,6 +252,8 @@ test("parallel approvals record one final decision and one pair of notifications
     assert.equal(rows[0].count,1);
     const [notices]=await connection.query("SELECT COUNT(*) AS count FROM notifications WHERE manuscript_id=102 AND title='Manuscript approved'");
     assert.equal(notices[0].count,2);
+    const [qrRows]=await connection.execute('SELECT COUNT(*) AS count FROM manuscript_verifications WHERE manuscript_version_id=102');
+    assert.equal(qrRows[0].count,1);
   }finally{proxy.getConnection=original;for(const lease of leases){await lease.query("USE "+connection.config.database);lease.release();}}
 });
 test("database failures during a final review roll back records and sanitize the error",async()=>{
@@ -301,6 +317,7 @@ test("a write failure after final-review inserts rolls back the decision, status
     const [reviews]=await connection.query("SELECT COUNT(*) AS count FROM reviews WHERE manuscript_version_id=500 AND reviewer_role='department_head'");
     assert.equal(reviews[0].count,0);
     const [notices]=await connection.query("SELECT COUNT(*) AS count FROM notifications WHERE manuscript_id=500");assert.equal(notices[0].count,0);
+    const [qrRows]=await connection.query('SELECT COUNT(*) AS count FROM manuscript_verifications WHERE manuscript_version_id=500');assert.equal(qrRows[0].count,0);
   }finally{proxy.getConnection=original;}
 });
 
@@ -597,4 +614,92 @@ test('student and adviser notifications persist read state and enforce account a
   assert.equal((await request('/api/notifications',{},token())).response.status,403);
   await connection.execute('UPDATE users SET is_active=0 WHERE id=4');
   try{assert.equal((await request('/api/notifications',{},token(4,'adviser'))).response.status,403);}finally{await connection.execute('UPDATE users SET is_active=1 WHERE id=4');}
+});
+
+test('QR encoder failure and missing public origin roll back final approval', async () => {
+  const qr = require('qrcode'), encode = qr.toString, origin = process.env.PUBLIC_APP_ORIGIN;
+  const options = {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({currentVersion:1})};
+  try {
+    for (const kind of ['encoder','origin']) {
+      if (kind === 'encoder') qr.toString = async () => {throw new Error('private encoder failure');};
+      else {qr.toString=encode;delete process.env.PUBLIC_APP_ORIGIN;}
+      const result = await request('/api/head/manuscripts/500/approve',options);
+      assert.equal(result.response.status,kind === 'encoder' ? 500 : 503);
+      assert(!JSON.stringify(result.body).includes('private encoder failure'));
+      const [records]=await connection.query("SELECT status,approved_at FROM manuscripts WHERE id=500");
+      assert.equal(records[0].status,'under_department_head_review');assert.equal(records[0].approved_at,null);
+      const [reviews]=await connection.query("SELECT COUNT(*) AS count FROM reviews WHERE manuscript_version_id=500 AND reviewer_role='department_head'");assert.equal(reviews[0].count,0);
+      const [images]=await connection.query('SELECT COUNT(*) AS count FROM manuscript_verifications WHERE manuscript_version_id=500');assert.equal(images[0].count,0);
+    }
+  } finally {qr.toString=encode;process.env.PUBLIC_APP_ORIGIN=origin;}
+});
+
+test('anonymous QR verification returns approved version metadata and rejects stale or withdrawn approvals', async () => {
+  const [records]=await connection.execute('SELECT q.verification_id,m.current_version,m.approved_at FROM manuscript_verifications q JOIN manuscript_versions v ON v.id=q.manuscript_version_id JOIN manuscripts m ON m.id=v.manuscript_id WHERE m.id=?',[workflowId]);
+  const record=records[0], path='/api/repository/verify/'+record.verification_id;
+  const verified=await request(path,{},null);
+  assert.equal(verified.response.status,200);assert.equal(verified.response.headers.get('cache-control'),'no-store');
+  assert.deepEqual(Object.keys(verified.body.data).sort(),['title','authors','verification_id','source_type','approval_status','approved_at','version_number','verification_scope'].sort());
+  assert.equal(verified.body.data.source_type,'student_submission');assert.equal(verified.body.data.approval_status,'approved');
+  assert.equal(verified.body.data.version_number,2);assert.deepEqual(verified.body.data.authors,['Test User 1','Test User 2']);assert(verified.body.data.approved_at);
+  assert.equal((await request('/api/repository/verify/'+record.verification_id.toUpperCase(),{},null)).response.status,200);
+  for (const code of ['bad-code','00000000-0000-4000-8000-000000000000']) assert.equal((await request('/api/repository/verify/'+code,{},null)).response.status,404);
+  try {
+    for(const status of ['draft','under_department_head_review','rejected']) {
+      await connection.execute('UPDATE manuscripts SET status=? WHERE id=?',[status,workflowId]);assert.equal((await request(path,{},null)).response.status,404);
+    }
+    await connection.execute("UPDATE manuscripts SET status='archived' WHERE id=?",[workflowId]);assert.equal((await request(path,{},null)).response.status,200);
+    await connection.execute("UPDATE manuscripts SET status='approved',current_version=1 WHERE id=?",[workflowId]);assert.equal((await request(path,{},null)).response.status,404);
+    await connection.execute('UPDATE manuscripts SET current_version=2,approved_at=NULL WHERE id=?',[workflowId]);assert.equal((await request(path,{},null)).response.status,404);
+    await connection.execute('UPDATE manuscripts SET approved_at=? WHERE id=?',[record.approved_at,workflowId]);
+    await connection.execute("UPDATE reviews r JOIN manuscript_versions v ON v.id=r.manuscript_version_id SET r.decision='pending' WHERE v.manuscript_id=? AND r.reviewer_role='department_head'",[workflowId]);assert.equal((await request(path,{},null)).response.status,404);
+  } finally {
+    await connection.execute("UPDATE manuscripts SET status='approved',current_version=?,approved_at=? WHERE id=?",[record.current_version,record.approved_at,workflowId]);
+    await connection.execute("UPDATE reviews r JOIN manuscript_versions v ON v.id=r.manuscript_version_id SET r.decision='approved' WHERE v.manuscript_id=? AND v.version_number=2 AND r.reviewer_role='department_head'",[workflowId]);
+  }
+  const execute=connection.execute;
+  connection.execute=async function(sql,...args){if(sql.includes('FROM manuscript_verifications q'))throw new Error('private database details');return execute.call(this,sql,...args);};
+  try {const failed=await request(path,{},null);assert.equal(failed.response.status,500);assert(!JSON.stringify(failed.body).includes('private database details'));}
+  finally {connection.execute=execute;}
+});
+
+test('public QR verification preserves historical provenance and rejects unpublished records', async () => {
+  const code='12345678-1234-4234-8234-123456789abc';
+  await connection.execute("INSERT INTO manuscripts(id,title,status,source_type) VALUES (9700,'Historical verification fixture','repository_verified','historical_import')");
+  try {
+    await connection.execute(`INSERT INTO historical_imports(manuscript_id,authors,adviser_name,research_year,department_id,program_id,source_information,publication_authorized,access_level,imported_by,verification_status,published_at,original_metadata,duplicate_key,verification_id,verified_at)
+      VALUES (9700,'["Recorded author"]','Recorded adviser',2000,1,1,'Archive',1,'public_metadata',1,'verified',NOW(),'{}',?, ?,NOW())`,['9'.repeat(64),code]);
+    const result=await request('/api/repository/verify/'+code,{},null);assert.equal(result.response.status,200);assert.equal(result.body.data.source_type,'historical_import');assert.match(result.body.data.verification_scope,/not academic approval/);
+    await connection.query('UPDATE historical_imports SET publication_authorized=0 WHERE manuscript_id=9700');
+    assert.equal((await request('/api/repository/verify/'+code,{},null)).response.status,404);
+  } finally {await connection.query('DELETE FROM historical_imports WHERE manuscript_id=9700');await connection.query('DELETE FROM manuscripts WHERE id=9700');}
+});
+
+test('student QR view allows only active manuscript authors and returns the saved current-version SVG', async () => {
+  const path='/api/manuscripts/'+workflowId+'/qr';
+  const [before]=await connection.execute('SELECT COUNT(*) AS count FROM manuscript_verifications');
+  for (const student of [1,2]) {
+    const result=await request(path,{},token(student,'student'));
+    assert.equal(result.response.status,200);assert.equal(result.response.headers.get('cache-control'),'private, no-store');
+    assert.deepEqual(Object.keys(result.body.data).sort(),['verification_id','verification_url','qr_svg','version_number'].sort());
+    assert.equal(result.body.data.version_number,2);assert.match(result.body.data.qr_svg,/<svg/);
+    const [stored]=await connection.execute('SELECT q.* FROM manuscript_verifications q JOIN manuscript_versions v ON v.id=q.manuscript_version_id WHERE v.manuscript_id=?',[workflowId]);
+    assert.equal(result.body.data.qr_svg,stored[0].qr_svg);assert.equal(result.body.data.verification_id,stored[0].verification_id);
+  }
+  assert.equal((await request(path,{},null)).response.status,401);
+  assert.equal((await request(path,{},token(4,'adviser'))).response.status,403);
+  assert.equal((await request(path,{},token(6,'department_head'))).response.status,403);
+  assert.equal((await request(path,{},token(8,'student'))).response.status,403);
+  assert.equal((await request(path,{},token(3,'student'))).response.status,404);
+  assert.equal((await request('/api/manuscripts/not-an-id/qr',{},token(1,'student'))).response.status,400);
+  for(const id of [104,105,107,999999])assert.equal((await request('/api/manuscripts/'+id+'/qr',{},token(1,'student'))).response.status,404);
+  try {
+    await connection.execute('UPDATE manuscripts SET current_version=1 WHERE id=?',[workflowId]);
+    assert.equal((await request(path,{},token(1,'student'))).response.status,404);
+  } finally {await connection.execute('UPDATE manuscripts SET current_version=2 WHERE id=?',[workflowId]);}
+  const execute=connection.execute;
+  connection.execute=async function(sql,...args){if(sql.includes('q.qr_svg'))throw new Error('private QR SQL error');return execute.call(this,sql,...args);};
+  try {const failed=await request(path,{},token(1,'student'));assert.equal(failed.response.status,500);assert(!JSON.stringify(failed.body).includes('private QR SQL error'));}
+  finally {connection.execute=execute;}
+  const [after]=await connection.execute('SELECT COUNT(*) AS count FROM manuscript_verifications');assert.equal(after[0].count,before[0].count);
 });

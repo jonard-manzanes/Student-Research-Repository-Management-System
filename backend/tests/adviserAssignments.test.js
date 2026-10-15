@@ -27,6 +27,7 @@ before(async () => {
   await require('../scripts/migrateAdviserAssignments')(admin);
   await require('../scripts/migrateAdviserAssignments')(admin); // Idempotence.
   await require('../scripts/migratePresence')(admin);
+  await require('../scripts/migrateDuplicateManuscripts')(admin);
   await admin.query("INSERT INTO departments(id,name) VALUES (1,'Engineering'),(2,'Other Department')");
   await admin.query("INSERT INTO programs(id,department_id,name,code) VALUES (1,1,'Engineering A','EA'),(2,1,'Engineering B','EB'),(3,2,'Other Program','OTHER')");
   const accounts = [...Array.from({ length: 10 }, (_, i) => [i + 1, 'student', i === 9 ? 2 : 1, 1]),
@@ -157,11 +158,11 @@ test('adviser assignment toast is offered once per assignment, across devices, w
   await showAssignmentToast('Fixture Account 11 Assigned');
 });
 
-async function manuscript(studentId, authorIds, adviserId) {
+async function manuscript(studentId, authorIds, adviserId, title = "Assignment workflow manuscript") {
   const form = new FormData();
-  form.append('title','Assignment workflow manuscript'); form.append('authorIds',JSON.stringify(authorIds));
+  form.append('title',title); form.append('authorIds',JSON.stringify(authorIds));
   if (adviserId) form.append('adviserId',String(adviserId));
-  form.append('pdf',new Blob(['%PDF-1.7 fixture'],{type:'application/pdf'}),'fixture.pdf');
+  form.append('pdf',new Blob(['%PDF-1.7 '+title],{type:'application/pdf'}),'fixture.pdf');
   const response = await fetch(base+'/api/manuscripts',{method:'POST',headers:{Authorization:'Bearer '+token(studentId)},body:form});
   return { response, body:await response.json() };
 }
@@ -176,7 +177,7 @@ test('submission requires approval, ignores supplied adviser identity, preserves
   const request3 = await request(root+'/student/requests','POST',{code:code12},token(3));
   assert.equal((await request(`${root}/adviser/requests/${request3.body.data.request.id}/approve`,'POST',{},token(12,'adviser'))).response.status,200);
   assert.equal((await manuscript(1,[1,3],11)).response.status,409);
-  assert.equal(deletes, 1); // Conflict rejection cleans up the newly uploaded object.
+  assert.equal(deletes, 0); // Invalid authors are rejected before any object is uploaded.
   const options = (await request('/api/manuscripts/options')).body.data;
   assert.equal(options.adviserAssignment.assignment.adviser_id,11);
   assert.equal(options.student.department_id,1);
@@ -206,7 +207,7 @@ test('head reassignment requires exact active-manuscript acknowledgment and reco
   assert.deepEqual((await pool.query('SELECT * FROM manuscript_versions'))[0],beforeVersions);
   const [logs] = await pool.execute("SELECT description FROM activity_logs WHERE action='adviser_assignment_changed'");
   assert.equal(JSON.parse(logs[0].description).reason,input.reason);
-  const future = await manuscript(1,[1],11);
+  const future = await manuscript(1,[1],11,"Fresh research after adviser reassignment");
   assert.equal(future.response.status,201);
   assert.equal((await pool.execute('SELECT adviser_id FROM manuscripts WHERE id=?',[future.body.data.manuscriptId]))[0][0].adviser_id,12);
   await showAssignmentToast('Fixture Account 12 Assigned'); // A new adviser earns one new toast.
