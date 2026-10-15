@@ -15,7 +15,7 @@ const { AuthContext } = require('../src/contexts/AuthContextStore.ts');
 const resources = require('../src/hooks/useStudentResource.ts');
 const assignments = require('../src/components/workspace/AdviserAssignmentManagement.tsx');
 const Advisees = require('../src/pages/adviser/My_Advices.tsx').default;
-const { filterAdviserAdvisees, collectAssignedManuscripts, filterAssignedManuscripts, groupAssignedStudents } = require('../src/utils/adviserAdvisees.ts');
+const { filterAssignedStudents, collectAssignedManuscripts, filterAssignedManuscripts, groupAssignedStudents } = require('../src/utils/adviserAdvisees.ts');
 const api = require('../src/services/adviserReviewService.ts');
 const originalFetch = global.fetch;
 const originalWindow = global.window;
@@ -41,50 +41,37 @@ function render(data = { total: students.length, students }, path = '/adviser/ad
       React.createElement(Routes, null, React.createElement(Route, { path: '/adviser/advisees/:studentId?', element: React.createElement(Advisees) }))))); }
   finally { resources.useStudentResource = original; assignments.AdviserAssignmentManagement = originalManagement; }
 }
-test('My Advisees groups unique students with compact linked manuscripts and accurate dot-separated counts', () => {
+test('My Advisees lists assigned students with initials, name, program and manuscript titles only', () => {
   const markup = render();
-  for (const text of ['My Advisees', '3 assigned students', '2 manuscripts', 'Assigned Author', 'Group Author', 'Actual Program', 'Energy study', 'Climate study', '>v2<', 'No manuscripts yet.', 'View Manuscript', '>Manuscripts<', '>Latest manuscript<']) assert.ok(markup.includes(text), text);
-  assert.match(markup, /2 manuscripts \u00b7 3 assigned students/);
-  assert.equal((markup.match(/class="surface-card advisee-monitor-card"/g) || []).length, 3);
-  assert.equal(markup.split('>Energy study</span>').length - 1, 2);
-  assert(markup.includes('href="/adviser/reviews/101"'));
-  assert.match(markup, /line-clamp-2/);
-  assert.doesNotMatch(markup, /Research Manuscript|ASSIGNED STUDENTS|Manage revision deadline/);
-  // Progress only: no assignment boilerplate, per-card counts, repeated review stage or review controls.
-  assert.doesNotMatch(markup, /Current adviser assignment|Review stage|Latest version:|>Approve<|>Request revision<|<button/);
-  assert.equal((markup.match(/aria-label="View manuscript: Energy study"/g) || []).length, 2);
-  assert.ok(markup.includes('href="/adviser/reviews/102"') && markup.includes('aria-label="View manuscript: Climate study"'));
+  for (const text of ['My Advisees', '3 assigned students', 'Assigned Author', 'Group Author', 'Empty Author', 'Actual Program', 'Another Program', 'Program unavailable', '>AA<', '>GA<', '>EA<']) assert.ok(markup.includes(text), text);
+  assert.equal((markup.match(/class="advisee-row"/g) || []).length, 3);
+  // Titles only, newest first, as plain text: no statuses, versions, deadlines or review links.
+  assert.equal((markup.match(/class="advisee-manuscript-title" title="Energy study"/g) || []).length, 2);
+  assert.ok(markup.includes('>Climate study<') && markup.includes('>No manuscript yet<'));
+  assert.doesNotMatch(markup, /status-badge|Revision due|>v2<|\/adviser\/reviews|<a /i);
+  assert.doesNotMatch(markup, />Approve<|>Request revision<|<select/);
 });
 
-test('advisee cards flag only historical associations and keep long names and titles intact', () => {
-  const longTitle = 'A '.repeat(150) + 'very long manuscript title';
+test('former associations are excluded and long names stay intact', () => {
+  const longName = 'Maria Concepcion Dela Cruz Villanueva-Santiago';
   const markup = render({ total: 2, students: [
-    { id: 4, name: 'Maria Concepcion Dela Cruz Villanueva-Santiago', program_name: 'Bachelor of Science in Information Technology', is_assigned: true,
-      manuscripts: [{ id: 201, title: longTitle, status: 'approved', latest_version: 3, author_role: 'lead' }] },
-    { id: 5, name: 'Former Advisee', program_name: 'Program', is_assigned: false,
-      manuscripts: [{ id: 202, title: 'Old study', status: 'department_head_revision_required', latest_version: null, author_role: 'lead' }] },
+    { id: 4, name: longName, program_name: 'Bachelor of Science in Information Technology', is_assigned: true, manuscripts: [] },
+    { id: 5, name: 'Former Advisee', program_name: 'Program', is_assigned: false, manuscripts: [{ id: 202, title: 'Old study', status: 'approved', latest_version: 1, author_role: 'lead' }] },
   ] });
-  assert.equal((markup.match(/Previous association/g) || []).length, 1);
-  assert.ok(markup.includes('Maria Concepcion Dela Cruz Villanueva-Santiago'));
-  assert.ok(markup.includes(longTitle.trim()), 'full title is rendered; CSS clamps it to two lines');
-  assert.match(markup, /status-approved/);
-  assert.match(markup, /status-needs-attention/);
-  assert.doesNotMatch(markup, />vnull</);
+  assert.ok(markup.includes(longName));
+  assert.match(markup, /1 assigned student</);
+  assert.doesNotMatch(markup, /Former Advisee|Old study|Previous association/);
 });
 
-test('search and status match the same manuscript and preserve distinct student counts', () => {
-  assert.deepEqual(filterAdviserAdvisees(students, ' ENERGY ', 'all').map(student => student.id), [1,2]);
-  const revision = filterAdviserAdvisees(students, 'assigned', 'revision_required');
-  assert.deepEqual(revision.map(student => student.id), [1]);
-  assert.deepEqual(revision[0].manuscripts.map(manuscript => manuscript.id), [102]);
-  assert.deepEqual(filterAdviserAdvisees(students, 'energy', 'revision_required'), []);
-  assert.deepEqual(filterAdviserAdvisees(students, '', 'none').map(student => student.id), [3]);
-  assert.deepEqual(filterAdviserAdvisees(students, 'empty', 'all').map(student => student.id), [3]);
-  assert.equal(students[0].manuscripts.length, 2, 'filtering does not mutate records');
+test('roster search matches name or program among assigned students only', () => {
+  const roster = [...students, { id: 6, name: 'Former Advisee', program_name: 'Actual Program', is_assigned: false, manuscripts: [] }];
+  assert.deepEqual(filterAssignedStudents(roster, ' ACTUAL ').map(student => student.id), [1]);
+  assert.deepEqual(filterAssignedStudents(roster, 'group').map(student => student.id), [2]);
+  assert.deepEqual(filterAssignedStudents(roster, 'energy'), [], 'manuscript titles are not searched');
+  assert.deepEqual(filterAssignedStudents(roster, '').map(student => student.id), [1, 2, 3]);
 });
-test('manuscript and unique student totals use identities rather than repeated memberships', () => {
+test('student totals use identities rather than repeated memberships', () => {
   const markup = render({ total: 999, students: [...students, students[0]] });
-  assert.match(markup, /2 manuscripts/);
   assert.match(markup, /3 assigned students/);
   assert.doesNotMatch(markup, /999 assigned students/);
 });
@@ -136,27 +123,13 @@ test('missing and conflicting metadata is unavailable without inferring a member
   const conflicting = collectAssignedManuscripts([students[0], { ...students[1], manuscripts: [{ ...students[1].manuscripts[0], status: 'approved', latest_version: 4 }] }])[0];
   assert.equal(conflicting.status, null);
   assert.equal(conflicting.latest_version, null);
-  const markup = render({ total: 1, students: [missingStudent] });
-  for (const text of ['Manuscript title unavailable', 'Another Program']) assert.ok(markup.includes(text));
-  assert.doesNotMatch(markup, /advisee-version/); // No invented version when none is recorded.
-  const unavailable = render({ total: 2, students: [students[0], { ...students[1], manuscripts: [{ ...students[1].manuscripts[0], status: 'approved' }] }] });
-  assert.equal((unavailable.match(/class="advisee-manuscript-row"/g) || []).length, 3, 'each student retains their recorded associations');
 });
 
  test('student grouping merges repeated IDs and manuscript associations without mutating source data', () => {
   const grouped = groupAssignedStudents([...students, { ...students[0], manuscripts: [students[0].manuscripts[0]] }]);
   assert.equal(grouped.length, 3);
   assert.deepEqual(grouped[0].manuscripts.map(m => m.id), [101,102]);
-  assert.deepEqual(filterAdviserAdvisees(grouped, 'group author', 'all').map(s => s.id), [2]);
-  assert.deepEqual(filterAdviserAdvisees(grouped, 'energy', 'all').map(s => s.id), [1,2]);
-  assert.deepEqual(filterAdviserAdvisees(grouped, '', 'revision_required').map(s => s.id), [1]);
   assert.equal(students[0].manuscripts.length, 2);
 });
 
-test('revision due dates show as read-only progress only with a confirmed active revision', () => {
-  const markup = render({ students, deadlines: [{ manuscriptId:102, id:8, due_date:'2026-10-18' }] });
-  assert.equal((markup.match(/Revision due/g) || []).length, 1);
-  assert.match(markup, /dateTime="2026-10-18"/);
-  assert.doesNotMatch(markup, /Manage revision deadline/); // Deadlines are managed in Manuscript Reviews.
-  assert.doesNotMatch(render({ students, deadlines: [] }), /Revision due/);
-});
+

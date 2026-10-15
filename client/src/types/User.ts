@@ -10,6 +10,8 @@ export interface AuthUser {
 }
 
 export interface RegisterInput {
+  department_id: number;
+  program_id: number;
   first_name: string;
   last_name: string;
   email: string;

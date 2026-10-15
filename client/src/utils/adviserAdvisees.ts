@@ -42,17 +42,11 @@ export function filterAssignedManuscripts(manuscripts: AdviserAssignedManuscript
     (manuscript.title?.toLocaleLowerCase().includes(query) || manuscript.members.some(member => member.name.toLocaleLowerCase().includes(query))));
 }
 
-export function filterAdviserAdvisees(students: AdviserAdvisee[], search: string, status: AdviseeStatusFilter) {
+// My Advisees roster: currently assigned students only, matched by name or program.
+export function filterAssignedStudents(students: AdviserAdvisee[], search: string) {
   const query = search.trim().toLocaleLowerCase();
-  return students.flatMap(student => {
-    const nameMatches = student.name.toLocaleLowerCase().includes(query);
-    if (status === "none") return !student.manuscripts.length && nameMatches ? [student] : [];
-    if (!student.manuscripts.length) return status === "all" && nameMatches ? [student] : [];
-    const manuscripts = student.manuscripts.filter(manuscript =>
-      (status === "all" || manuscript.status === status) &&
-      (nameMatches || manuscript.title.toLocaleLowerCase().includes(query)));
-    return manuscripts.length ? [{ ...student, manuscripts }] : [];
-  });
+  return students.filter(student => student.is_assigned !== false &&
+    (student.name.toLocaleLowerCase().includes(query) || (student.program_name ?? "").toLocaleLowerCase().includes(query)));
 }
 
 export function groupAssignedStudents(students: AdviserAdvisee[]): AdviserAdvisee[] {

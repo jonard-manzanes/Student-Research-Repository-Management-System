@@ -1,96 +1,66 @@
-import { Link } from "react-router";
 import { useCallback, useState } from "react";
+import { Search } from "lucide-react";
 import { WorkspaceEmptyState, WorkspacePage } from "../../components/workspace/WorkspaceUI";
 import { Button, Card, ErrorState, LoadingState } from "../../components/ui";
 import { useAuth } from "../../hooks/useAuth";
 import { useStudentResource } from "../../hooks/useStudentResource";
-import { getAdviserAdvisees, getReviewableManuscript } from "../../services/adviserReviewService";
-import type { AdviseeStatusFilter } from "../../types/adviserReview";
-import { filterAdviserAdvisees, groupAssignedStudents } from "../../utils/adviserAdvisees";
-import { formatManuscriptDate, manuscriptStatusLabels, manuscriptStatusTone } from "../../utils/studentManuscript";
+import { getAdviserAdvisees } from "../../services/adviserReviewService";
+import { filterAssignedStudents, groupAssignedStudents } from "../../utils/adviserAdvisees";
 import "./my-advisees.css";
 import { AdviserAssignmentManagement } from '../../components/workspace/AdviserAssignmentManagement';
 
-const statuses: { value: AdviseeStatusFilter; label: string }[] = [
-  { value: "all", label: "All statuses" },
-  ...Object.entries(manuscriptStatusLabels).map(([value, label]) => ({ value: value as AdviseeStatusFilter, label })),
-  { value: "none", label: "No manuscripts" },
-];
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "?";
+}
 
+// Roster of currently assigned students; manuscript progress lives on Manuscript Reviews.
 export default function My_Advices() {
   const { token } = useAuth();
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<AdviseeStatusFilter>("all");
-  const load = useCallback(async (signal: AbortSignal) => {
-    const list = await getAdviserAdvisees(token, signal);
-    const students = groupAssignedStudents(list.students);
-    const revisionIds = [...new Set(students.flatMap(student => student.manuscripts)
-      .filter(manuscript => manuscript.status === "revision_required").map(manuscript => manuscript.id))];
-    const deadlines = await Promise.all(revisionIds.map(async id => {
-      if (signal.aborted || !token) return null;
-      try {
-        const detail = await getReviewableManuscript(token, String(id));
-        return detail.activeRevision ? { manuscriptId: id, ...detail.activeRevision } : null;
-      } catch { return null; }
-    }));
-    return { ...list, students, deadlines: deadlines.filter(deadline => deadline !== null) };
-  }, [token]);
+  const load = useCallback((signal: AbortSignal) => getAdviserAdvisees(token, signal), [token]);
   const { data, error, isLoading, refresh } = useStudentResource(load);
-  const students = groupAssignedStudents(data?.students ?? []);
-  const matchingStudents = filterAdviserAdvisees(students, search, status);
-  const manuscriptCount = new Set(matchingStudents.flatMap(student => student.manuscripts.map(manuscript => manuscript.id))).size;
-  const filtered = Boolean(search.trim() || status !== "all");
-  return <WorkspacePage title="My Advisees" description="View your assigned students and their manuscript progress."
+  const assigned = filterAssignedStudents(groupAssignedStudents(data?.students ?? []), "");
+  const matchingStudents = filterAssignedStudents(assigned, search)
+    .sort((left, right) => left.name.localeCompare(right.name));
+  const filtered = Boolean(search.trim());
+  return <WorkspacePage title="My Advisees" description="View the students currently assigned to you."
     action={<AdviserAssignmentManagement />}>
-    <div className="advisee-controls">
-      <form className="advisee-control-grid" role="search" onSubmit={event => event.preventDefault()}>
-        <div className="submit-field"><label htmlFor="advisee-search">Search students or manuscripts</label>
-          <input id="advisee-search" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Student name or manuscript title" />
-        </div>
-        <div className="submit-field"><label htmlFor="advisee-status">Manuscript status</label>
-          <select id="advisee-status" value={status} onChange={event => {
-            const option = statuses.find(item => item.value === event.target.value);
-            if (option) setStatus(option.value);
-          }}>{statuses.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
-        </div>
-      </form>
-    </div>
-    {isLoading ? <Card><LoadingState label="Loading your assigned students" /></Card> : error ?
-      <Card><ErrorState title="Could not load advisees" description={error} /><Button onClick={refresh}>Try again</Button></Card> : data && <>
-      <div className="result-count-group">
-      <p className="advisee-result-count" role="status">{manuscriptCount} manuscript{manuscriptCount === 1 ? "" : "s"} · {matchingStudents.length} assigned student{matchingStudents.length === 1 ? "" : "s"}</p>
-      {matchingStudents.length > 0 ? <div className="advisee-records">{matchingStudents.map(student =>
-        <Card key={student.id} className="advisee-monitor-card">
-          <header className="advisee-student-header">
-            <h2>{student.name || "Student name unavailable"}</h2>
-            {student.is_assigned === false && <span className="status-badge status-draft">Previous association</span>}
-            <p className="advisee-program">{student.program_name || "Program unavailable"}</p>
-          </header>
-          {student.manuscripts.length ? <section className="advisee-manuscripts-section" aria-label={"Manuscripts by " + (student.name || "this student")}>
-            <p className="advisee-section-label">{student.manuscripts.length === 1 ? "Latest manuscript" : "Manuscripts"}</p>
-            <ul className="advisee-manuscripts">{student.manuscripts.map(manuscript => {
-              const deadline = manuscript.status === "revision_required" ? data.deadlines?.find(item => item.manuscriptId === manuscript.id) : null;
-              const title = manuscript.title || "Manuscript title unavailable";
-              return <li key={manuscript.id} className="advisee-manuscript-row">
-                <h3 className="advisee-monitor-title" title={title}><span className="line-clamp-2">{title}</span></h3>
-                <div className="advisee-manuscript-footer">
-                  <div className="advisee-monitor-progress">
-                    <span className={"status-badge status-" + manuscriptStatusTone(manuscript.status)}>{manuscriptStatusLabels[manuscript.status] || "Status unavailable"}</span>
-                    {manuscript.latest_version != null && <span className="advisee-version">v{manuscript.latest_version}</span>}
-                    {deadline?.due_date && <span className="advisee-deadline">Revision due <time dateTime={deadline.due_date}>{formatManuscriptDate(deadline.due_date)}</time></span>}
-                  </div>
-                  <Link className="advisee-view-link" to={"/adviser/reviews/" + manuscript.id} aria-label={"View manuscript: " + title}>View Manuscript</Link>
-                </div>
-              </li>;
-            })}</ul>
-          </section> : <p className="advisee-empty-manuscripts">No manuscripts yet.</p>}
-        </Card>
-      )}</div> : <Card>
-        <WorkspaceEmptyState title={filtered ? "No matching manuscripts or students" : "No assigned students"}
-          description={filtered ? "Try another student name, manuscript title or status." : "Assigned students and their manuscript progress will appear here."}
-          action={filtered ? <Button onClick={() => { setSearch(""); setStatus("all"); }}>Clear filters</Button> : undefined} />
+    {isLoading ? <Card className="advisee-directory"><LoadingState label="Loading your assigned students" /></Card> : error ?
+      <Card className="advisee-directory"><ErrorState title="Could not load advisees" description={error} /><Button onClick={refresh}>Try again</Button></Card> : data && <>
+      {assigned.length > 0 && <div className="advisee-toolbar">
+        <form className="submit-field advisee-search" role="search" onSubmit={event => event.preventDefault()}>
+          <label htmlFor="advisee-search" className="sr-only">Search students by name or program</label>
+          <Search size={16} aria-hidden="true" />
+          <input id="advisee-search" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search students..." />
+        </form>
+        <p className="advisee-result-count" role="status">{filtered ? `${matchingStudents.length} of ${assigned.length}` : assigned.length} assigned student{assigned.length === 1 ? "" : "s"}</p>
+      </div>}
+      {matchingStudents.length > 0 ? <Card className="advisee-directory">
+        <ul className="advisee-list">{matchingStudents.map(student => {
+          const name = student.name.trim() || "Student name unavailable";
+          return <li key={student.id} className="advisee-row">
+            <span className="advisee-initials" aria-hidden="true">{initials(student.name)}</span>
+            <div className="advisee-details">
+              <h2>{name}</h2>
+              <p>{student.program_name || "Program unavailable"}</p>
+            </div>
+            <div className="advisee-manuscripts" aria-label={"Manuscripts by " + name}>
+              {student.manuscripts.length ? <>
+                {student.manuscripts.slice(0, 2).map(manuscript => {
+                  const title = manuscript.title?.trim() || "Untitled manuscript";
+                  return <p key={manuscript.id} className="advisee-manuscript-title" title={title}>{title}</p>;
+                })}
+                {student.manuscripts.length > 2 && <p className="advisee-manuscript-more">+{student.manuscripts.length - 2} more</p>}
+              </> : <p className="advisee-manuscript-more">No manuscript yet</p>}
+            </div>
+          </li>;
+        })}</ul>
+      </Card> : <Card className="advisee-directory">
+        <WorkspaceEmptyState title={filtered ? "No matching students" : "No assigned students"}
+          description={filtered ? "Try another student name or program." : "Students appear here once you approve their join request or your Department Head assigns them to you."}
+          action={filtered ? <Button onClick={() => setSearch("")}>Clear search</Button> : undefined} />
       </Card>}
-</div>
     </>}
   </WorkspacePage>;
 }

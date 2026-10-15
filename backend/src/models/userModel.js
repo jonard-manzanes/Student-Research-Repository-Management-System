@@ -13,11 +13,11 @@ async function findByEmail(email) {
   return rows[0] || null;
 }
 
-async function create({ firstName, lastName, email, passwordHash, role }) {
+async function create({ firstName, lastName, email, passwordHash, role, departmentId = null, programId = null }) {
   const [result] = await db.execute(
-    `INSERT INTO users (first_name, last_name, email, password_hash, role, is_active)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    [firstName, lastName, email, passwordHash, role, 1]
+    `INSERT INTO users (first_name, last_name, email, password_hash, role, is_active, department_id, program_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [firstName, lastName, email, passwordHash, role, 1, departmentId, programId]
   );
 
   return result.insertId;

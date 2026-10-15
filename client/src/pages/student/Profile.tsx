@@ -37,7 +37,7 @@ export default function StudentProfile() {
     : "Name unavailable";
   const initials = user ? ((user.first_name?.[0] ?? "") + (user.last_name?.[0] ?? "")).toUpperCase() : "";
   return (
-    <StudentPage title="My Profile" description="Review your account and university-managed academic information.">
+    <StudentPage title="My Profile" description="Review your account and academic information.">
       <div className="student-profile-overview">
         <Card className="student-section">
           <div className="student-profile-summary-row">
@@ -55,7 +55,7 @@ export default function StudentProfile() {
             <div><dt>Student ID</dt><dd>Not available in your profile</dd></div>
           </dl>
         </StudentSection>
-        <StudentSection title="Academic information" description="University-managed fields are read-only. Contact your department if these details need correction.">
+        <StudentSection title="Academic information" description="Your department, program and adviser assignment details.">
           {isLoading ? <LoadingState label="Loading academic information" /> : error ? <><ErrorState title="Could not load academic information" description={error} /><Button onClick={refresh}>Try again</Button></> : (
             <dl className="student-profile-details">
               <div><dt>Program</dt><dd>{program?.name || "Not available"}</dd></div>

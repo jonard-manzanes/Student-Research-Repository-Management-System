@@ -56,7 +56,7 @@ async function pending(adviserId, connection, departmentId) {
 }
 async function assignedStudents(adviserId, connection) {
   const [rows] = await connection.execute(`SELECT s.id,CONCAT(s.first_name,' ',s.last_name) AS name,
-    p.name AS program_name,d.name AS department_name FROM student_adviser_assignments sa
+    p.name AS program_name,d.name AS department_name,s.profile_photo_key IS NOT NULL AS has_photo FROM student_adviser_assignments sa
     INNER JOIN users s ON s.id=sa.student_id LEFT JOIN programs p ON p.id=s.program_id
     LEFT JOIN departments d ON d.id=s.department_id
     WHERE sa.adviser_id=? AND sa.ended_at IS NULL AND s.is_active=1 AND s.role='student' ORDER BY s.last_name,s.first_name`, [adviserId]);

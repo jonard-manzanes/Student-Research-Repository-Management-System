@@ -1,13 +1,14 @@
 const model = require('../models/adviserAdviseeModel');
 const dashboardModel = require('../models/adviserDashboardModel');
 const assignmentModel = require('../models/adviserAssignmentModel');
+const profilePhotoService = require('./profilePhotoService');
 
 async function list(adviserId) {
   return dashboardModel.readSnapshot(async connection => {
     await dashboardModel.assertActiveAdviser(adviserId, connection);
     const students = new Map();
     for (const student of await assignmentModel.assignedStudents(adviserId, connection)) {
-      students.set(student.id, { ...student, is_assigned: true, manuscripts: [] });
+      students.set(student.id, { ...student, has_photo: Boolean(student.has_photo), is_assigned: true, manuscripts: [] });
     }
     for (const row of await model.list(adviserId, connection)) {
       if (!students.has(row.student_id)) students.set(row.student_id, {
@@ -27,4 +28,14 @@ async function list(adviserId) {
   });
 }
 
-module.exports = { list };
+// Only the student's current, active adviser may see their photo; former advisers and others get 404.
+async function photo(adviserId, studentId) {
+  await dashboardModel.readSnapshot(async connection => {
+    await dashboardModel.assertActiveAdviser(adviserId, connection);
+    const assignment = await assignmentModel.active(studentId, connection);
+    if (!assignment || Number(assignment.adviser_id) !== Number(adviserId)) throw Object.assign(new Error('Profile photo not found.'), { statusCode: 404 });
+  });
+  return profilePhotoService.read(studentId);
+}
+
+module.exports = { list, photo };

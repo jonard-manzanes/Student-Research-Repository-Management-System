@@ -33,6 +33,7 @@ function validateRegistration(input) {
     return "Public registration is only available for the student role";
   }
 
+  if (!Number.isSafeInteger(input.department_id) || input.department_id < 1 || !Number.isSafeInteger(input.program_id) || input.program_id < 1) return "Select a valid department and program.";
   return null;
 }
 

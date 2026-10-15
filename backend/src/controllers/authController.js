@@ -6,6 +6,7 @@ const {
   validateLogin,
 } = require("../utils/authValidation");
 
+const academicProfile = require("../services/academicProfileService");
 const SALT_ROUNDS = 12;
 const TOKEN_LIFETIME = "1h";
 
@@ -56,6 +57,7 @@ async function register(req, res) {
   const email = input.email.trim().toLowerCase();
 
   try {
+    await academicProfile.validateSelection(input);
     const existingUser = await userModel.findByEmail(email);
     if (existingUser) {
       return res
@@ -69,7 +71,9 @@ async function register(req, res) {
       lastName: input.last_name.trim(),
       email,
       passwordHash,
-      role: "student", // Default role for new users
+      role: "student",
+      departmentId: input.department_id,
+      programId: input.program_id,
     });
     const user = await userModel.findSafeById(id);
 
@@ -79,6 +83,7 @@ async function register(req, res) {
       data: { user: toSafeUser(user) },
     });
   } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
     if (error.code === "ER_DUP_ENTRY") {
       return res
         .status(409)
@@ -143,4 +148,10 @@ async function currentUser(req, res) {
   }
 }
 
-module.exports = { register, login, currentUser };
+async function academicOptions(req, res, next) {
+  try { res.json({ success: true, data: await academicProfile.options() }); } catch (error) { next(error); }
+}
+async function updateAcademicProfile(req, res, next) {
+  try { await academicProfile.update(req.user.id, req.body || {}); res.json({ success: true, message: "Academic information updated." }); } catch (error) { next(error); }
+}
+module.exports = { register, login, currentUser, academicOptions, updateAcademicProfile };

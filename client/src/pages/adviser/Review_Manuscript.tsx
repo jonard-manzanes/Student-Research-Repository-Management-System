@@ -99,25 +99,27 @@ export default function Review_Manuscript() {
       setPdfError("");
       setPdfUrl("");
       setDetail(null);
+      // Download the (possibly large) PDF alongside the details; the page renders as soon as
+      // the details arrive and only the PDF card waits for the file.
+      const pdfRequest = getManuscriptPdf(currentToken, Number(currentId));
+      pdfRequest.catch(() => { /* Reported below once the details have loaded. */ });
       try {
         const manuscript = await getReviewableManuscript(currentToken, currentId);
         if (!isCurrent) return;
         setDetail(manuscript);
-
-        try {
-          const pdf = await getManuscriptPdf(currentToken, manuscript.id);
-          if (!isCurrent) return;
-          objectUrl = URL.createObjectURL(pdf);
-          setPdfUrl(objectUrl);
-        } catch (pdfLoadError) {
-          if (!isCurrent) return;
-          setPdfError(pdfLoadError instanceof Error ? pdfLoadError.message : "The PDF could not be loaded.");
-        }
       } catch (loadError) {
-        if (!isCurrent) return;
-        setError(loadError instanceof Error ? loadError.message : "Unable to load manuscript.");
+        if (isCurrent) setError(loadError instanceof Error ? loadError.message : "Unable to load manuscript.");
+        return;
       } finally {
         if (isCurrent) setIsLoading(false);
+      }
+      try {
+        const pdf = await pdfRequest;
+        if (!isCurrent) return;
+        objectUrl = URL.createObjectURL(pdf);
+        setPdfUrl(objectUrl);
+      } catch (pdfLoadError) {
+        if (isCurrent) setPdfError(pdfLoadError instanceof Error ? pdfLoadError.message : "The PDF could not be loaded.");
       }
     }
     void Promise.resolve().then(loadManuscript);

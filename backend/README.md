@@ -261,7 +261,7 @@ Initial submission enters under_adviser_review. Adviser approval forwards to und
 
 ## Authentication endpoints
 
-Register JSON: first_name, last_name (nonblank, max 100 chars), valid email ending in @evsu.edu.ph (max 254 chars), password (8–72 UTF-8 bytes), optional role restricted to student. Returns 201 with success, message, data.user; 400 invalid body or non-EVSU email, 409 duplicate email, 500 server error.
+Register JSON: department_id and program_id (required positive integer IDs, program must belong to department), first_name, last_name (nonblank, max 100 chars), valid email ending in @evsu.edu.ph (max 254 chars), password (8–72 UTF-8 bytes), optional role restricted to student. Returns 201 with success, message, data.user; 400 invalid body or non-EVSU email, 409 duplicate email, 500 server error.
 
 Login JSON: valid email ending in @evsu.edu.ph and nonempty password. Returns success, message, data.user and data.token; 400 invalid input or non-EVSU email, 401 invalid credentials, 403 inactive account, 500 server error. Both endpoints trim email whitespace and accept the EVSU domain case-insensitively; subdomains and lookalike domains are rejected. Existing accounts with other email domains cannot log in.
 
@@ -595,3 +595,14 @@ The final-approved manuscript metadata catalog is now public under the authorize
 | GET | /api/public/repository | Database-backed research cards | None |
 
 No path parameters, query parameters or body are used. Returns { success: true, data: [...] }, with only id, title, authors, year, department, program, abstract, keywords, historical and addedAt. Student submissions require approved/archived status, assigned head approval of the current version and assigned adviser approval of that or an earlier version. Historical imports require verified provenance, publication authorization/date, repository_verified status and public_metadata access. Institutional-only imports are excluded. Files, storage URLs, member IDs, reviewer remarks, similarity reports and emails are excluded. Cache-Control is no-store; database failures return sanitized 500 responses. Empty catalogs return an empty array. Queries share a repeatable-read snapshot. No schema change or production-record write is needed. QR verification remains the historical provenance endpoint; student approval does not create QR identifiers.
+
+### Student academic profile
+
+Public registration now requires numeric positive integer department_id and program_id, in addition to the existing name/email/password fields. The program must belong to the selected department; invalid selections return 400. Registration persists both IDs in the existing users columns; no schema change is needed.
+
+| Method | Endpoint | Description | Auth |
+|---|---|---|---|
+| GET | /api/auth/academic-options | Department and program choices | Public |
+| PATCH | /api/auth/me/academic | Update own student department/program | Bearer token; active student |
+
+GET has no body or parameters and returns {success:true,data:{departments:[{id,name}],programs:[{id,department_id,name,code}]}}. PATCH has no query/path parameters and accepts {"department_id":1,"program_id":2}; validates positive integer IDs and program ownership; returns {success:true,message:"Academic information updated."}. Missing/invalid authentication returns 401; inactive/non-student accounts return 403; invalid IDs or mismatched selections return 400; database errors return sanitized 500. Updates use a transaction and affect only the authenticated account. Adviser assignments are retained and their existing department compatibility checks still apply.

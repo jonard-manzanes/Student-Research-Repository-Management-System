@@ -1,3 +1,4 @@
+import { notifyAuthSessionExpired } from "../contexts/sessionEvents";
 import { API_ORIGIN } from "../config/api";
 import type { AuthUser, LoginInput, RegisterInput } from "../types/User";
 
@@ -49,4 +50,20 @@ export function register(input: RegisterInput) {
 
 export function login(input: LoginInput) {
   return postAuth("login", input);
+}
+export type AcademicOptions = Pick<import("../types/manuscript").SubmissionOptions, "departments" | "programs">;
+export async function getAcademicOptions(signal?: AbortSignal): Promise<AcademicOptions> {
+  const response = await fetch(AUTH_API_URL + "/academic-options", { signal });
+  const result = await response.json();
+  if (!response.ok || !result.success) throw new Error(result.message || "Unable to load academic options.");
+  return result.data;
+}
+export async function updateAcademicProfile(token: string, departmentId: number, programId: number): Promise<void> {
+  const response = await fetch(AUTH_API_URL + "/me/academic", {
+    method: "PATCH", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify({ department_id: departmentId, program_id: programId }),
+  });
+  if (response.status === 401) notifyAuthSessionExpired();
+  const result = await response.json();
+  if (!response.ok || !result.success) throw new Error(result.message || "Unable to update academic information.");
 }

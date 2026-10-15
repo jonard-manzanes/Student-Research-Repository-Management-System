@@ -1,8 +1,10 @@
 import { NotificationMessage } from "../components/Notifications";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { register } from "../services/authService";
+import { getAcademicOptions, type AcademicOptions, register } from "../services/authService";
 import { EVSU_EMAIL_ERROR, isEvsuEmail } from "../auth/emailValidation";
+
+import { AcademicFields } from "../components/AcademicFields";
 
 function RegisterPage() {
   const navigate = useNavigate();
@@ -15,6 +17,18 @@ function RegisterPage() {
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const [academicOptions, setAcademicOptions] = useState<AcademicOptions | null>(null);
+  const [departmentId, setDepartmentId] = useState("");
+  const [programId, setProgramId] = useState("");
+  const [optionsError, setOptionsError] = useState("");
+  const [optionsAttempt, setOptionsAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    getAcademicOptions(controller.signal).then(setAcademicOptions).catch(error => {
+      if (!controller.signal.aborted) setOptionsError(error instanceof Error ? error.message : "Unable to load academic options.");
+    });
+    return () => controller.abort();
+  }, [optionsAttempt]);
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
@@ -29,6 +43,7 @@ function RegisterPage() {
       return;
     }
 
+    if (!academicOptions || !departmentId || !programId) { setError("Select your department and program."); return; }
     setIsSubmitting(true);
     try {
       const result = await register({
@@ -36,6 +51,8 @@ function RegisterPage() {
         last_name: lastName.trim(),
         email: email.trim(),
         password,
+        department_id: Number(departmentId),
+        program_id: Number(programId),
       });
       navigate("/login", {
         replace: true,
@@ -105,6 +122,7 @@ function RegisterPage() {
               </div>
             </div>
 
+            {academicOptions ? <AcademicFields options={academicOptions} departmentId={departmentId} programId={programId} onDepartmentChange={setDepartmentId} onProgramChange={setProgramId} disabled={isSubmitting} idPrefix="register" /> : optionsError ? <div><NotificationMessage kind="error" message={optionsError} /><button type="button" onClick={() => { setOptionsError(""); setOptionsAttempt(value => value + 1); }}>Retry academic options</button></div> : <p role="status">Loading departments and programs...</p>}
             <label htmlFor="register-email">Email address</label>
             <input
               id="register-email"
@@ -156,7 +174,7 @@ function RegisterPage() {
 
             {error && <NotificationMessage kind="error" message={error} onDismiss={() => setError("")} />}
 
-            <button className="login-submit" type="submit" disabled={isSubmitting}>
+            <button className="login-submit" type="submit" disabled={isSubmitting || !academicOptions}>
               <span>{isSubmitting ? "Creating account..." : "Create account"}</span>
               {!isSubmitting && <span aria-hidden="true">→</span>}
             </button>
