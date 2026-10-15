@@ -1,0 +1,40 @@
+{"level":"info","tunnelID":"ee36c56f-7b41-4f5f-8b40-471e80636e1d","time":"2026-10-15T08:10:38Z","message":"Starting tunnel"}
+{"level":"info","time":"2026-10-15T08:10:38Z","message":"Version 2026.7.3 (Checksum 8635da433b6df8194746e88ed9d2589566c20e38bfc2a80e431a348b7c765841)"}
+{"level":"info","time":"2026-10-15T08:10:38Z","message":"GOOS: windows, GOVersion: go1.26.4, GoArch: amd64"}
+{"level":"info","time":"2026-10-15T08:10:38Z","message":"Settings: map[config:C:\\Users\\manza\\Desktop\\Student Research Repository Management System\\tmp\\research-tunnel\\config.yml cred-file:C:\\Users\\manza\\.cloudflared\\ee36c56f-7b41-4f5f-8b40-471e80636e1d.json credentials-file:C:\\Users\\manza\\.cloudflared\\ee36c56f-7b41-4f5f-8b40-471e80636e1d.json logfile:C:\\Users\\manza\\Desktop\\Student Research Repository Management System\\tmp\\research-tunnel\\tunnel.log]"}
+{"level":"info","time":"2026-10-15T08:10:38Z","message":"cloudflared will not automatically update on Windows systems."}
+{"level":"info","time":"2026-10-15T08:10:38Z","message":"Generated Connector ID: 290ec0f0-63cc-4322-b3b9-7500e12abd05"}
+{"level":"info","time":"2026-10-15T08:10:38Z","message":"Initial protocol quic"}
+{"level":"info","time":"2026-10-15T08:10:38Z","message":"ICMP proxy will use 192.168.100.210 as source for IPv4"}
+{"level":"info","time":"2026-10-15T08:10:38Z","message":"ICMP proxy will use fe80::5ffb:8fa:2d55:f586 in zone Wi-Fi as source for IPv6"}
+{"level":"info","time":"2026-10-15T08:10:38Z","message":"cloudflared does not support loading the system root certificate pool on Windows. Please use --origin-ca-pool <PATH> to specify the path to the certificate pool"}
+{"level":"info","time":"2026-10-15T08:10:38Z","message":"ICMP proxy will use 192.168.100.210 as source for IPv4"}
+{"level":"info","event":0,"ip":"198.41.200.73","connIndex":0,"time":"2026-10-15T08:10:38Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","time":"2026-10-15T08:10:38Z","message":"ICMP proxy will use fe80::5ffb:8fa:2d55:f586 in zone Wi-Fi as source for IPv6"}
+{"level":"info","time":"2026-10-15T08:10:38Z","message":"Starting metrics server on 127.0.0.1:20241/metrics"}
+{"level":"info","event":0,"connection":"fbd7e7cb-19a1-4698-a00c-aee87b53403c","connIndex":0,"location":"sin13","ip":"198.41.200.73","protocol":"quic","time":"2026-10-15T08:10:39Z","message":"Registered tunnel connection"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":1,"time":"2026-10-15T08:10:39Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"ce838780-4b80-4135-964d-2dcea00202ed","connIndex":1,"location":"mnl08","ip":"198.41.192.57","protocol":"quic","time":"2026-10-15T08:10:39Z","message":"Registered tunnel connection"}
+{"level":"info","time":"2026-10-15T08:10:39Z","message":"+-------------------------------------------------------------------------------------+"}
+{"level":"info","time":"2026-10-15T08:10:39Z","message":"|                               CONNECTIVITY PRE-CHECKS                               |"}
+{"level":"info","time":"2026-10-15T08:10:39Z","message":"+-------------------------------------------------------------------------------------+"}
+{"level":"info","time":"2026-10-15T08:10:39Z","message":"|  COMPONENT         TARGET                     STATUS  DETAILS                       |"}
+{"level":"info","time":"2026-10-15T08:10:39Z","message":"|  DNS Resolution    region1.v2.argotunnel.com  PASS    DNS Resolved successfully     |"}
+{"level":"info","time":"2026-10-15T08:10:39Z","message":"|  DNS Resolution    region2.v2.argotunnel.com  PASS    DNS Resolved successfully     |"}
+{"level":"info","time":"2026-10-15T08:10:39Z","message":"|  UDP Connectivity  region1.v2.argotunnel.com  PASS    QUIC connection successful    |"}
+{"level":"info","time":"2026-10-15T08:10:39Z","message":"|  UDP Connectivity  region2.v2.argotunnel.com  PASS    QUIC connection successful    |"}
+{"level":"info","time":"2026-10-15T08:10:39Z","message":"|  TCP Connectivity  region1.v2.argotunnel.com  PASS    HTTP/2 connection successful  |"}
+{"level":"info","time":"2026-10-15T08:10:39Z","message":"|  TCP Connectivity  region2.v2.argotunnel.com  PASS    HTTP/2 connection successful  |"}
+{"level":"info","time":"2026-10-15T08:10:39Z","message":"|  Cloudflare API    api.cloudflare.com:443     PASS    API is reachable              |"}
+{"level":"info","time":"2026-10-15T08:10:39Z","message":"|                                                                                     |"}
+{"level":"info","time":"2026-10-15T08:10:39Z","message":"|  SUMMARY: Environment is healthy. cloudflared will use 'quic' as primary protocol.  |"}
+{"level":"info","time":"2026-10-15T08:10:39Z","message":"+-------------------------------------------------------------------------------------+"}
+{"level":"info","run_id":"6a7abcaa-bc9f-45dc-a65e-f6cd5fe56708","component":"DNS Resolution","target":"region1.v2.argotunnel.com","status":"pass","details":"DNS Resolved successfully","time":"2026-10-15T08:10:39Z","message":"precheck"}
+{"level":"info","run_id":"6a7abcaa-bc9f-45dc-a65e-f6cd5fe56708","component":"DNS Resolution","target":"region2.v2.argotunnel.com","status":"pass","details":"DNS Resolved successfully","time":"2026-10-15T08:10:39Z","message":"precheck"}
+{"level":"info","run_id":"6a7abcaa-bc9f-45dc-a65e-f6cd5fe56708","component":"UDP Connectivity","target":"region1.v2.argotunnel.com","status":"pass","details":"QUIC connection successful","time":"2026-10-15T08:10:39Z","message":"precheck"}
+{"level":"info","run_id":"6a7abcaa-bc9f-45dc-a65e-f6cd5fe56708","component":"UDP Connectivity","target":"region2.v2.argotunnel.com","status":"pass","details":"QUIC connection successful","time":"2026-10-15T08:10:39Z","message":"precheck"}
+{"level":"info","run_id":"6a7abcaa-bc9f-45dc-a65e-f6cd5fe56708","component":"TCP Connectivity","target":"region1.v2.argotunnel.com","status":"pass","details":"HTTP/2 connection successful","time":"2026-10-15T08:10:39Z","message":"precheck"}
+{"level":"info","run_id":"6a7abcaa-bc9f-45dc-a65e-f6cd5fe56708","component":"TCP Connectivity","target":"region2.v2.argotunnel.com","status":"pass","details":"HTTP/2 connection successful","time":"2026-10-15T08:10:39Z","message":"precheck"}
+{"level":"info","run_id":"6a7abcaa-bc9f-45dc-a65e-f6cd5fe56708","component":"Cloudflare API","target":"api.cloudflare.com:443","status":"pass","details":"API is reachable","time":"2026-10-15T08:10:39Z","message":"precheck"}
+{"level":"info","run_id":"6a7abcaa-bc9f-45dc-a65e-f6cd5fe56708","hard_fail":false,"suggested_protocol":"quic","time":"2026-10-15T08:10:39Z","message":"precheck complete"}
+{"level":"info","event":0,"ip":"198.41.192.27","connIndex":2,"time":"2026-10-15T08:10:40Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}

@@ -43,7 +43,8 @@ async function list(studentId, options, connection = db) {
   const total = Number(counts[0].total);
   const page = Math.min(options.page, Math.max(1, Math.ceil(total / options.pageSize)));
   const [items] = await connection.execute(
-    'SELECT ' + FIELDS + ' ' + JOINS + ' WHERE ' + where + ' ORDER BY ' + SORTS[options.sort] +
+    // approved_at lets list cards show when a manuscript was approved.
+    'SELECT ' + FIELDS + ', m.approved_at ' + JOINS + ' WHERE ' + where + ' ORDER BY ' + SORTS[options.sort] +
     ' LIMIT ' + options.pageSize + ' OFFSET ' + ((page - 1) * options.pageSize), params);
   return { items, pagination: { page, pageSize: options.pageSize, total, totalPages: Math.ceil(total / options.pageSize) } };
 }

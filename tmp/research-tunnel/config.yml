@@ -1,0 +1,7 @@
+tunnel: ee36c56f-7b41-4f5f-8b40-471e80636e1d
+credentials-file: C:\Users\manza\.cloudflared\ee36c56f-7b41-4f5f-8b40-471e80636e1d.json
+
+ingress:
+  - hostname: j-techautomation.online
+    service: http://localhost:5000
+  - service: http_status:404
