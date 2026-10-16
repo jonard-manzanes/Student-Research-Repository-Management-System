@@ -1,5 +1,39 @@
 # Research Repository Backend
 
+## Adviser: AI summary of the saved abstract
+
+| Method | Endpoint | Authentication |
+|---|---|---|
+| POST | /api/adviser/manuscripts/:id/abstract-summary | Bearer token; adviser assigned to the reviewable manuscript |
+
+No request body or query parameters. `id` is a positive safe integer. The existing adviser review model enforces assignment and `under_adviser_review`/`revision_required` status before any AI call or cached result. The service reads the saved abstract only (maximum 20,000 characters); it never sends PDF content, title, authors or reviewer information to AI and never modifies manuscript metadata or review decisions.
+
+HTTP 200: `{ "success": true, "data": { "summary": "Concise AI-generated summary of the saved abstract." } }`. The prompt requests 2–4 sentences, normally 40–100 words, at most 120 words and no more words than the input. Missing methods/findings must not be invented. Output is validated as nonempty plain text with bounded length. Errors use `{ "success": false, "message": "..." }`: 400 invalid identifier; 401 invalid/missing token; 403 wrong role; 404 manuscript not assigned/reviewable; 422 missing/oversized abstract; 429 local/provider throttling; 502 invalid AI response; 503 missing configuration or provider failure/timeout; 500 unexpected database failure.
+
+Uses the existing backend `OPENAI_API_KEY`, `OPENAI_MODEL` and `openaiSuggestionService` transport (30-second timeout, strict JSON schema, up to 500 completion tokens). Successful results are cached for ten minutes, at most 100 entries per process, scoped by adviser/manuscript/version/abstract hash. Authorization is checked on every request. An independent limiter permits five requests per adviser per ten minutes and one concurrent request; local 429 responses include `Retry-After`. No dependencies, environment variables or migrations are added.
+
+Run `node --test tests/adviserAbstractSummary.test.js` for role/assignment checks, saved-abstract-only AI input, result validation, cache invalidation, rate limiting and provider/configuration/database errors. Tests mock AI responses and database access; no live AI request is required.
+
+## Phase 1: Original PDF metadata extraction
+
+| Method | Endpoint | Authentication |
+|---|---|---|
+| POST | /api/manuscripts/extract-metadata | Bearer token; active student |
+
+Multipart body: `pdf` (required, one PDF, maximum 50 MB). No path/query parameters. The existing memory upload middleware is reused; signature and size are checked again by the service. No database metadata or storage object is written. The only database operation checks that the account is an active student. This endpoint does not call AI or change any analysis feature.
+
+Success is HTTP 200 `{ "success": true, "data": { "status": "complete", "title": "Detected title", "abstract": "Original PDF paragraphs", "titlePage": 1, "abstractPage": 5, "titleConfidence": 0.95, "abstractConfidence": 0.97, "extractionMethod": { "title": "font-layout", "abstract": "bookmark" }, "warnings": [] } }`. Pages are physical PDF page numbers, starting at one; confidence values are heuristic scores from 0 to 1, not calibrated probabilities. Abstract method is `bookmark`, `heading-layout`, or `text-pattern`. Missing fields and their page/method are `null`, with confidence `0`. Status is `complete`, `partial`, `not_found`, `no_text`, or `invalid_pdf`; all extraction failures provide manual-entry warnings. A corrupt/encrypted PDF with a valid signature returns HTTP 200 with `invalid_pdf`, without exposing parser details. Image-only PDFs return `no_text`; OCR is not implemented.
+
+Errors use `{ "success": false, "message": "..." }`: 400 missing, invalid-signature, oversized or disallowed upload; 401 missing/invalid authentication; 403 wrong role/inactive student; 429 per-student limit (five attempts per ten minutes, one request at a time, with `Retry-After`); 500 unexpected account/database error. Extraction uses an independent instance of the existing limiter and does not consume AI feature budgets.
+
+`src/services/pdfMetadataService.js` uses the installed `pdfjs-dist` within Node. It analyzes the first ten pages using font weight, font size, line baselines, centering, multiline groups and cover markers. It rejects institutional/degree/date/author blocks and printed TOCs. Abstract outline destinations are resolved first; candidates must contain source prose. Standalone headings/layout and inline labels are fallbacks. Remaining pages use text-only searches, building layout only for abstract candidates. Abstract text continues across pages until a section heading, skips margin/page-number text, and joins broken lines into paragraphs. Only whitespace is reconstructed; no rewriting, summarization or author extraction occurs. Ambiguous layouts can require manual entry. A ten-page/20,000-character abstract safety bound rejects oversized candidates instead of returning truncated text. Results are checked against the extracted source lines after whitespace normalization.
+
+Per-request opening-page data is reused; later noncandidate pages are released immediately. Final metadata is cached by SHA-256 for ten minutes, at most 50 entries per process, returning isolated copies. Cache data is transient and never official manuscript metadata. Multi-instance deployments need a shared limit/cache if cross-instance reuse is required. Existing summary/keyword PDF services are unchanged.
+
+Abstract whitespace formatting is isolated in `src/utils/abstractParagraphs.js`. It joins consecutive source lines using the observed baseline spacing on each page, so double-spaced manuscripts do not gain a blank line after every line. Larger-than-usual gaps and first-line indentation preserve paragraph breaks; page breaks alone do not add paragraphs. Repeated whitespace is collapsed without changing words or punctuation. Title/abstract detection and source selection are unchanged. Run `node --test tests/abstractParagraphs.test.js tests/pdfMetadata.test.js` to check formatting and extraction regressions.
+
+Run `node --test tests/pdfMetadata.test.js` in `backend/`. Generated real PDFs cover bookmarks (including no printed heading), no bookmarks, printed TOC, multiline titles, late abstracts, multipage abstracts, missing abstracts, image-only/scanned fallback, tables/images/diagrams, 400-page manuscripts with/without bookmarks, corrupt/oversized inputs, cache isolation and authenticated upload restrictions. For regression checks also run `node --test tests/keywordSuggestions.test.js tests/abstractSuggestions.test.js`. No migration, new package, Python process or AI key is needed for extraction.
+
 ## FR-12.1: AI-Assisted Abstract Summary Suggestions
 
 | Method | Endpoint | Authentication |

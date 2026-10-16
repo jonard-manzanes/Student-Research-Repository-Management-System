@@ -12,6 +12,11 @@ import type {
 import type { ManuscriptRevisionInput, ManuscriptRevisionResult, ManuscriptListQuery, StudentDashboardData, StudentManuscriptDetail, StudentManuscriptList } from "../types/studentManuscript";
 
 const MANUSCRIPT_API_URL = API_ORIGIN + "/api/manuscripts";
+export function extractManuscriptMetadata(pdf: File, token: string, signal?: AbortSignal) {
+  return requestManuscriptSuggestion<import('../types/pdfExtraction').PdfExtractionResult>(
+    '/extract-metadata', { title: '', pdf }, token, signal,
+  );
+}
 export class ManuscriptDuplicateError extends Error {
   readonly details: import('../types/manuscript').DuplicateSubmissionFeedback;
   constructor(details: import('../types/manuscript').DuplicateSubmissionFeedback) {

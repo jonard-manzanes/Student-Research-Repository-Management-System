@@ -1,4 +1,6 @@
 import { RevisionDeadlineExtension } from "../../components/workspace/RevisionDeadlineExtension";
+import { AdviserAbstractSummary } from "../../components/workspace/AdviserAbstractSummary";
+import { ExpandableAbstract } from "../../components/ExpandableAbstract";
 import { manilaDate } from "../../utils/manuscriptRevision";
 import { NotificationMessage } from "../../components/Notifications";
 import "../../components/workspace/review-actions.css";
@@ -201,9 +203,6 @@ export default function Review_Manuscript() {
       is_lead: 1,
     }];
   const report = detail.similarityReports[0];
-  const abstractSummary = detail.abstract?.trim()
-    ? `${detail.abstract.trim().slice(0, 420)}${detail.abstract.trim().length > 420 ? "…" : ""}`
-    : "No abstract was provided.";
   const suggestedKeywords = detail.keywords
     ?.split(",")
     .map((keyword) => keyword.trim())
@@ -277,7 +276,7 @@ export default function Review_Manuscript() {
             <div className="review-insights-section">
               <h2>AI insights</h2>
               <p className="review-muted">Preliminary text-based information only; these insights do not determine manuscript approval.</p>
-              <Info label="Abstract summary">{abstractSummary}</Info>
+              <Info label="Abstract summary"><AdviserAbstractSummary key={`${detail.id}:${detail.current_version}:${detail.abstract}`} token={token} manuscriptId={detail.id} abstract={detail.abstract} /></Info>
               <Info label="Suggested keywords">
                 {suggestedKeywords.length ? suggestedKeywords.join(", ") : "No keywords available to suggest."}
               </Info>
@@ -377,7 +376,7 @@ export default function Review_Manuscript() {
 
           <Card className="review-section review-summary-card">
             <h2>Summary</h2>
-            <Info label="Abstract">{detail.abstract || "No abstract provided."}</Info>
+            <Info label="Abstract"><ExpandableAbstract text={detail.abstract || "No abstract provided."} /></Info>
             <Info label="Keywords">{detail.keywords || "No keywords provided."}</Info>
             <Info label="Members">
               <ul className="review-member-list">

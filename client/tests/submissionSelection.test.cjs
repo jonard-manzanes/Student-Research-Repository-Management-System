@@ -16,7 +16,6 @@ Module._load = function(request, ...args) {
   return originalLoad.call(this, request, ...args);
 };
 const Page = require('../src/pages/student/Submit_Manuscript.tsx').default;
-const { AbstractSummarySuggestions } = require('../src/components/student/AbstractSummarySuggestions.tsx');
 Module._load = originalLoad;
 const options = {
   adviserAssignment: { status: 'assigned', canSubmit: true, request: null, assignment: { id: 11, student_id: 17, adviser_id: 202, adviser_name: 'Other Program', department_id: 6, department_name: 'Recorded department' } },
@@ -46,7 +45,7 @@ function withPage(settings, run) {
     if (!(slot in state)) state[slot] = typeof initial === 'function' ? initial() : initial;
     return [state[slot], update => { state[slot] = typeof update === 'function' ? update(state[slot]) : update; }];
   };
-  React.useRef = () => ({ current: null });
+  React.useRef = initial => ({ current: initial });
   React.useEffect = () => {};
   const render = () => { index = 0; return Page(); };
   const restore = () => { auth.useAuth = originals.auth; React.useState = originals.state; React.useRef = originals.ref; React.useEffect = originals.effect; assignmentHook.useAdviserAssignment = originals.assignment; };
@@ -135,7 +134,7 @@ test('draft save automatically sends profile IDs and clearing the form retains a
   } finally { service.saveManuscriptDraft = original; }
 });
 
-test('accepted AI summary populates the existing editable Abstract field and saves student revisions', async () => {
+test('original abstract stays editable and saves student revisions without a summary action', async () => {
   const service = require('../src/services/manuscriptService.ts');
   const original = service.saveManuscriptDraft;
   let captured;
@@ -143,13 +142,12 @@ test('accepted AI summary populates the existing editable Abstract field and sav
   try {
     await withPage(options, async (render, state) => {
       state[5] = 'Research title';
-      find(render(), element => element.type === AbstractSummarySuggestions).props.onApply('Suggested abstract');
       const abstract = find(render(), element => element.props.id === 'manuscript-abstract');
-      assert.equal(abstract.props.value, 'Suggested abstract');
-      abstract.props.onChange({ target: { value: 'Suggested abstract edited by the student.' } });
+      assert.equal(find(render(), element => element.props.children === 'Suggest Summary'), undefined);
+      abstract.props.onChange({ target: { value: 'Original PDF abstract edited by the student.' } });
       const actions = find(render(), element => element.props.className === 'submit-actions');
       await find(actions, element => element.props.children === 'Save as Draft').props.onClick();
-      assert.equal(captured.abstract, 'Suggested abstract edited by the student.');
+      assert.equal(captured.abstract, 'Original PDF abstract edited by the student.');
       assert.equal(captured.title, 'Research title');
     });
   } finally { service.saveManuscriptDraft = original; }

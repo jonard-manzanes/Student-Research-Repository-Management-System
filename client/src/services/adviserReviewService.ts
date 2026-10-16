@@ -56,6 +56,23 @@ export function getReviewableManuscript(token: string, manuscriptId: string) {
   return getJson<AdviserReviewDetail>(`${ADVISER_API_URL}/${encodeURIComponent(manuscriptId)}`, token);
 }
 
+export async function summarizeAdviserAbstract(token: string, manuscriptId: number, signal?: AbortSignal) {
+  if (!token) throw new Error('Your session is no longer active. Please sign in again.');
+  let response: Response;
+  try {
+    response = await fetch(`${ADVISER_API_URL}/${manuscriptId}/abstract-summary`, {
+      method: 'POST', headers: { Authorization: `Bearer ${token}` }, signal,
+    });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new Error('Could not connect to the backend while summarizing the abstract.', { cause: error });
+  }
+  if (response.status === 401) notifyAuthSessionExpired();
+  const result = await parseResponse<import('../types/adviserReview').AdviserAbstractSummary>(response);
+  if (!response.ok || !result.success || !result.data?.summary?.trim()) throw new Error(result.message || 'The AI abstract summary is unavailable.');
+  return result.data;
+}
+
 export async function getManuscriptPdf(token: string, manuscriptId: number) {
   let response: Response;
   try {

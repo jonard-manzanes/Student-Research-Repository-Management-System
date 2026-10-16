@@ -1,0 +1,28 @@
+.expandable-abstract { min-width: 0; }
+.expandable-abstract .expandable-abstract-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.expandable-abstract .line-clamp-4 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+}
+.expandable-abstract-toggle {
+  display: block;
+  margin: 4px 0 0;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary-hover);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.expandable-abstract-toggle:hover { text-decoration: underline; }
+.expandable-abstract-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }

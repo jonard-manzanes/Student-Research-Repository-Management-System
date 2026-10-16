@@ -9,13 +9,13 @@ import {
   saveManuscriptDraft,
   submitManuscript,
   ManuscriptDuplicateError,
+  extractManuscriptMetadata,
 } from "../../services/manuscriptService";
 import type { DuplicateSubmissionFeedback, SubmissionOptions } from "../../types/manuscript";
 import { useAdviserAssignment } from '../../hooks/useAdviserAssignment';
 import { StudentAdviserPanel } from '../../components/student/StudentAdviser';
 import "./submit-manuscript.css";
 import { KeywordSuggestions } from '../../components/student/KeywordSuggestions';
-import { AbstractSummarySuggestions } from '../../components/student/AbstractSummarySuggestions';
 import { DuplicateManuscriptModal } from '../../components/student/DuplicateManuscriptModal';
 import { mergeResearchKeywords } from '../../utils/researchKeywords';
 
@@ -57,6 +57,10 @@ export default function Submit_Manuscript() {
   const [keywords, setKeywords] = useState<string[]>([]);
   const [keywordInput, setKeywordInput] = useState("");
   const [abstractText, setAbstractText] = useState("");
+  const metadataEdited = useRef({ title: false, abstract: false });
+  const previousExtraction = useRef({ title: '', abstract: '' });
+  const [extractionMessage, setExtractionMessage] = useState('');
+  const [isExtracting, setIsExtracting] = useState(false);
   const [researchType, setResearchType] = useState("");
   const [errors, setErrors] = useState<FormErrors>({});
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -87,6 +91,31 @@ export default function Submit_Manuscript() {
     || "Name not available";
 
   useEffect(() => {
+    if (!file || !token) return;
+    const controller = new AbortController();
+    let active = true;
+    Promise.resolve().then(async () => {
+      if (!active) return;
+      setIsExtracting(true);
+      setExtractionMessage('');
+      try {
+        const result = await extractManuscriptMetadata(file, token, controller.signal);
+        if (!active) return;
+        const previous = previousExtraction.current;
+        if (result.title && !metadataEdited.current.title) setTitle(current => !current || current === previous.title ? result.title! : current);
+        if (result.abstract && !metadataEdited.current.abstract) setAbstractText(current => !current || current === previous.abstract ? result.abstract! : current);
+        previousExtraction.current = { title: result.title || '', abstract: result.abstract || '' };
+        const detected = [result.title ? `Title detected on PDF page ${result.titlePage}` : '',
+          result.abstract ? `Original abstract detected on PDF page ${result.abstractPage}` : ''].filter(Boolean).join('. ');
+        setExtractionMessage([detected, ...result.warnings, 'Review the fields before saving or submitting.'].filter(Boolean).join(' '));
+      } catch {
+        if (active) setExtractionMessage('PDF extraction is unavailable. Enter the title and original abstract manually.');
+      } finally { if (active) setIsExtracting(false); }
+    });
+    return () => { active = false; controller.abort(); };
+  }, [file, token]);
+
+  useEffect(() => {
     let isCurrent = true;
 
     if (!token) return;
@@ -113,6 +142,7 @@ export default function Submit_Manuscript() {
         setDraftId(draft?.id ?? null);
         setTitle(draft?.title ?? "");
         setAbstractText(draft?.abstract ?? "");
+        metadataEdited.current = { title: Boolean(draft?.title), abstract: Boolean(draft?.abstract) };
         setKeywords(draft?.keywords?.split(",").map(keyword => keyword.trim()).filter(Boolean) ?? []);
         setSavedFileName(draft?.file_name ?? null);
         setLoadedDraftId(requestedDraftId);
@@ -128,6 +158,10 @@ export default function Submit_Manuscript() {
   }, [token, requestedDraftId, authenticatedStudentId]);
 
   function clearForm() {
+    metadataEdited.current = { title: false, abstract: false };
+    previousExtraction.current = { title: '', abstract: '' };
+    setExtractionMessage('');
+    setIsExtracting(false);
     setKeywordContext(current => current + 1);
     setSavedFileName(null);
     if (requestedDraftId) setSearchParams({}, { replace: true });
@@ -162,6 +196,7 @@ export default function Submit_Manuscript() {
     }
 
     setFile(selectedFile);
+    setExtractionMessage('');
     setKeywordContext(current => current + 1);
     setUploadProgress(0);
     setErrors((current) => ({ ...current, pdf: undefined }));
@@ -433,6 +468,9 @@ export default function Submit_Manuscript() {
               />
             </div>
           )}
+          {(file && (isExtracting || extractionMessage)) && <p className="submit-field-hint" role="status" aria-live="polite" aria-busy={isExtracting}>
+            {isExtracting ? 'Extracting research title and original abstract from PDF…' : extractionMessage}
+          </p>}
           {errors.pdf && <p className="submit-field-error" role="alert">{errors.pdf}</p>}
         </section>
 
@@ -451,7 +489,7 @@ export default function Submit_Manuscript() {
                 placeholder="Enter the full title of your research"
                 aria-invalid={Boolean(errors.title)}
                 aria-describedby={errors.title ? "manuscript-title-error" : undefined}
-                onChange={(event) => updateField("title", event.target.value)}
+                onChange={(event) => { metadataEdited.current.title = true; updateField("title", event.target.value); }}
               />
               {errors.title && <p id="manuscript-title-error" className="submit-field-error">{errors.title}</p>}
             </div>
@@ -604,17 +642,15 @@ export default function Submit_Manuscript() {
             </div>
 
             <div className="submit-field submit-field-full">
-              <AbstractSummarySuggestions key={`summary:${keywordContext}:${title}:${draftId}`} token={token} title={title} abstract={abstractText}
-                pdf={file ?? undefined} manuscriptId={savedFileName ? draftId ?? undefined : undefined}
-                disabled={isSaving || isSubmitting || isLoadingOptions || submitted} onNotice={setNotice} onApply={setAbstractText}>
+              <label htmlFor="manuscript-abstract">Abstract <span className="optional-mark">Optional</span></label>
               <textarea
                 id="manuscript-abstract"
                 value={abstractText}
                 rows={4}
-                placeholder="Briefly summarize the purpose, methods, and findings of your research."
-                onChange={(event) => setAbstractText(event.target.value)}
+                placeholder="Upload a PDF to extract its original abstract, or enter it manually."
+                onChange={(event) => { metadataEdited.current.abstract = true; setAbstractText(event.target.value); }}
               />
-              </AbstractSummarySuggestions>
+              <span className="submit-field-hint">Original abstract from your PDF. Review and edit it before saving.</span>
             </div>
 
             <div className="submit-field">

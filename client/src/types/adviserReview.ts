@@ -1,5 +1,7 @@
 import type { ManuscriptStatus } from "./studentManuscript";
 
+export type AdviserAbstractSummary = { summary: string };
+
 export type AdviserManuscriptRow = {
   id: number;
   title: string;
