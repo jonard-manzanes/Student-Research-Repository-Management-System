@@ -5,6 +5,9 @@ import { login as submitLogin } from "../services/authService";
 import { getRoleHomePath, getUserRole } from "../auth/roles";
 import { useAuth } from "../hooks/useAuth";
 import { EVSU_EMAIL_ERROR, isEvsuEmail } from "../auth/emailValidation";
+import evsuLogo from '../assets/412911380_7252823128101476_2404477524907201165_n (1).jpg';
+import evsuBuilding from '../assets/EVSU-Building-2048x1150.jpg';
+import './login-page.css';
 
 function LoginPage() {
   const location = useLocation();
@@ -54,21 +57,23 @@ function LoginPage() {
   }
 
   return (
-    <main className="login-page">
+    <main className="login-page login-campus">
+      <img className="login-scene-photo" src={evsuBuilding} alt="" aria-hidden="true" />
+      <img className="login-scene-watermark" src={evsuLogo} alt="" aria-hidden="true" />
       <section className="login-intro" aria-label="EVSU ORMOC CAMPUS - RESEARCH REPOSITORY">
         <div className="intro-topline">
-          <span className="brand-mark" aria-hidden="true">R</span>
+          <img className="login-campus-logo" src={evsuLogo} alt="Eastern Visayas State University logo" width={56} height={56} />
           <span>Research Repository</span>
         </div>
         <div className="intro-copy">
-          <div className="eyebrow"><span /> EVSU ORMOC CAMPUS - RESEARCH REPOSITORY</div>
+          <div className="eyebrow">EVSU ORMOC CAMPUS · RESEARCH REPOSITORY</div>
           <h1>Student research,<br /><em>well managed.</em></h1>
           <p>Access the tools you need to submit, review, and manage university research.</p>
         </div>
         <div className="intro-grid" aria-hidden="true" />
         <footer className="intro-footer">
           <span>STUDENT RESEARCH REPOSITORY</span>
-          <span>01 / 02</span>
+          <span>EVSU · ORMOC CAMPUS</span>
         </footer>
       </section>
 
@@ -116,6 +121,8 @@ function LoginPage() {
               </button>
             </div>
 
+            <div className="login-password-recovery"><Link className="forgot-password-link" to="/forgot-password">Forgot password?</Link></div>
+
             {error && <NotificationMessage kind="error" message={error} onDismiss={() => setError("")} />}
             {success && <NotificationMessage kind="success" message={success} onDismiss={() => setSuccess("")} />}
 
@@ -131,6 +138,7 @@ function LoginPage() {
           </p>
           <p className="auth-note">Registration is currently available for student accounts.</p>
         </div>
+        <footer className="login-panel-footer">© 2026 EVSU Ormoc Campus</footer>
       </section>
     </main>
   );

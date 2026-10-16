@@ -8,6 +8,7 @@ import HeadLayout from "../layouts/HeadLayout";
 import PublicLayout from "../layouts/PublicLayout";
 import StudentLayout from "../layouts/StudentLayout";
 import LoginPage from "../pages/LoginPage";
+import ForgotPasswordPage from '../pages/ForgotPasswordPage';
 import RegisterPage from "../pages/RegisterPage";
 import AdminActivityLogs from "../pages/administrator/Activity_Logs";
 import AdminDashboard from "../pages/administrator/Dashboard";
@@ -69,6 +70,7 @@ export default function AppRoutes() {
         element={isAuthenticated ? <Navigate to={homePath} replace /> : <LoginPage />}
       />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
       <Route element={<ProtectedRoute allowedRoles={["administrator"]} />}>
         <Route path="/admin" element={<AdminLayout />}>

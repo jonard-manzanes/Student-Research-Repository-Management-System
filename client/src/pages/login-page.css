@@ -1,0 +1,160 @@
+.login-page.login-campus {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 48fr) minmax(320px, 52fr);
+  min-height: 100dvh;
+  background: #FFFFFF;
+}
+.login-scene-photo {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center bottom;
+  pointer-events: none;
+}
+.login-scene-watermark {
+  position: absolute;
+  right: -120px;
+  bottom: -110px;
+  z-index: 1;
+  width: 500px;
+  height: 500px;
+  max-width: none;
+  border-radius: 50%;
+  filter: grayscale(1) invert(1);
+  mix-blend-mode: screen;
+  opacity: .06;
+  pointer-events: none;
+}
+.login-page.login-campus::after {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 3;
+  height: 3px;
+  background: #F2B705;
+  content: '';
+  pointer-events: none;
+}
+.login-page.login-campus .login-intro {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  padding: 32px max(80px, 6vw) 28px clamp(28px, 4vw, 64px);
+  color: #FFFFFF;
+  z-index: 2;
+  background: rgba(128, 0, 0, 0.88);
+  border: 0;
+}
+.login-page.login-campus::before {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath d='M0 0H48M0 0V48' fill='none' stroke='%23F2B705' stroke-width='1'/%3E%3C/svg%3E") repeat;
+  opacity: .07;
+  content: '';
+  pointer-events: none;
+}
+.login-page.login-campus .login-intro::before,
+.login-page.login-campus .login-intro::after { display: none; }
+.login-campus :is(.intro-topline, .intro-copy, .intro-footer) { position: relative; z-index: 2; }
+.login-campus .login-campus-logo {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  object-fit: contain;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 0 0 5px rgba(255,255,255,.12);
+}
+.login-campus .intro-topline { color: #FFFFFF; font-family: var(--font-serif); }
+.login-campus .intro-copy { width: min(100%, 420px); margin: 36px 0; }
+.login-campus .eyebrow {
+  color: #F2B705;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  line-height: 1.8;
+}
+.login-campus .intro-copy h1 { color: #FFFFFF; font-size: clamp(32px, 3.4vw, 50px); }
+.login-campus .intro-copy h1 em { color: #F2B705; }
+.login-campus .intro-copy h1::after {
+  display: block;
+  width: 48px;
+  height: 3px;
+  margin-top: 22px;
+  background: #F2B705;
+  content: '';
+}
+.login-campus .intro-copy p { color: rgba(255,255,255,.88); }
+.login-campus .intro-footer { color: rgba(255,255,255,.7); flex-wrap: wrap; }
+.login-page.login-campus .login-panel {
+  position: relative;
+  z-index: 2;
+  min-height: 100dvh;
+  min-width: 0;
+  padding: 32px clamp(20px, 3vw, 48px);
+  background: rgba(255, 255, 255, 0.88);
+}
+.login-campus .login-panel-footer {
+  position: absolute;
+  inset: auto 16px 18px;
+  color: #6b5a58;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.login-page.login-campus .login-form-wrap {
+  background: #FFFFFF;
+  border: 1px solid rgba(90,0,0,.08);
+  border-top: 3px solid #F2B705;
+  border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(0,0,0,.18);
+}
+.login-campus .login-heading h2,
+.login-campus .login-kicker,
+.login-campus .auth-switch a { color: #800000; }
+.login-page.login-campus .login-form :is(input, button, a, select):focus-visible,
+.login-page.login-campus .auth-switch a:focus-visible {
+  outline: 2px solid #F2B705;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.login-page.login-campus .login-form input:focus { border-color: #F2B705; }
+.login-page.login-campus .login-submit { background: #800000; color: #FFFFFF; }
+.login-page.login-campus .login-submit:hover:not(:disabled) { background: #5C0000; border-color: #5C0000; }
+.login-page.login-campus .login-submit:active:not(:disabled) { background: #9B0000; }
+.login-page.register-page .login-panel-footer { position: static; margin-top: 20px; }
+.login-page.register-page .academic-fields { margin-bottom: 0; }
+.login-page.register-page .register-form > label[for="register-email"] { margin-top: 8px; }
+.login-campus .forgot-password-link { padding: 0; border: 0; background: none; color: #800000; font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.forgot-password-guidance { margin-top: 16px; font-size: 13px; line-height: 1.6; }
+.forgot-password-guidance p { margin: 10px 0; }
+.forgot-password-email { color: #800000; font-weight: 600; overflow-wrap: anywhere; }
+.forgot-password-error { margin: 6px 0 0; color: #9B0000; font-size: 12px; }
+.login-password-recovery { margin-top: 6px; text-align: right; }
+.login-page.login-campus .login-password-recovery + .login-submit { margin-top: 8px; }
+.forgot-password-page .forgot-password-link:focus-visible { outline: 2px solid #F2B705; outline-offset: 3px; }
+@media (max-width: 899px) {
+  .login-page.login-campus { display: flex; flex-direction: column; }
+  .login-page.login-campus .login-intro {
+    display: flex;
+    justify-content: center;
+    min-height: 76px;
+    height: 76px;
+    flex: 0 0 76px;
+    padding: 12px 24px;
+  }
+  .login-campus .intro-topline { width: min(100%, 440px); margin: 0 auto; gap: 16px; }
+  .login-campus .login-campus-logo { width: 44px; height: 44px; }
+  .login-campus .intro-copy,
+  .login-campus .intro-footer { display: none; }
+  .login-page.login-campus .login-panel { min-height: 0; flex: 1; padding: 24px 20px 40px; }
+  .login-campus .login-panel-footer { position: static; margin: 20px 0 0; }
+}

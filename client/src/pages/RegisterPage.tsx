@@ -5,6 +5,9 @@ import { getAcademicOptions, type AcademicOptions, register } from "../services/
 import { EVSU_EMAIL_ERROR, isEvsuEmail } from "../auth/emailValidation";
 
 import { AcademicFields } from "../components/AcademicFields";
+import evsuLogo from '../assets/412911380_7252823128101476_2404477524907201165_n (1).jpg';
+import evsuBuilding from '../assets/EVSU-Building-2048x1150.jpg';
+import './login-page.css';
 
 function RegisterPage() {
   const navigate = useNavigate();
@@ -66,10 +69,12 @@ function RegisterPage() {
   }
 
   return (
-    <main className="login-page register-page">
+    <main className="login-page login-campus register-page">
+      <img className="login-scene-photo" src={evsuBuilding} alt="" aria-hidden="true" />
+      <img className="login-scene-watermark" src={evsuLogo} alt="" aria-hidden="true" />
       <section className="login-intro" aria-label="University Research Repository">
         <div className="intro-topline">
-          <span className="brand-mark" aria-hidden="true">R</span>
+          <img className="login-campus-logo" src={evsuLogo} alt="Eastern Visayas State University logo" width={56} height={56} />
           <span>Research Repository</span>
         </div>
         <div className="intro-copy">
@@ -80,7 +85,7 @@ function RegisterPage() {
         <div className="intro-grid" aria-hidden="true" />
         <footer className="intro-footer">
           <span>STUDENT RESEARCH REPOSITORY</span>
-          <span>02 / 02</span>
+          <span>EVSU · ORMOC CAMPUS</span>
         </footer>
       </section>
 
@@ -185,6 +190,7 @@ function RegisterPage() {
           </p>
           <p className="auth-note">By creating an account, you agree to use the repository responsibly.</p>
         </div>
+        <footer className="login-panel-footer">© 2026 EVSU Ormoc Campus</footer>
       </section>
     </main>
   );
