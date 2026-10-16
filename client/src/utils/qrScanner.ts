@@ -19,8 +19,8 @@ export function decodeQrPixels(data: Uint8ClampedArray, width: number, height: n
 }
 
 export function readQrImage(file: File): Promise<string> {
-  if (!file.type.startsWith('image/')) return Promise.reject(new Error('Choose an image containing the verification QR code.'));
-  if (file.size > 10 * 1024 * 1024) return Promise.reject(new Error('Choose a QR image smaller than 10 MB.'));
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) return Promise.reject(new Error('Choose an image in PNG, JPG, or WebP format containing the verification QR code.'));
+  if (file.size > 5 * 1024 * 1024) return Promise.reject(new Error('Choose a QR image no larger than 5 MB.'));
   return new Promise((resolve, reject) => {
     const image = new Image();
     const url = URL.createObjectURL(file);

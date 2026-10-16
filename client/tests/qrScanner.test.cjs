@@ -1,3 +1,4 @@
+for (const extension of ['.jpg', '.webp']) require.extensions[extension] = (module, filename) => { module.exports = filename; };
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),ts=require('typescript');
@@ -24,12 +25,24 @@ test('scanner decodes an actual generated verification QR from image pixels',()=
 });
 test('image scanner rejects nonimages and oversized files before decoding',async()=>{
   await assert.rejects(readQrImage(new File(['text'],'test.txt',{type:'text/plain'})),/Choose an image/);
-  await assert.rejects(readQrImage(new File([new Uint8Array(10*1024*1024+1)],'large.png',{type:'image/png'})),/smaller than 10 MB/);
+  await assert.rejects(readQrImage(new File([new Uint8Array(5*1024*1024+1)],'large.png',{type:'image/png'})),/no larger than 5 MB/);
 });
-test('public Verify offers camera and QR image upload instead of identifier entry',()=>{
+test('public Verify offers compact modal launchers with no inline verification panels',()=>{
   const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
   const {MemoryRouter}=require('react-router');
   const Page=require('../src/pages/public/QrVerificationPage.tsx').default;
   const html=renderToStaticMarkup(React.createElement(MemoryRouter,null,React.createElement(Page)));
-  assert(html.includes('Scan with camera'));assert(html.includes('Upload QR image'));assert(html.includes('type="file"'));assert(!html.includes('id="verification-code"'));assert(!html.includes('Verified Approved Manuscript'));
+  assert(html.includes('Scan with camera')); assert(html.includes('Upload QR image')); assert(html.includes('Enter code'));
+  assert.equal((html.match(/aria-haspopup="dialog"/g)||[]).length,3);
+  assert(!html.includes('role="tab"')); assert(!html.includes('type="file"')); assert(!html.includes('public-viewfinder'));
+  assert(!html.includes('Verified Approved Manuscript')); assert(html.includes('How verification works'));
+
+});
+
+test('shared verification modal provides a labelled accessible dialog and close button',()=>{
+  const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
+  const {VerificationModal}=require('../src/components/public/VerificationModal.tsx');
+  const html=renderToStaticMarkup(React.createElement(VerificationModal,{title:'Upload QR image',icon:null,onClose:()=>{}},'Upload controls'));
+  assert.match(html,/role="dialog"/);assert.match(html,/aria-modal="true"/);assert.match(html,/aria-labelledby="verification-modal-title"/);
+  assert.match(html,/id="verification-modal-title">Upload QR image/);assert.match(html,/aria-label="Close verification method"/);
 });

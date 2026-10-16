@@ -1,3 +1,4 @@
+import { BookOpen } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import { PublicPageHeader, PublicPagination } from "../../components/public/RepositoryUI";
 import { ResearchResultList } from "../../components/public/ResearchResultItem";
@@ -73,7 +74,7 @@ export default function ExploreResearchPage() {
     </div>
     {results.length
       ? <ResearchResultList headingLevel={2} label="Research results" records={pageSlice(results, page)} />
-      : <div className="public-empty">
+      : <div className="public-empty public-empty-centered"><BookOpen className="public-empty-icon" size={36} strokeWidth={1.5} aria-hidden="true" />
         <h2>No research found</h2>
         <p>Try fewer or broader terms, clear a filter, or use <Link to="/search">Advanced Search</Link> to search specific fields.</p>
       </div>}

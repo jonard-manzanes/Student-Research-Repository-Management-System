@@ -1,3 +1,4 @@
+import { CampusBackdrop, EvsuSeal } from "../../components/public/EvsuAssets";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { ArrowRight, Search } from "lucide-react";
@@ -18,7 +19,9 @@ export default function PublicHomePage() {
 
   return <div className="public-container public-page">
     <section className="public-hero" aria-labelledby="home-title">
-      <h1 id="home-title">EVSU Research Repository</h1>
+      <CampusBackdrop priority />
+      <EvsuSeal watermark />
+      <h1 id="home-title">EVSU <span>Research Repository</span></h1>
       <p>Discover, access, and explore scholarly research produced by the Eastern Visayas State University academic community.</p>
       <form role="search" className="public-hero-search" onSubmit={search}>
         <label htmlFor="home-query" className="sr-only">Search the repository</label>

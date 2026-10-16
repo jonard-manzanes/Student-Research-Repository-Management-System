@@ -7,7 +7,7 @@
   min-height: 100vh;
   flex-direction: column;
   color: var(--text);
-  background: var(--surface-subtle);
+  background: #FAF4F1;
   font-size: 15px;
   line-height: 1.6;
 }
@@ -239,7 +239,120 @@
 .public-qr-actions { display: flex; align-items: end; flex-wrap: wrap; gap: 16px; }
 .public-qr-actions .public-field { flex: 1 1 220px; min-width: 0; }
 .public-qr-actions input { max-width: 100%; }
+.public-shell .public-qr-actions input[type="file"] { height: auto; padding: 8px 10px; line-height: 22px; }
+.public-shell .public-qr-actions input[type="file"]::file-selector-button { margin: 0 10px 0 0; vertical-align: middle; line-height: 22px; }
 .public-qr-camera { display: grid; justify-items: center; gap: 10px; }
 .public-qr-camera video { display: block; width: min(100%, 480px); aspect-ratio: 1; object-fit: contain; background: #111; border-radius: 4px; }
 .public-qr-scanner [role="alert"] { color: var(--error); }
 .public-qr-scanner button:disabled { opacity: .6; cursor: wait; }
+/* EVSU-owned imagery: restricted to the public catalog, leaving authentication unchanged. */
+.public-shell .public-seal { display: inline-flex; flex: 0 0 auto; width: 46px; height: 46px; padding: 3px; border-radius: 50%; background: #fff; }
+.public-shell .public-seal img, .public-shell .public-seal-watermark img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 50%; }
+.public-shell .public-footer-brand { display: flex; align-items: center; gap: 12px; }
+.public-shell .public-footer-brand .public-seal { width: 56px; height: 56px; }
+.public-shell :is(.public-hero, .public-campus-banner, .public-verification-scene) { position: relative; isolation: isolate; overflow: hidden; border-radius: 6px; background: #800000; }
+.public-shell .public-campus-backdrop { position: absolute; inset: 0; z-index: -2; pointer-events: none; }
+.public-shell .public-campus-backdrop > img { width: 100%; height: 100%; object-fit: cover; object-position: center 65%; }
+.public-shell .public-campus-overlay { position: absolute; inset: 0; background: rgba(128, 0, 0, 0.82); }
+.public-shell .public-academic-pattern { position: absolute; inset: 0; opacity: .07; }
+.public-shell .public-seal-watermark { position: absolute; z-index: -1; right: 24px; bottom: 24px; display: block; width: min(28vw, 260px); aspect-ratio: 1; overflow: hidden; border-radius: 50%; clip-path: circle(50% at 50% 50%); opacity: .05; pointer-events: none; }
+.public-shell .public-seal-watermark img { position: absolute; inset: 0; }
+.public-shell .public-hero > .public-seal-watermark { opacity: .14; }
+.public-shell .public-hero { border-top: 3px solid #F2B705; padding: clamp(24px, 5vw, 48px); }
+.public-shell .public-hero h1 { color: #fff; }
+.public-shell .public-hero h1 span { color: #F2B705; }
+.public-shell .public-hero > p { color: rgba(255,255,255,.9); }
+.public-shell .public-hero-links a { color: #fff; }
+.public-shell .public-hero-links a:hover { color: #F2B705; }
+.public-shell .public-hero-search .public-button-primary { border-color: #F2B705; color: #5C0000; background: #F2B705; }
+.public-shell .public-hero-search .public-button-primary:hover { background: #ffcf3f; }
+.public-shell .public-campus-banner { padding: clamp(24px, 5vw, 44px); border-bottom: 3px solid #F2B705; }
+.public-shell .public-campus-banner .public-page-header { border: 0; padding: 0; }
+.public-shell .public-campus-banner h1 { color: #fff; }
+.public-shell .public-campus-banner .public-page-header > p { color: rgba(255,255,255,.9); }
+.public-shell .public-verification-scene { padding: clamp(16px, 4vw, 48px); }
+.public-shell .public-verification-card { position: relative; display: flex; flex-direction: column; gap: 20px; max-width: 780px; margin-inline: auto; padding: clamp(16px, 3vw, 32px); border-top: 3px solid #F2B705; border-radius: 6px; background: #fff; box-shadow: 0 12px 40px rgba(0,0,0,.18); }
+.public-shell .public-verification-card > .public-seal { width: 72px; height: 72px; align-self: center; }
+.public-shell :is(a, button, input, select):focus-visible { outline-color: #F2B705; }
+@media (max-width: 600px) {
+  .public-shell .public-seal { width: 40px; height: 40px; }
+  .public-shell .public-hero { padding: 24px 16px; }
+  .public-shell .public-seal-watermark { width: 140px; right: 12px; bottom: 12px; }
+}
+.public-shell .public-empty-icon { display: block; margin-bottom: 10px; color: #800000; }
+.public-shell .public-empty-centered { text-align: center; }
+.public-shell .public-empty-centered .public-empty-icon { margin-inline: auto; }
+/* Verification method selector and panels. */
+.public-shell .public-method-card { padding: clamp(16px, 3vw, 28px); border: 1px solid #e6dcd7; border-radius: 10px; background: #fff; box-shadow: 0 6px 24px rgba(90,0,0,.08); }
+.public-shell .public-method-tabs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.public-shell .public-method-tabs [role="tab"] { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; border: 2px solid #e6dcd7; border-radius: 6px; padding: 16px; color: #5C0000; background: #fff; text-align: left; font: inherit; cursor: pointer; }
+.public-shell .public-method-tabs [role="tab"] span { color: #655754; font-size: 13px; }
+.public-shell .public-method-tabs [aria-selected="true"] { border-color: #800000; background: #FAF4F1; }
+.public-shell .public-method-tabs [aria-selected="true"]::after { position: absolute; bottom: 0; left: 16px; right: 16px; height: 3px; background: #F2B705; content: ''; }
+.public-shell .public-method-tabs button:disabled { cursor: wait; opacity: .65; }
+.public-shell .public-method-panel { display: flex; flex-direction: column; align-items: center; gap: 16px; padding-top: 24px; min-width: 0; }
+.public-shell .public-method-panel > p { margin: 0; text-align: center; color: #655754; }
+.public-shell .public-method-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.public-shell .public-viewfinder { position: relative; display: grid; place-items: center; width: min(100%,420px); aspect-ratio: 4/3; overflow: hidden; border-radius: 8px; background: #2f1717; color: #f2b705; }
+.public-shell .public-viewfinder video { width: 100%; height: 100%; object-fit: cover; }
+.public-shell .public-viewfinder-corners { position: absolute; inset: 12px; background: linear-gradient(#F2B705,#F2B705) left top/28px 3px,linear-gradient(#F2B705,#F2B705) left top/3px 28px,linear-gradient(#F2B705,#F2B705) right top/28px 3px,linear-gradient(#F2B705,#F2B705) right top/3px 28px,linear-gradient(#F2B705,#F2B705) left bottom/28px 3px,linear-gradient(#F2B705,#F2B705) left bottom/3px 28px,linear-gradient(#F2B705,#F2B705) right bottom/28px 3px,linear-gradient(#F2B705,#F2B705) right bottom/3px 28px; background-repeat: no-repeat; pointer-events: none; }
+.public-shell .public-scan-line { position: absolute; top: 12%; left: 7%; right: 7%; height: 2px; background: #F2B705; animation: public-scan 3s ease-in-out infinite alternate; }
+@keyframes public-scan { to { top: 88%; } }
+.public-shell .public-qr-dropzone { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: min(100%,600px); min-height: 180px; padding: 20px; border: 2px dashed #F2B705; border-radius: 8px; background: #FAF4F1; color: #5C0000; text-align: center; cursor: pointer; }
+.public-shell .public-qr-dropzone span { color: #655754; font-size: 13px; }
+.public-shell .public-qr-dropzone:focus-within { outline: 2px solid #F2B705; outline-offset: 3px; }
+.public-shell .public-qr-file { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.public-shell .public-qr-dragging { background: #f6e6dc; border-color: #800000; }
+.public-shell .public-qr-selection { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; width: min(100%,600px); }
+.public-shell .public-qr-selection img { width: 64px; height: 64px; object-fit: contain; border: 1px solid #e6dcd7; border-radius: 4px; }
+.public-shell .public-qr-selection span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.public-shell .public-method-panel form { display: flex; flex-direction: column; gap: 12px; width: min(100%,680px); }
+.public-shell .public-code-field { position: relative; }
+.public-shell .public-code-field input { width: 100%; min-width: 0; height: 54px; padding: 12px 90px 12px 12px; border: 1px solid #b8aaa5; border-radius: 6px; font-family: monospace; font-size: clamp(12px,1.5vw,18px); letter-spacing: .06em; text-transform: uppercase; }
+.public-shell .public-code-field button { position: absolute; right: 8px; top: 8px; display: flex; align-items: center; gap: 4px; min-height: 38px; border: 0; border-radius: 4px; padding: 6px; color: #800000; background: #FAF4F1; cursor: pointer; }
+.public-shell .public-qr-error { width: 100%; padding: 16px; border: 1px solid #dabfb7; border-radius: 6px; background: #FAF4F1; }
+.public-shell .public-qr-error p { margin: 0 0 10px; }
+.public-shell .public-button { gap: 8px; }
+.public-shell .public-spinner { display: inline-block; animation: public-spin 1s linear infinite; vertical-align: middle; }
+@keyframes public-spin { to { transform: rotate(360deg); } }
+.public-shell .public-verification-result { padding: 24px; border: 1px solid #e6dcd7; border-top: 3px solid #F2B705; border-radius: 8px; background: #fff; box-shadow: 0 6px 24px rgba(90,0,0,.08); scroll-margin-top: 90px; }
+.public-shell .public-verified-badge { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 12px; border-radius: 20px; padding: 4px 12px; color: #17613a; background: #e5f5eb; font-weight: 650; }
+.public-shell .public-verify-missing { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.public-shell .public-verification-steps { padding: 20px 0; }
+.public-shell .public-verification-steps ol { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; list-style: none; padding: 0; margin: 16px 0 0; }
+.public-shell .public-verification-steps li { display: flex; align-items: center; gap: 10px; color: #5C0000; }
+.public-shell .public-verification-steps svg { flex-shrink: 0; }
+@media (max-width: 639px) { .public-shell .public-method-tabs { grid-template-columns: 1fr; gap: 8px; } .public-shell .public-method-tabs [role="tab"] { padding: 12px 16px 12px 54px; gap: 2px; } .public-shell .public-method-tabs [role="tab"] > svg { position: absolute; left: 16px; top: 16px; } .public-shell .public-verification-steps ol { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .public-shell .public-scan-line, .public-shell .public-spinner { animation: none; } }
+.public-shell .public-verification-metadata { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); gap: 12px; margin: 16px 0 0; }
+.public-shell .public-verification-metadata dt { color: #655754; font-size: 13px; }
+.public-shell .public-verification-metadata dd { margin: 0; }
+/* Compact verification launchers and shared native modal. */
+.public-shell .public-method-card { padding: 16px; }
+.public-shell .public-method-options { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.public-shell .public-method-options > button { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; min-height: 110px; padding: 14px 16px; border: 1px solid #e6dcd7; border-radius: 6px; color: #5C0000; background: #fff; text-align: left; font: inherit; cursor: pointer; transition: transform .15s ease,border-color .15s ease; }
+.public-shell .public-method-options > button span { font-size: 13px; color: #655754; }
+.public-shell .public-method-options > button::after { position: absolute; right: 16px; bottom: 0; left: 16px; height: 3px; background: #F2B705; opacity: 0; content: ''; }
+.public-shell .public-method-options > button:hover { transform: translateY(-2px); border-color: #800000; }
+.public-shell .public-method-options > button:hover::after { opacity: 1; }
+.public-shell .public-method-options > button:disabled { opacity: .65; cursor: wait; transform: none; }
+.public-shell .public-verification-modal { position: fixed; inset: 0; width: min(460px,calc(100% - 32px)); max-width: 460px; max-height: 85vh; max-height: 85dvh; overflow-y: auto; overscroll-behavior: contain; margin: auto; padding: 22px; border: 0; border-radius: 12px; color: #332724; background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,.35); font: inherit; animation: public-modal-in .16s ease-out; }
+.public-shell .public-verification-modal::backdrop { background: rgba(40,0,0,.55); }
+.public-shell .public-modal-header { display: flex; align-items: center; gap: 10px; color: #800000; }
+.public-shell .public-modal-header h2 { flex: 1; font-size: 19px; }
+.public-shell .public-modal-close { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border: 0; border-radius: 4px; color: #800000; background: #FAF4F1; cursor: pointer; }
+.public-shell .public-verification-modal .public-viewfinder { max-width: 320px; }
+.public-shell .public-verification-modal .public-qr-dropzone { min-height: 140px; max-height: 160px; padding: 16px; }
+.public-shell .public-modal-methods { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 20px; padding-top: 14px; border-top: 1px solid #e6dcd7; font-size: 13px; }
+.public-shell .public-modal-methods > span { flex-basis: 100%; text-align: center; color: #655754; }
+.public-shell .public-verification-steps { padding: 8px 0; }
+.public-shell .public-verification-steps h2 { font-size: 16px; }
+.public-shell .public-verification-steps li { font-size: 13px; }
+@keyframes public-modal-in { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: scale(1); } }
+@media (max-width: 639px) {
+  .public-shell .public-method-options { grid-template-columns: 1fr; gap: 8px; }
+  .public-shell .public-method-options > button { min-height: 76px; padding: 12px 16px 12px 54px; gap: 2px; }
+  .public-shell .public-method-options > button > svg { position: absolute; left: 16px; top: 16px; }
+  .public-shell .public-verification-modal { inset: auto 0 0; width: 100%; max-width: none; margin: 0; padding: 20px 16px max(20px,env(safe-area-inset-bottom)); border-radius: 12px 12px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) { .public-shell .public-verification-modal { animation: none; } .public-shell .public-method-options > button { transition: none; } .public-shell .public-method-options > button:hover { transform: none; } }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { EvsuSeal } from "../components/public/EvsuAssets";
 import { Menu, X } from "lucide-react";
 import "../pages/public/repository.css";
 import { createPublicRepository, loadPublicRepository } from '../services/publicRepositoryService';
@@ -43,9 +44,8 @@ export default function PublicLayout() {
     <a className="public-skip-link" href="#public-content">Skip to content</a>
     <header className="public-header">
       <div className="public-container public-header-inner">
-        {/* No EVSU logo file exists in the project yet; the workspace brand mark stands in for it. */}
         <Link to="/" className="public-brand" aria-label="EVSU Research Repository home">
-          <span className="public-brand-mark" aria-hidden="true">R</span>
+          <EvsuSeal />
           <span className="public-brand-text"><span>Eastern Visayas State University</span><strong>Research Repository</strong></span>
         </Link>
         <nav className="public-nav" aria-label="Main navigation"><PublicLinks /></nav>
@@ -68,9 +68,12 @@ export default function PublicLayout() {
 
     <footer className="public-footer">
       <div className="public-container public-footer-inner">
-        <div>
+        <div className="public-footer-brand">
+          <EvsuSeal />
+          <div>
           <strong>Eastern Visayas State University – Ormoc Campus</strong>
           <p>Research Repository</p>
+          </div>
         </div>
         <nav aria-label="Footer navigation">
           {links.map(item => <Link key={item.to} to={item.to}>{item.label}</Link>)}

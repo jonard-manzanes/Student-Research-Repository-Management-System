@@ -6,6 +6,7 @@ for (const extension of ['.ts', '.tsx']) require.extensions[extension] = (module
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
 }).outputText, filename);
 require.extensions['.css'] = () => {};
+for (const extension of ['.jpg', '.webp']) require.extensions[extension] = (module, filename) => { module.exports = filename; };
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { MemoryRouter, Routes, Route } = require('react-router');
@@ -96,4 +97,18 @@ test('every public page shares the header navigation and reuses the result compo
 test('verification checks the database rather than sample identifiers', () => {
   assert.match(render('/verify?code=sample'), /Checking repository record/);
   assert.doesNotMatch(render('/verify?code=sample'), /Verified Repository Record/);
+});
+
+ test('campus photography stays on Home and About with responsive sources and accessible branding', () => {
+  for (const url of ['/', '/about']) {
+    const markup = render(url);
+    assert.match(markup, /alt="EVSU Ormoc Campus main building"/);
+    assert.match(markup, /srcSet="[^"]*960w[^"]*1920w"/);
+    assert.match(markup, /public-campus-overlay/);
+  }
+  for (const url of ['/explore', '/search', '/verify']) assert.doesNotMatch(render(url), /EVSU Ormoc Campus main building/);
+  assert.doesNotMatch(render('/verify'), /public-verification-scene|public-verification-card/);
+  assert.doesNotMatch(render('/verify'), /alt="Eastern Visayas State University seal"/);
+  const layout = renderToStaticMarkup(React.createElement(MemoryRouter, null, React.createElement(PublicLayout)));
+  assert.equal(count(layout, /alt="Eastern Visayas State University seal"/g), 2);
 });

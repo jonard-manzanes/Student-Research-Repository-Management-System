@@ -1,3 +1,4 @@
+import { BookOpen } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { PublicPageHeader, PublicPagination } from "../../components/public/RepositoryUI";
@@ -96,7 +97,7 @@ export default function AdvancedSearchPage() {
       </div>
       {results.length
         ? <ResearchResultList label="Advanced search results" records={pageSlice(results, page)} />
-        : <div className="public-empty"><h3>No research matches all fields</h3><p>Remove a field or widen the year range. You can also <Link to="/explore">browse all research</Link>.</p></div>}
+        : <div className="public-empty"><BookOpen className="public-empty-icon" size={36} strokeWidth={1.5} aria-hidden="true" /><h3>No research matches all fields</h3><p>Remove a field or widen the year range. You can also <Link to="/explore">browse all research</Link>.</p></div>}
       <PublicPagination page={page} pages={pages} onPage={changePage} />
     </section>}
   </div>;

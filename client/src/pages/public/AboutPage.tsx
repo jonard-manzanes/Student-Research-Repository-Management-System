@@ -1,9 +1,13 @@
+import { CampusBackdrop } from "../../components/public/EvsuAssets";
 import { Link } from "react-router";
 import { PublicPageHeader } from "../../components/public/RepositoryUI";
 
 export default function AboutPage() {
   return <div className="public-container public-page">
-    <PublicPageHeader title="About the Repository" description="Information about the EVSU Research Repository and how research records are published." />
+    <section className="public-campus-banner">
+      <CampusBackdrop />
+      <PublicPageHeader title="About the Repository" description="Information about the EVSU Research Repository and how research records are published." />
+    </section>
 
     <article className="public-prose">
       <section aria-labelledby="about-title">
