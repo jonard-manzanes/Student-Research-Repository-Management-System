@@ -1,0 +1,78 @@
+const { test, after } = require('node:test');
+const assert = require('node:assert/strict');
+const db = require('../src/db/database');
+const bcrypt = require('bcryptjs');
+const express = require('express');
+const jwt = require('jsonwebtoken');
+const service = require('../src/services/adminUserService');
+after(() => db.end());
+const input = { firstName:'Test',lastName:'User',email:'test@evsu.edu.ph',role:'student',status:'Active',departmentId:'1',programId:'2',password:'test-password-123' };
+test('validates roles, email, password and academic identifiers', () => {
+  assert.doesNotThrow(() => service.validate(input,true));
+  for (const change of [{role:'owner'},{email:'test@example.com'},{password:'short'},{departmentId:'-1'},{status:'Unknown'},{firstName:''}]) {
+    assert.throws(() => service.validate({...input,...change},true), error => error.statusCode === 400);
+  }
+});
+test('create hashes password and writes account and audit in one transaction', async () => {
+  const original = db.getConnection;
+  let committed=false,released=false,insert;
+  db.getConnection = async () => ({ beginTransaction:async()=>{},commit:async()=>{committed=true;},rollback:async()=>{},release:()=>{released=true;},
+    query:async()=>[[{Type:"enum('student','adviser','department_head','admin')"}]],
+    execute:async(sql,values)=>{
+      if(sql.startsWith('INSERT INTO users')) {insert=values; return [{insertId:12}];}
+      if(sql.startsWith('INSERT INTO activity_logs')) {assert.equal(values[1],'user_created');return [{}];}
+      return [[{id:1}]];
+    }
+  });
+  try {
+    assert.deepEqual(await service.save(1,undefined,input),{id:'12'});
+    assert.equal(await bcrypt.compare(input.password,insert[7]),true);
+    assert.equal(insert[3],'student');
+    assert.ok(committed && released);
+  } finally {db.getConnection=original;}
+});
+test('self-deactivation is rejected and rolled back', async () => {
+  const original=db.getConnection;let rolledBack=false;
+  db.getConnection=async()=>({beginTransaction:async()=>{},commit:async()=>assert.fail('must not commit'),rollback:async()=>{rolledBack=true;},release:()=>{},execute:async()=>[[{id:1,role:'admin',is_active:1}]]});
+  try {
+    await assert.rejects(service.save(1,'1',{...input,role:'administrator',status:'Inactive',departmentId:null,programId:null}),{statusCode:409});
+    assert.ok(rolledBack);
+  } finally {db.getConnection=original;}
+});
+test('inactive administrators cannot list users and database errors propagate', async () => {
+  const original=db.execute;
+  try {
+    db.execute=async()=>[[]];
+    await assert.rejects(service.list(1),{statusCode:403});
+    db.execute=async()=>{throw new Error('database unavailable');};
+    await assert.rejects(service.list(1),/database unavailable/);
+  } finally {db.execute=original;}
+});
+test('user endpoints reject missing tokens and non-admin roles; both admin role spellings work', async () => {
+  const original=service.list, previousSecret=process.env.JWT_SECRET;
+  process.env.JWT_SECRET='admin-users-test-secret';
+  const app=express();
+  app.use(express.json());
+  app.use('/api/admin',require('../src/routes/adminDashboardRoutes'));
+  const server=app.listen(0,'127.0.0.1');
+  await new Promise(resolve=>server.once('listening',resolve));
+  const url=`http://127.0.0.1:${server.address().port}/api/admin/users`;
+  const headers=role=>({Authorization:'Bearer '+jwt.sign({id:1,email:'admin@evsu.edu.ph',role},process.env.JWT_SECRET)});
+  try {
+    for(const [method,path] of [['GET',''],['POST',''],['PATCH','/2']]) {
+      assert.equal((await fetch(url+path,{method})).status,401);
+      for(const role of ['student','adviser','department_head']) assert.equal((await fetch(url+path,{method,headers:headers(role)})).status,403);
+    }
+    service.list=async()=>({users:[],departments:[],programs:[]});
+    for(const role of ['admin','administrator']) {
+      const response=await fetch(url,{headers:headers(role)});
+      assert.equal(response.status,200);
+      assert.deepEqual((await response.json()).data.users,[]);
+    }
+    assert.equal((await fetch(url+'/invalid',{method:'PATCH',headers:headers('admin')})).status,400);
+  } finally {
+    service.list=original;
+    if(previousSecret===undefined) delete process.env.JWT_SECRET; else process.env.JWT_SECRET=previousSecret;
+    await new Promise(resolve=>server.close(resolve));
+  }
+});

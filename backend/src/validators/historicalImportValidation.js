@@ -25,7 +25,7 @@ function metadata(body) {
     keywords: list(body.keywords, 'keywords', 20), authors: list(body.authors, 'authors', 30),
     adviserName: text(body.adviserName, 'Original adviser', 200), headName: text(body.headName, 'Original department head', 200, false),
     researchYear, departmentId: id(body.departmentId), programId: id(body.programId),
-    sourceInformation: text(body.sourceInformation, 'Source information', 10000),
+    sourceInformation: text(body.sourceInformation, 'Source information', 10000, false),
     approvalEvidence: text(body.approvalEvidence, 'Prior approval evidence', 10000, false),
     publicationAuthorized: body.publicationAuthorized === true || body.publicationAuthorized === 'true', accessLevel: body.accessLevel,
   };

@@ -668,3 +668,82 @@ The existing POST /api/manuscripts/:id/revisions workflow is exempt from new-sub
 Implementation: manuscriptDuplicateService and utils/manuscriptDuplicates, called inside manuscriptModel.saveManuscript before its deferred upload callback. The controller returns structured conflicts; the client retains form values and uses the existing modal design for the confirmed or possible warning.
 
 Validation: node --test tests/duplicateManuscripts.test.js tests/studentManuscripts.test.js tests/headWorkspace.test.js tests/adviserAssignments.test.js tests/keywordSuggestions.test.js tests/abstractSuggestions.test.js (105 passed). Covers initial submit, exact bytes, modified PDF plus normalized title/team, legitimate groups/topics, duplicate retry/acknowledgment, same-title and same-file concurrency, draft promotion, unauthorized/inactive accounts, PDF validation, SQL rollback/object cleanup, legacy hashing and legitimate revision resubmission. Integration writes use disposable databases and mocked storage. No real manuscript was submitted or approved.
+
+## Administrator Dashboard API
+
+### Digital Preservation
+
+| Method | Endpoint | Description | Auth / roles |
+|---|---|---|---|
+| GET | `/api/admin/preservation` | Eligible repository PDF versions and recorded PDF backups | Bearer JWT, active `admin` / `administrator` |
+| POST | `/api/admin/preservation/records/:id/verify` | Stream the stored PDF and record SHA-256 comparison | Same |
+| POST | `/api/admin/preservation/records/:id/archive` | Mark a verified current approved student manuscript archived | Same |
+| POST | `/api/admin/preservation/backups` | Copy eligible PDF versions to private R2 backup objects and verify copies | Same |
+
+No body or query parameters are required. Record `:id` is a positive safe-integer **version ID**. GET returns `{success:true,data:{records,backups}}`; records include string `id`, manuscript/version IDs, title/file name, source/manuscript status, archive/check dates, nullable measured byte size, integrity status and `can_archive`. Backup records include UUID `id`, status, start/completion timestamps, copied count/bytes and nullable sanitized error. Storage references, manifest keys and checksum values are not returned. All versions of manuscripts meeting the shared repository access predicate are included. Storage totals cover measured source PDFs only, not the entire bucket, evidence, other files or backup objects.
+
+Verify returns `{success:true,data:{status}}`: `Verified`, `Failed` (mismatch), `Unavailable` (storage read failure), or `Baseline recorded`. Newer PDFs use their upload checksum; historical originals use the historical upload checksum. Legacy PDFs lacking either first record a baseline without claiming verification; a later check compares it. Checks are tied to the version and file-reference hash so replaced references invalidate old results. Archive requires a current, approved student version with `Verified` status; it updates manuscript status/archive timestamp and preserves PDF/version history. Historical imports keep their repository-verification status. Integrity and archive actions are audited transactionally.
+
+Backup returns `{success:true,data:{id}}` only after all source PDFs are copied, read back and checksum-verified, and a JSON manifest is uploaded under `preservation-backups/<uuid>/` in the existing private R2 bucket. It checks available source baselines and records progress/count/bytes. This is an on-demand **repository PDF backup**, not a MySQL/database backup, independent storage replica, evidence backup, retention scheduler or restore tool. A per-database advisory lock prevents concurrent backups; interruption is reported as In Progress until the next run marks it failed after acquiring the lock. Failed runs may retain partial copies; no original is deleted. Requests run synchronously, so large repositories require an appropriate proxy request timeout. The manifest records version/manuscript IDs, titles, file names, backup keys, byte sizes and hashes; it is not publicly served.
+
+Responses: 200 success; 400 malformed record IDs; 401 invalid/missing JWT; 403 wrong role/inactive account; 404 ineligible/missing version; 409 archival precondition, concurrent backup or empty source list; 502 backup storage/checksum failure; 500 database failure. Verify failures are persisted as statuses in a 200 response for display, rather than represented as successful verification.
+
+Additive migration `scripts/migrateDigitalPreservation.js` creates `preservation_checks` (per-version checksum, reference, size, status, actor/time) and `preservation_backups` (run history, actor, counts/size, private manifest reference). It runs during server initialization and can also be run with `node scripts/migrateDigitalPreservation.js`. Uses existing MySQL/R2 settings, no new dependencies or secrets. Test: `node --test tests/digitalPreservation.test.js`.
+
+### Administrator Activity Logs
+
+| Method | Endpoint | Description | Auth / roles |
+|---|---|---|---|
+| GET | `/api/admin/activity-logs` | Read stored audit events, newest timestamp and ID first | Bearer JWT; active `admin` or `administrator` database account |
+
+No body, query parameters or path parameters. Returns 200 `{success:true,data:{logs:[]}}` with all stored events for client search/filter/pagination. Entries contain string `id`, nullable `timestamp`, nullable string `userId`, `userName`, normalized current account `role` (`admin` maps to `administrator`, unavailable actors to `system`), `action`, nullable string `targetId` (manuscript), `targetLabel`, `details`, and `result:null`. Deleted/unlinked actors and manuscripts do not remove audit entries from the result. Descriptions are returned as stored text. A missing manuscript target is labeled unrecorded; outcome and historical role snapshots are not stored and are not inferred. Reads use a consistent snapshot and `Cache-Control: no-store`. Errors: 401 missing/invalid token, 403 wrong role or inactive/missing administrator, 500 database failure. No update/delete endpoints, schema changes, dependencies or environment variables are added.
+
+Implementation: `adminActivityLogModel.js`, `adminActivityLogController.js` and the existing admin router. Test with `node --test tests/adminActivityLogs.test.js`.
+
+### Administrator Repository Management
+
+The repository API also supplies QR Verification Management: `approved_at` is the stored manuscript approval timestamp; `historical_qr_available` indicates a nonempty historical SVG; `student_qr_eligible` requires an approval timestamp and a current approved version with a dated Department Head approval by the assigned head. These flags complement `repository_eligible` and current-version `student_verification_id` without exposing storage references or SVG contents. QR Management uses the existing list and public verification endpoints; no generation/approval mutations are added.
+
+Historical import metadata accepts omitted/empty `sourceInformation` and `approvalEvidence`. The import form no longer collects those two text fields; existing values remain supported. Verification does not require source text, but still requires the original PDF, approval evidence (stored text or evidence PDF), publication authorization, explicit provenance/permission confirmation and verification notes.
+
+The administrator list now uses the existing `GET /api/admin/repository` endpoint for stored student submissions and historical imports. All `/api/admin/repository` routes accept JWT roles `admin` and `administrator` and independently require an active administrator database account. Existing historical creation, metadata correction, PDF/evidence upload/download, provenance verification and QR download operations retain their validation and audit behavior.
+
+| Method | Endpoint | Description | Auth / roles |
+|---|---|---|---|
+| GET | `/api/admin/repository/:id/details` | Stored metadata, version summaries and review history for one record | Bearer JWT; active `admin` or `administrator` |
+
+`:id` must identify a positive safe-integer manuscript ID. No query parameters or body are used. Success is 200 `{success:true,data:{...record,versions,reviews}}`. `versions` contains `version_number`, nullable `change_summary`, nullable `created_at`, ordered newest version first. `reviews` contains `id`, `reviewer_role`, `decision`, nullable `remarks`, nullable `reviewed_at`, `version_number`, nullable `reviewer_name`, ordered newest first. Errors: 400 invalid ID, 401 missing/invalid token, 403 wrong role/inactive account, 404 unknown manuscript, 500 database failure. File storage keys and password hashes are not exposed.
+
+List and detail records now also include nullable `submitted_at`, nullable `academic_year`, numeric/boolean `repository_eligible` from the shared repository access predicate, and nullable `student_verification_id` for a nonempty current-version QR. `file_name` references the current version. Student author lists include the submitting owner and members once each. Historical author and academic metadata remain sourced from the import. The frontend treats missing metadata as unrecorded, derives charts/filter options and counts from returned records, and does not treat every approved manuscript as published. No new migrations or configuration are required.
+
+Focused verification: `node --test tests/adminRepository.test.js tests/adminDashboard.test.js tests/adminUsers.test.js`. Covers safe lists, current-version QR/eligibility queries, detail histories, missing IDs, administrator role aliases, inactive accounts and rollback/database errors.
+
+### Administrator User Management
+
+| Method | Endpoint | Description | Auth / roles |
+|---|---|---|---|
+| GET | `/api/admin/users` | All safe account records and department/program choices | Bearer JWT; active `admin` or `administrator` |
+| POST | `/api/admin/users` | Create an account with a hashed initial password | Same |
+| PATCH | `/api/admin/users/:id` | Update account fields, role, status, or password | Same |
+
+GET has no body/query/path parameters and returns `{success:true,data:{users,departments,programs}}`. Users have `id`, `firstName`, `lastName`, `email`, normalized `role`, nullable `departmentId`/`programId`, `status` (`Active`/`Inactive`), and `createdAt`. IDs are strings. Password hashes are never returned. All records are returned for existing client search/filter/pagination and role summaries.
+
+POST/PATCH accept JSON: `firstName`, `lastName`, `email`, `role` (`student`, `adviser`, `department_head`, `administrator`), `status`, nullable `departmentId`, nullable `programId`, and `password`. Names require 1–100 trimmed characters; emails must end in `@evsu.edu.ph` and be at most 254 characters. Initial passwords are required for POST (8–72 UTF-8 bytes); omitted/blank passwords on PATCH preserve the hash. Non-administrators require an existing department; students require a program in that department. Administrator academic fields and non-student program fields are cleared. Existing schemas storing the role as `admin` are supported. PATCH IDs must be positive safe integers. Responses: POST 201 or PATCH 200 with `{success:true,data:{id:"12"}}`.
+
+Errors: 400 validation, 401 invalid/missing JWT, 403 non-administrator or inactive database account, 404 missing target, 409 duplicate email, self-deactivation/demotion, last active administrator removal, or role changes for accounts with manuscript/review/assignment history, and 500 database failures. Mutations and password hashing use a transaction with an audit entry (`user_created`/`user_updated`); administrator locks protect concurrent last-admin updates. No tables or environment variables are added. Run `node --test tests/adminUsers.test.js tests/adminDashboard.test.js`.
+
+| Method | Endpoint | Description | Authentication / role |
+|---|---|---|---|
+| GET | `/api/admin/dashboard` | Repository-wide counts, department/year charts, seven recent activity events and missing QR count | Bearer JWT, `administrator` or legacy `admin`; active database account required |
+
+No path parameters, query parameters or request body are required. The account ID comes from the verified JWT and is checked against active administrator records. Invalid/missing tokens return 401; other roles and inactive/missing accounts return 403. Database errors use the centralized 500 handler without exposing query details.
+
+Success response example (counts depend on stored records):
+
+```json
+{"success":true,"data":{"stats":{"totalUsers":7,"activeUsers":7,"totalManuscripts":1,"approved":1,"inWorkflow":0,"pendingIssues":0},"byDepartment":[{"label":"Computer Studies Department","count":1}],"byYear":[{"label":"2026-2027","count":1}],"logs":[]}}
+```
+
+Log entries contain `id`, `action`, nullable `targetLabel` (stored description), nullable `timestamp`, `userName`, and `role`. All aggregates come from a consistent read transaction. Manuscript totals include drafts, approved totals include approved/archived/repository_verified, and workflow totals include submitted/review/revision/adviser-approved/pending-verification states. Department grouping uses historical import metadata when present, otherwise the student's department, with an unassigned bucket. Academic-year counts exclude drafts. `pendingIssues` counts approved student submissions without a nonempty QR SVG for their current version. It does not represent backup, integrity or archival-job monitoring, which are not recorded by this API.
+
+Implementation: `src/routes/adminDashboardRoutes.js`, `src/controllers/adminDashboardController.js`, `src/models/adminDashboardModel.js`. Uses the existing database pool and schema; no migrations, new dependencies or environment variables. Run `node --test tests/adminDashboard.test.js` for aggregation, authorization, empty-state and database-failure coverage.

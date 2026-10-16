@@ -9,6 +9,7 @@ function handle(operation, status = 200) {
   };
 }
 exports.list = handle(req => model.transaction(req.user.id, connection => model.list(connection)));
+exports.details = handle(req => model.transaction(req.user.id, connection => model.details(connection, id(req.params.id))));
 exports.create = handle(req => service.create(req.user.id, req.body), 201);
 exports.correct = handle(req => service.correct(req.user.id, id(req.params.id), req.body));
 exports.upload = handle(req => service.upload(req.user.id, id(req.params.id), req.file, req.params.kind === 'evidence'));

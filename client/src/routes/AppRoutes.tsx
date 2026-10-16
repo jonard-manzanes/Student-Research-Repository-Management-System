@@ -14,7 +14,6 @@ import AdminDashboard from "../pages/administrator/Dashboard";
 import AdminDigitalPreservation from "../pages/administrator/Digital_Preservation";
 import AdminProfile from "../pages/administrator/Profile";
 import AdminRepositoryManagement from "../pages/administrator/Repository_Management";
-import AdminSystemSettings from "../pages/administrator/System_Settings";
 import AdminUserManagement from "../pages/administrator/User_Management";
 import AdminQrVerification from "../pages/administrator/QR_Verification";
 import AdviserDashboard from "../pages/adviser/Dashboard";
@@ -79,7 +78,7 @@ export default function AppRoutes() {
           <Route path="digital-preservation" element={<AdminDigitalPreservation />} />
           <Route path="qr-verification" element={<AdminQrVerification />} />
           <Route path="activity-logs" element={<AdminActivityLogs />} />
-          <Route path="settings" element={<AdminSystemSettings />} />
+          <Route path="settings" element={<Navigate to="/admin" replace />} />
           <Route path="profile" element={<AdminProfile />} />
         </Route>
         <Route path="/administrator" element={<Navigate to="/admin" replace />} />

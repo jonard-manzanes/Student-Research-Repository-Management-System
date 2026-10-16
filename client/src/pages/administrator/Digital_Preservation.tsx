@@ -1,101 +1,98 @@
-import { useState } from "react";
-import { AdminBadge, AdminPage, AdminResultCount, AdminSearch, AdminSelect, AdminTable, ConfirmDialog, type AdminColumn } from "../../components/admin/AdminUI";
-import { StudentSection } from "../../components/student/StudentUI";
-import { HeadPaginationControls, HeadSummary } from "../../components/workspace/HeadUI";
-import { Button } from "../../components/ui";
-import { adminActions, useAdminData } from "../../hooks/useAdminData";
-import { usePagination } from "../../hooks/usePagination";
-import { showNotification } from "../../services/notificationService";
-import type { AdminBackup, AdminPreservationRecord } from "../../types/admin";
-import { formatAdminDate, formatAdminDateTime, formatSize, matchesSearch, preservationStats } from "../../utils/adminStats";
+﻿import { useCallback, useRef, useState } from 'react';
+import { AdminBadge, AdminPage, AdminResultCount, AdminSearch, AdminSelect, AdminTable, ConfirmDialog, type AdminColumn } from '../../components/admin/AdminUI';
+import { StudentSection } from '../../components/student/StudentUI';
+import { HeadPaginationControls, HeadSummary } from '../../components/workspace/HeadUI';
+import { Button, ErrorState, LoadingState } from '../../components/ui';
+import { useAuth } from '../../hooks/useAuth';
+import { useStudentResource } from '../../hooks/useStudentResource';
+import { usePagination } from '../../hooks/usePagination';
+import { showNotification } from '../../services/notificationService';
+import { getPreservation, verifyPreservation, archivePreservation, runPreservationBackup } from '../../services/digitalPreservationService';
+import type { PreservationRecord, PreservationBackup } from '../../types/digitalPreservation';
+import { formatAdminDate, formatAdminDateTime, formatSize, matchesSearch } from '../../utils/adminStats';
 
-type PreservationRow = AdminPreservationRecord & { title: string; pendingArchival: boolean };
-const recordSorters: Record<string, { label: string; compare: (a: PreservationRow, b: PreservationRow) => number }> = {
-  archived: { label: "Archive date (newest)", compare: (a, b) => (b.archivedAt ?? "9").localeCompare(a.archivedAt ?? "9") },
-  size: { label: "File size (largest)", compare: (a, b) => b.fileSizeMb - a.fileSizeMb },
-  verified: { label: "Last verification", compare: (a, b) => (b.lastVerifiedAt ?? "").localeCompare(a.lastVerifiedAt ?? "") },
-  title: { label: "Title A–Z", compare: (a, b) => a.title.localeCompare(b.title) },
-};
-
+const bytes = (value:number)=>formatSize(value/1024/1024);
 export default function Digital_Preservation() {
-  const data = useAdminData();
-  const stats = preservationStats(data);
-  const [search, setSearch] = useState("");
-  const [integrity, setIntegrity] = useState("");
-  const [sort, setSort] = useState("archived");
-  const [backupStatus, setBackupStatus] = useState("");
-  const [confirmBackup, setConfirmBackup] = useState(false);
-
-  const titles = new Map(data.manuscripts.map(item => [item.id, item]));
-  const rows: PreservationRow[] = data.preservation.map(record => ({
-    ...record, title: titles.get(record.manuscriptId)?.title ?? "Unknown manuscript",
-    pendingArchival: titles.get(record.manuscriptId)?.repositoryStatus === "Pending archival",
-  })).filter(row => matchesSearch(search, row.title, row.fileName) && (!integrity || row.integrityStatus === integrity)).sort(recordSorters[sort].compare);
-  const records = usePagination(rows, 8);
-  const backups = data.backups.filter(backup => !backupStatus || backup.status === backupStatus);
-  const backupPages = usePagination(backups, 6);
-
-  const verify = (row: PreservationRow) => {
-    const result = adminActions.verifyIntegrity(row.id);
-    showNotification(result === "Failed" ? "error" : result === "Pending" ? "warning" : "success",
-      result === "Failed" ? `Demo check: ${row.fileName} still fails verification.` : result === "Pending" ? `Demo check: ${row.fileName} is waiting for archival before verification.` : `Demo check: ${row.fileName} verified.`);
+  const {token}=useAuth();
+  const load=useCallback((signal:AbortSignal)=>getPreservation(token,signal),[token]);
+  const resource=useStudentResource(load,true);
+  const [search,setSearch]=useState(''),[integrity,setIntegrity]=useState(''),[sort,setSort]=useState('archived');
+  const [backupStatus,setBackupStatus]=useState(''),[confirmBackup,setConfirmBackup]=useState(false);
+  const [archiveTarget,setArchiveTarget]=useState<PreservationRecord|null>(null);
+  const [busy,setBusy]=useState(false);const pending=useRef(false);
+  const data=resource.data ?? {records:[],backups:[]};
+  const compare:Record<string,(a:PreservationRecord,b:PreservationRecord)=>number>={
+    archived:(a,b)=>(b.archived_at||'').localeCompare(a.archived_at||''),
+    size:(a,b)=>(b.file_size_bytes??-1)-(a.file_size_bytes??-1),
+    verified:(a,b)=>(b.checked_at||'').localeCompare(a.checked_at||''),title:(a,b)=>a.title.localeCompare(b.title),
   };
-
-  const recordColumns: AdminColumn<PreservationRow>[] = [
-    { key: "title", header: "Manuscript title", className: "head-manuscript-title admin-cell-title", render: row => <span className="head-title-clamp" title={row.title}>{row.title}</span> },
-    { key: "file", header: "File name", render: row => <span className="admin-mono">{row.fileName}</span> },
-    { key: "size", header: "File size", className: "admin-cell-nowrap", render: row => formatSize(row.fileSizeMb) },
-    { key: "archived", header: "Archive date", className: "admin-cell-nowrap", render: row => row.archivedAt ? formatAdminDate(row.archivedAt) : <AdminBadge status="Pending archival" /> },
-    { key: "integrity", header: "Integrity", render: row => <AdminBadge status={row.integrityStatus} /> },
-    { key: "verified", header: "Last verified", className: "admin-cell-nowrap", render: row => formatAdminDateTime(row.lastVerifiedAt) },
-    { key: "actions", header: "Actions", className: "head-table-action admin-cell-actions", render: row => <>
-      <Button size="sm" variant="quiet" onClick={() => verify(row)} aria-label={"Run demo verification for " + row.fileName}>Verify</Button>
-      {row.pendingArchival && <Button size="sm" onClick={() => { adminActions.archiveManuscript(row.manuscriptId); showNotification("success", `Demo archival completed for ${row.fileName}.`); }}>Archive</Button>}
-    </> },
+  const rows=data.records.filter(row=>matchesSearch(search,row.title,row.file_name)&&(!integrity||row.integrity_status===integrity)).sort(compare[sort]);
+  const records=usePagination(rows,8);
+  const backups=usePagination(data.backups.filter(row=>!backupStatus||row.status===backupStatus),6);
+  const archived=new Set(data.records.filter(row=>row.manuscript_status==='archived').map(row=>row.manuscript_id)).size;
+  const measured=data.records.filter(row=>row.file_size_bytes!==null);
+  const verified=data.records.filter(row=>row.integrity_status==='Verified').length;
+  const latest=data.backups.find(row=>row.status==='Completed');
+  async function act(operation:()=>Promise<unknown>,message:string){
+    if(pending.current)return;pending.current=true;setBusy(true);
+    try{await operation();if(message)showNotification('success',message);setConfirmBackup(false);setArchiveTarget(null);}
+    catch(error){showNotification('error',error instanceof Error?error.message:'Preservation action failed.');}
+    finally{pending.current=false;setBusy(false);resource.refresh();}
+  }
+  const columns:AdminColumn<PreservationRecord>[]=[
+    {key:'title',header:'Manuscript title',className:'head-manuscript-title admin-cell-title',render:row=><><span className="head-title-clamp">{row.title}</span><span className="admin-subtext">Version {row.version_number}</span></>},
+    {key:'file',header:'File name',render:row=>row.file_name},
+    {key:'size',header:'File size',render:row=>row.file_size_bytes===null?'Not measured':bytes(row.file_size_bytes)},
+    {key:'archived',header:'Archive date',render:row=>formatAdminDate(row.archived_at)},
+    {key:'integrity',header:'Integrity',render:row=><AdminBadge status={row.integrity_status}/>},
+    {key:'checked',header:'Last checked',render:row=>formatAdminDateTime(row.checked_at)},
+    {key:'actions',header:'Actions',className:'head-table-action admin-cell-actions',render:row=><>
+      <Button size="sm" variant="quiet" disabled={busy} onClick={()=>act(async()=>{
+        const result=await verifyPreservation(token,row.id);
+        if(['Failed','Unavailable'].includes(result.status))throw new Error(result.status==='Failed'?'The PDF checksum does not match its baseline.':'The stored PDF could not be read.');
+        showNotification('success',result.status==='Baseline recorded'?'Initial checksum recorded. Run Verify again to compare with this baseline.':'PDF matches its stored checksum.');
+      },'')}>Verify</Button>
+      {row.can_archive&&<Button size="sm" disabled={busy} onClick={()=>setArchiveTarget(row)}>Archive</Button>}
+    </>},
   ];
-  const backupColumns: AdminColumn<AdminBackup>[] = [
-    { key: "date", header: "Backup date", className: "admin-cell-nowrap", render: backup => formatAdminDateTime(backup.startedAt) },
-    { key: "type", header: "Backup type", render: backup => backup.type },
-    { key: "files", header: "File count", render: backup => backup.fileCount.toLocaleString() },
-    { key: "size", header: "Backup size", className: "admin-cell-nowrap", render: backup => formatSize(backup.sizeMb) },
-    { key: "status", header: "Status", render: backup => <AdminBadge status={backup.status} /> },
+  const backupColumns:AdminColumn<PreservationBackup>[]=[
+    {key:'date',header:'Backup date',render:row=>formatAdminDateTime(row.started_at)},
+    {key:'type',header:'Backup type',render:()=> 'Repository PDFs'},
+    {key:'files',header:'File count',render:row=>row.file_count},
+    {key:'size',header:'Backup size',render:row=>bytes(row.size_bytes)},
+    {key:'status',header:'Status',render:row=><><AdminBadge status={row.status}/>{row.error_message&&<span className="admin-subtext">{row.error_message}</span>}</>},
   ];
-
-  return <AdminPage title="Digital preservation" description="Archived manuscript files, integrity verification, and backup history."
-    action={<Button variant="primary" onClick={() => setConfirmBackup(true)}>Run demo backup</Button>}>
+  if(!resource.data||resource.error)return <AdminPage title="Digital preservation" description="Repository PDF integrity, archival and backup history.">
+    {resource.isLoading?<LoadingState label="Loading preservation records"/>:<><ErrorState title="Could not load preservation records" description={resource.error||'Records unavailable.'}/><Button onClick={resource.refresh}>Try again</Button></>}
+  </AdminPage>;
+  return <AdminPage title="Digital preservation" description="Repository PDF integrity, archival and backup history."
+    action={<Button variant="primary" disabled={busy} onClick={()=>setConfirmBackup(true)}>{busy?'Working…':'Back up repository PDFs'}</Button>}>
     <HeadSummary items={[
-      { label: "Total archived manuscripts", value: stats.archived, helper: `${stats.total - stats.archived} awaiting archival` },
-      { label: "Storage used", value: formatSize(stats.storageMb), helper: `${stats.total} preserved PDF files` },
-      { label: "Integrity check status", value: `${stats.verified} of ${stats.total} verified`, helper: `${stats.pending} pending · ${stats.failed} failed` },
-      { label: "Latest backup", value: stats.latestBackup ? formatAdminDate(stats.latestBackup.startedAt) : "None", helper: stats.latestBackup ? `${stats.latestBackup.type} · ${formatSize(stats.latestBackup.sizeMb)}` : undefined },
-    ]} />
-
-    <StudentSection title="Preservation records" description="Verify and Archive run simulated demo operations only.">
-      <form className="head-controls" role="search" onSubmit={event => event.preventDefault()}>
-        <AdminSearch id="pres-search" label="Search records" placeholder="Title or file name" value={search} onChange={value => { setSearch(value); records.setPage(1); }} />
-        <AdminSelect id="pres-integrity" label="Integrity status" allLabel="All statuses" value={integrity} onChange={value => { setIntegrity(value); records.setPage(1); }} options={["Verified", "Pending", "Failed"].map(value => ({ value, label: value }))} />
-        <AdminSelect id="pres-sort" label="Sort by" value={sort} onChange={setSort} options={Object.entries(recordSorters).map(([value, sorter]) => ({ value, label: sorter.label }))} />
+      {label:'Total archived manuscripts',value:archived,helper:'Student manuscripts marked archived'},
+      {label:'Measured PDF storage',value:bytes(measured.reduce((total,row)=>total+(row.file_size_bytes||0),0)),helper:`${measured.length} of ${data.records.length} PDF sizes measured; excludes backups`},
+      {label:'Integrity check status',value:`${verified} of ${data.records.length} verified`,helper:'All stored versions of eligible repository manuscripts'},
+      {label:'Latest PDF backup',value:latest?formatAdminDate(latest.started_at):'None',helper:latest?`${latest.file_count} PDFs · ${bytes(latest.size_bytes)}`:undefined},
+    ]}/>
+    <StudentSection title="Preservation records" description="Verify reads the stored PDF and compares SHA-256 checksums. Legacy files without a checksum first record a baseline.">
+      <form className="head-controls" role="search" onSubmit={event=>event.preventDefault()}>
+        <AdminSearch id="pres-search" label="Search records" placeholder="Title or file name" value={search} onChange={value=>{setSearch(value);records.setPage(1);}}/>
+        <AdminSelect id="pres-integrity" label="Integrity status" allLabel="All statuses" value={integrity} onChange={value=>{setIntegrity(value);records.setPage(1);}} options={['Not checked','Baseline recorded','Verified','Failed','Unavailable'].map(value=>({value,label:value}))}/>
+        <AdminSelect id="pres-sort" label="Sort by" value={sort} onChange={value=>{setSort(value);records.setPage(1);}} options={[{value:'archived',label:'Archive date (newest)'},{value:'size',label:'File size (largest)'},{value:'verified',label:'Last verification'},{value:'title',label:'Title A–Z'}]}/>
       </form>
-      <AdminResultCount count={rows.length} noun="record" />
-      <AdminTable caption="Preservation records" columns={recordColumns} rows={records.pageItems} empty="No preservation records match your search or filters." />
-      <HeadPaginationControls pagination={records.pagination} onPage={records.setPage} />
+      <AdminResultCount count={rows.length} noun="record"/>
+      <AdminTable caption="Preservation records" columns={columns} rows={records.pageItems} empty="No eligible repository PDF versions match your filters."/>
+      <HeadPaginationControls pagination={records.pagination} onPage={records.setPage}/>
     </StudentSection>
-
-    <StudentSection title="Backup history" action={<div className="head-controls">
-      <AdminSelect id="backup-status" label="Status" allLabel="All statuses" value={backupStatus} onChange={value => { setBackupStatus(value); backupPages.setPage(1); }} options={["Completed", "Failed", "In Progress"].map(value => ({ value, label: value }))} />
-    </div>}>
-      <AdminTable caption="Backup history" columns={backupColumns} rows={backupPages.pageItems} empty="No backups match this status." />
-      <HeadPaginationControls pagination={backupPages.pagination} onPage={backupPages.setPage} />
+    <StudentSection title="Backup history" description="Private PDF copies in the configured R2 bucket, with a manifest. This does not back up the database, evidence PDFs or other files."
+      action={<AdminSelect id="backup-status" label="Status" allLabel="All statuses" value={backupStatus} onChange={value=>{setBackupStatus(value);backups.setPage(1);}} options={['Completed','Failed','In Progress'].map(value=>({value,label:value}))}/>}>
+      <AdminTable caption="Backup history" columns={backupColumns} rows={backups.pageItems} empty="No PDF backups recorded."/>
+      <HeadPaginationControls pagination={backups.pagination} onPage={backups.setPage}/>
     </StudentSection>
-
-    <ConfirmDialog open={confirmBackup} title="Run demo backup" confirmLabel="Run backup" onClose={() => setConfirmBackup(false)}
-      message="This adds a simulated full backup entry to the history for this session. No files are copied and no real backup runs."
-      onConfirm={() => {
-        const backup = adminActions.runBackup("Full");
-        showNotification("success", `Demo backup recorded: ${backup.fileCount} files, ${formatSize(backup.sizeMb)}.`);
-        setConfirmBackup(false);
-        setBackupStatus("");
-        backupPages.setPage(1);
-      }} />
+    <ConfirmDialog open={confirmBackup} title="Back up repository PDFs" confirmLabel={busy?'Backing up…':'Run PDF backup'} onClose={()=>{if(!busy)setConfirmBackup(false);}}
+      message="Copy all versions of eligible repository PDFs to a separate private backup folder in R2 and verify the copied bytes. The database and other files are excluded."
+      onConfirm={()=>act(()=>runPreservationBackup(token),'Repository PDF backup completed.')}/>
+    <ConfirmDialog open={archiveTarget!==null} title="Archive manuscript" confirmLabel="Archive" onClose={()=>{if(!busy)setArchiveTarget(null);}}
+      message="Mark this approved student manuscript as archived. Its current PDF must have a successful integrity check. Files and version history are retained."
+      onConfirm={()=>{if(archiveTarget)void act(()=>archivePreservation(token,archiveTarget.id),'Manuscript archived.');}}/>
   </AdminPage>;
 }

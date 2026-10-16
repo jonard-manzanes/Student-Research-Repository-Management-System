@@ -1,6 +1,6 @@
 import { API_ORIGIN } from '../config/api';
 import { notifyAuthSessionExpired } from '../contexts/sessionEvents';
-import type { HistoricalMetadata, RepositoryAdminData, RepositoryAdminRecord } from '../types/historicalImport';
+import type { HistoricalMetadata, RepositoryAdminData, RepositoryAdminRecord, RepositoryAdminDetail } from '../types/historicalImport';
 import type { PublicVerification } from '../types/verification';
 const base = '/api/admin/repository';
 async function request(path: string, token: string | null, init: RequestInit = {}) {
@@ -16,6 +16,7 @@ async function json<T>(path: string, token: string | null, init?: RequestInit): 
 }
 function body(value: unknown, method = 'POST'): RequestInit { return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) }; }
 export const getAdminRepository = (token: string | null, signal?: AbortSignal) => json<RepositoryAdminData>(base, token, { signal });
+export const getAdminRepositoryDetail = (token: string | null, id: number, signal?: AbortSignal) => json<RepositoryAdminDetail>(`${base}/${id}/details`, token, { signal });
 export const createHistoricalDraft = (token: string | null, input: HistoricalMetadata) => json<RepositoryAdminRecord>(base + '/historical', token, body(input));
 export const correctHistoricalMetadata = (token: string | null, id: number, input: HistoricalMetadata, correctionReason: string, metadataRevision: number) => json<RepositoryAdminRecord>(`${base}/historical/${id}`, token, body({ ...input, correctionReason, metadataRevision }, 'PATCH'));
 export const verifyHistoricalRecord = (token: string | null, id: number, metadataRevision: number, notes: string) => json<RepositoryAdminRecord>(`${base}/historical/${id}/verify`, token, body({ metadataRevision, notes, provenanceConfirmed: true, permissionConfirmed: true }));

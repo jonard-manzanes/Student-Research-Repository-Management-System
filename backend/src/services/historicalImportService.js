@@ -70,7 +70,7 @@ async function upload(adminId, id, file, evidence = false) {
   }
 }
 function verificationRequirements(record, hasDocument, body) {
-  if (!hasDocument || !record.source_information || (!record.approval_evidence && !record.evidence_file_name) || !record.publication_authorized || body.provenanceConfirmed !== true || body.permissionConfirmed !== true) validation.fail('Keep pending verification until the PDF, approval evidence, provenance and publication permission are confirmed.', 409);
+  if (!hasDocument || (!record.approval_evidence && !record.evidence_file_name) || !record.publication_authorized || body.provenanceConfirmed !== true || body.permissionConfirmed !== true) validation.fail('Keep pending verification until the PDF, approval evidence and publication permission are supplied and provenance is confirmed.', 409);
   return validation.text(body.notes, 'Verification notes', 10000);
 }
 async function verify(adminId, id, body) {

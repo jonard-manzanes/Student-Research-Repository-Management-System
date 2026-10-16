@@ -45,8 +45,6 @@ export const navigationConfig: Record<string, NavigationConfig> = {
       { label: "Digital Preservation", to: "/admin/digital-preservation" },
       { label: "QR Verification Management", to: "/admin/qr-verification" },
       { label: "Activity Logs", to: "/admin/activity-logs" },
-      { label: "System Settings", to: "/admin/settings" },
-      { label: "My Profile", to: "/admin/profile" },
     ],
   },
 };

@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { AdminBadge, AdminPage, AdminResultCount, AdminSearch, AdminSelect, AdminTable, ConfirmDialog, type AdminColumn } from "../../components/admin/AdminUI";
 import { UserFormModal } from "../../components/admin/UserFormModal";
 import { StudentSection } from "../../components/student/StudentUI";
 import { HeadPaginationControls, HeadSummary } from "../../components/workspace/HeadUI";
-import { Button } from "../../components/ui";
-import { adminActions, useAdminData } from "../../hooks/useAdminData";
+import { Button, LoadingState, ErrorState } from "../../components/ui";
+import { useAuth } from "../../hooks/useAuth";
+import { useStudentResource } from "../../hooks/useStudentResource";
+import { getAdminUsers, saveAdminUser } from "../../services/adminUserService";
 import { usePagination } from "../../hooks/usePagination";
 import { showNotification } from "../../services/notificationService";
 import type { AdminUser } from "../../types/admin";
@@ -15,7 +17,11 @@ const roleOrder: UserRole[] = ["student", "adviser", "department_head", "adminis
 const emptyFilters = { search: "", role: "", department: "", status: "" };
 
 export default function User_Management() {
-  const data = useAdminData();
+  const { token } = useAuth();
+  const load = useCallback((signal: AbortSignal) => getAdminUsers(token, signal), [token]);
+  const resource = useStudentResource(load, true);
+  const data = resource.data ?? { users: [], departments: [], programs: [] };
+  const [saving, setSaving] = useState(false);
   const names = lookupNames(data);
   const [filters, setFilters] = useState(emptyFilters);
   const [editing, setEditing] = useState<AdminUser | "new" | null>(null);
@@ -43,14 +49,23 @@ export default function User_Management() {
     </> },
   ];
 
-  const confirmStatus = () => {
+  const confirmStatus = async () => {
     if (!statusTarget) return;
     const status = statusTarget.status === "Active" ? "Inactive" : "Active";
-    adminActions.setUserStatus(statusTarget.id, status);
-    showNotification("success", `${statusTarget.firstName} ${statusTarget.lastName} is now ${status.toLowerCase()} (demo only).`);
-    setStatusTarget(null);
+    if (saving) return;
+    setSaving(true);
+    try {
+      await saveAdminUser(token, { ...statusTarget, status }, statusTarget.id);
+      showNotification("success", "Account status updated.");
+      setStatusTarget(null);
+      resource.refresh();
+    } catch (error) { showNotification("error", error instanceof Error ? error.message : "Unable to update account."); }
+    finally { setSaving(false); }
   };
 
+  if (!resource.data || resource.error) return <AdminPage title="User management" description="Accounts, roles, and access status across the repository.">
+    {resource.isLoading ? <LoadingState label="Loading accounts" /> : <><ErrorState title="Could not load users" description={resource.error || "Accounts unavailable."} /><Button onClick={resource.refresh}>Try again</Button></>}
+  </AdminPage>;
   return <AdminPage title="User management" description="Accounts, roles, and access status across the repository."
     action={<Button variant="primary" onClick={() => setEditing("new")}>Add user</Button>}>
     <HeadSummary items={roleOrder.map(role => {
@@ -73,16 +88,17 @@ export default function User_Management() {
 
     {editing && <UserFormModal key={editing === "new" ? "new" : editing.id} user={editing === "new" ? null : editing}
       users={data.users} departments={data.departments} programs={data.programs} onClose={() => setEditing(null)}
-      onSave={input => {
-        if (editing === "new") adminActions.addUser(input); else adminActions.updateUser(editing.id, input);
-        showNotification("success", `${input.firstName} ${input.lastName} ${editing === "new" ? "added" : "updated"} (demo only).`);
+      onSave={async input => {
+        await saveAdminUser(token, input, editing === "new" ? undefined : editing.id);
+        showNotification("success", "Account saved.");
         setEditing(null);
+        resource.refresh();
       }} />}
 
-    <ConfirmDialog open={statusTarget !== null} onClose={() => setStatusTarget(null)} onConfirm={confirmStatus}
+    <ConfirmDialog open={statusTarget !== null} onClose={() => { if (!saving) setStatusTarget(null); }} onConfirm={confirmStatus}
       danger={statusTarget?.status === "Active"}
       title={statusTarget?.status === "Active" ? "Deactivate account" : "Activate account"}
       confirmLabel={statusTarget?.status === "Active" ? "Deactivate" : "Activate"}
-      message={statusTarget && <>{statusTarget.status === "Active" ? "Deactivating" : "Activating"} <strong>{statusTarget.firstName} {statusTarget.lastName}</strong> changes only this demo session. No real account is affected.</>} />
+      message={statusTarget && <>{statusTarget.status === "Active" ? "Deactivating" : "Activating"} <strong>{statusTarget.firstName} {statusTarget.lastName}</strong> changes access to the repository.</>} />
   </AdminPage>;
 }

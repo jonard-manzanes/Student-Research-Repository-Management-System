@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Button, Modal } from "../ui";
 import type { AdminDepartment, AdminProgram, AdminUser } from "../../types/admin";
 import type { UserRole } from "../../types/User";
-import type { AdminUserInput } from "../../data/mock/admin/store";
+import type { AdminUserSaveInput as AdminUserInput } from "../../services/adminUserService";
 import { adminRoleLabels } from "../../utils/adminStats";
 import { validateUserInput } from "../../utils/adminForms";
 
@@ -12,9 +12,10 @@ const emptyUser: AdminUserInput = { firstName: "", lastName: "", email: "", role
 /** Add/Edit account form. Mount it with a `key` per user so the form starts from that record. */
 export function UserFormModal({ user, users, departments, programs, onSave, onClose }: {
   user: AdminUser | null; users: AdminUser[]; departments: AdminDepartment[]; programs: AdminProgram[];
-  onSave: (input: AdminUserInput) => void; onClose: () => void;
+  onSave: (input: AdminUserInput) => Promise<void>; onClose: () => void;
 }) {
   const [form, setForm] = useState<AdminUserInput>(() => user ? { ...user } : emptyUser);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const update = <K extends keyof AdminUserInput>(key: K, value: AdminUserInput[K]) => setForm(current => {
     const next = { ...current, [key]: value };
@@ -22,24 +23,31 @@ export function UserFormModal({ user, users, departments, programs, onSave, onCl
     if ((key === "role" && value !== "student") || key === "departmentId") next.programId = null;
     return next;
   });
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
     const input = { ...form, firstName: form.firstName.trim(), lastName: form.lastName.trim(), email: form.email.trim().toLowerCase() };
     const problem = validateUserInput(input, users, user?.id);
     if (problem) { setError(problem); return; }
-    onSave(input);
+    if (saving) return;
+    if (!user && !input.password) { setError("Enter an initial password."); return; }
+    setSaving(true);
+    try { await onSave(input); }
+    catch (failure) { setError(failure instanceof Error ? failure.message : "Unable to save account."); }
+    finally { setSaving(false); }
   };
   const departmentPrograms = programs.filter(program => program.departmentId === form.departmentId);
 
-  return <Modal open title={user ? "Edit user" : "Add user"} onClose={onClose} className="admin-modal"
-    footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" type="submit" form="admin-user-form">{user ? "Save changes" : "Add user"}</Button></>}>
+  return <Modal open title={user ? "Edit user" : "Add user"} onClose={() => { if (!saving) onClose(); }} className="admin-modal"
+    footer={<><Button disabled={saving} onClick={onClose}>Cancel</Button><Button disabled={saving} variant="primary" type="submit" form="admin-user-form">{user ? "Save changes" : "Add user"}</Button></>}>
     <form id="admin-user-form" className="admin-form-grid" onSubmit={submit} noValidate>
       <div className="submit-field"><label htmlFor="user-first">First name</label>
         <input id="user-first" value={form.firstName} onChange={event => update("firstName", event.target.value)} /></div>
       <div className="submit-field"><label htmlFor="user-last">Last name</label>
         <input id="user-last" value={form.lastName} onChange={event => update("lastName", event.target.value)} /></div>
       <div className="submit-field submit-field-full"><label htmlFor="user-email">Email</label>
-        <input id="user-email" type="email" placeholder="name@demo.evsu.edu.ph" value={form.email} onChange={event => update("email", event.target.value)} /></div>
+        <input id="user-email" type="email" placeholder="name@evsu.edu.ph" value={form.email} onChange={event => update("email", event.target.value)} /></div>
+      <div className="submit-field submit-field-full"><label htmlFor="user-password">{user ? "New password (leave blank to keep current)" : "Initial password"}</label>
+        <input id="user-password" type="password" autoComplete="new-password" value={form.password ?? ""} onChange={event => update("password", event.target.value)} /></div>
       <div className="submit-field"><label htmlFor="user-role">Role</label>
         <select id="user-role" value={form.role} onChange={event => update("role", event.target.value as UserRole)}>
           {roles.map(role => <option key={role} value={role}>{adminRoleLabels[role]}</option>)}

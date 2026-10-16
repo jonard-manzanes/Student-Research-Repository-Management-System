@@ -1,0 +1,13 @@
+const router = require('express').Router();
+router.use(require('../middleware/authMiddleware'), require('../middleware/roleMiddleware')('administrator', 'admin'));
+router.get('/dashboard', require('../controllers/adminDashboardController').dashboard);
+router.get('/activity-logs', require('../controllers/adminActivityLogController').list);
+const preservation=require('../controllers/digitalPreservationController');
+router.get('/preservation',preservation.list);
+router.post('/preservation/records/:id/verify',preservation.verify);
+router.post('/preservation/records/:id/archive',preservation.archive);
+router.post('/preservation/backups',preservation.backup);
+router.get('/users', require('../controllers/adminUserController').list);
+router.post('/users', require('../controllers/adminUserController').save);
+router.patch('/users/:id', require('../controllers/adminUserController').save);
+module.exports = router;

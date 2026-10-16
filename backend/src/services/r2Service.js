@@ -61,7 +61,7 @@ function getObjectKey(fileUrl) {
   return decodeURIComponent(parsedFileUrl.pathname.slice(prefix.length));
 }
 
-async function getPdfObject(fileUrl) {
+async function getPdfObject(fileUrl, options = {}) {
   const { endpoint, accessKeyId, secretAccessKey, bucketName } = getR2Config();
   const r2Client = new S3Client({
     region: "auto",
@@ -75,6 +75,7 @@ async function getPdfObject(fileUrl) {
       Bucket: bucketName,
       Key: getObjectKey(fileUrl),
     }),
+    options,
   );
 }
 
@@ -90,15 +91,15 @@ function createClient() {
 }
 
 // Generic private objects (e.g. profile photos) addressed by key rather than by stored URL.
-async function uploadObject(buffer, objectKey, contentType) {
+async function uploadObject(buffer, objectKey, contentType, options = {}) {
   if (!Buffer.isBuffer(buffer)) throw new Error("A file buffer is required for upload");
   const { client, bucketName } = createClient();
-  await client.send(new PutObjectCommand({ Bucket: bucketName, Key: objectKey, Body: buffer, ContentType: contentType, ACL: "private" }));
+  await client.send(new PutObjectCommand({ Bucket: bucketName, Key: objectKey, Body: buffer, ContentType: contentType, ACL: "private" }), options);
 }
 
-async function getObjectByKey(objectKey) {
+async function getObjectByKey(objectKey, options = {}) {
   const { client, bucketName } = createClient();
-  return client.send(new GetObjectCommand({ Bucket: bucketName, Key: objectKey }));
+  return client.send(new GetObjectCommand({ Bucket: bucketName, Key: objectKey }), options);
 }
 
 module.exports = { uploadPdf, getPublicUrl, getPdfObject, deletePdf, uploadObject, getObjectByKey, deleteObject: deletePdf };

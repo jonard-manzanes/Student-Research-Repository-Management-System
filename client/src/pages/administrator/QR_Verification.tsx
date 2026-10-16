@@ -1,48 +1,60 @@
-import { useState } from "react";
-import { AdminBadge, AdminPage, AdminResultCount, AdminSearch, AdminSelect, AdminTable, type AdminColumn } from "../../components/admin/AdminUI";
-import { StudentSection } from "../../components/student/StudentUI";
-import { HeadPaginationControls, HeadSummary } from "../../components/workspace/HeadUI";
-import { useAdminData } from "../../hooks/useAdminData";
-import { usePagination } from "../../hooks/usePagination";
-import type { AdminManuscript } from "../../types/admin";
-import { approvedAt } from "../../data/mock/admin/manuscripts";
-import { formatAdminDate, isApproved, lookupNames, matchesSearch } from "../../utils/adminStats";
+﻿import { useCallback, useState } from 'react';
+import { Link } from 'react-router';
+import { AdminBadge, AdminPage, AdminResultCount, AdminSearch, AdminSelect, AdminTable, type AdminColumn } from '../../components/admin/AdminUI';
+import { StudentSection } from '../../components/student/StudentUI';
+import { HeadPaginationControls, HeadSummary } from '../../components/workspace/HeadUI';
+import { Button, ErrorState, LoadingState } from '../../components/ui';
+import { useAuth } from '../../hooks/useAuth';
+import { useStudentResource } from '../../hooks/useStudentResource';
+import { usePagination } from '../../hooks/usePagination';
+import { getAdminRepository } from '../../services/historicalImportService';
+import type { RepositoryAdminRecord } from '../../types/historicalImport';
+import { formatAdminDate, matchesSearch } from '../../utils/adminStats';
+import { adminQrDate, adminQrIdentifier, adminQrStatus, qrCandidate } from '../../utils/adminQr';
 
+type QrRow = Omit<RepositoryAdminRecord, 'id'> & { id: string; qrStatus: string; qrId: string | null; qrDate: string | null };
 export default function QR_Verification() {
-  const data = useAdminData();
-  const names = lookupNames(data);
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("");
-  const approved = data.manuscripts.filter(isApproved);
-  const rows = approved.filter(item => matchesSearch(search, item.title, item.qrId) && (!status || item.qrStatus === status))
-    .sort((a, b) => (approvedAt(b) ?? b.submittedAt).localeCompare(approvedAt(a) ?? a.submittedAt));
-  const { pagination, setPage, pageItems } = usePagination(rows, 10);
-  const count = (value: AdminManuscript["qrStatus"]) => approved.filter(item => item.qrStatus === value).length;
-
-  const columns: AdminColumn<AdminManuscript>[] = [
-    { key: "title", header: "Research title", className: "head-manuscript-title admin-cell-title", render: item => <span className="head-title-clamp" title={item.title}>{item.title}</span> },
-    { key: "program", header: "Program", render: item => names.programCode(item.programId) },
-    { key: "approved", header: "Approved", className: "admin-cell-nowrap", render: item => formatAdminDate(approvedAt(item)) },
-    { key: "id", header: "Demo QR identifier", render: item => item.qrId ? <span className="admin-mono">{item.qrId}</span> : <span className="admin-cell-muted">Not issued</span> },
-    { key: "status", header: "QR status", render: item => <AdminBadge status={item.qrStatus} /> },
+  const { token } = useAuth();
+  const load = useCallback((signal: AbortSignal) => getAdminRepository(token, signal), [token]);
+  const resource = useStudentResource(load);
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('');
+  const approved: QrRow[] = (resource.data?.records ?? []).filter(qrCandidate).map(record=>({
+    ...record,id:String(record.id),qrStatus:adminQrStatus(record),qrId:adminQrIdentifier(record),qrDate:adminQrDate(record),
+  }));
+  const rows = approved.filter(item=>matchesSearch(search,item.title,item.qrId) && (!status || item.qrStatus===status))
+    .sort((a,b)=>(b.qrDate || b.created_at || '').localeCompare(a.qrDate || a.created_at || ''));
+  const { pagination, setPage, pageItems } = usePagination(rows,10);
+  const count = (value: string) => approved.filter(item=>item.qrStatus===value).length;
+  const columns: AdminColumn<QrRow>[] = [
+    {key:'title',header:'Research title',className:'head-manuscript-title admin-cell-title',render:item=><span className="head-title-clamp" title={item.title}>{item.title}</span>},
+    {key:'program',header:'Program',render:item=>item.program || 'Not recorded'},
+    {key:'approved',header:'Approved / verified',className:'admin-cell-nowrap',render:item=>formatAdminDate(item.qrDate)},
+    {key:'source',header:'Record type',render:item=>item.source_type==='historical_import' ? 'Historical import' : 'Student submission'},
+    {key:'id',header:'QR identifier',render:item=>item.qrId ? <span className="admin-mono">{item.qrId}</span> : <span className="admin-cell-muted">Not issued</span>},
+    {key:'status',header:'QR status',render:item=><AdminBadge status={item.qrStatus}/>},
+    {key:'verify',header:'Verification',render:item=>item.qrStatus==='Valid' && item.qrId ? <Link className="student-text-link" to={'/verify?code='+encodeURIComponent(item.qrId)}>View verification</Link> : 'Unavailable'},
   ];
-
-  return <AdminPage title="QR verification management" description="QR records for approved manuscript versions. Sample identifiers do not verify real manuscripts.">
+  if (resource.isLoading || resource.error || !resource.data) return <AdminPage title="QR verification management" description="QR records for stored manuscript versions and verified historical imports.">
+    {resource.isLoading ? <LoadingState label="Loading QR records"/> : <><ErrorState title="Could not load QR records" description={resource.error || 'QR records unavailable.'}/><Button onClick={resource.refresh}>Try again</Button></>}
+  </AdminPage>;
+  return <AdminPage title="QR verification management" description="QR records for stored manuscript versions and verified historical imports.">
     <HeadSummary items={[
-      { label: "Approved manuscripts", value: approved.length, helper: "Eligible for QR verification" },
-      { label: "Valid QR records", value: count("Valid") },
-      { label: "Pending generation", value: count("Pending generation") },
-      { label: "Generation failed", value: count("Generation failed"), helper: "Shown as alerts on the dashboard" },
-    ]} />
+      {label:'Approved / verified records',value:approved.length,helper:'Approved or archived manuscripts and repository-verified imports'},
+      {label:'Valid QR records',value:count('Valid'),helper:'Issued QR for an eligible repository record'},
+      {label:'Not issued',value:count('Not issued'),helper:'Eligible records without a stored QR'},
+      {label:'Not eligible',value:count('Not eligible'),helper:'Approval or publication requirements are incomplete'},
+    ]}/>
     <StudentSection title="QR records">
-      <form className="head-controls" role="search" onSubmit={event => event.preventDefault()}>
-        <AdminSearch id="qr-search" label="Search QR records" placeholder="Title or identifier" value={search} onChange={value => { setSearch(value); setPage(1); }} />
-        <AdminSelect id="qr-status" label="QR status" allLabel="All statuses" value={status} onChange={value => { setStatus(value); setPage(1); }}
-          options={["Valid", "Pending generation", "Generation failed"].map(value => ({ value, label: value }))} />
+      <form className="head-controls" role="search" onSubmit={event=>event.preventDefault()}>
+        <AdminSearch id="qr-search" label="Search QR records" placeholder="Title or identifier" value={search} onChange={value=>{setSearch(value);setPage(1);}}/>
+        <AdminSelect id="qr-status" label="QR status" allLabel="All statuses" value={status} onChange={value=>{setStatus(value);setPage(1);}} options={['Valid','Not issued','Not eligible'].map(value=>({value,label:value}))}/>
+        {(search || status) && <Button variant="quiet" onClick={()=>{setSearch('');setStatus('');setPage(1);}}>Clear filters</Button>}
       </form>
-      <AdminResultCount count={rows.length} noun="record" />
-      <AdminTable caption="QR verification records" columns={columns} rows={pageItems} empty="No QR records match your search or filters." />
-      <HeadPaginationControls pagination={pagination} onPage={setPage} />
+      <AdminResultCount count={rows.length} noun="record"/>
+      <AdminTable caption="QR verification records" columns={columns} rows={pageItems} empty={search || status ? 'No QR records match your search or filters.' : 'No approved or verified records yet.'}/>
+      <HeadPaginationControls pagination={pagination} onPage={setPage}/>
+      <p className="head-note">Generation job status and failure logs are not recorded. Student QR codes are issued during final approval; historical QR codes are issued during administrator verification.</p>
     </StudentSection>
   </AdminPage>;
 }

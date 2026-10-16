@@ -15,6 +15,14 @@ export interface RepositoryAdminRecord {
   verified_by: number | null; verified_at: string | null; verification_notes: string | null;
   published_at: string | null; verification_id: string | null; metadata_revision: number;
   file_name: string | null;
+  submitted_at: string | null; academic_year: string | null;
+  approved_at: string | null; historical_qr_available: number | boolean;
+  student_qr_eligible: number | boolean;
+  repository_eligible: number | boolean; student_verification_id: string | null;
+}
+export interface RepositoryAdminDetail extends RepositoryAdminRecord {
+  versions: { version_number: number; change_summary: string | null; created_at: string | null }[];
+  reviews: { id: number; reviewer_role: string; decision: string; remarks: string | null; reviewed_at: string | null; version_number: number; reviewer_name: string | null }[];
 }
 export interface RepositoryAdminData {
   records: RepositoryAdminRecord[];
