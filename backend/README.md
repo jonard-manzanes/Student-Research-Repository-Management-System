@@ -1,5 +1,61 @@
 # Research Repository Backend
 
+## Grammar repeated terms and manuscript ignore preferences
+
+Grammar reports group repeated **spelling** findings by NFC-normalized term and exact LanguageTool rule ID. Case is preserved (`MediRemind` and `MEDIREMIND` remain distinct). Frequency never marks a term correct/incorrect and never suppresses a finding automatically: repeated genuine misspellings such as `recieve` stay visible until explicitly ignored. Group data contains total, visible and ignored occurrence counts and finding IDs. Grammar/punctuation rules are not grouped or suppressed as spelling terms.
+
+The additive, idempotent `scripts/migrateGrammarIgnores.js` creates `grammar_ignore_preferences`, with manuscript/version foreign keys, binary term/rule collation and creator/time metadata. Server startup runs this migration before listening; it can also be run from `backend/` using `node scripts/migrateGrammarIgnores.js`. Existing analyses, manuscripts, versions and PDF files are preserved. Preferences are durable in MySQL even though grammar analysis results remain a bounded in-memory cache.
+
+| Method | Endpoint | Request | Access |
+|---|---|---|---|
+| POST | `/api/grammar/manuscripts/:id/ignores` | JSON `{ "findingId": "selected finding ID", "scope": "occurrence" or "term", "versionId": 123, "contentHash": "64-character lowercase SHA-256" }` | Active authorized student owner/member, assigned adviser in review/revision status, or assigned department head |
+| DELETE | `/api/grammar/manuscripts/:id/ignores/:preferenceId` | No body; preference ID is a 64-character lowercase hex identifier | Same manuscript access check |
+
+Both endpoints recheck current manuscript access, never accept arbitrary terms/rules from the client, and return HTTP 200 `{ "success": true, "data": <updated grammar report> }`. Invalid selection/scope/identifier gives 400, missing authentication 401, wrong role 403, inaccessible manuscript/finding 404, stale version/hash or expired/noncompleted report 409, unexpected persistence failures 500. Deletion is idempotent and scoped to the authorized manuscript; it cannot delete another manuscript's preference. Ignore-all is rejected for nonspelling or multiword findings. Source findings come from the raw cached report, so ignoring cannot mutate or erase analysis evidence.
+
+Term preferences apply to the same manuscript across current/future versions, only when the exact-case normalized term **and spelling rule** match. Individual ignores additionally require the exact saved version ID, PDF hash, finding ID and rule; they do not move to a different PDF. Saved preferences are reapplied on every completed report read and after reruns, independent of the analysis cache. Updated reports expose visible `findings`, `ignoredFindings` (with applied preference IDs), recalculated visible `counts`, `rawCounts`, `termGroups`, and applicable `ignorePreferences`. Restoring a term preference makes its occurrences visible again unless a separate occurrence preference still applies. Choices are shared by authorized manuscript participants and attributed to the initiating user.
+
+Files: migration script; `src/models/grammarIgnoreModel.js`; `src/services/grammarIgnoreService.js`; updates to grammar controller/routes and server startup; `tests/grammarIgnores.test.js` plus grammar integration mock updates. `node --test tests/grammarIgnores.test.js tests/grammarIntegration.test.js` verifies grouping without automatic acceptance, exact-case/rule isolation, Unicode normalization, version/hash isolation, restore/counts, stale/forged requests, authorization and parameterized/idempotent persistence. Database and HTTP boundaries are mocked in these tests.
+
+## Phase 3: Layout-aware PDF grammar checking
+
+Progress reports include the actual stage (`queued`, `downloading`, `opening_pdf`, `extracting`, `preparing`, `checking`, then `completed`/`failed`). PDF loading has a 30-second overall timeout covering both the storage request and its body stream; expiry aborts the request/destroys the stream and produces a retryable failure, so an unresponsive download cannot indefinitely occupy the grammar queue at zero extracted pages.
+
+Phase 3 files: `src/controllers/grammarController.js`, `src/models/grammarModel.js`, `src/routes/grammarRoutes.js`, `src/services/grammarService.js`, `src/services/languageToolService.js`, `src/services/grammarPreprocessingService.js`, `src/services/grammarFindingService.js`, and shared `src/services/pdfDocumentService.js`; registrations/configuration in `src/server.js` and `.env.example`; Phase 1 reader reuse in `src/services/pdfMetadataService.js`; tests in `tests/grammarIntegration.test.js`, `tests/grammarPreprocessing.test.js`, `tests/grammarFindings.test.js`.
+
+Set backend `LANGUAGETOOL_URL=http://localhost:8081` for the existing local LanguageTool 6.6 HTTP server. The application does not install or start LanguageTool. Deployment must set this variable to a private server URL reachable **from the Node backend**; `localhost` refers to the backend host/container, not the student's browser. No AI credentials, Python, new package or schema migration is required. Restart the backend after changing configuration.
+
+| Method | Endpoint | Purpose | Access |
+|---|---|---|---|
+| GET | `/api/grammar/manuscripts/:id` | Read the current saved PDF version's cached job/results; does not start analysis | Authenticated active student owner/member, assigned adviser for adviser-review/revision status, or assigned department head |
+| POST | `/api/grammar/manuscripts/:id` | Queue/reuse a grammar check for the current saved PDF version | Same access; independent five-request/ten-minute user limit |
+
+`id` must be a positive safe integer. No query parameters or request body: clients cannot supply an arbitrary PDF URL, text, version or LanguageTool host. Every request rechecks account and manuscript access before exposing cached results. The existing private R2 storage service streams the authorized version's PDF, bounded to 50 MB. HTTP 202 indicates `queued`/`processing`; HTTP 200 indicates `idle`, `completed` or `failed`, wrapped in `{ "success": true, "data": ... }`. Missing file/access gives 404, invalid identifier 400, invalid authentication 401, wrong role 403, full queue/rate limit 429, unexpected database failure 500. Error responses use `{ "success": false, "message": "..." }`. A processing failure is a retryable `failed` job with a safe explanation and no partial findings; it never affects approval/submission.
+
+Report data includes `manuscriptId`, `versionId`, `version`, PDF `contentHash`, `status`, extraction/batch progress, `pagesChecked`, `totalPages`, `counts` (total/spelling/grammar/punctuation/style), `findings`, `skipped` regions, `languageToolVersion`, and completion time. Each finding carries original checked text, source-token text, context, replacements/nullable correction, explanation, rule/category/severity, actual PDF page(s), paragraph offset/length and source spans with item bounding boxes, original per-page text offsets and font information. Coordinates use PDF user space (bottom-left origin); they identify original text-item regions, not invented glyph positions. Insertion findings use their mapped adjacent source item. A match crossing paragraph boundaries or without a trustworthy source span is discarded. Missing replacements retain the rule explanation. PDF bytes are never sent to LanguageTool, changed, or stored again.
+
+### Extraction and layout pipeline
+
+`pdfDocumentService` is shared with Phase 1 metadata extraction. It reuses raw per-page PDF.js text/styles/font weights and drawing/image bounds by PDF SHA-256 (ten-minute expiry; approximately 32 MB serialized-data budget). Phase 1 selection/detection rules and outputs remain unchanged. Operator lists are reduced to geometry; image pixel data is not retained. Grammar checks analyze all pages, yield between pages, and preserve source spans through whitespace reconstruction. Unusually complex pages (>6,000 text items or >100,000 source characters) are skipped conservatively rather than producing unreliable findings.
+
+`grammarPreprocessingService` detects baseline groups, repeated aligned fragmented columns and small grid bounds for tables; separates prose columns; identifies repeated margin headers/footers, page numbers, TOC rows, references, bibliography signatures, code, equations and isolated symbols. Short selectable labels overlapping reliable image/drawing regions are excluded; simple proximity does not exclude adjacent prose. Complete captions, including supported multiline captions, remain eligible; short figure/table labels are skipped. Classification reasons/confidence are returned for inspection. Reliable classifications typically score 0.9–0.99; uncertain figures/incomplete/complex fragments are skipped with lower confidence and cannot contribute speculative findings. This is heuristic layout analysis, not OCR or a guarantee of semantic segmentation for every PDF.
+
+Paragraphs are joined using normal baseline spacing, indentation and local exclusion boundaries. Boundaries in a table/figure do not split neighboring prose in another horizontal lane. Cross-page continuations keep each source span's original page. Line-end soft hyphens are repaired; visible hyphens are removed only when the intact word also appears in the document. Uncertain visible hyphen joins retain the hyphen and suppress only intersecting spelling findings. Inline URLs/emails are masked with equal-length whitespace before checking, preserving offsets. Whitespace-only replacements, duplicate matches and bracket findings at uncertain extraction boundaries are filtered; ordinary spelling/grammar corrections remain eligible. Fonts never enter LanguageTool's text request.
+
+### Batching, cache and limits
+
+`grammarService` provides one process-wide serial queue (at most four waiting jobs), with no parallel LanguageTool calls. Paragraph-preserving batches contain at most 8,000 UTF-16 code units; larger ambiguous paragraphs are skipped explicitly. Each request has a 15-second timeout and at most one retry on network/server failure, separated by 250 ms. Incomplete LanguageTool results fail the report. Jobs have a 30-minute processing/cache window and at most 20 retained entries. Repeated checks of the same immutable version/file/pipeline reuse results; a replacement PDF URL or new version gets a distinct job and hash. Result caches/queue are **in memory**: restarting clears them; multi-instance deployment needs a shared durable job store/queue. The pre-existing `grammar_analyses` SQL-dump table is not read or overwritten because its legacy findings have no extraction/hash provenance. No database tables or manuscript/version records are changed.
+
+### Verification
+
+From `backend/`, run:
+
+```powershell
+node --test tests/grammarPreprocessing.test.js tests/grammarFindings.test.js tests/grammarIntegration.test.js tests/pdfMetadata.test.js tests/abstractParagraphs.test.js
+```
+
+Fixtures cover genuine errors, justified/double-spaced and multiline prose, inline bold/italic, page-spanning paragraphs, bordered/borderless/multipage tables, images/captions, selectable diagram/chart labels, equations, code, references/inline citations, multicolumn prose, prose beside figures/tables, 400 pages, cache/version isolation, authorization, offline/retry behavior, duplicates and missing replacements. Transport tests mock LanguageTool; they do not claim linguistic accuracy from a live server. For a live smoke test, start the existing LanguageTool server, configure the environment, start Node, save/submit a PDF containing “This are a clear grammar error in a complete research sentence,” then click Check grammar in student Manuscript Details or adviser review. Verify its page and suggestion; stop LanguageTool and use a different PDF version to verify nonblocking failure (an unchanged cached version intentionally does not call the server).
+
 ## Adviser: AI summary of the saved abstract
 
 | Method | Endpoint | Authentication |

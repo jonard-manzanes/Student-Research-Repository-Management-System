@@ -1,6 +1,7 @@
 const { createHash } = require('node:crypto');
 const { failure } = require('./pdfTextService');
 const { formatAbstractParagraphs } = require('../utils/abstractParagraphs');
+const { withPdfDocument, readPdfPage } = require('./pdfDocumentService');
 const cache = new Map();
 const normalize = value => value.replace(/\s+/gu, ' ').trim();
 const abstractHeading = /^(?:\d+[.)]?\s+)?abstract\s*[:.]?$/i;
@@ -81,29 +82,11 @@ async function analyzeDocument(document) {
   let textFound = false;
   async function read(page, retain = true) {
     if (pages.has(page)) return pages.get(page);
-    const pdfPage = await document.getPage(page);
-    try {
-      const content = await pdfPage.getTextContent();
-      if (content.items.some(i => i.str?.trim())) textFound = true;
-      const viewport = pdfPage.getViewport({ scale: 1 });
-      const fonts = new Map();
-      // PDF.js uses opaque text font IDs. Resolve actual weight only for opening
-      // layout analysis; later heading searches never build operator lists.
-      if (page <= 10) {
-        try {
-          await pdfPage.getOperatorList();
-          for (const name of Object.keys(content.styles)) {
-            if (pdfPage.commonObjs.has(name)) {
-              const font = pdfPage.commonObjs.get(name);
-              fonts.set(name, { bold: font.bold, black: font.black });
-            }
-          }
-        } catch { /* Some PDFs omit font data; size/position remain available. */ }
-      }
-      const lines = layout(content, viewport.width, viewport.height, fonts);
-      if (retain) pages.set(page, lines);
-      return lines;
-    } finally { pdfPage.cleanup(); }
+    const { content, width, height, fonts } = await readPdfPage(document, page, { drawings: page <= 10 });
+    if (content.items.some(i => i.str?.trim())) textFound = true;
+    const lines = layout(content, width, height, fonts);
+    if (retain) pages.set(page, lines);
+    return lines;
   }
   for (let p = 1; p <= Math.min(10, document.numPages); p++) await read(p);
   const title = titleCandidate(pages);
@@ -187,13 +170,10 @@ async function analyzeDocument(document) {
   // Later pages are read once, discarded immediately unless they contain a candidate.
   if (!abstract) for (let p = 11; p <= document.numPages; p++) {
     if (bookmarks.some(bookmark => bookmark.page === p)) continue;
-    const pdfPage = await document.getPage(p);
-    let content, viewport;
-    try { content = await pdfPage.getTextContent(); viewport = pdfPage.getViewport({ scale: 1 }); }
-    finally { pdfPage.cleanup(); }
+    const { content, width, height } = await readPdfPage(document, p);
     if (content.items.some(i => i.str?.trim())) textFound = true;
     if (!/\babstract\b/i.test(content.items.map(i => i.str || '').join(' '))) continue;
-    abstract = await find(p, 'heading-layout', layout(content, viewport.width, viewport.height));
+    abstract = await find(p, 'heading-layout', layout(content, width, height));
     if (abstract) break;
   }
   if (!title) warnings.push('No reliable research title found. Enter the title manually.');
@@ -213,11 +193,9 @@ async function extractPdfMetadata(buffer) {
   const key = createHash('sha256').update(buffer).digest('hex');
   for (const [hash, entry] of cache) if (entry.expires <= Date.now()) cache.delete(hash);
   if (cache.has(key)) return structuredClone(cache.get(key).result);
-  let task;
+
   try {
-    const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
-    task = getDocument({ data: new Uint8Array(buffer), isEvalSupported: false, useSystemFonts: true });
-    const result = await analyzeDocument(await task.promise);
+    const result = await withPdfDocument(buffer, analyzeDocument);
     if (cache.size >= 50) cache.delete(cache.keys().next().value);
     cache.set(key, { result, expires: Date.now() + 10 * 60 * 1000 });
     return structuredClone(result);
@@ -225,6 +203,6 @@ async function extractPdfMetadata(buffer) {
     return { status: 'invalid_pdf', title: null, abstract: null, titlePage: null, abstractPage: null,
       titleConfidence: 0, abstractConfidence: 0, extractionMethod: { title: null, abstract: null },
       warnings: ['The PDF could not be read. Upload a valid, unencrypted PDF or enter metadata manually.'] };
-  } finally { await task?.destroy(); }
+  }
 }
 module.exports = { extractPdfMetadata, analyzeDocument, layout, normalize };

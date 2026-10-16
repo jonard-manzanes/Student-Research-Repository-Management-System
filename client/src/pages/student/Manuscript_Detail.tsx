@@ -7,6 +7,7 @@ import { StudentEmptyState, StudentPage, StudentSection } from "../../components
 import { ManuscriptFeedback } from "../../components/student/ManuscriptFeedback";
 import { ManuscriptResubmission } from "../../components/student/ManuscriptResubmission";
 import { ManuscriptResearch } from "../../components/student/ManuscriptResearch";
+import { GrammarChecker } from '../../components/GrammarChecker';
 import { StudentManuscriptQr } from "../../components/student/StudentManuscriptQr";
 import { useManuscriptPdf } from "../../hooks/useManuscriptPdf";
 import { ManuscriptPdf } from "../../components/student/ManuscriptPdf";
@@ -123,6 +124,7 @@ export default function Manuscript_Detail() {
               </StudentSection>
               <StudentSection title="Research information">
                 <ManuscriptResearch key={data.id + ":" + data.abstract} abstract={data.abstract} keywords={data.keywords} clampAbstract />
+                {data.file_name && <GrammarChecker key={`grammar:${data.id}:${data.current_version}`} token={token} manuscriptId={data.id} version={data.current_version} />}
               </StudentSection>
             </section>
             <section id="revision-requests" role="tabpanel" aria-labelledby="manuscript-tab-feedback" tabIndex={0}

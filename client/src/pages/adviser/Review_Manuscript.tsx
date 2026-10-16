@@ -1,6 +1,7 @@
 import { RevisionDeadlineExtension } from "../../components/workspace/RevisionDeadlineExtension";
 import { AdviserAbstractSummary } from "../../components/workspace/AdviserAbstractSummary";
 import { ExpandableAbstract } from "../../components/ExpandableAbstract";
+import { GrammarChecker } from '../../components/GrammarChecker';
 import { manilaDate } from "../../utils/manuscriptRevision";
 import { NotificationMessage } from "../../components/Notifications";
 import "../../components/workspace/review-actions.css";
@@ -283,6 +284,7 @@ export default function Review_Manuscript() {
               <Info label="Research themes">
                 {themes.length ? themes.join(", ") : "Not enough abstract text to identify themes."}
               </Info>
+              <GrammarChecker key={`grammar:${detail.id}:${detail.current_version}`} token={token} manuscriptId={detail.id} version={detail.current_version} />
             </div>
           </Card>
         </div>

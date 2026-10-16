@@ -1,0 +1,13 @@
+.grammar-checker { min-width: 0; padding-top: 12px; }
+.grammar-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.grammar-checker .grammar-heading h3 { margin: 0; font-size: 14px; }
+.grammar-checker .grammar-note { margin: 4px 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.grammar-checker .grammar-counts { margin: 8px 0; font-size: 13px; line-height: 1.5; }
+.grammar-findings { margin: 8px 0 0; padding-left: 20px; }
+.grammar-findings li { padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.grammar-checker .grammar-findings p { margin: 3px 0; font-size: 13px; line-height: 1.5; white-space: pre-wrap; }
+.grammar-finding-meta { color: var(--muted); font-size: 12px; }
+.grammar-ignore-actions { display: flex; gap: 4px 8px; flex-wrap: wrap; margin-top: 4px; }
+.grammar-term-groups, .grammar-ignored { margin-top: 8px; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.grammar-term-groups summary, .grammar-ignored summary { cursor: pointer; }
+.grammar-term-groups ul, .grammar-ignored > ul { padding-left: 18px; }
