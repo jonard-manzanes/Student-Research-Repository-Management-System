@@ -96,7 +96,7 @@ async function getReviewableManuscript(adviserId, manuscriptId) {
 
 async function getCurrentPdf(adviserId, manuscriptId) {
   const [rows] = await db.execute(
-    `SELECT v.file_name, v.file_url
+    `SELECT v.id, v.version_number, v.document_sha256, v.file_name, v.file_url
      FROM manuscripts AS m
      INNER JOIN manuscript_versions AS v
        ON v.manuscript_id = m.id AND v.version_number = m.current_version

@@ -8,8 +8,17 @@ const storage = require('../src/services/r2Service');
 const lt = require('../src/services/languageToolService');
 const service = require('../src/services/grammarService');
 const ignores = require('../src/models/grammarIgnoreModel');
+const reports = require('../src/models/grammarCacheModel');
+const reportOriginal = { read: reports.read, save: reports.save, lock: reports.lock };
+const savedReports = new Map(), locks = new Set();
+reports.read = async source => structuredClone(savedReports.get(reports.keyFor(source)) || null);
+reports.save = async (source, result) => savedReports.set(reports.keyFor(source), structuredClone(result));
+reports.lock = async source => { const key = reports.keyFor(source); if (locks.has(key)) return null; locks.add(key); return async () => { locks.delete(key); }; };
+after(() => Object.assign(reports, reportOriginal));
 const originalList = ignores.list;
 after(() => { ignores.list = originalList; });
+process.env.PDF_CACHE_DIR = require('node:path').join(require('node:os').tmpdir(), 'grammar-tests-' + require('node:crypto').randomUUID());
+after(() => require('node:fs/promises').rm(process.env.PDF_CACHE_DIR, { recursive: true, force: true }));
 const original = { source: model.currentVersion, storage: storage.getPdfObject, check: lt.check, execute: db.execute };
 let server, base, bytes, version = 1, file = 'private/v1.pdf', downloads = 0;
 before(async () => {
@@ -86,4 +95,38 @@ test('model binds access to active owner/member, assigned adviser or assigned he
       assert.equal((await original.source({ id: 7, role }, 2)).versionId, 88);
     }
   } finally { db.execute = previous; }
+});
+
+test('durable reopen skips download and checker; explicit recheck reuses PDF', async () => {
+  let checks = 0; const previous = lt.check;
+  lt.check = async text => { checks++; return previous(text); };
+  try {
+    await request(20, 'POST', { user: 22 }); await complete(20);
+    const count = downloads, checked = checks;
+    const report = await (await request(20)).json();
+    assert.equal(report.data.status, 'completed');
+    await request(20, 'POST', { user: 22 });
+    assert.equal(downloads, count); assert.equal(checks, checked);
+    const token = require('jsonwebtoken').sign({ id: 22, role: 'student', email: 'test@example.invalid' }, process.env.JWT_SECRET);
+    const response = await fetch(base + '/20?recheck=true', { method: 'POST', headers: { Authorization: 'Bearer ' + token } });
+    assert.equal(response.status, 202);
+    await complete(20);
+    assert.equal(downloads, count); assert.ok(checks > checked);
+  } finally { lt.check = previous; }
+});
+
+test('simultaneous starts share one analysis and interrupted workers never restart on read', async () => {
+  const source = await model.currentVersion({ id: 1, role: 'student' }, 30);
+  const before = downloads; let checks = 0; const previous = lt.check;
+  lt.check = async text => { checks++; return previous(text); };
+  try {
+    const results = await Promise.all(Array.from({ length: 8 }, () => service.start(source)));
+    assert(results.every(result => ['queued', 'processing'].includes(result.status)));
+    assert.equal((await complete(30)).status, 'completed');
+    assert.equal(downloads, before + 1); assert.equal(checks, 1);
+    const abandoned = { ...source, versionId: source.versionId + 500 };
+    await reports.save(abandoned, { status: 'processing', findings: [] });
+    assert.equal((await service.status(abandoned)).status, 'failed');
+    assert.equal(downloads, before + 1); assert.equal(checks, 1);
+  } finally { lt.check = previous; }
 });

@@ -15,6 +15,8 @@ export interface GrammarFinding {
   locations: { page: number; x: number; y: number; width: number; height: number; sourceStart: number; sourceEnd: number; fontName: string; fontSize: number }[];
 }
 export interface GrammarResult {
+  grammarScore?: number | null;
+  analyzedAt?: string;
   ignoredFindings?: GrammarFinding[];
   ignorePreferences?: { id: string; scope: 'term' | 'occurrence'; term: string; ruleId: string; versionId: number | null }[];
   termGroups?: { key: string; term: string; ruleId: string; count: number; visibleCount: number; ignoredCount: number; findingIds: string[] }[];

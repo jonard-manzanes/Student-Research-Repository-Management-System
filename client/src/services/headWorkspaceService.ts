@@ -1,3 +1,4 @@
+import { getPrivatePdf } from './privatePdfCache';
 import { API_ORIGIN } from "../config/api";
 import { notifyAuthSessionExpired } from "../contexts/sessionEvents";
 import { MANUSCRIPTS_CHANGED_EVENT } from "./manuscriptService";
@@ -62,6 +63,6 @@ async function binary(path: string, token: string | null, signal?: AbortSignal) 
   return response.blob();
 }
 export const getHeadManuscriptPdf = (token: string | null, id: number, versionId?: number, repository = false, signal?: AbortSignal) =>
-  binary((repository ? "/repository/" : "/manuscripts/") + id + "/file" + queryString({ versionId }), token, signal);
+  getPrivatePdf(HEAD_API_URL + (repository ? "/repository/" : "/manuscripts/") + id + "/file" + queryString({ versionId }), token, signal, versionId, 'id');
 export const getHeadReportExport = (token: string | null, query: ResearchReportQuery, format: "pdf" | "xlsx", signal?: AbortSignal) =>
   binary("/reports/export/" + format + queryString(query), token, signal);

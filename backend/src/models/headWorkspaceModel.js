@@ -130,7 +130,7 @@ async function activity(head,connection){
 }
 async function pdf(head,id,versionId,connection,repository=false){
   await exports.manuscript(head,id,connection,repository);
-  const [rows]=await connection.execute("SELECT v.file_name,v.file_url FROM manuscript_versions v INNER JOIN manuscripts m ON m.id=v.manuscript_id WHERE m.id=? AND "+(versionId?"v.id=?":"v.version_number=m.current_version"),versionId?[id,versionId]:[id]);
+  const [rows]=await connection.execute("SELECT v.id,v.version_number,v.document_sha256,v.file_name,v.file_url FROM manuscript_versions v INNER JOIN manuscripts m ON m.id=v.manuscript_id WHERE m.id=? AND "+(versionId?"v.id=?":"v.version_number=m.current_version"),versionId?[id,versionId]:[id]);
   if(!rows[0])failure("The manuscript PDF is not available.",404);
   return rows[0];
 }

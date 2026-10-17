@@ -171,6 +171,7 @@ async function saveManuscript(req, res, status) {
       acknowledgePossibleDuplicate: req.body.acknowledgePossibleDuplicate === "true",
     });
 
+    if (req.file || status === 'submitted') require('../services/grammarService').scheduleUpload(Number(req.user.id), savedManuscriptId, 1);
     return res.status(manuscriptId ? 200 : 201).json({
       success: true,
       message: status === "draft" ? "Draft saved successfully." : "Manuscript submitted successfully.",

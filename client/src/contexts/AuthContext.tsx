@@ -1,3 +1,4 @@
+import { clearPrivatePdfCache } from '../services/privatePdfCache';
 import {
   useCallback,
   useEffect,
@@ -81,10 +82,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error("Sign-in succeeded, but this browser could not save your session.");
     }
 
+    clearPrivatePdfCache();
     setSession({ token, user });
   }
 
   const signOut = useCallback(() => {
+    clearPrivatePdfCache();
     try {
       const token = window.localStorage.getItem("authToken");
       if (token) void markPresenceOffline(token); // Shows the user as offline immediately.

@@ -1,3 +1,4 @@
+import { getPrivatePdf } from './privatePdfCache';
 import { API_ORIGIN } from "../config/api";
 import { notifyAuthSessionExpired } from "../contexts/sessionEvents";
 import type {
@@ -88,21 +89,8 @@ export function getStudentManuscript(token: string | null, id: string, signal?: 
 export function getStudentManuscriptQr(token: string | null, id: number, signal?: AbortSignal) {
   return getStudentData<import('../types/verification').StudentVerificationQr>(`/${id}/qr`, token, signal);
 }
-export async function getStudentManuscriptPdf(token: string | null, id: number, signal?: AbortSignal) {
-  if (!token) throw new Error("Please sign in again.");
-  let response: Response;
-  try {
-    response = await fetch(`${MANUSCRIPT_API_URL}/${id}/file`, { headers: { Authorization: `Bearer ${token}` }, signal, cache: "no-store" });
-  } catch (failure) {
-    if (signal?.aborted) throw failure;
-    throw new Error("Could not connect to the backend while loading the PDF.", { cause: failure });
-  }
-  if (response.status === 401) notifyAuthSessionExpired();
-  if (!response.ok) {
-    const result = parseSubmissionResponse<never>(await response.text());
-    throw new Error(result.message || "Unable to download the PDF.");
-  }
-  return response.blob();
+export function getStudentManuscriptPdf(token: string | null, id: number, signal?: AbortSignal, version?: number) {
+  return getPrivatePdf(`${MANUSCRIPT_API_URL}/${id}/file`, token, signal, version);
 }
 
 function parseSubmissionResponse<T>(

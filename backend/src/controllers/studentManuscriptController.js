@@ -1,3 +1,4 @@
+const { notModified } = require('../services/pdfPreviewCacheService');
 const service = require('../services/studentManuscriptService');
 const model = require('../models/studentManuscriptModel');
 const { parseListQuery, positiveInteger } = require('../validators/studentManuscriptValidation');
@@ -34,6 +35,7 @@ async function file(req, res, next) {
     await model.assertActiveStudent(req.user.id);
     const version = await model.currentPdf(req.user.id, id);
     if (!version) return res.status(404).json({ success: false, message: 'Manuscript PDF not found.' });
+    if (notModified(req, res, version)) return;
     const object = await getPdfObject(version.file_url);
     if (!object.Body) return res.status(404).json({ success: false, message: 'Manuscript PDF unavailable.' });
     res.setHeader('Content-Type', 'application/pdf');

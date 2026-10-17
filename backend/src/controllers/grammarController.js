@@ -9,7 +9,7 @@ async function handle(req, res, next) {
     if (!Number.isSafeInteger(id) || id <= 0) throw failure('Invalid manuscript identifier.', 400);
     const source = await model.currentVersion(req.user, id);
     if (!source) throw failure('Manuscript PDF version not found or access denied.', 404);
-    let data = req.method === 'POST' ? service.start(source) : service.status(source);
+    let data = req.method === 'POST' ? await service.start(source, { refresh: req.query.recheck === 'true' }) : await service.status(source);
     if (data.status === 'completed') data = applyPreferences(data, await ignores.list(source.manuscriptId));
     res.setHeader('Cache-Control', 'private, no-store');
     return res.status(['queued', 'processing'].includes(data.status) ? 202 : 200).json({ success: true, data });
@@ -21,7 +21,7 @@ async function ignore(req, res, next) {
     if (!Number.isSafeInteger(id) || id <= 0) throw failure('Invalid manuscript identifier.', 400);
     const source = await model.currentVersion(req.user, id);
     if (!source) throw failure('Manuscript PDF version not found or access denied.', 404);
-    const report = service.status(source);
+    const report = await service.status(source);
     if (req.method === 'DELETE') {
       if (!/^[a-f0-9]{64}$/.test(req.params.preferenceId)) throw failure('Invalid ignore preference.', 400);
       await ignores.remove(source.manuscriptId, req.params.preferenceId);

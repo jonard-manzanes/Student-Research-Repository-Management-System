@@ -108,7 +108,7 @@ async function detail(studentId, manuscriptId, connection = db, { includeUploade
 }
 async function currentPdf(studentId, manuscriptId) {
   const [rows] = await db.execute(
-    `SELECT v.file_name, v.file_url FROM manuscripts m
+    `SELECT v.id, v.version_number, v.document_sha256, v.file_name, v.file_url FROM manuscripts m
      INNER JOIN manuscript_versions v ON v.manuscript_id = m.id AND v.version_number = m.current_version
      WHERE m.id = ? AND ${ACCESS} LIMIT 1`, [manuscriptId, studentId, studentId]);
   return rows[0] || null;

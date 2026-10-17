@@ -1,3 +1,4 @@
+const { notModified } = require('../services/pdfPreviewCacheService');
 const adviserAdviseeService = require("../services/adviserAdviseeService");
 const adviserDashboardService = require("../services/adviserDashboardService");
 const adviserReviewModel = require("../models/adviserReviewModel");
@@ -86,6 +87,7 @@ async function getManuscriptPdf(req, res) {
       return res.status(404).json({ success: false, message: "Current manuscript PDF not found." });
     }
 
+    if (notModified(req, res, version)) return;
     const object = await getPdfObject(version.file_url);
     if (!object.Body) {
       return res.status(404).json({ success: false, message: "Current manuscript PDF is unavailable." });

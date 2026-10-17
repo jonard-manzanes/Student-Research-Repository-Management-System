@@ -84,7 +84,7 @@ const PORT = process.env.PORT || 5000;
 
 // Repository queries depend on this additive migration. Never serve requests
 // against a partially initialized schema on an existing installation.
-require('../scripts/migrateAdviserAssignments')().then(() => require('../scripts/migrateHistoricalImports')()).then(() => require('../scripts/migrateManuscriptVerifications')()).then(() => require('../scripts/migrateDuplicateManuscripts')()).then(() => require('../scripts/migratePushNotifications')()).then(() => require('../scripts/migrateDigitalPreservation')()).then(() => require('../scripts/migrateGrammarIgnores')()).then(() => {
+require('../scripts/migrateAdviserAssignments')().then(() => require('../scripts/migrateHistoricalImports')()).then(() => require('../scripts/migrateManuscriptVerifications')()).then(() => require('../scripts/migrateDuplicateManuscripts')()).then(() => require('../scripts/migratePushNotifications')()).then(() => require('../scripts/migrateDigitalPreservation')()).then(() => require('../scripts/migrateGrammarIgnores')()).then(() => require('../scripts/migrateGrammarCache')()).then(() => {
   app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
   // Delivers new notifications to signed-in phones (mobile app push).
   require('./services/pushNotificationService').start();

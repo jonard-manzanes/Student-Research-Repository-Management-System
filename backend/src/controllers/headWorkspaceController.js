@@ -1,3 +1,4 @@
+const { notModified } = require('../services/pdfPreviewCacheService');
 const service=require("../services/headWorkspaceService");
 const review=require("../models/headReviewModel");
 const validation=require("../validators/headWorkspaceValidation");
@@ -35,6 +36,7 @@ exports.markRead=handle(req=>service.markRead(req.user.id,validation.id(req.para
 exports.markAllRead=handle(req=>service.markRead(req.user.id,null));
 exports.file=handle(async(req,res)=>{
   const version=await service.pdf(req.user.id,validation.id(req.params.id),req.query.versionId?validation.id(req.query.versionId):null,req.path.startsWith("/repository/"));
+  if (notModified(req, res, version)) return;
   const object=await getPdfObject(version.file_url);
   if(!object.Body){const error=new Error("The PDF is unavailable.");error.statusCode=404;throw error;}
   res.setHeader("Content-Type","application/pdf");

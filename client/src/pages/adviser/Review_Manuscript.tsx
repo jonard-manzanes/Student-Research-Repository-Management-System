@@ -1,3 +1,4 @@
+import { retainPdfUrl } from '../../services/privatePdfCache';
 import { RevisionDeadlineExtension } from "../../components/workspace/RevisionDeadlineExtension";
 import { AdviserAbstractSummary } from "../../components/workspace/AdviserAbstractSummary";
 import { ExpandableAbstract } from "../../components/ExpandableAbstract";
@@ -90,7 +91,8 @@ export default function Review_Manuscript() {
 
   useEffect(() => {
     let isCurrent = true;
-    let objectUrl = "";
+    let releasePdf: (() => void) | undefined;
+    const controller = new AbortController();
 
     if (!token || !id) return;
     const currentToken = token;
@@ -102,12 +104,10 @@ export default function Review_Manuscript() {
       setPdfError("");
       setPdfUrl("");
       setDetail(null);
-      // Download the (possibly large) PDF alongside the details; the page renders as soon as
-      // the details arrive and only the PDF card waits for the file.
-      const pdfRequest = getManuscriptPdf(currentToken, Number(currentId));
-      pdfRequest.catch(() => { /* Reported below once the details have loaded. */ });
+      // Fresh details identify the current version before revalidating its private bytes.
+      let manuscript: AdviserReviewDetail;
       try {
-        const manuscript = await getReviewableManuscript(currentToken, currentId);
+        manuscript = await getReviewableManuscript(currentToken, currentId);
         if (!isCurrent) return;
         setDetail(manuscript);
       } catch (loadError) {
@@ -117,10 +117,11 @@ export default function Review_Manuscript() {
         if (isCurrent) setIsLoading(false);
       }
       try {
-        const pdf = await pdfRequest;
+        const pdf = await getManuscriptPdf(currentToken, Number(currentId), controller.signal, manuscript.current_version);
         if (!isCurrent) return;
-        objectUrl = URL.createObjectURL(pdf);
-        setPdfUrl(objectUrl);
+        const lease = retainPdfUrl(pdf);
+        releasePdf = lease.release;
+        setPdfUrl(lease.url);
       } catch (pdfLoadError) {
         if (isCurrent) setPdfError(pdfLoadError instanceof Error ? pdfLoadError.message : "The PDF could not be loaded.");
       }
@@ -129,7 +130,7 @@ export default function Review_Manuscript() {
 
     return () => {
       isCurrent = false;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      controller.abort(); releasePdf?.();
     };
   }, [id, token]);
 

@@ -38,3 +38,14 @@ The campus WebP derivatives are 1920?1078 (175 KB) and 960?539 (72 KB), selected
 Verify now provides keyboard-accessible camera/upload/code tabs, a 5 MB PNG/JPG/WebP drop zone, camera switching, and separate live results. Enter code is presentation-only with verification disabled, as requested. Existing QR API and protected-file behavior are unchanged.
 
 Verify methods now open one reusable native-dialog modal instead of inline tabs. Dialogs trap focus, restore opener focus, lock scrolling, and stop the camera on dismissal. Manual code submission now reuses the existing verification API after UUID validation. Upload decoding ignores stale results after dismissal or method changes.
+
+Grammar reports load from the backend MySQL cache when reopening a manuscript. The existing grammar button becomes **Recheck Grammar** after completion and sends an intentional refresh request. PDF preview remains independent. Uploads get version-specific analysis; grammar does not change approval decisions.
+
+
+### PDF preview memory cache
+
+Private PDF services share src/services/privatePdfCache.ts. Bytes remain for ten minutes since their last validation, up to eight entries and 100 MB (least recently accessed entries evicted first), scoped to the signed-in token, endpoint and manuscript version. Each new service request revalidates backend authorization through If-None-Match; a 304 reuses the Blob and object URL without R2 or PDF-body transfer. Updated version/key/checksum metadata causes a full response. Concurrent consumers share a transfer; cancellation aborts it only when its last consumer leaves. The hook still shares preview/download within one mounted page.
+
+Object URLs use leases: navigation releases the iframe's lease while a valid entry can retain its URL; expiration/eviction revokes unused URLs. Logout/session changes clear the cache and revoke private URLs. Active previews remain valid if an entry is evicted for space. PDFs never persist to browser storage. The native browser PDF iframe still initializes on remount; zoom/navigation/scroll rendering is independent of transfer caching. No viewer library or design was replaced. Hard browser refresh discards the cache.
+
+Run node --test tests/privatePdfCache.test.cjs tests/manuscriptPdf.test.cjs for Blob/URL reuse, version/session isolation, authenticated revalidation, abort behavior, expiry and memory eviction. Backend preview diagnostics and live Network verification instructions are in backend/README.md. Grammar analysis/cache behavior is unchanged.

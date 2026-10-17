@@ -1,3 +1,4 @@
+import { getPrivatePdf } from './privatePdfCache';
 import { API_ORIGIN } from "../config/api";
 import { notifyAuthSessionExpired } from "../contexts/sessionEvents";
 import type { StudentRepositoryList, StudentRepositoryQuery, StudentRepositoryRecord } from "../types/studentRepository";
@@ -28,12 +29,6 @@ export function getStudentRepository(token: string | null, query: StudentReposit
 }
 export const getStudentRepositoryRecord = (token: string | null, id: string, signal?: AbortSignal) =>
   json<StudentRepositoryRecord>("/" + encodeURIComponent(id), token, signal);
-export async function getStudentRepositoryPdf(token: string | null, id: number, signal?: AbortSignal) {
-  const response = await read("/" + id + "/file", token, signal);
-  if (!response.ok) {
-    let message = "The repository PDF is unavailable.";
-    try { message = (await response.json()).message || message; } catch { /* Keep the readable fallback. */ }
-    throw new Error(message);
-  }
-  return response.blob();
+export function getStudentRepositoryPdf(token: string | null, id: number, signal?: AbortSignal, version?: number) {
+  return getPrivatePdf(BASE + '/' + id + '/file', token, signal, version);
 }

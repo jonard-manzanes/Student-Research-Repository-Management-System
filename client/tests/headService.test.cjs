@@ -72,7 +72,7 @@ test("review and notification mutations invalidate only after success and preser
 });
 test("PDF and report downloads use protected exact-version or filtered export APIs",async()=>{
   const previous=global.fetch,calls=[];
-  global.fetch=async(url,options)=>{calls.push({url:String(url),options});return new Response("%PDF-test");};
+  global.fetch=async(url,options)=>{calls.push({url:String(url),options});return new Response("%PDF-test", { headers: { "Content-Type": "application/pdf" } });};
   try{
     assert.equal(await(await api.getHeadManuscriptPdf("head-token",101,12)).text(),"%PDF-test");
     await api.getHeadManuscriptPdf("head-token",102,17,true);

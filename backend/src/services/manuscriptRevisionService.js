@@ -36,6 +36,7 @@ async function resubmit(studentId, manuscriptId, input, file) {
       { name: file.originalname, url, hash: hashPdf(file.buffer) }, input.response);
     await connection.commit();
     committed = true;
+    require('./grammarService').scheduleUpload(studentId, manuscriptId, result.current_version);
     return result;
   } catch (error) {
     await connection.rollback();

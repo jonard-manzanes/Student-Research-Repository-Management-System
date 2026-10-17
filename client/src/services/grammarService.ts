@@ -2,8 +2,8 @@ import { API_ORIGIN } from '../config/api';
 import { notifyAuthSessionExpired } from '../contexts/sessionEvents';
 import type { GrammarIgnoreInput, GrammarResult } from '../types/grammar';
 
-export async function requestGrammar(token: string, id: number, method: 'GET' | 'POST', signal?: AbortSignal): Promise<GrammarResult> {
-  return grammarRequest(token, String(id), method, signal);
+export async function requestGrammar(token: string, id: number, method: 'GET' | 'POST', signal?: AbortSignal, recheck = false): Promise<GrammarResult> {
+  return grammarRequest(token, `${id}${recheck ? '?recheck=true' : ''}`, method, signal);
 }
 export function ignoreGrammarFinding(token: string, id: number, input: GrammarIgnoreInput, signal?: AbortSignal) {
   return grammarRequest(token, `${id}/ignores`, 'POST', signal, input);

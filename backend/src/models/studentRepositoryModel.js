@@ -75,7 +75,7 @@ async function detail(id,connection) {
   return (await present(rows,connection))[0];
 }
 async function file(id,connection) {
-  const [rows] = await connection.execute(`SELECT version.file_name,version.file_url ${FROM} WHERE m.id=? AND ${ELIGIBLE}`, [id]);
+  const [rows] = await connection.execute(`SELECT version.id,version.version_number,version.document_sha256,version.file_name,version.file_url ${FROM} WHERE m.id=? AND ${ELIGIBLE}`, [id]);
   if (!rows[0]?.file_url) { const error=new Error('The repository PDF is unavailable.'); error.statusCode=404; throw error; }
   return rows[0];
 }

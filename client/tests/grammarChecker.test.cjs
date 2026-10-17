@@ -110,3 +110,13 @@ test('ignore transport sends selected finding identity only and restore uses a s
   try { await api.ignoreGrammarFinding('token', 7, input); await api.restoreGrammarPreference('token', 7, 'preference'); }
   finally { global.fetch = original; }
 });
+
+test('manual grammar refresh explicitly opts in while ordinary reads do not', async () => {
+  const original = global.fetch; const urls = [];
+  global.fetch = async (url, options) => { urls.push(url); return { ok: true, json: async () => ({ success: true, data: completed }) }; };
+  try {
+    await api.requestGrammar('token', 7, 'GET');
+    await api.requestGrammar('token', 7, 'POST', undefined, true);
+    assert.match(urls[0], /\/7$/); assert.match(urls[1], /\/7\?recheck=true$/);
+  } finally { global.fetch = original; }
+});

@@ -11,6 +11,8 @@ export function GrammarChecker({ token, manuscriptId, version }: { token: string
   const [attempt, setAttempt] = useState(0);
   const [visible, setVisible] = useState(8);
   const requested = useRef(false);
+  const refresh = useRef(false);
+  const requestedVersion = useRef('');
   const preferenceRequest = useRef<AbortController | null>(null);
   const [savingPreference, setSavingPreference] = useState(false);
   const [ignoredVisible, setIgnoredVisible] = useState(8);
@@ -22,7 +24,7 @@ export function GrammarChecker({ token, manuscriptId, version }: { token: string
       if (!current || !token) return;
       setBusy(true); setError('');
       try {
-        const result = await requestGrammar(token, manuscriptId, method, controller.signal);
+        const result = await requestGrammar(token, manuscriptId, method, controller.signal, method === 'POST' && refresh.current);
         if (!current) return;
         if (result.version !== undefined && result.version !== version) throw new Error('A newer PDF version is available. Reload the manuscript to check it.');
         setData(result);
@@ -34,7 +36,8 @@ export function GrammarChecker({ token, manuscriptId, version }: { token: string
         setBusy(false); requested.current = false;
       }
     }
-    Promise.resolve().then(() => load(attempt ? 'POST' : 'GET'));
+    const method = requested.current && requestedVersion.current === `${manuscriptId}:${version}` ? 'POST' : 'GET';
+    Promise.resolve().then(() => load(method));
     return () => { current = false; controller.abort(); clearTimeout(timer); preferenceRequest.current?.abort(); };
   }, [token, manuscriptId, version, attempt]);
 
@@ -75,8 +78,9 @@ export function GrammarChecker({ token, manuscriptId, version }: { token: string
     <div className="grammar-heading"><h3>Grammar checker</h3>
       <Button type="button" variant="quiet" size="sm" disabled={!token || working || savingPreference} onClick={() => {
         if (requested.current) return;
+        refresh.current = data?.status === 'completed'; requestedVersion.current = `${manuscriptId}:${version}`;
         requested.current = true; setBusy(true); setVisible(8); setAttempt(value => value + 1);
-      }}>{working ? 'Checking…' : data?.status === 'failed' || error ? 'Retry grammar check' : 'Check grammar'}</Button>
+      }}>{working ? 'Checking…' : data?.status === 'failed' || error ? 'Retry grammar check' : data?.status === 'completed' ? 'Recheck Grammar' : 'Check grammar'}</Button>
     </div>
     <p className="grammar-note">LanguageTool · Saved PDF version {version}. Suggestions do not alter the manuscript or determine approval.</p>
     {error && <p role="status" className="grammar-note">{error}</p>}

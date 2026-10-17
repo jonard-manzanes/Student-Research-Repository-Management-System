@@ -1,3 +1,4 @@
+import { getPrivatePdf } from './privatePdfCache';
 import { API_ORIGIN } from "../config/api";
 import { MANUSCRIPTS_CHANGED_EVENT } from "./manuscriptService";
 import { notifyAuthSessionExpired } from "../contexts/sessionEvents";
@@ -73,23 +74,8 @@ export async function summarizeAdviserAbstract(token: string, manuscriptId: numb
   return result.data;
 }
 
-export async function getManuscriptPdf(token: string, manuscriptId: number) {
-  let response: Response;
-  try {
-    response = await fetch(`${ADVISER_API_URL}/${manuscriptId}/file`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-  } catch {
-    throw new Error("Could not connect to the backend while loading the manuscript PDF.");
-  }
-
-  if (response.status === 401) notifyAuthSessionExpired();
-  if (!response.ok) {
-    const error = await parseResponse<never>(response);
-    throw new Error(error.message || "Unable to load the manuscript PDF.");
-  }
-
-  return response.blob();
+export function getManuscriptPdf(token: string, manuscriptId: number, signal?: AbortSignal, version?: number) {
+  return getPrivatePdf(`${ADVISER_API_URL}/${manuscriptId}/file`, token, signal, version);
 }
 
 async function postAction(
