@@ -31,7 +31,7 @@ Duplicate prevention feedback keeps the existing Submit Manuscript form. Structu
 
 ### Public EVSU imagery
 
-Public header/footer and Verify reuse the original EVSU seal. Home, About, and Verify use maroon-overlaid campus photography; Browse and Advanced Search remain photo-free on #FAF4F1. Shared presentation lives in `components/public/EvsuAssets.tsx` and scoped `pages/public/repository.css`; authentication pages are unaffected.
+Workspace sidebars and public branding (including the header and home hero card) use `src/assets/EVSU Research Repository Icon.png`. Home, About, and Verify use maroon-overlaid campus photography; Browse and Advanced Search remain photo-free on #FAF4F1. Shared presentation lives in `components/public/EvsuAssets.tsx` and scoped `pages/public/repository.css`; Login, sign-up, and forgot-password also use the repository logo with circular styling.
 
 The campus WebP derivatives are 1920?1078 (175 KB) and 960?539 (72 KB), selected with `srcSet`. Original JPG assets remain unchanged. Image and SVG attribution is in `CREDITS.md`.
 
@@ -41,6 +41,16 @@ Verify methods now open one reusable native-dialog modal instead of inline tabs.
 
 Grammar reports load from the backend MySQL cache when reopening a manuscript. The existing grammar button becomes **Recheck Grammar** after completion and sends an intentional refresh request. PDF preview remains independent. Uploads get version-specific analysis; grammar does not change approval decisions.
 
+### Department Head manuscript review
+
+The Department Head Manuscript Details page (`pages/department_head/Manuscript_Detail.tsx`) now matches the adviser review:
+- **Analysis & Insights**: the similarity report plus the shared `components/workspace/AiInsights.tsx`, which shows the AI abstract summary (`POST /api/head/manuscripts/:id/abstract-summary` via `summarizeHeadAbstract`), suggested keywords, research themes (`utils/researchThemes.ts`) and the grammar checker. The adviser page uses the same component with the adviser summary endpoint. Grammar and similarity are keyed by the manuscript's current version, so they reuse that version's cached backend results.
+- **Approval**: Approve opens a confirmation modal explaining that the version will be approved, archived in the department repository and given a verification QR code. The modal also has optional remarks, which are sent to the approve endpoint. `applyHeadDecision` now takes `{ revision: false, remarks? }` or `{ revision: true, remarks, dueDate }`. Review actions stay hidden once the decision is saved or the backend no longer allows review.
+- **Version history** with each version's status, upload date, change summary and a Being reviewed/Latest version mark.
+- **Expandable abstract**: Show more/Show less via the shared `ExpandableAbstract`.
+
+Tests: `node --test tests/headService.test.cjs`.
+
 
 ### PDF preview memory cache
 
@@ -49,3 +59,5 @@ Private PDF services share src/services/privatePdfCache.ts. Bytes remain for ten
 Object URLs use leases: navigation releases the iframe's lease while a valid entry can retain its URL; expiration/eviction revokes unused URLs. Logout/session changes clear the cache and revoke private URLs. Active previews remain valid if an entry is evicted for space. PDFs never persist to browser storage. The native browser PDF iframe still initializes on remount; zoom/navigation/scroll rendering is independent of transfer caching. No viewer library or design was replaced. Hard browser refresh discards the cache.
 
 Run node --test tests/privatePdfCache.test.cjs tests/manuscriptPdf.test.cjs for Blob/URL reuse, version/session isolation, authenticated revalidation, abort behavior, expiry and memory eviction. Backend preview diagnostics and live Network verification instructions are in backend/README.md. Grammar analysis/cache behavior is unchanged.
+
+The workspace sidebar and public header display the full transparent main_logo.png asset without circular cropping.

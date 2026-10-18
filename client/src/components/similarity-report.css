@@ -1,0 +1,15 @@
+.internal-similarity { min-width: 0; }
+.similarity-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.similarity-heading h3, .similarity-heading h4 { margin: 0; overflow-wrap: anywhere; }
+.similarity-heading strong { font-size: .8rem; }
+.similarity-note { margin: .45rem 0; font-size: .82rem; color: var(--text-muted, #64748b); line-height: 1.5; }
+.similarity-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin: .7rem 0; }
+.similarity-summary dt { font-size: .76rem; color: var(--text-muted, #64748b); }
+.similarity-summary dd { margin: .15rem 0 0; font-size: .95rem; font-weight: 600; text-transform: capitalize; }
+.similarity-source { border-top: 1px solid var(--border-color, #e2e8f0); padding-top: .75rem; margin-top: .75rem; }
+.similarity-source summary { cursor: pointer; font-size: .84rem; font-weight: 600; margin-top: .5rem; }
+.similarity-passage { margin-top: .6rem; padding-top: .4rem; border-top: 1px solid var(--border-color, #e2e8f0); }
+.similarity-excerpts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .75rem; }
+.similarity-excerpts h5 { font-size: .78rem; margin: .3rem 0; }
+.similarity-excerpts blockquote { margin: 0; font-size: .82rem; line-height: 1.6; overflow-wrap: anywhere; }
+.similarity-excerpts mark { color: inherit; background: #fff1c2; }

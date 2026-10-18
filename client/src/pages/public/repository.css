@@ -246,8 +246,8 @@
 .public-qr-scanner [role="alert"] { color: var(--error); }
 .public-qr-scanner button:disabled { opacity: .6; cursor: wait; }
 /* EVSU-owned imagery: restricted to the public catalog, leaving authentication unchanged. */
-.public-shell .public-seal { display: inline-flex; flex: 0 0 auto; width: 46px; height: 46px; padding: 3px; border-radius: 50%; background: #fff; }
-.public-shell .public-seal img, .public-shell .public-seal-watermark img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 50%; }
+.public-shell .public-seal { display: inline-flex; flex: 0 0 auto; width: 46px; height: 46px; padding: 0; border-radius: 50%; overflow: hidden; background: transparent; }
+.public-shell .public-seal img, .public-shell .public-seal-watermark img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .public-shell .public-footer-brand { display: flex; align-items: center; gap: 12px; }
 .public-shell .public-footer-brand .public-seal { width: 56px; height: 56px; }
 .public-shell :is(.public-hero, .public-campus-banner, .public-verification-scene) { position: relative; isolation: isolate; overflow: hidden; border-radius: 6px; background: #800000; }
@@ -255,7 +255,7 @@
 .public-shell .public-campus-backdrop > img { width: 100%; height: 100%; object-fit: cover; object-position: center 65%; }
 .public-shell .public-campus-overlay { position: absolute; inset: 0; background: rgba(128, 0, 0, 0.82); }
 .public-shell .public-academic-pattern { position: absolute; inset: 0; opacity: .07; }
-.public-shell .public-seal-watermark { position: absolute; z-index: -1; right: 24px; bottom: 24px; display: block; width: min(28vw, 260px); aspect-ratio: 1; overflow: hidden; border-radius: 50%; clip-path: circle(50% at 50% 50%); opacity: .05; pointer-events: none; }
+.public-shell .public-seal-watermark { position: absolute; z-index: -1; right: 24px; bottom: 24px; display: block; width: min(28vw, 260px); aspect-ratio: 1; overflow: hidden; border-radius: 50%; opacity: .05; pointer-events: none; }
 .public-shell .public-seal-watermark img { position: absolute; inset: 0; }
 .public-shell .public-hero > .public-seal-watermark { opacity: .14; }
 .public-shell .public-hero { border-top: 3px solid #F2B705; padding: clamp(24px, 5vw, 48px); }
@@ -356,3 +356,11 @@
   .public-shell .public-verification-modal { inset: auto 0 0; width: 100%; max-width: none; margin: 0; padding: 20px 16px max(20px,env(safe-area-inset-bottom)); border-radius: 12px 12px 0 0; }
 }
 @media (prefers-reduced-motion: reduce) { .public-shell .public-verification-modal { animation: none; } .public-shell .public-method-options > button { transition: none; } .public-shell .public-method-options > button:hover { transform: none; } }
+
+.public-header-logo { display: block; width: 46px; height: 46px; flex: 0 0 46px; object-fit: contain; }
+@media (max-width: 600px) { .public-header-logo { width: 40px; height: 40px; flex-basis: 40px; } }
+
+.public-shell .public-home-logo, .public-shell .public-home-logo img { border-radius: 0; }
+.public-shell .public-home-logo img { object-fit: contain; }
+
+.public-footer-logo { display: block; width: 56px; height: 56px; flex: 0 0 56px; object-fit: contain; }

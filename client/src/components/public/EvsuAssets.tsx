@@ -1,10 +1,10 @@
-import seal from '../../assets/412911380_7252823128101476_2404477524907201165_n (1).jpg';
+import seal from '../../assets/EVSU Research Repository Icon.png';
 import campusDesktop from '../../assets/evsu-campus-1920.webp';
 import campusMobile from '../../assets/evsu-campus-960.webp';
 
 export function EvsuSeal({ watermark = false }: { watermark?: boolean }) {
   return <span className={watermark ? 'public-seal-watermark' : 'public-seal'} aria-hidden={watermark || undefined}>
-    <img src={seal} alt={watermark ? '' : 'Eastern Visayas State University seal'} width={1018} height={1018} />
+    <img src={seal} alt={watermark ? '' : 'EVSU Research Repository logo'} width={1254} height={1254} />
   </span>;
 }
 

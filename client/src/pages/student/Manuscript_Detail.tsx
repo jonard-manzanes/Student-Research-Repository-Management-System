@@ -1,3 +1,4 @@
+import { SimilarityReport } from '../../components/SimilarityReport';
 import { NotificationMessage } from "../../components/Notifications";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
@@ -125,6 +126,7 @@ export default function Manuscript_Detail() {
               <StudentSection title="Research information">
                 <ManuscriptResearch key={data.id + ":" + data.abstract} abstract={data.abstract} keywords={data.keywords} clampAbstract />
                 {data.file_name && <GrammarChecker key={`grammar:${data.id}:${data.current_version}`} token={token} manuscriptId={data.id} version={data.current_version} />}
+                {data.file_name && <SimilarityReport token={token} manuscriptId={data.id} version={data.current_version} summaryOnly />}
               </StudentSection>
             </section>
             <section id="revision-requests" role="tabpanel" aria-labelledby="manuscript-tab-feedback" tabIndex={0}

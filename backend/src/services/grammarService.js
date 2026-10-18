@@ -1,8 +1,6 @@
 const reports = require('../models/grammarCacheModel');
-const pdfCache = require('./pdfCacheService');
-const storage = require('./r2Service');
-const { preprocessPdf } = require('./grammarPreprocessingService');
-const { hashPdf } = require('./pdfDocumentService');
+const manuscriptText = require('./manuscriptTextService');
+const { download } = require('./pdfDownloadService');
 const languageTool = require('./languageToolService');
 const { batches, findingsForBatch } = require('./grammarFindingService');
 const { failure } = require('./pdfTextService');
@@ -32,35 +30,11 @@ async function status(source) {
   }
   return saved || publicJob(null);
 }
-async function download(source, { timeoutMs = 30000 } = {}) {
-  const controller = new AbortController(); let body, timer;
-  const timeout = new Promise((resolve, reject) => {
-    timer = setTimeout(() => {
-      controller.abort(); body?.destroy?.();
-      reject(failure('Downloading the manuscript PDF timed out. Please retry the grammar check.', 503));
-    }, timeoutMs);
-  });
-  const read = async () => {
-    const object = await storage.getPdfObject(source.fileUrl, { abortSignal: controller.signal });
-    body = object.Body;
-    if (controller.signal.aborted) { body?.destroy?.(); throw failure('Downloading the manuscript PDF timed out. Please retry the grammar check.', 503); }
-    if (!body) throw failure('The manuscript PDF is unavailable.', 404);
-    const chunks = []; let size = 0;
-    for await (const chunk of body) {
-      size += chunk.length;
-      if (size > 50 * 1024 * 1024) { body.destroy?.(); throw failure('The PDF must be 50 MB or smaller.', 400); }
-      chunks.push(chunk);
-    }
-    return Buffer.concat(chunks);
-  };
-  try { return await Promise.race([read(), timeout]); }
-  finally { clearTimeout(timer); }
-}
 async function run(job) {
   job.status = 'processing'; job.stage = 'downloading';
   try {
-    const buffer = await pdfCache.get(job.source, download); job.contentHash = hashPdf(buffer);
-    const prepared = await preprocessPdf(buffer, progress => Object.assign(job, progress));
+    const { contentHash, prepared } = await manuscriptText.get(job.source, progress => Object.assign(job, progress));
+    job.contentHash = contentHash;
     job.totalPages = prepared.totalPages; job.skipped = prepared.skipped;
     job.coordinateSystem = prepared.coordinateSystem;
     const work = batches(prepared.paragraphs); job.totalBatches = work.length; job.stage = 'checking';

@@ -16,6 +16,7 @@ app.use(express.json());
 app.use("/api/auth", authRoutes);
 app.use("/api/manuscripts", manuscriptRoutes);
 app.use('/api/grammar', require('./routes/grammarRoutes'));
+app.use('/api/similarity', require('./routes/similarityRoutes'));
 app.use("/api/adviser", adviserReviewRoutes);
 app.use("/api/head", require("./routes/headWorkspaceRoutes"));
 app.use("/api/notifications", require("./routes/notificationRoutes"));
@@ -84,10 +85,11 @@ const PORT = process.env.PORT || 5000;
 
 // Repository queries depend on this additive migration. Never serve requests
 // against a partially initialized schema on an existing installation.
-require('../scripts/migrateAdviserAssignments')().then(() => require('../scripts/migrateHistoricalImports')()).then(() => require('../scripts/migrateManuscriptVerifications')()).then(() => require('../scripts/migrateDuplicateManuscripts')()).then(() => require('../scripts/migratePushNotifications')()).then(() => require('../scripts/migrateDigitalPreservation')()).then(() => require('../scripts/migrateGrammarIgnores')()).then(() => require('../scripts/migrateGrammarCache')()).then(() => {
+require('../scripts/migrateAdviserAssignments')().then(() => require('../scripts/migrateHistoricalImports')()).then(() => require('../scripts/migrateManuscriptVerifications')()).then(() => require('../scripts/migrateDuplicateManuscripts')()).then(() => require('../scripts/migratePushNotifications')()).then(() => require('../scripts/migrateDigitalPreservation')()).then(() => require('../scripts/migrateGrammarIgnores')()).then(() => require('../scripts/migrateGrammarCache')()).then(() => require('../scripts/migrateSimilarity')()).then(() => {
   app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
   // Delivers new notifications to signed-in phones (mobile app push).
   require('./services/pushNotificationService').start();
+  require('./services/similarityService').startWorker();
 }).catch(error => {
   console.error('Application schema initialization failed:', error.code || error.message);
   process.exitCode = 1;

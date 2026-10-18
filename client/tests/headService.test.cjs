@@ -56,17 +56,20 @@ test("review and notification mutations invalidate only after success and preser
   window.addEventListener(api.HEAD_NOTIFICATIONS_CHANGED_EVENT,()=>notificationChanges++);
   global.fetch=async(url,options)=>{calls.push({url:String(url),options});return new Response(JSON.stringify({success:true,data:{status:"approved",updated:1}}));};
   try{
-    await api.applyHeadDecision("head-token",101,2);
+    await api.applyHeadDecision("head-token",101,2,{revision:false});
     assert.equal(manuscriptChanges,1);assert.equal(notificationChanges,0);
     assert.deepEqual(JSON.parse(calls[0].options.body),{currentVersion:2});
-    await api.applyHeadDecision("head-token",101,3,{remarks:"Stored feedback",dueDate:"2099-12-01"});
-    assert(calls[1].url.endsWith("/request-revision"));assert.equal(JSON.parse(calls[1].options.body).currentVersion,3);
+    await api.applyHeadDecision("head-token",101,3,{revision:true,remarks:"Stored feedback",dueDate:"2099-12-01"});
+    assert(calls[1].url.endsWith("/request-revision"));assert.deepEqual(JSON.parse(calls[1].options.body),{currentVersion:3,remarks:"Stored feedback",dueDate:"2099-12-01"});
+    await api.applyHeadDecision("head-token",101,4,{revision:false,remarks:"Approval note"});
+    assert(calls[2].url.endsWith("/approve"));assert.deepEqual(JSON.parse(calls[2].options.body),{currentVersion:4,remarks:"Approval note"});
+    calls.splice(2,1);manuscriptChanges--;
     await api.markHeadNotificationsRead("head-token",14);
     await api.markHeadNotificationsRead("head-token");
     assert(calls[2].url.endsWith("/notifications/14/read"));assert.equal(calls[2].options.method,"PATCH");
     assert(calls[3].url.endsWith("/notifications/read-all"));assert.equal(notificationChanges,2);
     global.fetch=async()=>new Response(JSON.stringify({success:false,message:"Stale review"}),{status:409});
-    await assert.rejects(()=>api.applyHeadDecision("head-token",101,2),/Stale review/);
+    await assert.rejects(()=>api.applyHeadDecision("head-token",101,2,{revision:false}),/Stale review/);
     assert.equal(manuscriptChanges,2);assert.equal(notificationChanges,2);
   }finally{global.fetch=oldFetch;global.window=oldWindow;}
 });

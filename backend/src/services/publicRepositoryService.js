@@ -2,9 +2,10 @@ const repository = require('../models/studentRepositoryModel');
 const { readSnapshot } = require('../models/studentManuscriptModel');
 
 // Explicit public projection: never return member IDs, files, or review metadata.
+// The adviser is exposed by display name only (as printed on the manuscript).
 function publicCard(record) {
   return {
-    id: record.id, title: record.title, authors: record.authors,
+    id: record.id, title: record.title, authors: record.authors, adviser: record.adviser?.trim() || null,
     year: record.year, department: record.department, program: record.program,
     abstract: record.abstract, keywords: record.keywords,
     historical: record.source_type === 'historical_import',

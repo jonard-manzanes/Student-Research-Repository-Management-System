@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
-import { EvsuSeal } from "../components/public/EvsuAssets";
+import repositoryLogo from "../assets/main_logo.png";
 import { Menu, X } from "lucide-react";
 import "../pages/public/repository.css";
 import { createPublicRepository, loadPublicRepository } from '../services/publicRepositoryService';
@@ -45,7 +45,7 @@ export default function PublicLayout() {
     <header className="public-header">
       <div className="public-container public-header-inner">
         <Link to="/" className="public-brand" aria-label="EVSU Research Repository home">
-          <EvsuSeal />
+          <img className="public-header-logo" src={repositoryLogo} alt="EVSU Research Repository logo" width={46} height={46} />
           <span className="public-brand-text"><span>Eastern Visayas State University</span><strong>Research Repository</strong></span>
         </Link>
         <nav className="public-nav" aria-label="Main navigation"><PublicLinks /></nav>
@@ -69,7 +69,7 @@ export default function PublicLayout() {
     <footer className="public-footer">
       <div className="public-container public-footer-inner">
         <div className="public-footer-brand">
-          <EvsuSeal />
+          <img className="public-footer-logo" src={repositoryLogo} alt="EVSU Research Repository logo" width={56} height={56} />
           <div>
           <strong>Eastern Visayas State University – Ormoc Campus</strong>
           <p>Research Repository</p>

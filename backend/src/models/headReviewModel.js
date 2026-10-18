@@ -33,9 +33,13 @@ async function apply(headId,id,input,revision){
     const qrVerification = revision ? null : await verification.generateForApprovedVersion(connection, version.id);
     if(!revision)await connection.execute("UPDATE revision_requests SET status='resolved',resolved_at=NOW() WHERE manuscript_id=? AND manuscript_version_id=? AND status IN ('pending','overdue')",[id,version.id]);
     const title=revision?"Department head revision requested":"Manuscript approved";
-    const description=revision?input.remarks+"\n\nRevision due date: "+input.dueDate:"Your manuscript was approved by the department head.";
+    const approvalRemarks=input.remarks?"\n\nRemarks: "+input.remarks:"";
+    const description=revision?input.remarks+"\n\nRevision due date: "+input.dueDate:"Your manuscript was approved by the department head."+approvalRemarks;
     await connection.execute("INSERT INTO notifications (user_id,manuscript_id,title,message,type) VALUES (?,?,?,?,?)",
       [manuscript.student_id,id,title,description,revision?"revision":"review"]);
+    // Advisers lose review access after forwarding, so final approval remarks reach them by notification.
+    if(!revision&&manuscript.adviser_id)await connection.execute("INSERT INTO notifications (user_id,manuscript_id,title,message,type) VALUES (?,?,?,?,?)",
+      [manuscript.adviser_id,id,title,"Version "+manuscript.current_version+" of "+manuscript.title+" was approved by the department head."+approvalRemarks,"review"]);
     await connection.execute("INSERT INTO notifications (user_id,manuscript_id,title,message,type) VALUES (?,?,?,?,?)",
       [head.id,id,title,"Version "+manuscript.current_version+" of "+manuscript.title+" "+(revision?"returned for revision.":"approved."),"review"]);
     await connection.execute("INSERT INTO activity_logs (user_id,manuscript_id,action,description) VALUES (?,?,?,?)",

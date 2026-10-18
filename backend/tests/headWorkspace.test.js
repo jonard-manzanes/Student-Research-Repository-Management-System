@@ -81,7 +81,12 @@ test('anonymous public catalog exposes final-approved card metadata only', async
   assert(items.some(row => row.id === '9801' && row.historical));
   for (const id of ['9802','9803','9804']) assert(!items.some(row => row.id === id));
   for (const id of ['101','102','103','104','107']) assert(!items.some(row => row.id === id));
-  for (const row of items) assert.deepEqual(Object.keys(row).sort(), ['id','title','authors','year','department','program','abstract','keywords','historical','addedAt'].sort());
+  for (const row of items) assert.deepEqual(Object.keys(row).sort(), ['id','title','authors','adviser','year','department','program','abstract','keywords','historical','addedAt'].sort());
+  const historical = items.find(row => row.id === '9801');
+  assert.equal(historical.adviser, 'Recorded adviser'); assert.deepEqual(historical.authors, ['Historical Author']);
+  const submission = items.find(row => row.id === '106');
+  assert(submission.authors.length >= 1 && submission.authors.every(name => typeof name === 'string' && name.trim()));
+  assert.equal(typeof submission.adviser, 'string');
   const original = connection.execute;
   connection.execute = async function(sql, ...args) { if (sql.includes('COUNT(*) AS total')) throw new Error('private SQL failure'); return original.call(this, sql, ...args); };
   try {
@@ -238,20 +243,23 @@ test("report aggregates and both export formats respect filters and department p
   assert.equal((await request("/api/head/reports?type=unknown")).response.status,400);
   assert.equal((await request("/api/head/reports/export/xlsx",{},token(7,"student"))).response.status,403);
 });
-test("parallel approvals record one final decision and one pair of notifications",async()=>{
+test("parallel approvals record one final decision and one set of student, adviser and head notifications",async()=>{
   const original=proxy.getConnection,leases=[];
   proxy.getConnection=async()=>{
     const lease=await pool.getConnection();await lease.query("USE "+database);leases.push(lease);
     return{execute:(...args)=>lease.execute(...args),query:(...args)=>lease.query(...args),beginTransaction:()=>lease.beginTransaction(),commit:()=>lease.commit(),rollback:()=>lease.rollback(),release(){}};
   };
   try{
-    const options={method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({currentVersion:1})};
+    const options={method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({currentVersion:1,remarks:"Well-structured final manuscript."})};
     const results=await Promise.all([1,2].map(()=>request("/api/head/manuscripts/102/approve",options)));
     assert.deepEqual(results.map(result=>result.response.status).sort(),[200,409]);
-    const [rows]=await connection.query("SELECT COUNT(*) AS count FROM reviews WHERE manuscript_version_id=102 AND reviewer_role='department_head' AND decision='approved'");
-    assert.equal(rows[0].count,1);
-    const [notices]=await connection.query("SELECT COUNT(*) AS count FROM notifications WHERE manuscript_id=102 AND title='Manuscript approved'");
-    assert.equal(notices[0].count,2);
+    const [rows]=await connection.query("SELECT remarks,COUNT(*) AS count FROM reviews WHERE manuscript_version_id=102 AND reviewer_role='department_head' AND decision='approved' GROUP BY remarks");
+    assert.equal(rows.length,1);assert.equal(rows[0].count,1);assert.equal(rows[0].remarks,"Well-structured final manuscript.");
+    const [notices]=await connection.query("SELECT n.user_id,n.message FROM notifications n INNER JOIN manuscripts m ON m.id=n.manuscript_id WHERE n.manuscript_id=102 AND n.title='Manuscript approved' AND n.user_id IN (m.student_id,m.adviser_id)");
+    assert.equal(notices.length,2);
+    for(const notice of notices)assert.match(notice.message,/Remarks: Well-structured final manuscript\./);
+    const [all]=await connection.query("SELECT COUNT(*) AS count FROM notifications WHERE manuscript_id=102 AND title='Manuscript approved'");
+    assert.equal(all[0].count,3);
     const [qrRows]=await connection.execute('SELECT COUNT(*) AS count FROM manuscript_verifications WHERE manuscript_version_id=102');
     assert.equal(qrRows[0].count,1);
   }finally{proxy.getConnection=original;for(const lease of leases){await lease.query("USE "+connection.config.database);lease.release();}}

@@ -9,6 +9,7 @@ router.get("/dashboard",controller.dashboard);
 router.get("/manuscripts",controller.list);
 router.get("/manuscripts/:id/file",controller.file);
 router.get("/manuscripts/:id",controller.detail);
+router.post("/manuscripts/:id/abstract-summary",require("../middleware/keywordSuggestionLimit").createSuggestionLimit("head abstract summary"),require("../controllers/adviserAbstractSummaryController").summarizeForHead);
 router.post("/manuscripts/:id/approve",controller.approve);
 router.post("/manuscripts/:id/request-revision",controller.revision);
 router.post("/manuscripts/:id/extend-deadline",require("../controllers/revisionDeadlineController").extend);

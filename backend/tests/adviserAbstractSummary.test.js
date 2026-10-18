@@ -84,3 +84,31 @@ test('summary generation has an independent rate limit', async () => {
   for (let i = 0; i < 5; i++) assert.equal((await request({ user: 30 })).status, 200);
   const response = await request({ user: 30 }); assert.equal(response.status, 429); assert(response.headers.get('Retry-After'));
 });
+test('assigned department head receives the abstract summary; other heads and roles are rejected before AI', async () => {
+  const headModel = require('../src/models/headWorkspaceModel');
+  const previous = { context: headModel.context, manuscript: headModel.manuscript };
+  headModel.context = async id => ({ id, department_id: 1 });
+  headModel.manuscript = async (head, id) => {
+    if (id === 404) { const error = new Error('Manuscript not found.'); error.statusCode = 404; throw error; }
+    return { id, department_head_id: 6, current_version: 1, abstract };
+  };
+  const app = require('express')(); app.use('/api/head', require('../src/routes/headWorkspaceRoutes'));
+  app.use((err, req, res, next) => res.status(err.statusCode || 500).json({ success: false, message: err.statusCode ? err.message : 'An internal server error occurred' }));
+  const headServer = app.listen(0); await new Promise(resolve => headServer.once('listening', resolve));
+  const call = ({ id = 1, user = 6, role = 'department_head' } = {}) => fetch(`http://127.0.0.1:${headServer.address().port}/api/head/manuscripts/${id}/abstract-summary`, {
+    method: 'POST', headers: { Authorization: 'Bearer ' + require('jsonwebtoken').sign({ id: user, role, email: 'head@example.invalid' }, process.env.JWT_SECRET) },
+  });
+  try {
+    const response = await call(); assert.equal(response.status, 200);
+    assert.deepEqual((await response.json()).data, { summary });
+    const previousCalls = calls;
+    assert.equal((await call()).status, 200); assert.equal(calls, previousCalls);
+    for (const [input, status] of [[{ user: 7 }, 403], [{ role: 'adviser' }, 403], [{ id: 404 }, 404], [{ id: 'bad' }, 400]]) {
+      assert.equal((await call(input)).status, status);
+    }
+    assert.equal(calls, previousCalls);
+  } finally {
+    Object.assign(headModel, previous);
+    await new Promise(resolve => headServer.close(resolve));
+  }
+});

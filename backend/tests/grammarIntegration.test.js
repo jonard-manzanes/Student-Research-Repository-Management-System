@@ -15,6 +15,16 @@ reports.read = async source => structuredClone(savedReports.get(reports.keyFor(s
 reports.save = async (source, result) => savedReports.set(reports.keyFor(source), structuredClone(result));
 reports.lock = async source => { const key = reports.keyFor(source); if (locks.has(key)) return null; locks.add(key); return async () => { locks.delete(key); }; };
 after(() => Object.assign(reports, reportOriginal));
+const textModel = require('../src/models/manuscriptTextModel');
+const originalText = { read: textModel.read, save: textModel.save, lock: textModel.lock };
+const extracted = new Map();
+textModel.read = async source => extracted.get(textModel.identity(source)) || null;
+textModel.save = async (source, contentHash, prepared) => {
+  const saved = { cacheKey: textModel.digest([source.versionId, contentHash]), contentHash, prepared };
+  extracted.set(textModel.identity(source), saved); return saved;
+};
+textModel.lock = async () => async () => {};
+after(() => Object.assign(textModel, originalText));
 const originalList = ignores.list;
 after(() => { ignores.list = originalList; });
 process.env.PDF_CACHE_DIR = require('node:path').join(require('node:os').tmpdir(), 'grammar-tests-' + require('node:crypto').randomUUID());

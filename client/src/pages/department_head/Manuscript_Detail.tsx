@@ -1,3 +1,8 @@
+import { SimilarityReport } from '../../components/SimilarityReport';
+import { AiInsights } from "../../components/workspace/AiInsights";
+import { ExpandableAbstract } from "../../components/ExpandableAbstract";
+import { getManuscriptKeywords } from "../../utils/manuscriptDetail";
+import "../../components/student/repository-details.css";
 import { RevisionDeadlineExtension } from "../../components/workspace/RevisionDeadlineExtension";
 import { manilaDate } from "../../utils/manuscriptRevision";
 import { NotificationMessage } from "../../components/Notifications";
@@ -16,10 +21,10 @@ import { StudentSection, StudentEmptyState } from "../../components/student/Stud
 import { ManuscriptResearch } from "../../components/student/ManuscriptResearch";
 import { RepositoryMetadata } from "../../components/student/RepositoryMetadata";
 import { ManuscriptFeedback } from "../../components/student/ManuscriptFeedback";
-import { Button, Card } from "../../components/ui";
+import { Button, Card, Modal } from "../../components/ui";
 import { useAuth } from "../../hooks/useAuth";
 import { useHeadResource } from "../../hooks/useHeadResource";
-import { getHeadManuscript, applyHeadDecision } from "../../services/headWorkspaceService";
+import { getHeadManuscript, applyHeadDecision, summarizeHeadAbstract } from "../../services/headWorkspaceService";
 import type { HeadResource, HeadManuscriptDetail } from "../../types/headWorkspace";
 import { getVersionReviewOutcome } from "../../utils/manuscriptDetail";
 import { formatManuscriptDate, manuscriptStatusLabels, manuscriptStatusTone } from "../../utils/studentManuscript";
@@ -31,6 +36,8 @@ export default function HeadManuscriptDetail({ resource: supplied, repository = 
   const resource = useHeadResource(load, supplied, true);
   const manuscript = !resource.isLoading && !resource.error ? resource.data : undefined;
   const [revisionOpen, setRevisionOpen] = useState(false);
+  const [approveOpen, setApproveOpen] = useState(false);
+  const [approvalRemarks, setApprovalRemarks] = useState("");
   const [remarks, setRemarks] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [busy, setBusy] = useState(false);
@@ -43,10 +50,12 @@ export default function HeadManuscriptDetail({ resource: supplied, repository = 
     if (!manuscript || pending.current) return;
     pending.current = true; setBusy(true); setActionError("");
     try {
-      await applyHeadDecision(token, manuscript.id, manuscript.current_version, revision ? { remarks, dueDate } : undefined);
+      await applyHeadDecision(token, manuscript.id, manuscript.current_version,
+        revision ? { revision: true, remarks, dueDate } : { revision: false, remarks: approvalRemarks.trim() || undefined });
       setCompletedDecision({ id: manuscript.id, version: manuscript.current_version });
       setMessage({ id: manuscript.id, version: manuscript.current_version, text: revision ? "Revision request sent to the student." : "Manuscript approved." });
       setRevisionOpen(false); setRemarks(""); setDueDate("");
+      setApproveOpen(false); setApprovalRemarks("");
     } catch (failure) { setActionError(failure instanceof Error ? failure.message : "Could not save the review decision."); }
     finally { pending.current = false; setBusy(false); }
   }
@@ -65,7 +74,8 @@ export default function HeadManuscriptDetail({ resource: supplied, repository = 
   </StudentSection>;
   const notifications = <>
     {message?.id === manuscript?.id && message?.version === manuscript?.current_version && message && <NotificationMessage kind="success" message={message.text} onDismiss={() => setMessage(null)} />}
-    {actionError && <NotificationMessage kind="error" message={actionError} onDismiss={() => setActionError("")} />}
+    {/* Approval errors show inside the confirmation modal while it is open. */}
+    {actionError && !approveOpen && <NotificationMessage kind="error" message={actionError} onDismiss={() => setActionError("")} />}
   </>;
 
   if (!repository) {
@@ -87,12 +97,10 @@ export default function HeadManuscriptDetail({ resource: supplied, repository = 
               <HeadManuscriptPdf key={manuscript.id} manuscript={manuscript} token={token} />
             </Card>
         <StudentSection title="Analysis & Insights" className="review-section review-insights-card">
-          {!manuscript.similarityReports.length ? <p className="head-note">No analysis results recorded.</p> : <ul className="head-compact-list">
-            {manuscript.similarityReports.map(report => <li className="head-attention-row" key={report.id}>
-              <span>Version {manuscript.versions.find(version => version.id === report.manuscript_version_id)?.version_number ?? "not recorded"} · {report.status}</span>
-              <span>{report.similarity_percentage !== null ? report.similarity_percentage + "%" : "Percentage not recorded"} · {formatManuscriptDate(report.generated_at || report.created_at)}</span>
-            </li>)}
-          </ul>}
+          <div className="review-insights-section">
+            <SimilarityReport token={token} manuscriptId={manuscript.id} version={manuscript.current_version} />
+          </div>
+          <AiInsights token={token} manuscriptId={manuscript.id} version={manuscript.current_version} abstract={manuscript.abstract} keywords={manuscript.keywords} summarize={summarizeHeadAbstract} />
         </StudentSection>
           </div>
           <aside className="review-detail-aside">
@@ -101,7 +109,7 @@ export default function HeadManuscriptDetail({ resource: supplied, repository = 
             </StudentSection>}
         {canReview && <StudentSection title="Review Actions" className="review-section review-actions-card compact-review-actions">
             {!revisionOpen && <div className="review-actions">
-              <Button variant="primary" disabled={busy} onClick={() => void decide(false)}>Approve</Button>
+              <Button variant="primary" disabled={busy} aria-haspopup="dialog" onClick={() => { setApproveOpen(true); setActionError(""); }}>Approve</Button>
               <Button disabled={busy} aria-expanded={revisionOpen} aria-controls="head-revision-form" onClick={() => setRevisionOpen(true)}>Request Revisions</Button>
             </div>}
             {revisionOpen && <form id="head-revision-form" className="head-review-form" onSubmit={submitRevision}>
@@ -114,6 +122,18 @@ export default function HeadManuscriptDetail({ resource: supplied, repository = 
                 <Button type="submit" variant="primary" disabled={busy || !remarks.trim()}>{busy ? "Saving…" : "Send request"}</Button>
               </div>
             </form>}
+            <Modal open={approveOpen} title="Approve manuscript?" onClose={() => { if (!busy) setApproveOpen(false); }}
+              footer={<>
+                <Button type="button" disabled={busy} onClick={() => setApproveOpen(false)}>Cancel</Button>
+                <Button type="button" variant="primary" disabled={busy} onClick={() => void decide(false)}>{busy ? "Approving…" : "Confirm approval"}</Button>
+              </>}>
+              <p>This is the final review. Version {manuscript.current_version} will be approved and archived in the department repository, and a verification QR code will be generated for it. This cannot be undone.</p>
+              <div className="submit-field head-field"><label htmlFor="head-approval-remarks">Remarks (optional)</label>
+                <textarea id="head-approval-remarks" maxLength={10000} rows={4} value={approvalRemarks} disabled={busy} placeholder="Add feedback to accompany your approval."
+                  onChange={event => setApprovalRemarks(event.target.value)} />
+                <p className="review-modal-hint">Remarks are saved with your review and visible to the student and adviser.</p></div>
+              {actionError && <NotificationMessage kind="error" message={actionError} onDismiss={() => setActionError("")} />}
+            </Modal>
         </StudentSection>}
 
             <Card className="review-section head-manuscript-information">
@@ -126,9 +146,33 @@ export default function HeadManuscriptDetail({ resource: supplied, repository = 
                 <div><dt>Submission date</dt><dd>{formatManuscriptDate(manuscript.submitted_at)}</dd></div>
                 {manuscript.academic_year && <div><dt>Academic year</dt><dd>{manuscript.academic_year}</dd></div>}
               </dl>
-              <ManuscriptResearch abstract={manuscript.abstract} keywords={manuscript.keywords} />
+              <div className="manuscript-research-info">
+                <h3>Abstract</h3>
+                <ExpandableAbstract text={manuscript.abstract?.trim() || "No abstract provided."} />
+                <h3>Keywords</h3>
+                {getManuscriptKeywords(manuscript.keywords).length
+                  ? <ul className="manuscript-keywords" aria-label="Keywords">{getManuscriptKeywords(manuscript.keywords).map(tag => <li key={tag}>{tag}</li>)}</ul>
+                  : <p>No keywords provided.</p>}
+              </div>
             </Card>
             {feedback}
+            <Card className="review-section review-versions-card">
+              <h2>Version history</h2>
+              {!manuscript.versions.length ? <p className="head-detail-empty">No manuscript versions recorded.</p> :
+                <ol className="review-version-list">
+                  {[...manuscript.versions].sort((left, right) => right.version_number - left.version_number).map(version => (
+                    <li key={version.id} className={version.version_number === manuscript.current_version ? "current" : ""}>
+                      <div>
+                        <strong>Version {version.version_number}</strong>
+                        {version.version_number === manuscript.current_version && <span className="current-version-mark">{manuscript.status === "under_department_head_review" ? "Being reviewed" : "Latest version"}</span>}
+                      </div>
+                      <span>{version.status.replaceAll("_", " ")}</span>
+                      <time>{formatManuscriptDate(version.created_at)}</time>
+                      {version.change_summary && <p>{version.change_summary}</p>}
+                    </li>
+                  ))}
+                </ol>}
+            </Card>
           </aside>
         </div>}
       </HeadContentState>

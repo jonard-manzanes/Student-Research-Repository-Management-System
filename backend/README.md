@@ -74,6 +74,14 @@ HTTP 200: `{ "success": true, "data": { "summary": "Concise AI-generated summary
 
 Uses the existing backend `OPENAI_API_KEY`, `OPENAI_MODEL` and `openaiSuggestionService` transport (30-second timeout, strict JSON schema, up to 500 completion tokens). Successful results are cached for ten minutes, at most 100 entries per process, scoped by adviser/manuscript/version/abstract hash. Authorization is checked on every request. An independent limiter permits five requests per adviser per ten minutes and one concurrent request; local 429 responses include `Retry-After`. No dependencies, environment variables or migrations are added.
 
+### Department head: AI summary of the saved abstract
+
+| Method | Endpoint | Authentication |
+|---|---|---|
+| POST | /api/head/manuscripts/:id/abstract-summary | Bearer token; active department head with an assigned department, assigned to the manuscript |
+
+Same request, prompt, validation, response and error format as the adviser endpoint above, using the same service. Access mirrors the grammar check for heads: the manuscript must be a non-draft manuscript in the head's department (404 otherwise) and `department_head_id` must be the requesting head (403 otherwise). Any manuscript status is allowed, so the summary stays available after final approval. Results share the ten-minute cache, scoped by head/manuscript/version/abstract hash, and use an independent "head abstract summary" limiter (five requests per head per ten minutes).
+
 Run `node --test tests/adviserAbstractSummary.test.js` for role/assignment checks, saved-abstract-only AI input, result validation, cache invalidation, rate limiting and provider/configuration/database errors. Tests mock AI responses and database access; no live AI request is required.
 
 ## Phase 1: Original PDF metadata extraction
@@ -517,6 +525,7 @@ The registered /api/head routes use the existing JWT and role middleware. Every 
 | GET | /api/head/manuscripts | Paginated departmental manuscript records |
 | GET | /api/head/manuscripts/:id | Members, metadata, versions, feedback, revisions, similarity metadata and review permission |
 | GET | /api/head/manuscripts/:id/file | Current or exact historical version PDF |
+| POST | /api/head/manuscripts/:id/abstract-summary | AI summary of the saved abstract (assigned head) |
 | POST | /api/head/manuscripts/:id/approve | Record final approval of the current version |
 | POST | /api/head/manuscripts/:id/request-revision | Record head feedback/deadline and return to the student |
 | GET | /api/head/repository | Private approved/archived research with completed approval evidence |
@@ -576,7 +585,7 @@ The new Analytics integration checks cover distinct counts with multiple version
 
 ### Final review and student revision return
 
-POST /api/head/manuscripts/:id/approve requires JSON currentVersion (positive integer). Optional remarks is text up to 10000 characters. POST /request-revision also requires nonblank remarks and a real dueDate in YYYY-MM-DD that is not before the current UTC calendar day.
+POST /api/head/manuscripts/:id/approve requires JSON currentVersion (positive integer). Optional remarks is text up to 10000 characters; it is saved on the department head review (visible in student review history) and appended as "Remarks: …" to the student's approval notification and to a new approval notification for the assigned adviser. POST /request-revision also requires nonblank remarks and a real dueDate in YYYY-MM-DD that is not before the current UTC calendar day.
 
 Example request:
 ```json
@@ -691,7 +700,7 @@ The final-approved manuscript metadata catalog is now public under the authorize
 |---|---|---|---|
 | GET | /api/public/repository | Database-backed research cards | None |
 
-No path parameters, query parameters or body are used. Returns { success: true, data: [...] }, with only id, title, authors, year, department, program, abstract, keywords, historical and addedAt. Student submissions require approved/archived status, assigned head approval of the current version and assigned adviser approval of that or an earlier version. Historical imports require verified provenance, publication authorization/date, repository_verified status and public_metadata access. Institutional-only imports are excluded. Files, storage URLs, member IDs, reviewer remarks, similarity reports and emails are excluded. Cache-Control is no-store; database failures return sanitized 500 responses. Empty catalogs return an empty array. Queries share a repeatable-read snapshot. No schema change or production-record write is needed. QR verification supports persisted student approval identifiers and historical provenance identifiers.
+No path parameters, query parameters or body are used. Returns { success: true, data: [...] }, with only id, title, authors (every member, lead first, or a historical record's original authors), adviser (display name only, from the assigned adviser or a historical record's adviser name; null when not recorded), year, department, program, abstract, keywords, historical and addedAt. Student submissions require approved/archived status, assigned head approval of the current version and assigned adviser approval of that or an earlier version. Historical imports require verified provenance, publication authorization/date, repository_verified status and public_metadata access. Institutional-only imports are excluded. Files, storage URLs, member IDs, reviewer remarks, similarity reports and emails are excluded. Cache-Control is no-store; database failures return sanitized 500 responses. Empty catalogs return an empty array. Queries share a repeatable-read snapshot. No schema change or production-record write is needed. QR verification supports persisted student approval identifiers and historical provenance identifiers.
 
 ### Student academic profile
 

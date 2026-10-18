@@ -5,7 +5,7 @@ import { getAcademicOptions, type AcademicOptions, register } from "../services/
 import { EVSU_EMAIL_ERROR, isEvsuEmail } from "../auth/emailValidation";
 
 import { AcademicFields } from "../components/AcademicFields";
-import evsuLogo from '../assets/412911380_7252823128101476_2404477524907201165_n (1).jpg';
+import evsuLogo from '../assets/main_logo.png';
 import evsuBuilding from '../assets/EVSU-Building-2048x1150.jpg';
 import './login-page.css';
 
@@ -74,7 +74,7 @@ function RegisterPage() {
       <img className="login-scene-watermark" src={evsuLogo} alt="" aria-hidden="true" />
       <section className="login-intro" aria-label="University Research Repository">
         <div className="intro-topline">
-          <img className="login-campus-logo" src={evsuLogo} alt="Eastern Visayas State University logo" width={56} height={56} />
+          <img className="login-campus-logo" src={evsuLogo} alt="EVSU Research Repository logo" width={56} height={56} />
           <span>Research Repository</span>
         </div>
         <div className="intro-copy">

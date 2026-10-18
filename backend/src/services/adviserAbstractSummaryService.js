@@ -8,10 +8,24 @@ async function summarize(adviserId, manuscriptId, fetchApi = fetch) {
   // Recheck assignment/status even when the generated summary is cached.
   const manuscript = await model.getReviewableManuscript(adviserId, manuscriptId);
   if (!manuscript) throw failure('Reviewable manuscript not found.', 404);
+  return summarizeAbstract(`${adviserId}:${manuscriptId}`, manuscript, fetchApi);
+}
+
+// Department heads may summarize their department's manuscripts that are assigned to them,
+// matching the grammar-check access rule. Access is rechecked even when the summary is cached.
+async function summarizeForHead(headId, manuscriptId, fetchApi = fetch) {
+  const headModel = require('../models/headWorkspaceModel');
+  const head = await headModel.context(headId);
+  const manuscript = await headModel.manuscript(head, manuscriptId, require('../db/database'));
+  if (manuscript.department_head_id !== head.id) throw failure('This manuscript is assigned to another department head.', 403);
+  return summarizeAbstract(`head:${headId}:${manuscriptId}`, manuscript, fetchApi);
+}
+
+async function summarizeAbstract(scope, manuscript, fetchApi) {
   const abstract = (manuscript.abstract || '').replace(/\s+/gu, ' ').trim();
   if (!abstract) throw failure('No abstract was provided for this manuscript.', 422);
   if (abstract.length > 20000) throw failure('The abstract is too long to summarize.', 422);
-  const key = `${adviserId}:${manuscriptId}:${manuscript.current_version}:${createHash('sha256').update(abstract).digest('hex')}`;
+  const key = `${scope}:${manuscript.current_version}:${createHash('sha256').update(abstract).digest('hex')}`;
   for (const [hash, entry] of cache) if (entry.expires <= Date.now()) cache.delete(hash);
   if (cache.has(key)) return { ...cache.get(key).result };
   const maxWords = Math.min(120, abstract.split(/\s+/u).length);
@@ -34,4 +48,4 @@ async function summarize(adviserId, manuscriptId, fetchApi = fetch) {
   cache.set(key, { result, expires: Date.now() + 10 * 60 * 1000 });
   return { ...result };
 }
-module.exports = { summarize };
+module.exports = { summarize, summarizeForHead };

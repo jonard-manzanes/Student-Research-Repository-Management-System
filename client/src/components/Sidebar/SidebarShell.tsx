@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { Button, Modal } from "../ui";
+import repositoryLogo from "../../assets/main_logo.png";
 
 export default function SidebarShell({
   title,
@@ -32,7 +33,7 @@ export default function SidebarShell({
     <div className={`sidebar-shell${menuOpen ? " menu-open" : ""}`}>
       <div className="sidebar-topline">
         <div className="sidebar-brand">
-          <span className="brand-mark" aria-hidden="true">R</span>
+          <img className="sidebar-repository-logo" src={repositoryLogo} alt="EVSU Research Repository logo" width={36} height={36} />
           <span>Research Repository</span>
         </div>
         <button

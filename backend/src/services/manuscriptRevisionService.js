@@ -37,6 +37,7 @@ async function resubmit(studentId, manuscriptId, input, file) {
     await connection.commit();
     committed = true;
     require('./grammarService').scheduleUpload(studentId, manuscriptId, result.current_version);
+    require('./similarityService').scheduleUpload(studentId, manuscriptId, result.current_version);
     return result;
   } catch (error) {
     await connection.rollback();

@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { Button } from '../ui';
 import { summarizeAdviserAbstract } from '../../services/adviserReviewService';
 
-type Props = { token: string | null; manuscriptId: number; abstract: string | null };
+export type SummarizeAbstract = (token: string, manuscriptId: number, signal?: AbortSignal) => Promise<{ summary: string }>;
+type Props = { token: string | null; manuscriptId: number; abstract: string | null; summarize?: SummarizeAbstract };
 
-export function AdviserAbstractSummary({ token, manuscriptId, abstract }: Props) {
+// summarize must be a stable (module-level) function; it defaults to the adviser endpoint.
+export function AdviserAbstractSummary({ token, manuscriptId, abstract, summarize = summarizeAdviserAbstract }: Props) {
   const [summary, setSummary] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -17,14 +19,14 @@ export function AdviserAbstractSummary({ token, manuscriptId, abstract }: Props)
       if (!current) return;
       setLoading(true); setError(''); setSummary('');
       try {
-        const result = await summarizeAdviserAbstract(token, manuscriptId, controller.signal);
+        const result = await summarize(token, manuscriptId, controller.signal);
         if (current) setSummary(result.summary);
       } catch (err) {
         if (current) setError(err instanceof Error ? err.message : 'The AI abstract summary is unavailable.');
       } finally { if (current) setLoading(false); }
     });
     return () => { current = false; controller.abort(); };
-  }, [token, manuscriptId, abstract, attempt]);
+  }, [token, manuscriptId, abstract, attempt, summarize]);
 
   if (!abstract?.trim()) return <span className="review-muted">No abstract was provided.</span>;
   if (!token) return <span className="review-muted">Sign in to view the AI abstract summary.</span>;

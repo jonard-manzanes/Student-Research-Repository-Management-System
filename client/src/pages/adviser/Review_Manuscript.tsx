@@ -1,8 +1,8 @@
+import { SimilarityReport } from '../../components/SimilarityReport';
 import { retainPdfUrl } from '../../services/privatePdfCache';
 import { RevisionDeadlineExtension } from "../../components/workspace/RevisionDeadlineExtension";
-import { AdviserAbstractSummary } from "../../components/workspace/AdviserAbstractSummary";
+import { AiInsights } from "../../components/workspace/AiInsights";
 import { ExpandableAbstract } from "../../components/ExpandableAbstract";
-import { GrammarChecker } from '../../components/GrammarChecker';
 import { manilaDate } from "../../utils/manuscriptRevision";
 import { NotificationMessage } from "../../components/Notifications";
 import "../../components/workspace/review-actions.css";
@@ -20,13 +20,6 @@ import {
 } from "../../services/adviserReviewService";
 import type { AdviserReviewDetail } from "../../types/adviserReview";
 
-const STOP_WORDS = new Set([
-  "about", "after", "also", "among", "been", "being", "between", "could", "from",
-  "have", "into", "more", "most", "other", "over", "same", "such", "than", "that",
-  "their", "there", "these", "they", "this", "through", "under", "using", "were",
-  "which", "while", "with", "would", "your", "will", "into", "across", "study",
-]);
-
 function formatDate(value: string | null) {
   if (!value) return "—";
   const date = new Date(value);
@@ -43,20 +36,6 @@ function formatDate(value: string | null) {
 
 function getLocalDateInputValue() {
   return manilaDate();
-}
-
-function getPreliminaryThemes(detail: AdviserReviewDetail) {
-  const words = `${detail.keywords || ""} ${detail.abstract || ""}`
-    .toLowerCase()
-    .match(/[a-z][a-z-]{3,}/g) || [];
-  const counts = new Map<string, number>();
-  for (const word of words) {
-    if (!STOP_WORDS.has(word)) counts.set(word, (counts.get(word) || 0) + 1);
-  }
-  return [...counts.entries()]
-    .sort((left, right) => right[1] - left[1])
-    .slice(0, 5)
-    .map(([word]) => word);
 }
 
 function Info({ label, children }: { label: string; children: ReactNode }) {
@@ -204,12 +183,6 @@ export default function Review_Manuscript() {
       email: detail.student_email,
       is_lead: 1,
     }];
-  const report = detail.similarityReports[0];
-  const suggestedKeywords = detail.keywords
-    ?.split(",")
-    .map((keyword) => keyword.trim())
-    .filter(Boolean) || [];
-  const themes = getPreliminaryThemes(detail);
 
   return (
     <div className="role-page adviser-review-page">
@@ -258,35 +231,10 @@ export default function Review_Manuscript() {
 
           <Card className="review-section review-insights-card">
             <div className="review-insights-section">
-              <h2>Similarity report</h2>
-              {report ? (
-                <div className="review-inline-info">
-                  <Info label="Similarity">{report.similarity_percentage === null ? "Not reported" : `${report.similarity_percentage}%`}</Info>
-                  <Info label="Report status">{report.status}</Info>
-                  <Info label="Generated">{formatDate(report.generated_at || report.created_at)}</Info>
-                  {report.report_file_url && (
-                    <Info label="Report file">
-                      <a href={report.report_file_url} target="_blank" rel="noreferrer">Open similarity report</a>
-                    </Info>
-                  )}
-                </div>
-              ) : (
-                <p className="review-muted">No similarity report is recorded for the current version.</p>
-              )}
+              <SimilarityReport token={token} manuscriptId={detail.id} version={detail.current_version} />
             </div>
 
-            <div className="review-insights-section">
-              <h2>AI insights</h2>
-              <p className="review-muted">Preliminary text-based information only; these insights do not determine manuscript approval.</p>
-              <Info label="Abstract summary"><AdviserAbstractSummary key={`${detail.id}:${detail.current_version}:${detail.abstract}`} token={token} manuscriptId={detail.id} abstract={detail.abstract} /></Info>
-              <Info label="Suggested keywords">
-                {suggestedKeywords.length ? suggestedKeywords.join(", ") : "No keywords available to suggest."}
-              </Info>
-              <Info label="Research themes">
-                {themes.length ? themes.join(", ") : "Not enough abstract text to identify themes."}
-              </Info>
-              <GrammarChecker key={`grammar:${detail.id}:${detail.current_version}`} token={token} manuscriptId={detail.id} version={detail.current_version} />
-            </div>
+            <AiInsights token={token} manuscriptId={detail.id} version={detail.current_version} abstract={detail.abstract} keywords={detail.keywords} />
           </Card>
         </div>
 

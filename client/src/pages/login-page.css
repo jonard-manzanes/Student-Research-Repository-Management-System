@@ -25,7 +25,7 @@
   width: 500px;
   height: 500px;
   max-width: none;
-  border-radius: 50%;
+  border-radius: 0;
   filter: grayscale(1) invert(1);
   mix-blend-mode: screen;
   opacity: .06;
@@ -68,10 +68,10 @@
   height: 56px;
   flex-shrink: 0;
   object-fit: contain;
-  border-radius: 50%;
-  background: #FFFFFF;
-  border: 3px solid #FFFFFF;
-  box-shadow: 0 0 0 5px rgba(255,255,255,.12);
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 .login-campus .intro-topline { color: #FFFFFF; font-family: var(--font-serif); }
 .login-campus .intro-copy { width: min(100%, 420px); margin: 36px 0; }
