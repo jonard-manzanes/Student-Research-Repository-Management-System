@@ -19,7 +19,6 @@ export function ResearchResultItem({ record, headingLevel = 3, showKeywords = tr
     <p className="public-result-byline">{record.authors.join(", ") || "Authors not recorded"} · {record.year ?? "Year not recorded"}</p>
     <p className="public-result-meta">
       {record.department} · {record.program}
-      {record.historical && <> · <span className="public-result-historical">Historical record</span></>}
     </p>
     <p className="public-result-abstract">{record.abstract}</p>
     {showKeywords && keywords.length > 0 && <p className="public-result-keywords"><span>Keywords:</span> {keywords.join(", ")}</p>}

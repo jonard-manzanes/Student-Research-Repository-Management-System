@@ -1,11 +1,12 @@
 import type { PublicVerification } from '../../types/verification';
+import { capitalizeName } from '../../utils/publicResearch';
 
 export function VerificationResult({ record }: { record: PublicVerification }) {
   return <>
     <h2>{record.source_type === 'student_submission' ? 'Verified Approved Manuscript' : 'Archived Historical Record'}</h2>
     <p>{record.title}</p>
     {record.source_type === 'student_submission' ? <>
-      <p>Authors: {record.authors.join(', ')}</p>
+      <p>Authors: {record.authors.map(capitalizeName).join(', ')}</p>
       <p>Approval status: Approved by Department Head</p>
       <p>Approval date: {new Date(record.approved_at).toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Manila' })}</p>
       <p>Approved version: {record.version_number}</p>

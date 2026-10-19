@@ -44,10 +44,20 @@ test('missing citation metadata uses title-first and n.d. without guessed names,
   const citation = generateApaCitation({ title: 'Stored title', authors: [], availability: 'unknown' });
   assert.equal(citation.text, 'Stored title (n.d.). [Manuscript].');
   assert.ok(citation.notes.length > 0);
-  const current = getStudentRepositoryCitation({ title: 'Actual research', members: authors, year: 2026 });
-  assert.match(current.text, /\(2026\)/);
-  assert.doesNotMatch(current.text, /Unpublished|Eastern Visayas|https?:/);
-  assert.ok(current.notes.some(note => note.includes('approval/archive')));
+});
+
+test('student repository citations match the public EVSU thesis format and link the public record', () => {
+  const record = { id: 'classsync-2026', year: 2026, title: 'ClassSync: Development of a Web-Based Timetable Management System for Efficient Class Scheduling' };
+  const members = [{ id: 1, first_name: 'aira sofia lim', last_name: 'SILVANO' }, { id: 2, first_name: 'Leo John Mendoza', last_name: 'Mabini' }, { id: 3, first_name: 'Franz Angelo Abad', last_name: 'Samson' }];
+  const expected = 'Silvano, A. S. L., Mabini, L. J. M., & Samson, F. A. A. (2026). ClassSync: Development of a web-based timetable management system for efficient class scheduling [Undergraduate thesis, Eastern Visayas State University–Ormoc Campus]. EVSU Research Repository. https://repository.example.edu/explore/classsync-2026';
+  const current = getStudentRepositoryCitation({ ...record, members }, 'https://repository.example.edu');
+  assert.equal(current.text, expected);
+  assert.equal(current.title, 'ClassSync: Development of a web-based timetable management system for efficient class scheduling');
+  // Historical imports have no member accounts, only stored full names.
+  const historical = getStudentRepositoryCitation({ ...record, members: [], authors: ['Aira Sofia Lim Silvano', 'Leo John Mendoza Mabini', 'Franz Angelo Abad Samson'] }, 'https://repository.example.edu');
+  assert.equal(historical.text, expected);
+  assert.equal(getStudentRepositoryCitation({ ...record, members: [], authors: ['Juan Dela Cruz Jr.', 'Pedro Reyes III'] }, 'http://localhost:5173').text,
+    'Dela Cruz, J., Jr., & Reyes, P., III. (2026). ClassSync: Development of a web-based timetable management system for efficient class scheduling [Undergraduate thesis, Eastern Visayas State University–Ormoc Campus]. EVSU Research Repository.');
 });
 
 test('Copy APA writes the generated citation and reports clipboard errors without claiming success', async () => {
@@ -110,8 +120,11 @@ test('citation section has header actions, italic title, concise note and collap
   const React = require('react');
   const { renderToStaticMarkup } = require('react-dom/server');
   const { ResearchCitation } = require('../src/components/student/ResearchCitation.tsx');
-  const citation = getStudentRepositoryCitation({ title: 'Recorded manuscript', members: authors, year: 2026 });
+  const citation = getStudentRepositoryCitation({ id: '7', title: 'Recorded manuscript', members: authors, year: null });
   const markup = renderToStaticMarkup(React.createElement(ResearchCitation, { citation }));
+  const complete = renderToStaticMarkup(React.createElement(ResearchCitation, { citation: getStudentRepositoryCitation({ id: '7', title: 'Recorded manuscript', members: authors, year: 2026 }) }));
+  assert.match(complete, /<p class="student-citation-note">Permanent public link unavailable\.<\/p>/);
+  assert.doesNotMatch(complete, /Citation details/);
   assert.match(markup, /<h2>Cite this Research<\/h2>/);
   assert.match(markup, /<em>Recorded manuscript<\/em>/);
   assert.match(markup, /<p class="student-citation-note">APA 7 draft · Verify incomplete citation details\. Permanent public link unavailable\.<\/p>/);

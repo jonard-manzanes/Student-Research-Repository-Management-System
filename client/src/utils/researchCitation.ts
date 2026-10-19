@@ -9,7 +9,7 @@ export function formatApaAuthor(firstName: string, lastName: string) {
   return surname && initials ? surname + ", " + initials : null;
 }
 
-function authorList(authors: string[]) {
+export function apaAuthorList(authors: string[]) {
   if (authors.length > 20) return authors.slice(0, 19).join(", ") + ", . . . " + authors.at(-1);
   if (authors.length > 1) return authors.slice(0, -1).join(", ") + ", & " + authors.at(-1);
   return authors[0] || "";
@@ -66,15 +66,67 @@ export function generateApaCitation(metadata: ResearchCitationMetadata): Researc
     else notes.push("A verified public repository URL is unavailable.");
   }
   const ending = `[${description}].` + (source ? " " + source : "");
-  const beforeTitle = names.length ? authorList(names) + " (" + year + "). " : "";
+  const beforeTitle = names.length ? apaAuthorList(names) + " (" + year + "). " : "";
   const afterTitle = (names.length ? " " : " (" + year + "). ") + ending;
   return { text: beforeTitle + title + afterTitle, beforeTitle, title, afterTitle, notes: [...new Set(notes)], permanentUrl };
 }
 
-export function getStudentRepositoryCitation(record: StudentRepositoryRecord) {
-  const citation = generateApaCitation({ title: record.title, authors: record.members ?? [], year: record.year, availability: "institutional" });
-  citation.notes.push("Year comes from approval/archive metadata. Verify the manuscript's year, author order, and sentence-case title before academic use.");
-  return citation;
+/** Title-cases a person's name for display, e.g. "JUAN dela cruz iii" → "Juan Dela Cruz III". */
+export function capitalizeName(name: string) {
+  return name.trim().replace(/\s+/g, " ").toLowerCase()
+    .replace(/(^|[\s\-'.])(\p{L})/gu, (_, sep: string, letter: string) => sep + letter.toUpperCase())
+    .replace(/\b(Ii|Iii|Iv|Vi|Vii|Viii)\b/g, numeral => numeral.toUpperCase());
+}
+
+const SURNAME_PARTICLES = new Set(["da", "de", "del", "dela", "della", "delos", "der", "di", "du", "la", "las", "los", "san", "santa", "van", "von"]);
+
+/** APA "Surname, F. M." from a full display name, e.g. "Juan Dela Cruz Jr." → "Dela Cruz, J., Jr.". */
+export function apaAuthorFromFullName(name: string) {
+  const suffix = name.match(/,?\s+(jr\.?|sr\.?|ii|iii|iv)$/i);
+  const parts = (suffix ? name.slice(0, suffix.index) : name).trim().split(/\s+/).filter(Boolean);
+  if (parts.length < 2) return parts[0] ? capitalizeName(parts[0]) : null;
+  let start = parts.length - 1;
+  while (start > 1 && SURNAME_PARTICLES.has(parts[start - 1].toLowerCase())) start--;
+  const formatted = formatApaAuthor(parts.slice(0, start).join(" "), parts.slice(start).join(" "));
+  const suffixText = suffix ? capitalizeName(suffix[1].replace(/^(jr|sr)$/i, "$1.")) : "";
+  return formatted && suffixText ? `${formatted}, ${suffixText}` : formatted;
+}
+
+/** APA sentence case: lowercases plainly capitalized words, keeping acronyms, mixed-case names and the first word after a colon. */
+export function sentenceCaseTitle(title: string) {
+  let capitalizeNext = true;
+  return title.trim().split(/\s+/).map(word => {
+    const keep = capitalizeNext || word === "I" || !/^\p{Lu}[\p{Ll}'’]*(-\p{L}[\p{Ll}'’]*)*[^\p{L}]*$/u.test(word);
+    capitalizeNext = /[:?!]$/.test(word);
+    return keep ? word : word.toLowerCase();
+  }).join(" ");
+}
+
+type RepositoryAuthor = string | { first_name: string; last_name: string };
+
+/** APA 7 reference for an undergraduate thesis in the EVSU repository, linking its public record page. */
+export function generateRepositoryCitation(record: { id: string; title: string | null; year?: number | null; authors: RepositoryAuthor[] },
+  origin = typeof window === "undefined" ? "" : window.location.origin): ResearchCitation {
+  const notes: string[] = [];
+  const names = [...new Set(record.authors.map(author => typeof author === "string"
+    ? apaAuthorFromFullName(capitalizeName(author))
+    : formatApaAuthor(capitalizeName(author.first_name), capitalizeName(author.last_name))))]
+    .filter((name): name is string => Boolean(name));
+  if (!names.length) notes.push("Author names are unavailable; the title appears first.");
+  const year = Number.isInteger(record.year) && Number(record.year) > 0 ? String(record.year) : "n.d.";
+  if (year === "n.d.") notes.push("The work's year is unavailable.");
+  const title = record.title?.trim() ? sentenceCaseTitle(record.title).replace(/\.$/, "") : "[Untitled manuscript]";
+  if (!record.title?.trim()) notes.push("The research title is unavailable.");
+  const permanentUrl = origin ? getPermanentRepositoryUrl(`${origin}/explore/${encodeURIComponent(record.id)}`) : null;
+  const source = " [Undergraduate thesis, Eastern Visayas State University–Ormoc Campus]. EVSU Research Repository." + (permanentUrl ? " " + permanentUrl : "");
+  const beforeTitle = names.length ? apaAuthorList(names).replace(/([^.])$/, "$1.") + " (" + year + "). " : "";
+  const afterTitle = (names.length ? "" : " (" + year + ").") + source;
+  return { text: beforeTitle + title + afterTitle, beforeTitle, title, afterTitle, notes, permanentUrl };
+}
+
+export function getStudentRepositoryCitation(record: StudentRepositoryRecord, origin?: string) {
+  const authors: RepositoryAuthor[] = record.members?.length ? record.members : record.authors ?? [];
+  return generateRepositoryCitation({ id: record.id, title: record.title, year: record.year, authors }, origin);
 }
 
 export async function copyApaCitation(citation: ResearchCitation, clipboard = navigator.clipboard) {

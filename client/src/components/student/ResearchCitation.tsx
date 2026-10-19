@@ -22,7 +22,7 @@ export function ResearchCitation({ citation }: { citation: Citation }) {
     <Button className="student-citation-copy" onClick={() => void copy()}>Copy APA</Button>
   </div>}>
     <p className="student-citation-text">{citation.beforeTitle}<em>{citation.title}</em>{citation.afterTitle}</p>
-    {(citation.notes.length > 0 || !permanentUrl) && <p className="student-citation-note">{citation.notes.length > 0 ? "APA 7 draft · Verify incomplete citation details." : ""}{!permanentUrl ? " Permanent public link unavailable." : ""}</p>}
+    {(citation.notes.length > 0 || !permanentUrl) && <p className="student-citation-note">{[citation.notes.length > 0 && "APA 7 draft · Verify incomplete citation details.", !permanentUrl && "Permanent public link unavailable."].filter(Boolean).join(" ")}</p>}
     {citation.notes.length > 0 && <details className="student-citation-details"><summary>Citation details</summary><ul>{citation.notes.map(note => <li key={note}>{note}</li>)}</ul></details>}
     {feedback && <NotificationMessage kind={feedbackKind} message={feedback} onDismiss={() => setFeedback("")} />}
   </StudentSection>;

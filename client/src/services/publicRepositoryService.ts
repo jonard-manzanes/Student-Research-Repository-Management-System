@@ -1,12 +1,13 @@
 import { API_ORIGIN } from "../config/api";
 import type { PublicDepartmentCollection, PublicResearchQuery, PublicResearchRecord } from "../types/publicResearch";
+import { capitalizeName } from "../utils/publicResearch";
 
 export async function loadPublicRepository(signal?: AbortSignal): Promise<PublicResearchRecord[]> {
   const response = await fetch(API_ORIGIN + "/api/public/repository", { signal, cache: "no-store" });
   const result = await response.json();
   if (!response.ok || !result.success || !Array.isArray(result.data)) throw new Error(result.message || "Could not load the public repository.");
   return result.data.map((record: PublicResearchRecord) => ({
-    ...record, department: record.department || "Not recorded", program: record.program || "Not recorded",
+    ...record, authors: (record.authors ?? []).map(capitalizeName), department: record.department || "Not recorded", program: record.program || "Not recorded",
     abstract: record.abstract || "No abstract available.", addedAt: record.addedAt ? record.addedAt.slice(0, 10) : "",
   }));
 }

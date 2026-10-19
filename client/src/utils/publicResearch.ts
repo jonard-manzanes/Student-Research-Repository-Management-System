@@ -1,3 +1,7 @@
+import { generateRepositoryCitation } from "./researchCitation";
+
+export { capitalizeName } from "./researchCitation";
+
 export const PUBLIC_PAGE_SIZE = 8;
 
 /** Range text such as "1–8 of 16 results". */
@@ -15,7 +19,6 @@ export const pageSlice = <T,>(items: T[], page: number) => items.slice((page - 1
 
 export const pageCount = (total: number) => Math.max(1, Math.ceil(total / PUBLIC_PAGE_SIZE));
 
-/** Plain APA-style reference for a repository record. */
-export function researchCitation(record: { authors: string[]; year: number | null; title: string; program: string }) {
-  return `${record.authors.join(", ")} (${record.year ?? "n.d."}). ${record.title} [Undergraduate research, ${record.program}]. Eastern Visayas State University – Ormoc Campus.`;
-}
+/** APA 7 reference text for a public repository record. */
+export const researchCitation = (record: { id: string; authors: string[]; year: number | null; title: string }, origin?: string) =>
+  generateRepositoryCitation(record, origin).text;
