@@ -69,6 +69,27 @@ function validateVerifyEmail(input) {
   return null;
 }
 
+function validateVerifyLoginCode(input) {
+  if (typeof input.challenge_token !== "string" || !TOKEN_PATTERN.test(input.challenge_token)) {
+    return "This code has expired or is no longer valid. Request a new one.";
+  }
+  if (typeof input.code !== "string" || !/^\d{6}$/.test(input.code)) {
+    return "Enter the 6-digit code from your email.";
+  }
+  return null;
+}
+
+function validateResetPasswordCode(input) {
+  const codeError = validateVerifyLoginCode(input);
+  if (codeError) return codeError;
+  if (typeof input.password !== "string") return "password is required";
+  const passwordBytes = Buffer.byteLength(input.password, "utf8");
+  if (passwordBytes < 8 || passwordBytes > 72) {
+    return "Password must be between 8 and 72 bytes";
+  }
+  return null;
+}
+
 function validateResetPassword(input) {
   const { token, password } = input;
   if (typeof token !== "string" || !TOKEN_PATTERN.test(token)) {
@@ -82,4 +103,4 @@ function validateResetPassword(input) {
   return null;
 }
 
-module.exports = { validateRegistration, validateLogin, validateForgotPassword, validateResetPassword, validateVerifyEmail };
+module.exports = { validateRegistration, validateLogin, validateForgotPassword, validateResetPassword, validateVerifyEmail, validateVerifyLoginCode, validateResetPasswordCode };

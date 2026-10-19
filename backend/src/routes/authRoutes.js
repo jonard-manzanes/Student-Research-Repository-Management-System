@@ -9,8 +9,12 @@ router.patch("/me/academic", authenticateToken, authController.updateAcademicPro
 
 router.post("/register", authController.register);
 router.post("/login", authController.login);
+router.post("/login/code", authController.requestLoginCode);
+router.post("/login/verify-code", authController.verifyLoginCode);
 router.post("/forgot-password", authController.forgotPassword);
 router.post("/reset-password", authController.resetPassword);
+router.post("/forgot-password/code", authController.forgotPasswordCode);
+router.post("/reset-password/code", authController.resetPasswordCode);
 router.post("/verify-email", authController.verifyEmail);
 router.post("/resend-verification", authController.resendVerification);
 router.get("/me", authenticateToken, authController.currentUser);

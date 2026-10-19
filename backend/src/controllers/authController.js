@@ -7,9 +7,12 @@ const {
   validateForgotPassword,
   validateResetPassword,
   validateVerifyEmail,
+  validateVerifyLoginCode,
+  validateResetPasswordCode,
 } = require("../utils/authValidation");
 const passwordReset = require("../services/passwordResetService");
 const emailVerification = require("../services/emailVerificationService");
+const loginCode = require("../services/loginCodeService");
 
 const academicProfile = require("../services/academicProfileService");
 const SALT_ROUNDS = 12;
@@ -104,37 +107,37 @@ async function register(req, res) {
   }
 }
 
-async function login(req, res) {
-  const input = req.body && typeof req.body === "object" ? req.body : {};
+// Checks the password, then the account state. Returns the user, or the error response to send.
+async function checkCredentials(input) {
   const validationError = validateLogin(input);
-  if (validationError) {
-    return res.status(400).json({ success: false, message: validationError });
+  if (validationError) return { status: 400, body: { success: false, message: validationError } };
+
+  const user = await userModel.findByEmail(input.email.trim().toLowerCase());
+  if (!user || !(await bcrypt.compare(input.password, user.password_hash))) {
+    return { status: 401, body: { success: false, message: "Invalid email or password" } };
   }
-
-  try {
-    const user = await userModel.findByEmail(input.email.trim().toLowerCase());
-
-    if (!user || !(await bcrypt.compare(input.password, user.password_hash))) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid email or password",
-      });
-    }
-
-    if (!Boolean(Number(user.is_active))) {
-      return res.status(403).json({
-        success: false,
-        message: "This account is inactive",
-      });
-    }
-
-    if (!user.email_verified_at) {
-      return res.status(403).json({
+  if (!Boolean(Number(user.is_active))) {
+    return { status: 403, body: { success: false, message: "This account is inactive" } };
+  }
+  if (!user.email_verified_at) {
+    return {
+      status: 403,
+      body: {
         success: false,
         code: "EMAIL_NOT_VERIFIED",
         message: "Verify your email before signing in. Check your inbox for the verification link.",
-      });
-    }
+      },
+    };
+  }
+  return { user };
+}
+
+async function login(req, res) {
+  const input = req.body && typeof req.body === "object" ? req.body : {};
+
+  try {
+    const { user, status, body } = await checkCredentials(input);
+    if (!user) return res.status(status).json(body);
 
     const token = issueToken(user);
     return res.json({
@@ -144,6 +147,54 @@ async function login(req, res) {
     });
   } catch (error) {
     return respondWithServerError(res, error, "Login failed");
+  }
+}
+
+// Mobile sign-in, step 1: the password is correct, so email a one-time code instead of a token.
+async function requestLoginCode(req, res) {
+  const input = req.body && typeof req.body === "object" ? req.body : {};
+
+  try {
+    const { user, status, body } = await checkCredentials(input);
+    if (!user) return res.status(status).json(body);
+
+    const { challengeToken, expiresInMinutes, delivery } = await loginCode.issue(user);
+    await delivery;
+    return res.json({
+      success: true,
+      message: "We sent a 6-digit sign-in code to your email.",
+      data: { challenge_token: challengeToken, expires_in_minutes: expiresInMinutes },
+    });
+  } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
+    return respondWithServerError(res, error, "Sign-in code request failed");
+  }
+}
+
+// Mobile sign-in, step 2: a correct code finishes the sign-in like /login does.
+async function verifyLoginCode(req, res) {
+  const input = req.body && typeof req.body === "object" ? req.body : {};
+  const validationError = validateVerifyLoginCode(input);
+  if (validationError) {
+    return res.status(400).json({ success: false, message: validationError });
+  }
+
+  try {
+    const userId = await loginCode.verify(input.challenge_token, input.code);
+    const user = await userModel.findSafeById(userId);
+    if (!user || !Boolean(Number(user.is_active))) {
+      return res.status(403).json({ success: false, message: "This account is inactive" });
+    }
+
+    const token = issueToken(user);
+    return res.json({
+      success: true,
+      message: "Login successful",
+      data: { user: toSafeUser(user), token },
+    });
+  } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
+    return respondWithServerError(res, error, "Sign-in code verification failed");
   }
 }
 
@@ -201,6 +252,43 @@ async function resetPassword(req, res) {
   }
 }
 
+// Mobile reset, step 1. Always 200 with a challenge so the response never reveals whether an account exists.
+async function forgotPasswordCode(req, res) {
+  const input = req.body && typeof req.body === "object" ? req.body : {};
+  const validationError = validateForgotPassword(input);
+  if (validationError) {
+    return res.status(400).json({ success: false, message: validationError });
+  }
+
+  try {
+    const { challengeToken, expiresInMinutes } = await passwordReset.requestResetCode(input.email.trim().toLowerCase());
+    return res.json({
+      success: true,
+      message: "If an account exists for that email, a 6-digit reset code has been sent.",
+      data: { challenge_token: challengeToken, expires_in_minutes: expiresInMinutes },
+    });
+  } catch (error) {
+    return respondWithServerError(res, error, "Password reset code request failed");
+  }
+}
+
+// Mobile reset, step 2.
+async function resetPasswordCode(req, res) {
+  const input = req.body && typeof req.body === "object" ? req.body : {};
+  const validationError = validateResetPasswordCode(input);
+  if (validationError) {
+    return res.status(400).json({ success: false, message: validationError });
+  }
+
+  try {
+    await passwordReset.resetPasswordWithCode(input.challenge_token, input.code, input.password);
+    return res.json({ success: true, message: "Your password has been reset. You can now sign in." });
+  } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
+    return respondWithServerError(res, error, "Password reset failed");
+  }
+}
+
 async function verifyEmail(req, res) {
   const input = req.body && typeof req.body === "object" ? req.body : {};
   const validationError = validateVerifyEmail(input);
@@ -241,4 +329,4 @@ async function academicOptions(req, res, next) {
 async function updateAcademicProfile(req, res, next) {
   try { await academicProfile.update(req.user.id, req.body || {}); res.json({ success: true, message: "Academic information updated." }); } catch (error) { next(error); }
 }
-module.exports = { register, login, forgotPassword, resetPassword, verifyEmail, resendVerification, currentUser, academicOptions, updateAcademicProfile };
+module.exports = { register, login, requestLoginCode, verifyLoginCode, forgotPasswordCode, resetPasswordCode, forgotPassword, resetPassword, verifyEmail, resendVerification, currentUser, academicOptions, updateAcademicProfile };

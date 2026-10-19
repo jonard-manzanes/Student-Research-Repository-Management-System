@@ -33,16 +33,21 @@ async function findValidForUpdate(tokenHash, connection) {
   return rows[0] || null;
 }
 
-async function consumeAndSetPassword({ tokenId, userId, passwordHash }, connection) {
+// Proving access to the inbox also verifies the email; outstanding reset links stop working.
+async function setPassword({ userId, passwordHash }, connection) {
   await connection.execute(
     "UPDATE users SET password_hash = ?, email_verified_at = COALESCE(email_verified_at, UTC_TIMESTAMP()) WHERE id = ?",
     [passwordHash, userId]
   );
-  await connection.execute("UPDATE password_reset_tokens SET used_at = UTC_TIMESTAMP() WHERE id = ?", [tokenId]);
   await connection.execute(
     "UPDATE password_reset_tokens SET used_at = UTC_TIMESTAMP() WHERE user_id = ? AND used_at IS NULL",
     [userId]
   );
 }
 
-module.exports = { countRecent, create, findValidForUpdate, consumeAndSetPassword };
+async function consumeAndSetPassword({ tokenId, userId, passwordHash }, connection) {
+  await connection.execute("UPDATE password_reset_tokens SET used_at = UTC_TIMESTAMP() WHERE id = ?", [tokenId]);
+  await setPassword({ userId, passwordHash }, connection);
+}
+
+module.exports = { countRecent, create, findValidForUpdate, setPassword, consumeAndSetPassword };

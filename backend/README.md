@@ -179,7 +179,7 @@ Use `npm run dev` for nodemon or `npm start` for the server. There is no backend
 
 The existing schema is recorded in `research_repository_system`. It is a SQL dump containing DROP statements: do not import it into a database containing records you want to preserve.
 
-Tables: users, departments, programs, manuscripts, manuscript_members, manuscript_versions, reviews, revision_requests, notifications, activity_logs, similarity_reports, adviser_join_codes, adviser_join_requests, student_adviser_assignments, adviser_join_rate_limits, password_reset_tokens, email_verification_tokens. `users.email_verified_at` records email verification.
+Tables: users, departments, programs, manuscripts, manuscript_members, manuscript_versions, reviews, revision_requests, notifications, activity_logs, similarity_reports, adviser_join_codes, adviser_join_requests, student_adviser_assignments, adviser_join_rate_limits, password_reset_tokens, email_verification_tokens, login_codes. `users.email_verified_at` records email verification.
 
 Run `npm run migrate:adviser-assignments` before starting this version. The additive, idempotent migration creates join-code, request, assignment-history and persistent rate-limit tables with foreign keys and unique generated keys for one active code per adviser, one pending request per student and one active assignment per student. It does not infer approved assignments from old manuscripts or change existing records. Students with historical manuscripts still need an explicit approval or Department Head assignment for new submissions. Manuscript academic metadata comes from the lead student's current program and department; it is not a manuscript-specific historical snapshot.
 
@@ -234,8 +234,12 @@ Submission validation: `GET /api/manuscripts/options` returns the student's `adv
 | GET | /api/test-db | Existing database connectivity check | Public |
 | POST | /api/auth/register | Register student | Public |
 | POST | /api/auth/login | Sign in | Public |
+| POST | /api/auth/login/code | Mobile sign-in step 1: check password, email a 6-digit code | Public |
+| POST | /api/auth/login/verify-code | Mobile sign-in step 2: exchange the code for a session token | Public |
 | POST | /api/auth/forgot-password | Email a password reset link | Public |
 | POST | /api/auth/reset-password | Set a new password with a reset token | Public (reset token) |
+| POST | /api/auth/forgot-password/code | Mobile reset step 1: email a 6-digit reset code | Public |
+| POST | /api/auth/reset-password/code | Mobile reset step 2: set a new password with the code | Public (reset code) |
 | POST | /api/auth/verify-email | Verify a newly registered account's email | Public (verification token) |
 | POST | /api/auth/resend-verification | Email a new verification link | Public |
 | GET | /api/auth/me | Current active user | Bearer; any existing role |
@@ -377,6 +381,38 @@ Initial submission enters under_adviser_review. Adviser approval forwards to und
 Register JSON: department_id and program_id (required positive integer IDs, program must belong to department), first_name, last_name (nonblank, max 100 chars), valid email ending in @evsu.edu.ph (max 254 chars), password (8–72 UTF-8 bytes), optional role restricted to student. Returns 201 with success, message ("Account created. Check your EVSU email for a link to verify your account before signing in."), data.user; 400 invalid body or non-EVSU email, 409 duplicate email, 500 server error. The account is created unverified and a verification link is emailed (see Email verification); if creating the link fails the account still exists and the student can resend from sign-in.
 
 Login JSON: valid email ending in @evsu.edu.ph and nonempty password. Returns success, message, data.user and data.token; 400 invalid input or non-EVSU email, 401 invalid credentials, 403 inactive account, 403 `{ "success": false, "code": "EMAIL_NOT_VERIFIED", "message": "Verify your email before signing in. Check your inbox for the verification link." }` when the password is correct but the email is unverified, 500 server error. Both endpoints trim email whitespace and accept the EVSU domain case-insensitively; subdomains and lookalike domains are rejected. Existing accounts with other email domains cannot log in.
+
+### Mobile sign-in code (two-step login)
+
+The mobile app signs in with an emailed one-time code instead of `POST /api/auth/login`, which the web client keeps using unchanged.
+
+`POST /api/auth/login/code` (public) JSON: same body and validation as login (`{ "email": "student@evsu.edu.ph", "password": "..." }`). It runs the same password, inactive and `EMAIL_NOT_VERIFIED` checks with the same error responses (400/401/403). On success it emails a random 6-digit code (valid 10 minutes) and returns 200, with no session token:
+
+```json
+{ "success": true, "message": "We sent a 6-digit sign-in code to your email.",
+  "data": { "challenge_token": "<64 lowercase hex>", "expires_in_minutes": 10 } }
+```
+
+Each request retires the user's earlier unused codes. More than 5 codes per account in 15 minutes returns 429 `Too many codes requested. Wait a few minutes and try again.` The email is sent before responding; a delivery failure returns 500. Without SMTP outside production, the code is printed to the server log instead.
+
+`POST /api/auth/login/verify-code` (public) JSON: `{ "challenge_token": "<64 lowercase hex>", "code": "123456" }`. A correct code is consumed and the response matches login: 200 `{ "success": true, "message": "Login successful", "data": { "user": {...}, "token": "<JWT>" } }`. Errors: 400 malformed challenge or code (`Enter the 6-digit code from your email.`); 400 wrong code (`Incorrect code. N attempts left.`), and after 5 wrong codes the challenge stops working (`Too many incorrect codes. Request a new one.`); 400 unknown, used or expired challenge, or an account deactivated since the code was sent (`This code has expired or is no longer valid. Request a new one.`); 500 sanitized server error.
+
+### Mobile password reset code
+
+The mobile app resets passwords in-app with an emailed code, so recovery does not depend on the web front end. The link-based `forgot-password` / `reset-password` endpoints above remain for the web.
+
+`POST /api/auth/forgot-password/code` (public) JSON: `{ "email": "student@evsu.edu.ph" }` (same validation as forgot-password). Always returns 200 with a challenge, whether or not the account exists:
+
+```json
+{ "success": true, "message": "If an account exists for that email, a 6-digit reset code has been sent.",
+  "data": { "challenge_token": "<64 lowercase hex>", "expires_in_minutes": 10 } }
+```
+
+Only active accounts get an email. Unknown, inactive and rate-limited accounts (more than 5 reset codes in 15 minutes) silently get a decoy challenge that matches no code, and the email is sent after responding, so neither the response nor its timing reveals whether an account exists. Each new code retires the account's earlier unused reset codes. Errors: 400 missing/non-EVSU email; 500 sanitized database error.
+
+`POST /api/auth/reset-password/code` (public) JSON: `{ "challenge_token": "<64 lowercase hex>", "code": "123456", "password": "newPassword123" }` (password 8–72 UTF-8 bytes). In one transaction a correct code is consumed, the bcrypt hash of the new password is stored, the email is marked verified, and outstanding reset links are retired. Returns 200 `{ "success": true, "message": "Your password has been reset. You can now sign in." }`. Errors: 400 malformed challenge/code or invalid password; 400 wrong, expired or exhausted code (same messages and 5-attempt limit as `login/verify-code`); 500 sanitized database error. Existing JWTs stay valid until their normal one-hour expiry.
+
+The `login_codes` table (id, user_id → users.id ON DELETE CASCADE, purpose `login` or `password_reset`, unique challenge_hash, code_hash, attempts, expires_at, used_at, created_at) stores only the SHA-256 of the challenge token and the SHA-256 of `challenge:code`, so stored rows cannot be turned back into a usable code. It is created by the additive, idempotent `npm run migrate:login-codes`, which also runs at server start.
 
 ### Password reset
 
