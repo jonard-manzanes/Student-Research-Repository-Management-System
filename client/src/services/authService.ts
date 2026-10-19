@@ -21,12 +21,14 @@ interface AuthResponse {
   data?: {
     user?: AuthUser;
     token?: string;
+    challenge_token?: string;
+    expires_in_minutes?: number;
   };
 }
 
 async function postAuth(
-  endpoint: "register" | "login" | "forgot-password" | "reset-password" | "verify-email" | "resend-verification",
-  input: RegisterInput | LoginInput | { email: string } | { token: string; password?: string },
+  endpoint: "register" | "login" | "login/code" | "login/verify-code" | "forgot-password" | "reset-password" | "verify-email" | "resend-verification",
+  input: RegisterInput | LoginInput | { email: string } | { token: string; password?: string } | { challenge_token: string; code: string },
 ): Promise<AuthResponse> {
   let response: Response;
   try {
@@ -61,6 +63,14 @@ export function register(input: RegisterInput) {
 
 export function login(input: LoginInput) {
   return postAuth("login", input);
+}
+
+export function requestLoginCode(input: LoginInput) {
+  return postAuth("login/code", input);
+}
+
+export function verifyLoginCode(challengeToken: string, code: string) {
+  return postAuth("login/verify-code", { challenge_token: challengeToken, code });
 }
 
 export function requestPasswordReset(email: string) {

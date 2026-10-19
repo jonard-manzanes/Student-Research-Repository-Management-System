@@ -1,7 +1,8 @@
 import { NotificationMessage } from "../components/Notifications";
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { AuthRequestError, login as submitLogin, resendVerification } from "../services/authService";
+import { AuthRequestError, login as submitLogin, requestLoginCode, verifyLoginCode, resendVerification } from "../services/authService";
+import { SEND_SIGN_IN_VERIFICATION } from "../config/auth";
 import { getRoleHomePath, getUserRole } from "../auth/roles";
 import { useAuth } from "../hooks/useAuth";
 import { EVSU_EMAIL_ERROR, isEvsuEmail } from "../auth/emailValidation";
@@ -22,6 +23,30 @@ function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [unverifiedEmail, setUnverifiedEmail] = useState("");
   const [isResending, setIsResending] = useState(false);
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+
+  async function sendCode() {
+    const result = await requestLoginCode({ email: email.trim().toLowerCase(), password });
+    if (!result.data?.challenge_token) throw new Error("The backend did not return a sign-in challenge.");
+    setChallenge(result.data.challenge_token);
+    setCode("");
+    setSuccess(`We sent a 6-digit code to ${email.trim().toLowerCase()}. It expires in ${result.data.expires_in_minutes} minutes.`);
+  }
+
+  async function resendCode() {
+    if (isSubmitting || isResending) return;
+    setIsResending(true);
+    setError("");
+    setSuccess("");
+    try {
+      await sendCode();
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Unable to send a new code.");
+    } finally {
+      setIsResending(false);
+    }
+  }
 
   async function handleResend() {
     setIsResending(true);
@@ -39,7 +64,7 @@ function LoginPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isSubmitting) return;
+    if (isSubmitting || isResending) return;
     setError("");
     setSuccess("");
     setUnverifiedEmail("");
@@ -50,7 +75,16 @@ function LoginPage() {
     setIsSubmitting(true);
 
     try {
-      const result = await submitLogin({ email, password });
+      if (SEND_SIGN_IN_VERIFICATION && !challenge) {
+        await sendCode();
+        return;
+      }
+      if (challenge && !/^\d{6}$/.test(code)) {
+        throw new Error("Enter the 6-digit code from your email.");
+      }
+      const result = challenge
+        ? await verifyLoginCode(challenge, code)
+        : await submitLogin({ email, password });
       const token = result.data?.token;
       if (!token) {
         throw new Error("Login succeeded, but the backend did not return an access token.");
@@ -99,11 +133,27 @@ function LoginPage() {
         <div className="login-form-wrap">
           <div className="login-kicker">WELCOME BACK</div>
           <div className="login-heading">
-            <h2>Sign in to your account</h2>
-            <p>Pick up where your research left off.</p>
+            <h2>{challenge ? "Enter your sign-in code" : "Sign in to your account"}</h2>
+            <p>{challenge ? "Confirm it's you with the code we emailed." : "Pick up where your research left off."}</p>
           </div>
 
           <form className="login-form" onSubmit={handleSubmit}>
+            {challenge ? <>
+              <label htmlFor="login-code">Sign-in code</label>
+              <input id="login-code" inputMode="numeric" autoComplete="one-time-code"
+                pattern="[0-9]{6}" maxLength={6} value={code} autoFocus required
+                onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                placeholder="123456" disabled={isSubmitting || isResending} />
+              <div className="login-password-recovery">
+                <button type="button" className="forgot-password-link" onClick={resendCode} disabled={isSubmitting || isResending}>
+                  {isResending ? "Sending code..." : "Resend code"}
+                </button>
+                <button type="button" className="forgot-password-link" disabled={isSubmitting || isResending}
+                  onClick={() => { setChallenge(null); setCode(""); setPassword(""); setError(""); setSuccess(""); }}>
+                  Use a different account
+                </button>
+              </div>
+            </> : <>
             <label htmlFor="login-email">Email address</label>
             <input
               id="login-email"
@@ -140,6 +190,7 @@ function LoginPage() {
             </div>
 
             <div className="login-password-recovery"><Link className="forgot-password-link" to="/forgot-password">Forgot password?</Link></div>
+            </>}
 
             {error && <NotificationMessage kind="error" message={error} onDismiss={() => setError("")} />}
             {unverifiedEmail && <div className="login-password-recovery">
@@ -149,8 +200,8 @@ function LoginPage() {
             </div>}
             {success && <NotificationMessage kind="success" message={success} onDismiss={() => setSuccess("")} />}
 
-            <button className="login-submit" type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
-              <span role="status" aria-live="polite">{isSubmitting ? "Signing in..." : "Sign in"}</span>
+            <button className="login-submit" type="submit" disabled={isSubmitting || isResending} aria-busy={isSubmitting}>
+              <span role="status" aria-live="polite">{isSubmitting ? (challenge ? "Verifying..." : "Signing in...") : (challenge ? "Verify code" : "Sign in")}</span>
               {isSubmitting && <span className="login-spinner" aria-hidden="true" />}
               {!isSubmitting && <span aria-hidden="true">→</span>}
             </button>

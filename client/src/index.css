@@ -1636,7 +1636,11 @@ a {
 .workspace-sidebar {
   min-height: 100vh;
   border-right: 1px solid var(--primary-hover);
-  background: var(--primary);
+  background-color: var(--primary);
+  background-image: linear-gradient(180deg, rgb(112 0 0 / 88%), rgb(66 0 0 / 80%)), url("./assets/evsu-campus-960.webp");
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
 }
 .workspace-sidebar .sidebar-brand,
 .workspace-sidebar .sidebar-link {

@@ -14,6 +14,18 @@ async function withFetch(handler, run) {
 }
 const reply = (status, body) => ({ ok: status < 400, json: async () => body });
 
+test('sign-in code requests and verification use the existing backend contract', async () => {
+  await withFetch(() => reply(200, { success: true, data: { challenge_token: 'challenge', expires_in_minutes: 10 } }), async requests => {
+    const result = await auth.requestLoginCode({ email: 'student@evsu.edu.ph', password: 'password123' });
+    assert.equal(result.data.challenge_token, 'challenge');
+    await auth.verifyLoginCode('challenge', '123456');
+    assert.match(requests[0].url, /\/api\/auth\/login\/code$/);
+    assert.deepEqual(requests[0].body, { email: 'student@evsu.edu.ph', password: 'password123' });
+    assert.match(requests[1].url, /\/api\/auth\/login\/verify-code$/);
+    assert.deepEqual(requests[1].body, { challenge_token: 'challenge', code: '123456' });
+  });
+});
+
 test('verifyEmail and resendVerification post to the auth endpoints', async () => {
   await withFetch(() => reply(200, { success: true, message: 'ok' }), async requests => {
     await auth.verifyEmail('a'.repeat(64));

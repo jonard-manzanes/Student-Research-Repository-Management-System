@@ -1,5 +1,15 @@
 # Research Repository Frontend
 
+## Sign-in verification switch
+
+Set `SEND_SIGN_IN_VERIFICATION` in `src/config/auth.ts` to `true` (default)
+to email a six-digit sign-in code, or `false` to sign in with email and
+password only. There is no UI toggle. Restart the dev server after changing
+the setting; rebuild and redeploy the production web app to apply it there.
+The code flow uses `/api/auth/login/code` and `/api/auth/login/verify-code`,
+including resend and change-account actions. Account email verification and
+password-reset verification still follow backend rules.
+
 `/forgot-password` is linked beside the login password label. It validates the university email locally, calls `POST /api/auth/forgot-password`, and then shows a neutral "Check your email" confirmation (it never reveals whether the account exists). The emailed link opens `/reset-password?token=…`, where the user enters and confirms a new password (8–72 bytes, show/hide toggle) which is sent to `POST /api/auth/reset-password`. Malformed links show an invalid-link screen; expired or used links show the backend error with a link to request a new one; success links to sign in. Registration now creates an unverified account: the sign-up success message tells the student to check their EVSU email. The emailed link opens `/verify-email?token=…`, which verifies automatically (one request per token, safe under StrictMode) and links to sign in; failed or expired links show the error and a form to send a new link (`POST /api/auth/resend-verification`). Signing in to an unverified account shows the backend message plus a "Resend verification email" button. These pages share `components/AccountRecoveryLayout.tsx` (campus background, EVSU branding, login form styling).
 
 Sign-up shares the login page's campus background, 48% maroon / 52% white desktop panels, EVSU seal and white card styling through `login-page.css`. Below 900px, both use a compact 76px logo banner with a 44px seal and a stacked form. Registration retains all account/academic fields, validation and API behavior. Its footer stays in normal flow so it cannot overlap the longer registration form.
@@ -92,4 +102,6 @@ The admin verification dialog is capped at 500px with compact spacing, left-alig
 ## Profile account editing
 
 Student, adviser and department head profiles provide Edit information and Change password dialogs using `PATCH /api/auth/me` and `PATCH /api/auth/me/password`. Users may edit first and last names; students may also view, edit or clear Student ID (`student_number`). Saved account details update the browser session immediately. Password changes use one new-password field with an optional visibility toggle and the existing 8–72 UTF-8 byte validation. Email and account role remain read-only. These features use the existing backend endpoints and Student ID migration.
+
+The shared web workspace sidebar uses the existing EVSU campus photo beneath a dark maroon overlay. This applies to student, adviser, department head and administrator navigation, including the responsive menu.
 
