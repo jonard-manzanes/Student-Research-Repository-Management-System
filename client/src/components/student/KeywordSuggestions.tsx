@@ -8,10 +8,11 @@ type Props = KeywordSuggestionInput & {
   children?: ReactNode;
   suggest?: typeof suggestManuscriptKeywords;
   inputId?: string;
+  required?: boolean;
   onApply: (keywords: string[]) => void;
   onNotice: (notice: { kind: 'success' | 'error'; message: string }) => void;
 };
-export function KeywordSuggestions({ token, keywords, disabled, children, onApply, onNotice, suggest = suggestManuscriptKeywords, inputId = 'keyword-input', ...input }: Props) {
+export function KeywordSuggestions({ token, keywords, disabled, children, onApply, onNotice, suggest = suggestManuscriptKeywords, inputId = 'keyword-input', required = false, ...input }: Props) {
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const request = useRef<AbortController | null>(null);
@@ -32,7 +33,7 @@ export function KeywordSuggestions({ token, keywords, disabled, children, onAppl
   const applied = (word: string) => keywords.some(value => value.toLowerCase() === word.toLowerCase());
   return <div className="keyword-suggestions" aria-busy={loading}>
     <div className="submit-label-row ai-suggestion-label-row flex items-center justify-between">
-      <label htmlFor={inputId}>Keywords</label>
+      <label htmlFor={inputId}>Keywords{required && <span className="required-mark"> *</span>}</label>
       <Button type="button" size="sm" variant="secondary" className="ai-suggestion-button" disabled={disabled || loading || !token || (!input.pdf && !input.manuscriptId)} onClick={() => void generate()}>{loading ? 'Suggesting…' : 'Suggest Keywords'}</Button>
     </div>
     {children}

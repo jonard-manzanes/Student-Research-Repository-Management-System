@@ -25,7 +25,7 @@ type Author = {
 };
 
 type FormErrors = Partial<
-  Record<"pdf" | "title" | "authors" | "adviser" | "options", string>
+  Record<"pdf" | "title" | "abstract" | "keywords" | "authors" | "adviser" | "options", string>
 >;
 
 type Notice = {
@@ -237,6 +237,7 @@ export default function Submit_Manuscript() {
       return;
     }
     setKeywords((current) => mergeResearchKeywords(current, [value]));
+    setErrors(current => ({ ...current, keywords: undefined }));
     setKeywordInput("");
   }
 
@@ -244,6 +245,8 @@ export default function Submit_Manuscript() {
     const nextErrors: FormErrors = {};
     if (!file && !savedFileName) nextErrors.pdf = "Please attach the manuscript PDF.";
     if (!title.trim()) nextErrors.title = "Enter a title for your manuscript.";
+    if (!abstractText.trim()) nextErrors.abstract = "Enter the manuscript abstract before submitting.";
+    if (!keywords.some(keyword => keyword.trim())) nextErrors.keywords = "Add at least one keyword before submitting.";
     if (authors.length === 0 || authors.some((author) => !author.userId)) {
       nextErrors.authors = "Select at least one author for the manuscript.";
     }
@@ -380,12 +383,14 @@ export default function Submit_Manuscript() {
       {(optionsError || !token) && <ErrorState title="Submission unavailable" description={optionsError || "Your session is no longer active. Please sign in again."} />}
 
       <form onSubmit={handleSubmit} noValidate>
-        <fieldset className="submit-form" disabled={isLoadingOptions || Boolean(optionsError) || !token}>
+        <fieldset className="submit-form" aria-label="Manuscript submission" aria-busy={isLoadingOptions || isSaving || isSubmitting} disabled={isLoadingOptions || Boolean(optionsError) || !token}>
+        {isLoadingOptions && <p className="submit-loading" role="status">Loading your draft and academic information…</p>}
         <Card className="submit-form-panel">
         <section className="submit-form-section" aria-labelledby="submit-pdf-heading">
           <div className="submit-section-heading">
-            <h2 id="submit-pdf-heading">Manuscript PDF <span className="required-mark">*</span></h2>
-            <p>PDF only, up to 50 MB.</p>
+            <span className="submit-section-number" aria-hidden="true">01</span>
+            <div><h2 id="submit-pdf-heading">Upload manuscript <span className="required-mark">*</span></h2>
+            <p id="manuscript-pdf-hint">PDF only · Maximum 50 MB. We’ll try to fill in the title and abstract for you.</p></div>
           </div>
 
           {savedFileName && !file && <p className="submit-field-hint">Saved PDF: {savedFileName}. This file will be retained unless you attach a replacement.</p>}
@@ -445,12 +450,13 @@ export default function Submit_Manuscript() {
               onDragLeave={() => setIsDragging(false)}
               onDrop={handleDrop}
             >
-              <strong>Drag and drop your manuscript PDF here</strong>
-              <p>or</p>
+              <strong>{savedFileName ? "Replace the saved PDF" : "Choose your manuscript PDF"}</strong>
+              <p>Drag and drop a file here, or browse your device.</p>
               <Button
                 type="button"
                 variant="secondary"
                 size="sm"
+                aria-describedby={`manuscript-pdf-hint${errors.pdf ? " manuscript-pdf-error" : ""}`}
                 onClick={() => fileInputRef.current?.click()}
               >
                 Choose PDF
@@ -461,6 +467,9 @@ export default function Submit_Manuscript() {
                 type="file"
                 accept="application/pdf,.pdf"
                 aria-label="Choose manuscript PDF"
+                aria-required="true"
+                aria-invalid={Boolean(errors.pdf)}
+                aria-describedby={`manuscript-pdf-hint${errors.pdf ? " manuscript-pdf-error" : ""}`}
                 tabIndex={-1}
                 onChange={handleFileChange}
               />
@@ -469,12 +478,14 @@ export default function Submit_Manuscript() {
           {(file && (isExtracting || extractionMessage)) && <p className="submit-field-hint" role="status" aria-live="polite" aria-busy={isExtracting}>
             {isExtracting ? 'Extracting research title and original abstract from PDF…' : extractionMessage}
           </p>}
-          {errors.pdf && <p className="submit-field-error" role="alert">{errors.pdf}</p>}
+          {errors.pdf && <p id="manuscript-pdf-error" className="submit-field-error" role="alert">{errors.pdf}</p>}
         </section>
 
         <section className="submit-form-section" aria-labelledby="submit-information-heading">
           <div className="submit-section-heading">
-            <h2 id="submit-information-heading">Manuscript Information</h2>
+            <span className="submit-section-number" aria-hidden="true">02</span>
+            <div><h2 id="submit-information-heading">Research details</h2>
+            <p>Review extracted text for accuracy. You can edit these fields before saving.</p></div>
           </div>
 
           <div className="submit-fields-grid">
@@ -486,12 +497,37 @@ export default function Submit_Manuscript() {
                 value={title}
                 placeholder="Enter the full title of your research"
                 aria-invalid={Boolean(errors.title)}
+                aria-required="true"
                 aria-describedby={errors.title ? "manuscript-title-error" : undefined}
                 onChange={(event) => { metadataEdited.current.title = true; updateField("title", event.target.value); }}
               />
-              {errors.title && <p id="manuscript-title-error" className="submit-field-error">{errors.title}</p>}
+              {errors.title && <p id="manuscript-title-error" className="submit-field-error" role="alert">{errors.title}</p>}
             </div>
 
+            <div className="submit-field submit-field-full">
+              <label htmlFor="manuscript-abstract">Abstract <span className="required-mark">*</span></label>
+              <textarea
+                id="manuscript-abstract"
+                value={abstractText}
+                rows={5}
+                aria-required="true"
+                aria-invalid={Boolean(errors.abstract)}
+                aria-describedby={`manuscript-abstract-hint${errors.abstract ? " manuscript-abstract-error" : ""}`}
+                placeholder="Upload a PDF to extract its original abstract, or enter it manually."
+                onChange={(event) => { metadataEdited.current.abstract = true; setAbstractText(event.target.value); setErrors(current => ({ ...current, abstract: undefined })); }}
+              />
+              <span id="manuscript-abstract-hint" className="submit-field-hint">Required for submission. Use the original abstract from your PDF and review it for accuracy.</span>
+              {errors.abstract && <p id="manuscript-abstract-error" className="submit-field-error" role="alert">{errors.abstract}</p>}
+            </div>
+          </div>
+        </section>
+        <section className="submit-form-section" aria-labelledby="submit-authors-heading">
+          <div className="submit-section-heading">
+            <span className="submit-section-number" aria-hidden="true">03</span>
+            <div><h2 id="submit-authors-heading">Authors &amp; academic information</h2>
+            <p>Add co-authors and check your assigned adviser and program.</p></div>
+          </div>
+          <div className="submit-fields-grid">
             <div className="submit-field submit-field-full submit-authors-field">
               <div className="submit-label-row">
                 <span className="submit-academic-label">Authors <span className="required-mark">*</span></span>
@@ -507,6 +543,8 @@ export default function Submit_Manuscript() {
                       id={`author-${author.id}`}
                       value={author.userId}
                       aria-invalid={Boolean(errors.authors && !author.userId)}
+                      aria-required="true"
+                      aria-describedby={errors.authors ? "manuscript-authors-error" : undefined}
                       disabled={isLoadingOptions || !submissionOptions}
                       onChange={(event) => updateAuthor(author.id, event.target.value)}
                     >
@@ -547,7 +585,7 @@ export default function Submit_Manuscript() {
                   </div>
                 ))}
               </div>
-              {errors.authors && <p className="submit-field-error">{errors.authors}</p>}
+              {errors.authors && <p id="manuscript-authors-error" className="submit-field-error" role="alert">{errors.authors}</p>}
               <Button
                 type="button"
                 variant="quiet"
@@ -569,12 +607,13 @@ export default function Submit_Manuscript() {
                   value={assignmentStatus?.assignment?.adviser_name || (assignmentStatus?.status === 'pending' ? 'Awaiting adviser approval.' : 'No research adviser assigned.')}
                   readOnly
                   aria-invalid={Boolean(errors.adviser)}
+                  aria-describedby={errors.adviser ? "manuscript-adviser-error" : undefined}
                 />
                 {!assignmentStatus?.assignment && assignmentStatus?.status !== 'pending' && <Button type="button" variant="quiet" size="sm" onClick={() => setJoinOpen(true)}>Join Adviser</Button>}
                 </div>
                 {adviserResource.error && <p className="submit-field-error">{adviserResource.error}</p>}
                 {assignmentStatus?.assignment && !canSubmitAssignment && <p className="submit-field-hint">Contact your Department Head to resolve this assignment.</p>}
-                {errors.adviser && <p className="submit-field-error">{errors.adviser}</p>}
+                {errors.adviser && <p id="manuscript-adviser-error" className="submit-field-error" role="alert">{errors.adviser}</p>}
               </div>
               <div className="submit-field">
                 <span className="submit-academic-label">Program</span>
@@ -592,16 +631,19 @@ export default function Submit_Manuscript() {
 
         <section className="submit-form-section" aria-labelledby="submit-research-heading">
           <div className="submit-section-heading">
-            <h2 id="submit-research-heading">Research Details</h2>
+            <span className="submit-section-number" aria-hidden="true">04</span>
+            <div><h2 id="submit-research-heading">Discovery &amp; classification</h2>
+            <p>Add at least one keyword to help readers find your research.</p></div>
           </div>
 
           <div className="submit-fields-grid">
             <div className="submit-keyword-row submit-field-full">
             <div className="submit-field">
-              <KeywordSuggestions key={`${keywordContext}:${title}:${abstractText}`} token={token} title={title} abstract={abstractText} pdf={file ?? undefined} manuscriptId={savedFileName ? draftId ?? undefined : undefined}
+              <KeywordSuggestions required key={`${keywordContext}:${title}:${abstractText}`} token={token} title={title} abstract={abstractText} pdf={file ?? undefined} manuscriptId={savedFileName ? draftId ?? undefined : undefined}
                 keywords={keywords} disabled={isSaving || isSubmitting || isLoadingOptions || submitted}
                 onNotice={setNotice} onApply={values => {
                   setKeywords(current => mergeResearchKeywords(current, values));
+                  setErrors(current => ({ ...current, keywords: undefined }));
                   setNotice({ kind: 'success', message: 'Keywords applied. You can remove or replace them before saving.' });
                 }}>
               <div className="keyword-entry">
@@ -609,7 +651,10 @@ export default function Submit_Manuscript() {
                   id="keyword-input"
                   type="text"
                   value={keywordInput}
-                  placeholder="Enter a keyword..."
+                  placeholder="e.g. Digital preservation"
+                  aria-required={keywords.length === 0}
+                  aria-invalid={Boolean(errors.keywords)}
+                  aria-describedby={`manuscript-keywords-hint${errors.keywords ? " manuscript-keywords-error" : ""}`}
                   onChange={(event) => setKeywordInput(event.target.value)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
@@ -618,6 +663,7 @@ export default function Submit_Manuscript() {
                     }
                   }}
                 />
+                <Button type="button" variant="secondary" size="sm" disabled={!keywordInput.trim()} onClick={addKeyword}>Add keyword</Button>
               </div>
               {keywords.length > 0 && (
                 <div className="keyword-list" aria-label="Added keywords">
@@ -635,7 +681,8 @@ export default function Submit_Manuscript() {
                   ))}
                 </div>
               )}
-              <span className="submit-field-hint">Press Enter to add a keyword.</span>
+              <span id="manuscript-keywords-hint" className="submit-field-hint">Add one keyword at a time using Enter or Add keyword.</span>
+              {errors.keywords && <p id="manuscript-keywords-error" className="submit-field-error" role="alert">{errors.keywords}</p>}
               </KeywordSuggestions>
             </div>
 
@@ -649,23 +696,12 @@ export default function Submit_Manuscript() {
               />
             </div>
             </div>
-
-            <div className="submit-field submit-field-full">
-              <label htmlFor="manuscript-abstract">Abstract <span className="optional-mark">Optional</span></label>
-              <textarea
-                id="manuscript-abstract"
-                value={abstractText}
-                rows={4}
-                placeholder="Upload a PDF to extract its original abstract, or enter it manually."
-                onChange={(event) => { metadataEdited.current.abstract = true; setAbstractText(event.target.value); }}
-              />
-              <span className="submit-field-hint">Original abstract from your PDF. Review and edit it before saving.</span>
-            </div>
           </div>
         </section>
 
         <div className="submit-actions">
-          <p>Save as Draft keeps your progress. Submitting sends the manuscript to your adviser.</p>
+          <div className="submit-action-guidance"><strong>Ready for adviser review?</strong>
+          <p>Save a draft to continue later, or submit when your manuscript is ready.</p></div>
           <div>
             <Button
               type="button"

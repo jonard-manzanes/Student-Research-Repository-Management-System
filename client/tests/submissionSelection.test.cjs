@@ -73,6 +73,29 @@ test('Author 1 uses authenticated identity and is read-only; coauthors cannot du
     assert.deepEqual(state[3].map(author => author.userId), ['17', '18']);
   });
 });
+
+test('submission requires a nonblank abstract and at least one added keyword', () => {
+  withPage(options, (render, state) => {
+    state[0] = 'manuscript.pdf';
+    state[5] = 'Research title';
+    state[10] = '   ';
+    const submit = () => find(render(), element => element.type === 'form').props.onSubmit({ preventDefault() {} });
+    submit();
+    assert.match(state[13].abstract, /abstract/);
+    assert.match(state[13].keywords, /keyword/);
+    assert.equal(find(render(), element => element.props.title === 'Submit Manuscript?').props.open, false);
+    find(render(), element => element.props.id === 'manuscript-abstract').props.onChange({ target: { value: 'Original research abstract.' } });
+    submit();
+    assert.equal(state[13].abstract, undefined);
+    assert.match(state[13].keywords, /keyword/);
+    state[9] = 'Digital preservation';
+    find(render(), element => element.props.children === 'Add keyword').props.onClick();
+    assert.equal(state[13].keywords, undefined);
+    submit();
+    assert.deepEqual(state[13], {});
+    assert.equal(find(render(), element => element.props.title === 'Submit Manuscript?').props.open, true);
+  });
+});
 test('academic assignments and the approved adviser are read-only, including different programs in one department', () => {
   withPage(options, render => {
     const tree = render();

@@ -1,5 +1,18 @@
 # Research Repository Frontend
 
+## Submit Manuscript form
+
+The student submission form uses four numbered sections: PDF upload, research
+title and abstract, authors and academic information, and discovery keywords
+with academic year. Required submission fields use asterisks; submission requires
+a nonempty abstract and at least one added keyword. Incomplete work can still
+be saved as a draft. The existing
+draft saving, PDF extraction, adviser assignment, duplicate checks, and API
+payloads are preserved. A visible Add keyword button complements Enter for
+touch users. Scoped styles in `pages/student/submit-manuscript.css` provide
+consistent controls, keyboard focus, responsive field stacking, and larger
+mobile controls. Form errors and instructions are associated with their fields.
+
 ## Sign-in verification switch
 
 Set `SEND_SIGN_IN_VERIFICATION` in `src/config/auth.ts` to `true` (default)
