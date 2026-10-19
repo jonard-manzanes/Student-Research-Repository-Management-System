@@ -1978,6 +1978,30 @@ a {
   font-size: 13px;
 }
 
+/* Signed-in header: EVSU maroon bar with gold workspace title and white identity text. */
+.workspace-header {
+  border-bottom: 2px solid var(--accent);
+  background: var(--primary);
+}
+
+.workspace-header .workspace-role {
+  color: var(--accent);
+}
+
+.workspace-header .profile-name {
+  color: var(--on-primary);
+}
+
+.workspace-header .profile-email {
+  color: rgb(255 255 255 / 80%);
+}
+
+.workspace-header .profile-avatar {
+  border-color: var(--accent);
+  color: var(--primary);
+  background: var(--accent-soft);
+}
+
 .login-intro {
   display: flex;
   min-height: 100vh;

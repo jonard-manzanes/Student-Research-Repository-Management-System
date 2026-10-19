@@ -15,6 +15,11 @@
 .student-notification-center .head-notification-actions { margin: 0; }
 .notification-metadata .button { position: relative; z-index: 1; }
 .student-notification-center .notification-unread { border-left: 2px solid var(--primary); padding-left: 6px; }
+/* Keep unread rows compact: "Mark as read" is a small text action directly under the timestamp. */
+.student-notification-center .notification-metadata { flex-direction: column; align-items: flex-end; gap: 2px; }
+.student-notification-center .notification-metadata .button { min-height: 0; padding: 0 2px; border: 0; background: transparent; color: var(--primary); font-size: 11px; line-height: 1.35; }
+.student-notification-center .notification-metadata .button:hover:not(:disabled) { text-decoration: underline; }
+.student-notification-center .notification-metadata .head-notification-actions { display: inline-flex; margin: 0; }
 .notification-unread-dot { display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--primary); vertical-align: middle; }
 .notification-row-link { color: inherit; text-decoration: none; }
 .notification-row-link::after { content: ""; position: absolute; inset: 0; border-radius: 4px; }
@@ -29,6 +34,7 @@
   .student-notification-center .student-notification-item { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .notification-metadata { max-width: none; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
   .notification-timestamp { text-align: left; }
+  .student-notification-center .notification-metadata { align-items: flex-start; }
   .notification-filters { flex-wrap: wrap; gap: 3px; }
   .notification-filters .student-filter-button { min-height: 36px; padding: 3px 7px; font-size: 11px; }
 }
