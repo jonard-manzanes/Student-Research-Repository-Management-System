@@ -43,17 +43,22 @@ export function AdviserJoinForm({ onJoined }: { onJoined?: (status: StudentAdvis
   </div>;
 }
 export function StudentAdviserDetails({ data, onJoined }: { data: StudentAdviserStatus; onJoined?: (status: StudentAdviserStatus) => void }) {
-  if (data.status === 'assigned' && data.assignment) return <>
+  if (data.status === 'assigned' && data.assignment) {
+    const isActive = Boolean(data.assignment.adviser_active) && data.assignment.adviser_online === true;
+    return <>
     <div className="student-adviser-heading">
-      <p className="student-adviser-name">
-        {Boolean(data.assignment.adviser_active) && data.assignment.adviser_online === true && <span className="adviser-active-dot" role="img" aria-label="Adviser is online" title="Online" />}
-        <strong>{data.assignment.adviser_name}</strong>
-      </p>
+      <p className="student-adviser-name"><strong>{data.assignment.adviser_name}</strong></p>
       <span className="status-badge status-approved">Assigned</span>
     </div>
-    <p className="submit-field-hint">{data.assignment.department_name}</p>
+    <p className="student-adviser-meta">
+      <span className={'adviser-presence' + (isActive ? ' adviser-presence-active' : '')}>
+        <span className="adviser-active-dot" aria-hidden="true" />{isActive ? 'Active' : 'Inactive'}
+      </span>
+      {data.assignment.department_name && <span>{data.assignment.department_name}</span>}
+    </p>
     {!data.canSubmit && <p className="submit-field-error">This assignment is unavailable for submission. Contact your Department Head.</p>}
   </>;
+  }
   if (data.status === 'pending' && data.request) return <>
     <p><strong>{data.request.adviser_name}</strong> <span className="status-badge status-in-review">Pending Approval</span></p>
     <p className="submit-field-hint">{data.request.department_name} · Requested {formatManuscriptDate(data.request.created_at)}</p>
@@ -101,7 +106,7 @@ export function StudentAdviserAction() {
   const labels = data ? adviserActionLabels[data.status] : { button: error ? 'Adviser' : 'Loading adviser…', title: 'Adviser' };
   return <>
     <Button type="button" variant="secondary" aria-haspopup="dialog" disabled={!data && !error} onClick={() => setOpen(true)}>{labels.button}</Button>
-    <Modal title={labels.title} open={open} onClose={() => setOpen(false)}>
+    <Modal title={labels.title} open={open} onClose={() => setOpen(false)} className="student-adviser-dialog">
       <div className="assignment-panel student-adviser-modal">
         {error ? <><p className="submit-field-error" role="alert">{error}</p><Button type="button" variant="quiet" onClick={refresh}>Try again</Button></>
           : data && <StudentAdviserDetails data={data} onJoined={refresh} />}
