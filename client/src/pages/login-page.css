@@ -141,6 +141,9 @@
 .login-password-recovery { margin-top: 6px; text-align: right; }
 .login-page.login-campus .login-password-recovery + .login-submit { margin-top: 8px; }
 .forgot-password-page .forgot-password-link:focus-visible { outline: 2px solid #F2B705; outline-offset: 3px; }
+.forgot-password-page .reset-password-action { justify-content: center; text-decoration: none; }
+.forgot-password-page .login-form .password-field + label { margin-top: 12px; }
+.forgot-password-error a { color: #800000; }
 @media (max-width: 899px) {
   .login-page.login-campus { display: flex; flex-direction: column; }
   .login-page.login-campus .login-intro {

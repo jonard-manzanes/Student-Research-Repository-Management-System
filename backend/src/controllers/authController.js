@@ -4,7 +4,12 @@ const userModel = require("../models/userModel");
 const {
   validateRegistration,
   validateLogin,
+  validateForgotPassword,
+  validateResetPassword,
+  validateVerifyEmail,
 } = require("../utils/authValidation");
+const passwordReset = require("../services/passwordResetService");
+const emailVerification = require("../services/emailVerificationService");
 
 const academicProfile = require("../services/academicProfileService");
 const SALT_ROUNDS = 12;
@@ -76,10 +81,16 @@ async function register(req, res) {
       programId: input.program_id,
     });
     const user = await userModel.findSafeById(id);
+    try {
+      await emailVerification.issue(user);
+    } catch (error) {
+      // The account exists; the student can still request a new link from sign-in.
+      console.error("Verification link creation failed:", error.code || error.message);
+    }
 
     return res.status(201).json({
       success: true,
-      message: "Registration successful",
+      message: "Account created. Check your EVSU email for a link to verify your account before signing in.",
       data: { user: toSafeUser(user) },
     });
   } catch (error) {
@@ -117,6 +128,14 @@ async function login(req, res) {
       });
     }
 
+    if (!user.email_verified_at) {
+      return res.status(403).json({
+        success: false,
+        code: "EMAIL_NOT_VERIFIED",
+        message: "Verify your email before signing in. Check your inbox for the verification link.",
+      });
+    }
+
     const token = issueToken(user);
     return res.json({
       success: true,
@@ -148,10 +167,78 @@ async function currentUser(req, res) {
   }
 }
 
+async function forgotPassword(req, res) {
+  const input = req.body && typeof req.body === "object" ? req.body : {};
+  const validationError = validateForgotPassword(input);
+  if (validationError) {
+    return res.status(400).json({ success: false, message: validationError });
+  }
+
+  try {
+    await passwordReset.requestReset(input.email.trim().toLowerCase());
+    return res.json({
+      success: true,
+      message: "If an account exists for that email, a password reset link has been sent.",
+    });
+  } catch (error) {
+    return respondWithServerError(res, error, "Password reset request failed");
+  }
+}
+
+async function resetPassword(req, res) {
+  const input = req.body && typeof req.body === "object" ? req.body : {};
+  const validationError = validateResetPassword(input);
+  if (validationError) {
+    return res.status(400).json({ success: false, message: validationError });
+  }
+
+  try {
+    await passwordReset.resetPassword(input.token, input.password);
+    return res.json({ success: true, message: "Your password has been reset. You can now sign in." });
+  } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
+    return respondWithServerError(res, error, "Password reset failed");
+  }
+}
+
+async function verifyEmail(req, res) {
+  const input = req.body && typeof req.body === "object" ? req.body : {};
+  const validationError = validateVerifyEmail(input);
+  if (validationError) {
+    return res.status(400).json({ success: false, message: validationError });
+  }
+
+  try {
+    await emailVerification.verify(input.token);
+    return res.json({ success: true, message: "Your email has been verified. You can now sign in." });
+  } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
+    return respondWithServerError(res, error, "Email verification failed");
+  }
+}
+
+async function resendVerification(req, res) {
+  const input = req.body && typeof req.body === "object" ? req.body : {};
+  const validationError = validateForgotPassword(input);
+  if (validationError) {
+    return res.status(400).json({ success: false, message: validationError });
+  }
+
+  try {
+    await emailVerification.resend(input.email.trim().toLowerCase());
+    return res.json({
+      success: true,
+      message: "If that account still needs verification, a new verification link has been sent.",
+    });
+  } catch (error) {
+    return respondWithServerError(res, error, "Verification resend failed");
+  }
+}
+
 async function academicOptions(req, res, next) {
   try { res.json({ success: true, data: await academicProfile.options() }); } catch (error) { next(error); }
 }
 async function updateAcademicProfile(req, res, next) {
   try { await academicProfile.update(req.user.id, req.body || {}); res.json({ success: true, message: "Academic information updated." }); } catch (error) { next(error); }
 }
-module.exports = { register, login, currentUser, academicOptions, updateAcademicProfile };
+module.exports = { register, login, forgotPassword, resetPassword, verifyEmail, resendVerification, currentUser, academicOptions, updateAcademicProfile };

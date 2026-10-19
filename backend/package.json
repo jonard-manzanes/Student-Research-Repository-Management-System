@@ -12,6 +12,8 @@
     "migrate:analytics": "node scripts/migrateAnalytics.js",
     "migrate:profile-photos": "node scripts/migrateProfilePhotos.js",
     "migrate:presence": "node scripts/migratePresence.js",
+    "migrate:password-resets": "node scripts/migratePasswordResets.js",
+    "migrate:email-verification": "node scripts/migrateEmailVerification.js",
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "seed:users": "node scripts/seedUsers.js",
@@ -33,6 +35,7 @@
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.0.0",
     "mysql2": "^3.24.5",
+    "nodemailer": "^6.10.1",
     "pdfjs-dist": "^6.4.299",
     "pdfkit": "^0.20.2",
     "qrcode": "^1.5.4"

@@ -1,0 +1,56 @@
+const db = require("../db/database");
+const userModel = require("../models/userModel");
+const verificationModel = require("../models/emailVerificationModel");
+const emailService = require("./emailService");
+const { newToken, hashToken, appLink, escapeHtml } = require("../utils/authTokens");
+
+const TOKEN_TTL_MINUTES = 24 * 60;
+const MAX_REQUESTS_PER_WINDOW = 3;
+const REQUEST_WINDOW_MINUTES = 15;
+
+async function deliver(user, link) {
+  const name = user.first_name || "there";
+  await emailService.sendOrLog({
+    to: user.email,
+    subject: "Verify your EVSU Research Repository account",
+    text: `Hi ${name},\n\nWelcome to the EVSU Research Repository. Confirm your email address within 24 hours to activate your account:\n\n${link}\n\nIf you did not create this account, you can ignore this email.`,
+    html: `<p>Hi ${escapeHtml(name)},</p><p>Welcome to the EVSU Research Repository. Confirm your email address within 24 hours to activate your account:</p><p><a href="${escapeHtml(link)}">Verify my email</a></p><p>If you did not create this account, you can ignore this email.</p>`,
+  }, `Email verification link for user ${user.id}: ${link}`);
+}
+
+/** Creates a fresh link and emails it after the caller responds; failures are only logged. */
+async function issue(user) {
+  const token = newToken();
+  const link = appLink("/verify-email", token);
+  await verificationModel.create({ userId: user.id, tokenHash: hashToken(token), ttlMinutes: TOKEN_TTL_MINUTES });
+  deliver(user, link).catch(error => console.error("Verification email failed:", error.code || error.message));
+}
+
+// Always resolves without revealing whether the email belongs to an unverified account.
+async function resend(email) {
+  const user = await userModel.findByEmail(email);
+  if (!user || user.email_verified_at || !Boolean(Number(user.is_active))) return;
+  if (await verificationModel.countRecent(user.id, REQUEST_WINDOW_MINUTES) >= MAX_REQUESTS_PER_WINDOW) return;
+  await issue(user);
+}
+
+async function verify(token) {
+  const connection = await db.getConnection();
+  try {
+    await connection.beginTransaction();
+    const record = await verificationModel.findValidForUpdate(hashToken(token), connection);
+    if (!record) {
+      await connection.rollback();
+      throw Object.assign(new Error("This verification link is invalid or has expired. Request a new one."), { statusCode: 400 });
+    }
+    await verificationModel.consumeAndVerify({ tokenId: record.id, userId: record.user_id }, connection);
+    await connection.commit();
+  } catch (error) {
+    if (!error.statusCode) await connection.rollback().catch(() => {});
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+module.exports = { issue, resend, verify, TOKEN_TTL_MINUTES };

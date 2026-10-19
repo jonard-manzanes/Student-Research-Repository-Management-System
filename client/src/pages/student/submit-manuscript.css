@@ -49,11 +49,17 @@
 .submit-page .submit-academic-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 20px;
-  border: 1px solid var(--line); border-radius: 4px; padding: 10px 14px; background: var(--surface-subtle);
+  border-radius: 4px; padding: 10px 14px; background: var(--surface-subtle);
 }
 .submit-page .submit-academic-row > .submit-field { grid-column: auto; min-width: 0; }
 .submit-page .submit-academic-row > .submit-field:nth-child(2) { grid-column: auto; }
 .submit-page .submit-academic-row .submit-field { gap: 2px; }
+/* Keywords and academic year share one row; the year stays compact beside the wider keyword field. */
+.submit-page .submit-keyword-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: 14px 16px; align-items: start; }
+.submit-page .submit-keyword-row > .submit-field { min-width: 0; gap: 6px; }
+/* Match the 30px Keywords label row (label + Suggest button) so both inputs share one baseline. */
+.submit-page .submit-keyword-row > .submit-field > label { display: flex; align-items: center; min-height: 30px; }
+@media (max-width: 767px) { .submit-page .submit-keyword-row { grid-template-columns: minmax(0, 1fr); } }
 .submit-page .submit-academic-value { min-height: 0; font-size: 13px; line-height: 1.5; }
 .submit-page .submit-adviser-control input {
   min-height: 0; border: 0; padding: 0; background: transparent; box-shadow: none; font-size: 13px; line-height: 1.5;

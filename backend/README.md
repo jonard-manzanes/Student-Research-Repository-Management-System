@@ -168,6 +168,10 @@ Run `npm install` in `backend/`. Copy `.env.example` to `.env` and configure:
 | ADVISER_CODE_SECRET | Optional stable secret for AES-GCM join-code encryption; falls back to JWT_SECRET. Keep it private and stable across restarts. |
 | R2_ACCOUNT_ID, R2_ENDPOINT | R2 account identifier and S3 endpoint |
 | R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME | Private object storage credentials and bucket |
+| PUBLIC_APP_ORIGIN | Public web frontend origin; also used to build password reset (`<origin>/reset-password?token=…`) and email verification (`<origin>/verify-email?token=…`) links |
+| SMTP_HOST, SMTP_PORT, SMTP_SECURE | SMTP server for password reset and email verification emails. Port defaults to 587; SMTP_SECURE defaults to true only on port 465 |
+| SMTP_USER, SMTP_PASSWORD | Optional SMTP credentials (e.g. a Gmail app password) |
+| SMTP_FROM | Sender shown on reset and verification emails. Without SMTP_HOST and SMTP_FROM, non-production servers print the link to the console instead of emailing it; with NODE_ENV=production the failure is only logged |
 
 Use `npm run dev` for nodemon or `npm start` for the server. There is no backend build or lint script.
 
@@ -175,7 +179,7 @@ Use `npm run dev` for nodemon or `npm start` for the server. There is no backend
 
 The existing schema is recorded in `research_repository_system`. It is a SQL dump containing DROP statements: do not import it into a database containing records you want to preserve.
 
-Tables: users, departments, programs, manuscripts, manuscript_members, manuscript_versions, reviews, revision_requests, notifications, activity_logs, similarity_reports, adviser_join_codes, adviser_join_requests, student_adviser_assignments, adviser_join_rate_limits.
+Tables: users, departments, programs, manuscripts, manuscript_members, manuscript_versions, reviews, revision_requests, notifications, activity_logs, similarity_reports, adviser_join_codes, adviser_join_requests, student_adviser_assignments, adviser_join_rate_limits, password_reset_tokens, email_verification_tokens. `users.email_verified_at` records email verification.
 
 Run `npm run migrate:adviser-assignments` before starting this version. The additive, idempotent migration creates join-code, request, assignment-history and persistent rate-limit tables with foreign keys and unique generated keys for one active code per adviser, one pending request per student and one active assignment per student. It does not infer approved assignments from old manuscripts or change existing records. Students with historical manuscripts still need an explicit approval or Department Head assignment for new submissions. Manuscript academic metadata comes from the lead student's current program and department; it is not a manuscript-specific historical snapshot.
 
@@ -230,6 +234,10 @@ Submission validation: `GET /api/manuscripts/options` returns the student's `adv
 | GET | /api/test-db | Existing database connectivity check | Public |
 | POST | /api/auth/register | Register student | Public |
 | POST | /api/auth/login | Sign in | Public |
+| POST | /api/auth/forgot-password | Email a password reset link | Public |
+| POST | /api/auth/reset-password | Set a new password with a reset token | Public (reset token) |
+| POST | /api/auth/verify-email | Verify a newly registered account's email | Public (verification token) |
+| POST | /api/auth/resend-verification | Email a new verification link | Public |
 | GET | /api/auth/me | Current active user | Bearer; any existing role |
 | GET | /api/manuscripts/options | Students, departments, programs, advisers, current student | Bearer; active student |
 | GET | /api/adviser-assignments/student | Own assignment/request status | Bearer; active student |
@@ -366,9 +374,27 @@ Initial submission enters under_adviser_review. Adviser approval forwards to und
 
 ## Authentication endpoints
 
-Register JSON: department_id and program_id (required positive integer IDs, program must belong to department), first_name, last_name (nonblank, max 100 chars), valid email ending in @evsu.edu.ph (max 254 chars), password (8–72 UTF-8 bytes), optional role restricted to student. Returns 201 with success, message, data.user; 400 invalid body or non-EVSU email, 409 duplicate email, 500 server error.
+Register JSON: department_id and program_id (required positive integer IDs, program must belong to department), first_name, last_name (nonblank, max 100 chars), valid email ending in @evsu.edu.ph (max 254 chars), password (8–72 UTF-8 bytes), optional role restricted to student. Returns 201 with success, message ("Account created. Check your EVSU email for a link to verify your account before signing in."), data.user; 400 invalid body or non-EVSU email, 409 duplicate email, 500 server error. The account is created unverified and a verification link is emailed (see Email verification); if creating the link fails the account still exists and the student can resend from sign-in.
 
-Login JSON: valid email ending in @evsu.edu.ph and nonempty password. Returns success, message, data.user and data.token; 400 invalid input or non-EVSU email, 401 invalid credentials, 403 inactive account, 500 server error. Both endpoints trim email whitespace and accept the EVSU domain case-insensitively; subdomains and lookalike domains are rejected. Existing accounts with other email domains cannot log in.
+Login JSON: valid email ending in @evsu.edu.ph and nonempty password. Returns success, message, data.user and data.token; 400 invalid input or non-EVSU email, 401 invalid credentials, 403 inactive account, 403 `{ "success": false, "code": "EMAIL_NOT_VERIFIED", "message": "Verify your email before signing in. Check your inbox for the verification link." }` when the password is correct but the email is unverified, 500 server error. Both endpoints trim email whitespace and accept the EVSU domain case-insensitively; subdomains and lookalike domains are rejected. Existing accounts with other email domains cannot log in.
+
+### Password reset
+
+`POST /api/auth/forgot-password` JSON: `{ "email": "student@evsu.edu.ph" }` (valid EVSU email, max 254 chars, trimmed and lowercased). Always returns 200 `{ "success": true, "message": "If an account exists for that email, a password reset link has been sent." }` so responses never reveal whether an account exists. For an active account it retires earlier unused links, stores the SHA-256 hash of a new random 256-bit token in `password_reset_tokens` (expires in 30 minutes, single use) and emails `PUBLIC_APP_ORIGIN/reset-password?token=<64 hex>`. Unknown and inactive accounts, and accounts that already requested 3 links in the last 15 minutes, silently get no email. Email is sent after responding; delivery failures are logged. Errors: 400 missing/non-EVSU email; 500 sanitized database error or missing/invalid PUBLIC_APP_ORIGIN.
+
+`POST /api/auth/reset-password` JSON: `{ "token": "<64 lowercase hex>", "password": "newPassword123" }` (password 8–72 UTF-8 bytes). In one transaction it locks the unused, unexpired token of an active user, stores the bcrypt hash of the new password, and marks that and every other outstanding token of the user as used. Returns 200 `{ "success": true, "message": "Your password has been reset. You can now sign in." }`. Errors: 400 malformed/unknown/used/expired token (`This reset link is invalid or has expired. Request a new one.`) or invalid password; 500 sanitized database error. Existing JWTs stay valid until their normal one-hour expiry.
+
+The `password_reset_tokens` table (id, user_id → users.id ON DELETE CASCADE, unique token_hash, expires_at, used_at, created_at) is created by the additive, idempotent `npm run migrate:password-resets`, which also runs automatically at server start. A successful reset also marks an unverified email as verified, since the user proved access to the inbox.
+
+### Email verification
+
+Self-registered accounts (`POST /api/auth/register`) are created with `email_verified_at = NULL` and receive an email with `PUBLIC_APP_ORIGIN/verify-email?token=<64 hex>` (valid 24 hours, single use; only its SHA-256 hash is stored). They cannot sign in until verified. Accounts created by administrators or seed scripts, and every account that existed before this migration, are treated as verified.
+
+`POST /api/auth/verify-email` JSON: `{ "token": "<64 lowercase hex>" }`. In one transaction it locks the unused, unexpired token, sets `email_verified_at` and retires the user's other outstanding verification tokens. Returns 200 `{ "success": true, "message": "Your email has been verified. You can now sign in." }`. Errors: 400 malformed/unknown/used/expired token (`This verification link is invalid or has expired. Request a new one.`); 500 sanitized database error.
+
+`POST /api/auth/resend-verification` JSON: `{ "email": "student@evsu.edu.ph" }`. Always returns 200 `{ "success": true, "message": "If that account still needs verification, a new verification link has been sent." }`. Only active, unverified accounts get an email (older links are retired), at most 3 per 15 minutes. Errors: 400 missing/non-EVSU email; 500 sanitized database error.
+
+The `email_verified_at` column (`DATETIME NULL DEFAULT CURRENT_TIMESTAMP`, so existing rows are back-filled as verified) and the `email_verification_tokens` table (same shape as `password_reset_tokens`) are created by the additive, idempotent `npm run migrate:email-verification`, which also runs at server start.
 
 Current-user GET: no body/parameters. Returns success, message, data.user; 401 missing/invalid/inactive session or 500 server error. Safe user fields: id, first_name, last_name, email, role, is_active, created_at, updated_at.
 

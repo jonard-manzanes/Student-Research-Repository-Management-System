@@ -1,7 +1,7 @@
 import { NotificationMessage } from "../components/Notifications";
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { login as submitLogin } from "../services/authService";
+import { AuthRequestError, login as submitLogin, resendVerification } from "../services/authService";
 import { getRoleHomePath, getUserRole } from "../auth/roles";
 import { useAuth } from "../hooks/useAuth";
 import { EVSU_EMAIL_ERROR, isEvsuEmail } from "../auth/emailValidation";
@@ -20,12 +20,29 @@ function LoginPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(registrationMessage ?? "");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [unverifiedEmail, setUnverifiedEmail] = useState("");
+  const [isResending, setIsResending] = useState(false);
+
+  async function handleResend() {
+    setIsResending(true);
+    setError("");
+    try {
+      const result = await resendVerification(unverifiedEmail);
+      setUnverifiedEmail("");
+      setSuccess(result.message);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Unable to resend the verification email.");
+    } finally {
+      setIsResending(false);
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isSubmitting) return;
     setError("");
     setSuccess("");
+    setUnverifiedEmail("");
     if (!isEvsuEmail(email)) {
       setError(EVSU_EMAIL_ERROR);
       return;
@@ -50,6 +67,7 @@ function LoginPage() {
       signIn(token, user);
       navigate(getRoleHomePath(user.role), { replace: true });
     } catch (requestError) {
+      if (requestError instanceof AuthRequestError && requestError.code === "EMAIL_NOT_VERIFIED") setUnverifiedEmail(email.trim());
       setError(requestError instanceof Error ? requestError.message : "Unable to sign in.");
     } finally {
       setIsSubmitting(false);
@@ -124,6 +142,11 @@ function LoginPage() {
             <div className="login-password-recovery"><Link className="forgot-password-link" to="/forgot-password">Forgot password?</Link></div>
 
             {error && <NotificationMessage kind="error" message={error} onDismiss={() => setError("")} />}
+            {unverifiedEmail && <div className="login-password-recovery">
+              <button type="button" className="forgot-password-link" onClick={handleResend} disabled={isResending}>
+                {isResending ? "Sending verification email..." : "Resend verification email"}
+              </button>
+            </div>}
             {success && <NotificationMessage kind="success" message={success} onDismiss={() => setSuccess("")} />}
 
             <button className="login-submit" type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>

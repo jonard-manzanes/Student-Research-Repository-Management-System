@@ -4,18 +4,29 @@ import type { AuthUser, LoginInput, RegisterInput } from "../types/User";
 
 const AUTH_API_URL = API_ORIGIN + "/api/auth";
 
+/** Backend auth failure; `code` is set for errors the UI handles specially (e.g. EMAIL_NOT_VERIFIED). */
+export class AuthRequestError extends Error {
+  readonly code?: string;
+  constructor(message: string, code?: string) {
+    super(message);
+    this.name = "AuthRequestError";
+    this.code = code;
+  }
+}
+
 interface AuthResponse {
   success: boolean;
   message: string;
+  code?: string;
   data?: {
     user?: AuthUser;
     token?: string;
   };
 }
 
-async function postAuth<T extends RegisterInput | LoginInput>(
-  endpoint: "register" | "login",
-  input: T,
+async function postAuth(
+  endpoint: "register" | "login" | "forgot-password" | "reset-password" | "verify-email" | "resend-verification",
+  input: RegisterInput | LoginInput | { email: string } | { token: string; password?: string },
 ): Promise<AuthResponse> {
   let response: Response;
   try {
@@ -38,7 +49,7 @@ async function postAuth<T extends RegisterInput | LoginInput>(
   }
 
   if (!response.ok || !result.success) {
-    throw new Error(result.message || "The request could not be completed.");
+    throw new AuthRequestError(result.message || "The request could not be completed.", result.code);
   }
 
   return result;
@@ -50,6 +61,22 @@ export function register(input: RegisterInput) {
 
 export function login(input: LoginInput) {
   return postAuth("login", input);
+}
+
+export function requestPasswordReset(email: string) {
+  return postAuth("forgot-password", { email: email.trim() });
+}
+
+export function verifyEmail(token: string) {
+  return postAuth("verify-email", { token });
+}
+
+export function resendVerification(email: string) {
+  return postAuth("resend-verification", { email: email.trim() });
+}
+
+export function resetPassword(token: string, password: string) {
+  return postAuth("reset-password", { token, password });
 }
 export type AcademicOptions = Pick<import("../types/manuscript").SubmissionOptions, "departments" | "programs">;
 export async function getAcademicOptions(signal?: AbortSignal): Promise<AcademicOptions> {

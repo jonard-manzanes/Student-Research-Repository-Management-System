@@ -596,7 +596,8 @@ export default function Submit_Manuscript() {
           </div>
 
           <div className="submit-fields-grid">
-            <div className="submit-field submit-field-full">
+            <div className="submit-keyword-row submit-field-full">
+            <div className="submit-field">
               <KeywordSuggestions key={`${keywordContext}:${title}:${abstractText}`} token={token} title={title} abstract={abstractText} pdf={file ?? undefined} manuscriptId={savedFileName ? draftId ?? undefined : undefined}
                 keywords={keywords} disabled={isSaving || isSubmitting || isLoadingOptions || submitted}
                 onNotice={setNotice} onApply={values => {
@@ -617,7 +618,6 @@ export default function Submit_Manuscript() {
                     }
                   }}
                 />
-                <Button type="button" variant="secondary" size="sm" onClick={addKeyword}>Add</Button>
               </div>
               {keywords.length > 0 && (
                 <div className="keyword-list" aria-label="Added keywords">
@@ -635,8 +635,19 @@ export default function Submit_Manuscript() {
                   ))}
                 </div>
               )}
-              <span className="submit-field-hint">Press Enter or choose Add to create a keyword.</span>
+              <span className="submit-field-hint">Press Enter to add a keyword.</span>
               </KeywordSuggestions>
+            </div>
+
+            <div className="submit-field">
+              <label htmlFor="academic-year">Academic year</label>
+              <input
+                id="academic-year"
+                type="text"
+                value="2026-2027"
+                readOnly
+              />
+            </div>
             </div>
 
             <div className="submit-field submit-field-full">
@@ -649,16 +660,6 @@ export default function Submit_Manuscript() {
                 onChange={(event) => { metadataEdited.current.abstract = true; setAbstractText(event.target.value); }}
               />
               <span className="submit-field-hint">Original abstract from your PDF. Review and edit it before saving.</span>
-            </div>
-
-            <div className="submit-field">
-              <label htmlFor="academic-year">Academic year</label>
-              <input
-                id="academic-year"
-                type="text"
-                value="2026-2027"
-                readOnly
-              />
             </div>
           </div>
         </section>

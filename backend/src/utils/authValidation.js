@@ -1,5 +1,7 @@
 const EMAIL_PATTERN = /^[^\s@]+@evsu\.edu\.ph$/i;
 
+const { TOKEN_PATTERN } = require("./authTokens");
+
 function validateRegistration(input) {
   const { first_name: firstName, last_name: lastName, email, password, role } = input;
 
@@ -51,4 +53,33 @@ function validateLogin(input) {
   return null;
 }
 
-module.exports = { validateRegistration, validateLogin };
+function validateForgotPassword(input) {
+  const { email } = input;
+  if (typeof email !== "string" || !email.trim()) return "email is required";
+  if (email.trim().length > 254 || !EMAIL_PATTERN.test(email.trim())) {
+    return "Use a valid EVSU email address ending in @evsu.edu.ph";
+  }
+  return null;
+}
+
+function validateVerifyEmail(input) {
+  if (typeof input.token !== "string" || !TOKEN_PATTERN.test(input.token)) {
+    return "This verification link is invalid or has expired. Request a new one.";
+  }
+  return null;
+}
+
+function validateResetPassword(input) {
+  const { token, password } = input;
+  if (typeof token !== "string" || !TOKEN_PATTERN.test(token)) {
+    return "This reset link is invalid or has expired. Request a new one.";
+  }
+  if (typeof password !== "string") return "password is required";
+  const passwordBytes = Buffer.byteLength(password, "utf8");
+  if (passwordBytes < 8 || passwordBytes > 72) {
+    return "Password must be between 8 and 72 bytes";
+  }
+  return null;
+}
+
+module.exports = { validateRegistration, validateLogin, validateForgotPassword, validateResetPassword, validateVerifyEmail };
