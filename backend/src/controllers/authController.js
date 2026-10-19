@@ -9,6 +9,7 @@ const {
   validateVerifyEmail,
   validateVerifyLoginCode,
   validateResetPasswordCode,
+  validateChangePassword,
 } = require("../utils/authValidation");
 const passwordReset = require("../services/passwordResetService");
 const emailVerification = require("../services/emailVerificationService");
@@ -30,6 +31,7 @@ function toSafeUser(user) {
   return {
     id: user.id,
     first_name: user.first_name,
+    student_number: user.student_number ?? null,
     last_name: user.last_name,
     email: user.email,
     role: user.role,
@@ -329,4 +331,35 @@ async function academicOptions(req, res, next) {
 async function updateAcademicProfile(req, res, next) {
   try { await academicProfile.update(req.user.id, req.body || {}); res.json({ success: true, message: "Academic information updated." }); } catch (error) { next(error); }
 }
-module.exports = { register, login, requestLoginCode, verifyLoginCode, forgotPasswordCode, resetPasswordCode, forgotPassword, resetPassword, verifyEmail, resendVerification, currentUser, academicOptions, updateAcademicProfile };
+async function changePassword(req, res, next) {
+  const input = req.body || {};
+  const error = validateChangePassword(input);
+  if (error) return res.status(400).json({ success: false, message: error });
+  try {
+    const hash = await bcrypt.hash(input.password, SALT_ROUNDS);
+    if (!(await userModel.updatePassword(req.user.id, hash))) {
+      return res.status(403).json({ success: false, message: "Your account is unavailable or inactive." });
+    }
+    return res.json({ success: true, message: "Password updated." });
+  } catch (error) { return next(error); }
+}
+
+async function updateAccountInfo(req, res, next) {
+  const { first_name: firstName, last_name: lastName } = req.body || {};
+  const studentNumber = req.body?.student_number;
+  if (studentNumber !== undefined && (req.user.role !== "student" || typeof studentNumber !== "string" || studentNumber.trim().length > 50 || (studentNumber.trim() && !/^[A-Za-z0-9 -]+$/.test(studentNumber.trim())))) {
+    return res.status(400).json({ success: false, message: "Student ID must be up to 50 letters, numbers, spaces or hyphens and is only available to students." });
+  }
+  if (typeof firstName !== "string" || typeof lastName !== "string" || !firstName.trim() || !lastName.trim() || firstName.trim().length > 100 || lastName.trim().length > 100) {
+    return res.status(400).json({ success: false, message: "Enter a first and last name of up to 100 characters each." });
+  }
+  try {
+    if (!(await userModel.updateAccountInfo(req.user.id, firstName.trim(), lastName.trim(), studentNumber === undefined ? undefined : studentNumber.trim() || null))) {
+      return res.status(403).json({ success: false, message: "Your account is unavailable or inactive." });
+    }
+    const user = await userModel.findSafeById(req.user.id);
+    return res.json({ success: true, data: toSafeUser(user) });
+  } catch (error) { return next(error); }
+}
+
+module.exports = { register, login, requestLoginCode, verifyLoginCode, forgotPasswordCode, resetPasswordCode, forgotPassword, resetPassword, verifyEmail, resendVerification, currentUser, academicOptions, updateAcademicProfile, changePassword, updateAccountInfo };

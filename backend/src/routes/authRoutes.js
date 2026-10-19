@@ -6,6 +6,8 @@ const router = express.Router();
 
 router.get("/academic-options", authController.academicOptions);
 router.patch("/me/academic", authenticateToken, authController.updateAcademicProfile);
+router.patch("/me/password", authenticateToken, authController.changePassword);
+router.patch("/me", authenticateToken, authController.updateAccountInfo);
 
 router.post("/register", authController.register);
 router.post("/login", authController.login);

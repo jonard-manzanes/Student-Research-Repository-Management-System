@@ -2,7 +2,7 @@ const db = require("../db/database");
 
 async function findByEmail(email) {
   const [rows] = await db.execute(
-    `SELECT id, first_name, last_name, email, password_hash, role, is_active,
+    `SELECT id, first_name, last_name, student_number, email, password_hash, role, is_active,
             email_verified_at, created_at, updated_at
      FROM users
      WHERE email = ?
@@ -26,7 +26,7 @@ async function create({ firstName, lastName, email, passwordHash, role, departme
 
 async function findSafeById(id) {
   const [rows] = await db.execute(
-    `SELECT id, first_name, last_name, email, role, is_active, created_at, updated_at
+    `SELECT id, first_name, last_name, student_number, email, role, is_active, created_at, updated_at
      FROM users
      WHERE id = ?
      LIMIT 1`,
@@ -36,4 +36,27 @@ async function findSafeById(id) {
   return rows[0] || null;
 }
 
-module.exports = { findByEmail, create, findSafeById };
+async function updatePassword(id, passwordHash) {
+  const [result] = await db.execute(
+    "UPDATE users SET password_hash = ? WHERE id = ? AND is_active = 1",
+    [passwordHash, id]
+  );
+  return result.affectedRows > 0;
+}
+
+async function updateAccountInfo(id, firstName, lastName, studentNumber) {
+  if (studentNumber !== undefined) {
+    const [result] = await db.execute(
+      "UPDATE users SET first_name = ?, last_name = ?, student_number = ? WHERE id = ? AND is_active = 1 AND role = 'student'",
+      [firstName, lastName, studentNumber, id]
+    );
+    return result.affectedRows > 0;
+  }
+  const [result] = await db.execute(
+    "UPDATE users SET first_name = ?, last_name = ? WHERE id = ? AND is_active = 1",
+    [firstName, lastName, id]
+  );
+  return result.affectedRows > 0;
+}
+
+module.exports = { findByEmail, create, findSafeById, updatePassword, updateAccountInfo };

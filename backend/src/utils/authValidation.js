@@ -103,4 +103,10 @@ function validateResetPassword(input) {
   return null;
 }
 
-module.exports = { validateRegistration, validateLogin, validateForgotPassword, validateResetPassword, validateVerifyEmail, validateVerifyLoginCode, validateResetPasswordCode };
+function validateChangePassword(input) {
+  if (typeof input.password !== "string") return "password is required";
+  const bytes = Buffer.byteLength(input.password, "utf8");
+  return bytes < 8 || bytes > 72 ? "Password must be between 8 and 72 bytes" : null;
+}
+
+module.exports = { validateRegistration, validateLogin, validateForgotPassword, validateResetPassword, validateVerifyEmail, validateVerifyLoginCode, validateResetPasswordCode, validateChangePassword };

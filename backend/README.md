@@ -1,5 +1,15 @@
 # Research Repository Backend
 
+## Edit account information
+
+Students may also supply `student_number` (up to 50 letters, numbers, spaces or hyphens; blank clears it). It is returned in the safe user response and displayed as Student ID. Other roles cannot edit it. This is separate from the internal `users.id`. The additive, idempotent `scripts/migrateStudentNumber.js` migration runs before the server starts; restart the backend to initialize existing installations.
+
+`PATCH /api/auth/me` accepts authenticated JSON `{ "first_name": "First", "last_name": "Last" }` and returns the updated safe user in `data`. Both trimmed names are required and limited to 100 characters each. All roles may edit their own active account; email, role and supplied account IDs are ignored. Responses: 200 success, 400 invalid names, 401 unauthenticated, 403 unavailable/inactive account, 500 database failure. Student ID storage is initialized by the migration described above.
+
+## Signed-in password changes
+
+`PATCH /api/auth/me/password` requires a Bearer token and JSON `{ "password": "new password" }`. All signed-in roles may update their own active account. The password must contain 8–72 UTF-8 bytes and is stored as a bcrypt hash with 12 salt rounds. Account IDs in the body are ignored. Returns 200 on success, 400 for invalid passwords, 401 for missing/invalid authentication, 403 for unavailable/inactive accounts, and 500 for persistence failures. No schema changes are required. Existing sessions remain valid.
+
 ## Grammar repeated terms and manuscript ignore preferences
 
 Grammar reports group repeated **spelling** findings by NFC-normalized term and exact LanguageTool rule ID. Case is preserved (`MediRemind` and `MEDIREMIND` remain distinct). Frequency never marks a term correct/incorrect and never suppresses a finding automatically: repeated genuine misspellings such as `recieve` stay visible until explicitly ignored. Group data contains total, visible and ignored occurrence counts and finding IDs. Grammar/punctuation rules are not grouped or suppressed as spelling terms.
