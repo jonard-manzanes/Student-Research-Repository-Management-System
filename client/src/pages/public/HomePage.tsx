@@ -3,6 +3,7 @@ import repositoryLogo from "../../assets/main_logo.png";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { ArrowRight, Search } from "lucide-react";
+import { MobileAppDownload } from "../../components/public/MobileAppDownload";
 import { ResearchResultList } from "../../components/public/ResearchResultItem";
 import { usePublicRepository } from "../../contexts/PublicRepositoryContext";
 
@@ -67,5 +68,7 @@ export default function PublicHomePage() {
       </div>
       <ResearchResultList records={getRecentlyAddedResearch(5)} label="Recently added research" />
     </section>
+
+    <MobileAppDownload id="home-mobile-app-title" title="Take the repository with you" />
   </div>;
 }

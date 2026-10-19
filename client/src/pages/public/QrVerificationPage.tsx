@@ -2,6 +2,7 @@ import { ShieldCheck, Search, QrCode, ClipboardCheck, BadgeCheck } from 'lucide-
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { API_ORIGIN } from '../../config/api';
+import { MobileAppDownload } from '../../components/public/MobileAppDownload';
 import { PublicPageHeader } from '../../components/public/RepositoryUI';
 import { VerificationResult } from '../../components/public/VerificationResult';
 import type { PublicVerification } from '../../types/verification';
@@ -43,6 +44,7 @@ export default function QrVerificationPage() {
       <li><ClipboardCheck size={24} aria-hidden="true" /><span>Check it here</span></li>
       <li><BadgeCheck size={24} aria-hidden="true" /><span>See the recorded approval</span></li>
     </ol></section>
+    <MobileAppDownload id="mobile-app-title" title="Verify on the go" />
     <p className="public-field-help">Verification confirms the recorded approval or provenance. Manuscript files remain protected.</p>
   </div>;
 }

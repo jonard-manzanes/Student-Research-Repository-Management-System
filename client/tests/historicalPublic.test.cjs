@@ -24,7 +24,7 @@ function render(publicPdf) {
 }
 test('historical public details show original metadata and QR verification while restricting PDFs even with a legacy public flag', () => {
   const html = render(true);
-  for (const text of ['Original Author', 'Original Adviser', 'Original Head', '2020', 'Engineering Program', 'Original abstract', 'energy', 'Archived historical record']) assert(html.includes(text), text);
+  for (const text of ['Original Author', 'Original Adviser', 'Original Head', '2020', 'Engineering Program', 'Original abstract', 'energy', 'Authors:', 'Adviser: Original Adviser', 'Department Head: Original Head']) assert(html.includes(text), text);
   assert(!html.includes('View original PDF')); assert(!html.includes('Download original PDF')); assert(html.includes('Sign in'));
   assert(html.includes('/verify?code=historical-code'));
 });

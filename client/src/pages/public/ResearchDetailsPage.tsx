@@ -33,11 +33,14 @@ export default function ResearchDetailsPage() {
 
   return <div className="public-container public-page">
     <PublicPageHeader title={record.title} breadcrumbs={[{ label: "Home", to: "/" }, { label: "Browse Research", to: "/explore" }, { label: "Research Details" }]}>
-      <p className="public-record-authors">{record.authors.join(", ")}</p>
-      <p className="public-record-meta">{record.department} · {record.program} · {record.year ?? "Year not recorded"}</p>
-      {record.adviser && <p className="public-record-meta">{record.historical ? 'Original adviser' : 'Adviser'}: {record.adviser}</p>}
-      {record.historical && record.headName && <p className="public-record-meta">Original department head: {record.headName}</p>}
-      {record.historical && <p className="public-record-note">Archived historical record. Imported with its original contributors; not approved through the current student review workflow.</p>}
+      <div className="public-record-row">
+        <p className="public-record-authors"><span className="public-record-label">Authors:</span> {record.authors.join(", ")}</p>
+        <p className="public-record-meta">{record.department} · {record.program} · {record.year ?? "Year not recorded"}</p>
+      </div>
+      {(record.adviser || record.headName) && <p className="public-record-meta public-record-people">
+        {record.adviser && <span>{`Adviser: ${record.adviser}`}</span>}
+        {record.headName && <span className="public-record-head">{`Department Head: ${record.headName}`}</span>}
+      </p>}
       {record.historical && record.verificationCode && <Link className="public-text-link" to={`/verify?code=${encodeURIComponent(record.verificationCode)}`}>Verify archived record</Link>}
     </PublicPageHeader>
 
