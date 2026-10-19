@@ -2,7 +2,7 @@ import type { PublicVerification } from '../../types/verification';
 
 export function VerificationResult({ record }: { record: PublicVerification }) {
   return <>
-    <h2>{record.source_type === 'student_submission' ? 'Verified Approved Manuscript' : 'Verified Repository Record'}</h2>
+    <h2>{record.source_type === 'student_submission' ? 'Verified Approved Manuscript' : 'Archived Historical Record'}</h2>
     <p>{record.title}</p>
     {record.source_type === 'student_submission' ? <>
       <p>Authors: {record.authors.join(', ')}</p>

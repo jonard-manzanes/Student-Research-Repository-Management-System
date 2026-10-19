@@ -12,7 +12,6 @@ import ForgotPasswordPage from '../pages/ForgotPasswordPage';
 import RegisterPage from "../pages/RegisterPage";
 import AdminActivityLogs from "../pages/administrator/Activity_Logs";
 import AdminDashboard from "../pages/administrator/Dashboard";
-import AdminDigitalPreservation from "../pages/administrator/Digital_Preservation";
 import AdminProfile from "../pages/administrator/Profile";
 import AdminRepositoryManagement from "../pages/administrator/Repository_Management";
 import AdminUserManagement from "../pages/administrator/User_Management";
@@ -77,7 +76,6 @@ export default function AppRoutes() {
           <Route index element={<AdminDashboard />} />
           <Route path="users" element={<AdminUserManagement />} />
           <Route path="repository" element={<AdminRepositoryManagement />} />
-          <Route path="digital-preservation" element={<AdminDigitalPreservation />} />
           <Route path="qr-verification" element={<AdminQrVerification />} />
           <Route path="activity-logs" element={<AdminActivityLogs />} />
           <Route path="settings" element={<Navigate to="/admin" replace />} />

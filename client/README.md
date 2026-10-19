@@ -11,7 +11,7 @@ The login page keeps a maroon left panel (48%) and white right panel, with a fix
 
 Public Home, Browse Research, Advanced Search and Research Details now load GET /api/public/repository through the configured API origin and PublicRepositoryContext. Search/filter options, counts, department collections, related research and pagination use the returned records. Public pages never import sample research or fall back to fictional data. PublicLayout provides loading, backend errors with Retry and fresh reads on public path navigation. Empty databases produce empty catalogs.
 
-Cards display title, authors, research year, department, program, abstract and keywords. Only final-approved eligible submissions and verified historical imports authorized for public metadata appear. Details use the same fields, keyword links and citation copy; unsupported adviser/type/QR metadata is removed. PDFs retain signed-in institutional access. Verify queries the existing /api/repository/verify/:code endpoint for real historical provenance identifiers. Earlier public sample-catalog descriptions are superseded. Mock records remain as test fixtures and in unrelated demo screens.
+Cards display title, authors, research year, department, program, abstract and keywords. Final-approved eligible submissions and completed archived historical imports authorized for public access appear. Details use the same fields, keyword links and citation copy; unsupported adviser/type/QR metadata is removed. Student PDFs retain signed-in institutional access; historical originals also require institutional sign-in. Verify queries the existing /api/repository/verify/:code endpoint for real historical provenance identifiers. Earlier public sample-catalog descriptions are superseded. Mock records remain as test fixtures and in unrelated demo screens.
 
 ### Student manuscript overview presentation
 
@@ -61,3 +61,31 @@ Object URLs use leases: navigation releases the iframe's lease while a valid ent
 Run node --test tests/privatePdfCache.test.cjs tests/manuscriptPdf.test.cjs for Blob/URL reuse, version/session isolation, authenticated revalidation, abort behavior, expiry and memory eviction. Backend preview diagnostics and live Network verification instructions are in backend/README.md. Grammar analysis/cache behavior is unchanged.
 
 The workspace sidebar and public header display the full transparent main_logo.png asset without circular cropping.
+
+## Admin import PDF assistance
+
+Import Research selects the original PDF in Research information (PDF only, up to 50 MB). Admin-only extraction fills an unedited title and original abstract; manual edits and existing correction metadata are preserved. Review the fields before saving. The shared KeywordSuggestions component uses admin-specific requests, offers individual suggestions or Apply all, and merges keywords without duplicates. Keywords remain editable. Extraction failures allow manual entry; selecting a PDF is optional for a draft. Approval evidence stays in Document and verification and is never analyzed. Analysis does not publish an import; completing the import archives it and publishes permission-confirmed metadata.
+
+Admin PDF extraction runs automatically when a PDF is selected and displays request errors instead of replacing them with a generic message. Cleared title/abstract fields can be filled again; nonempty manual edits remain protected.
+
+## Historical import archiving and public access
+
+Import and archive saves metadata, uploads the required original PDF and optional evidence, then calls POST /api/admin/repository/historical/:id/complete. Only successful completion archives the record and creates its QR. Failed uploads/completion leave a resumable draft. There is no separate admin verification form. Corrections require a reason and revision check, keep the existing QR identifier, and immediately apply publication permission.
+
+Historical imports use the student access policy: metadata and abstracts are public when publication permission is confirmed, while original PDFs require institutional sign-in. The publication-access selector is removed and the backend enforces public_metadata regardless of legacy client choices. Without permission, an archived record is excluded from the public catalog and institutional repository. Web details display original adviser, required original head, archive identity and QR verification link. Original PDFs use existing authenticated institutional endpoints; storage keys and approval evidence are never exposed. The normal student workflow and student PDF restrictions are unchanged.
+
+Checks: frontend build and lint; node --test tests/historicalPublic.test.cjs tests/adminRepository.test.cjs tests/qrVerification.test.cjs tests/keywordSuggestions.test.cjs. Restart the backend to load the updated fixed access policy.
+
+## Admin navigation update
+
+Digital Preservation has been removed from the admin menu, route registration and dashboard link. Its unused frontend page, service and types have been removed. Existing backend preservation services and stored records are unchanged; historical imports still archive automatically through Import Research.
+
+The student Submit Manuscript form no longer shows Research Type. This field was local form state only and was not included in the submission API or saved to the database.
+
+Student Submit Manuscript keeps Adviser, Program and Department in one three-column row above 600px viewport width. These fields stack on smaller screens.
+
+Admin Import Research no longer asks for a separate publication-permission checkbox or approval/permission evidence upload. The admin Import and archive action authorizes metadata publication using the fixed student-style access policy; original PDFs remain restricted to institutional sign-in. Stored evidence on older records is preserved.
+
+In Admin QR Verification Management, View verification opens a dialog showing the existing verification details and stored QR code together, with an SVG download link. Requests load only when opened and show loading/retry states. Previews use authenticated admin requests and support approved student versions and archived historical records. The table has no separate QR-image column.
+
+The admin verification dialog is capped at 500px with compact spacing, left-aligned manuscript details, a small historical/approved status badge, a 170px QR and a Download QR button below it. Raw verification UUIDs stay internal; historical records show only the short collection note. The shared Modal supports an opt-in accessible X close control, used here without a duplicate footer button; other dialogs keep their existing close controls.

@@ -35,7 +35,10 @@ export default function ResearchDetailsPage() {
     <PublicPageHeader title={record.title} breadcrumbs={[{ label: "Home", to: "/" }, { label: "Browse Research", to: "/explore" }, { label: "Research Details" }]}>
       <p className="public-record-authors">{record.authors.join(", ")}</p>
       <p className="public-record-meta">{record.department} · {record.program} · {record.year ?? "Year not recorded"}</p>
-      {record.historical && <p className="public-record-note">Historical research record from the campus archive, listed with its original authors, adviser, and research year.</p>}
+      {record.adviser && <p className="public-record-meta">{record.historical ? 'Original adviser' : 'Adviser'}: {record.adviser}</p>}
+      {record.historical && record.headName && <p className="public-record-meta">Original department head: {record.headName}</p>}
+      {record.historical && <p className="public-record-note">Archived historical record. Imported with its original contributors; not approved through the current student review workflow.</p>}
+      {record.historical && record.verificationCode && <Link className="public-text-link" to={`/verify?code=${encodeURIComponent(record.verificationCode)}`}>Verify archived record</Link>}
     </PublicPageHeader>
 
     <div className="public-detail-grid">

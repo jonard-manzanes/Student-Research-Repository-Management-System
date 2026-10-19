@@ -27,7 +27,7 @@ export default function AboutPage() {
 
       <section aria-labelledby="access-title">
         <h2 id="access-title">Research Access and Preservation</h2>
-        <p>Public visitors can read research metadata and abstracts. Signed-in members of the university can read approved manuscripts in full. Public pages display metadata and abstracts only. Drafts, manuscripts under review, and review comments are never shown publicly.</p>
+        <p>Public visitors can read research metadata and abstracts. Original PDFs require institutional sign-in for both student manuscripts and archived historical records. Drafts, manuscripts under review, and review comments are never shown publicly.</p>
         <p>Historical research is added by repository administrators with its original authors, adviser, and research year. Its authors do not need repository accounts, and verification confirms that the record is held in the repository rather than representing a new academic approval.</p>
       </section>
 

@@ -9,6 +9,7 @@ import { StudentSection } from "../../components/student/StudentUI";
 import { HeadSummary } from "../../components/workspace/HeadUI";
 import { HeadAnalyticsChart } from "../../components/workspace/HeadAnalyticsChart";
 import { adminRoleLabels, formatAdminDateTime } from "../../utils/adminStats";
+import { formatActivityAction, formatActivityDetails } from "../../utils/adminActivityLog";
 
 export default function AdminDashboard() {
   const { token } = useAuth();
@@ -58,15 +59,14 @@ export default function AdminDashboard() {
         {!data.logs.length && <p className="head-note">No system activity is recorded.</p>}
         <ul className="head-compact-list">
           {data.logs.slice(0, 5).map(log => <li key={log.id} className="head-activity-row">
-            <h3 className="head-title-clamp">{log.action}</h3>
-            <p className="head-title-clamp">{log.targetLabel}</p>
+            <h3 className="head-title-clamp">{formatActivityAction(log.action)}</h3>
+            {formatActivityDetails(log.action, log.targetLabel) && <p className="head-title-clamp">{formatActivityDetails(log.action, log.targetLabel)}</p>}
             <span>{log.userName} · {adminRoleLabels[log.role]} · {formatAdminDateTime(log.timestamp)}</span>
           </li>)}
         </ul>
       </StudentSection>
       <StudentSection title="System alerts" action={<AdminBadge status={stats.pendingIssues ? "Warning" : "Success"} label={`${stats.pendingIssues} open`} />}>
         <p className="head-note">{stats.pendingIssues ? `${stats.pendingIssues} approved student manuscript(s) are missing a QR code for their current version.` : "No missing QR codes were found for approved student manuscripts."}</p>
-        <p className="head-note">View <Link to="/admin/digital-preservation">Digital Preservation</Link> for file integrity checks, archival and PDF backup history.</p>
       </StudentSection>
     </div>
   </AdminPage>;

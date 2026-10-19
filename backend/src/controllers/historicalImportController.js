@@ -10,15 +10,29 @@ function handle(operation, status = 200) {
 }
 exports.list = handle(req => model.transaction(req.user.id, connection => model.list(connection)));
 exports.details = handle(req => model.transaction(req.user.id, connection => model.details(connection, id(req.params.id))));
+exports.previewQr = handle(req => model.transaction(req.user.id, async connection => {
+  const record = await model.detail(connection, id(req.params.id));
+  let rows;
+  if (record.source_type === 'historical_import' && ['archived', 'repository_verified'].includes(record.status)) {
+    [rows] = await connection.execute('SELECT qr_svg FROM historical_imports WHERE manuscript_id=?', [record.id]);
+  } else if (record.source_type === 'student_submission' && record.repository_eligible && record.student_qr_eligible) {
+    [rows] = await connection.execute(`SELECT q.qr_svg FROM manuscript_versions v
+      JOIN manuscript_verifications q ON q.manuscript_version_id=v.id
+      JOIN manuscripts m ON m.id=v.manuscript_id
+      WHERE m.id=? AND v.version_number=m.current_version`, [record.id]);
+  }
+  if (!rows?.[0]?.qr_svg?.trim()) require('../validators/historicalImportValidation').fail('QR code not available for this record.', 404);
+  return { qr_svg: rows[0].qr_svg };
+}));
 exports.create = handle(req => service.create(req.user.id, req.body), 201);
 exports.correct = handle(req => service.correct(req.user.id, id(req.params.id), req.body));
 exports.upload = handle(req => service.upload(req.user.id, id(req.params.id), req.file, req.params.kind === 'evidence'));
-exports.verify = handle(req => service.verify(req.user.id, id(req.params.id), req.body));
+exports.complete = handle(req => service.complete(req.user.id, id(req.params.id)));
 exports.publicVerification = handle(req => service.publicVerification(req.params.code));
 exports.publicRecords = handle(() => service.publicRecords());
 exports.qr = handle(async (req, res) => {
   const svg = await model.transaction(req.user.id, async connection => {
-    const [rows] = await connection.execute("SELECT qr_svg FROM historical_imports WHERE manuscript_id=? AND verification_status='verified' AND publication_authorized=1 AND published_at IS NOT NULL", [id(req.params.id)]);
+    const [rows] = await connection.execute("SELECT h.qr_svg FROM historical_imports h JOIN manuscripts m ON m.id=h.manuscript_id WHERE h.manuscript_id=? AND m.status IN ('archived','repository_verified')", [id(req.params.id)]);
     if (!rows[0]?.qr_svg) require('../validators/historicalImportValidation').fail('No active repository QR code.', 404);
     return rows[0].qr_svg;
   });

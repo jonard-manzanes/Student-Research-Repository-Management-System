@@ -8,10 +8,15 @@ after(()=>db.end());
 
 test('historical imports accept omitted source and prior approval text while validating supplied values',()=>{
   const {metadata}=require('../src/validators/historicalImportValidation');
-  const input={title:'Historical study',abstract:'Original abstract',keywords:['research'],authors:['Original Author'],adviserName:'Original Adviser',researchYear:2020,departmentId:1,programId:1,publicationAuthorized:false,accessLevel:'institutional'};
+  const input={title:'Historical study',abstract:'Original abstract',keywords:['research'],authors:['Original Author'],adviserName:'Original Adviser',headName:'Original Head',researchYear:2020,departmentId:1,programId:1,publicationAuthorized:false,accessLevel:'institutional'};
   const result=metadata(input);
+  assert.equal(result.headName,'Original Head');
+  for (const headName of [undefined, null, '', '   ']) assert.throws(()=>metadata({...input,headName}),{statusCode:400});
   assert.equal(result.sourceInformation,'');
   assert.equal(result.approvalEvidence,'');
+  assert.equal(result.accessLevel,'public_metadata');
+  assert.equal(metadata({...input,accessLevel:'public'}).accessLevel,'public_metadata');
+  assert.equal(metadata({...input,accessLevel:undefined}).accessLevel,'public_metadata');
   assert.equal(metadata({...input,sourceInformation:'Existing provenance',approvalEvidence:'Existing evidence'}).sourceInformation,'Existing provenance');
   assert.throws(()=>metadata({...input,sourceInformation:123}),{statusCode:400});
 });

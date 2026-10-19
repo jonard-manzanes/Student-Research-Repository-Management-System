@@ -13,11 +13,12 @@ test('approval alone does not claim publication or valid QR',()=>{
   assert.equal(repositoryQr({...record,repository_eligible:1,student_verification_id:null}),'Not generated');
   assert.equal(repositoryPublication({...record,status:'archived',repository_eligible:1}),'Archived');
 });
-test('historical QR requires eligibility and historical verification identifier',()=>{
-  const historical={...record,source_type:'historical_import',status:'repository_verified',repository_eligible:1,verification_id:'historical-code'};
+test('historical QR identifies archived records independently of public publication permission',()=>{
+  const historical={...record,source_type:'historical_import',status:'archived',historical_qr_available:1,repository_eligible:1,verification_id:'historical-code'};
   assert.equal(repositoryQr(historical),'Valid');
   assert.equal(repositoryQr({...historical,verification_id:null}),'Not generated');
-  assert.equal(repositoryQr({...historical,repository_eligible:0}),'Not generated');
+  assert.equal(repositoryQr({...historical,repository_eligible:0}),'Valid');
+  assert.equal(repositoryQr({...historical,historical_qr_available:0}),'Not generated');
 });
 test('workflow excludes draft, rejected and approved records; year uses stored metadata',()=>{
   for(const status of ['draft','rejected','approved','archived','repository_verified']) assert.equal(repositoryInWorkflow({...record,status}),false);

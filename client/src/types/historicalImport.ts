@@ -2,7 +2,7 @@ export interface HistoricalMetadata {
   title: string; abstract: string; keywords: string[]; authors: string[];
   adviserName: string; headName: string; researchYear: number; departmentId: number; programId: number;
   sourceInformation: string; approvalEvidence: string; publicationAuthorized: boolean;
-  accessLevel: 'institutional' | 'public_metadata';
+  accessLevel: 'institutional' | 'public_metadata' | 'public';
 }
 export interface RepositoryAdminRecord {
   id: number; title: string; abstract: string; keywords: string[]; authors: string[];
@@ -10,7 +10,7 @@ export interface RepositoryAdminRecord {
   adviser_name: string | null; head_name: string | null; research_year: number | null;
   department_id: number; program_id: number; department: string; program: string;
   source_information: string | null; approval_evidence: string | null; evidence_file_name: string | null;
-  publication_authorized: boolean; access_level: 'institutional' | 'public_metadata';
+  publication_authorized: boolean; access_level: 'institutional' | 'public_metadata' | 'public';
   imported_by: number | null; imported_at: string | null; verification_status: 'pending' | 'verified' | null;
   verified_by: number | null; verified_at: string | null; verification_notes: string | null;
   published_at: string | null; verification_id: string | null; metadata_revision: number;
@@ -32,4 +32,5 @@ export interface RepositoryAdminData {
 export interface RepositoryVerification {
   title: string; research_year: number; verification_id: string; verified_at: string;
   source_type: 'historical_import'; verification_scope: string; access_level: string;
+  archive_status?: 'Archived'; archived_at?: string; imported_at?: string;
 }

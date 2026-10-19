@@ -1,5 +1,4 @@
 ﻿import { useCallback, useState } from 'react';
-import { Link } from 'react-router';
 import { AdminBadge, AdminPage, AdminResultCount, AdminSearch, AdminSelect, AdminTable, type AdminColumn } from '../../components/admin/AdminUI';
 import { StudentSection } from '../../components/student/StudentUI';
 import { HeadPaginationControls, HeadSummary } from '../../components/workspace/HeadUI';
@@ -11,6 +10,7 @@ import { getAdminRepository } from '../../services/historicalImportService';
 import type { RepositoryAdminRecord } from '../../types/historicalImport';
 import { formatAdminDate, matchesSearch } from '../../utils/adminStats';
 import { adminQrDate, adminQrIdentifier, adminQrStatus, qrCandidate } from '../../utils/adminQr';
+import { AdminQrCode } from '../../components/admin/AdminQrCode';
 
 type QrRow = Omit<RepositoryAdminRecord, 'id'> & { id: string; qrStatus: string; qrId: string | null; qrDate: string | null };
 export default function QR_Verification() {
@@ -29,18 +29,18 @@ export default function QR_Verification() {
   const columns: AdminColumn<QrRow>[] = [
     {key:'title',header:'Research title',className:'head-manuscript-title admin-cell-title',render:item=><span className="head-title-clamp" title={item.title}>{item.title}</span>},
     {key:'program',header:'Program',render:item=>item.program || 'Not recorded'},
-    {key:'approved',header:'Approved / verified',className:'admin-cell-nowrap',render:item=>formatAdminDate(item.qrDate)},
+    {key:'approved',header:'Approved / archived',className:'admin-cell-nowrap',render:item=>formatAdminDate(item.qrDate)},
     {key:'source',header:'Record type',render:item=>item.source_type==='historical_import' ? 'Historical import' : 'Student submission'},
     {key:'id',header:'QR identifier',render:item=>item.qrId ? <span className="admin-mono">{item.qrId}</span> : <span className="admin-cell-muted">Not issued</span>},
     {key:'status',header:'QR status',render:item=><AdminBadge status={item.qrStatus}/>},
-    {key:'verify',header:'Verification',render:item=>item.qrStatus==='Valid' && item.qrId ? <Link className="student-text-link" to={'/verify?code='+encodeURIComponent(item.qrId)}>View verification</Link> : 'Unavailable'},
+    {key:'verify',header:'Verification',render:item=>item.qrStatus==='Valid' && item.qrId ? <AdminQrCode key={item.qrId} token={token} id={Number(item.id)} title={item.title} identifier={item.qrId} /> : 'Unavailable'},
   ];
-  if (resource.isLoading || resource.error || !resource.data) return <AdminPage title="QR verification management" description="QR records for stored manuscript versions and verified historical imports.">
+  if (resource.isLoading || resource.error || !resource.data) return <AdminPage title="QR verification management" description="QR records for stored manuscript versions and archived historical imports.">
     {resource.isLoading ? <LoadingState label="Loading QR records"/> : <><ErrorState title="Could not load QR records" description={resource.error || 'QR records unavailable.'}/><Button onClick={resource.refresh}>Try again</Button></>}
   </AdminPage>;
-  return <AdminPage title="QR verification management" description="QR records for stored manuscript versions and verified historical imports.">
+  return <AdminPage title="QR verification management" description="QR records for stored manuscript versions and archived historical imports.">
     <HeadSummary items={[
-      {label:'Approved / verified records',value:approved.length,helper:'Approved or archived manuscripts and repository-verified imports'},
+      {label:'Approved / archived records',value:approved.length,helper:'Approved or archived manuscripts and historical archives'},
       {label:'Valid QR records',value:count('Valid'),helper:'Issued QR for an eligible repository record'},
       {label:'Not issued',value:count('Not issued'),helper:'Eligible records without a stored QR'},
       {label:'Not eligible',value:count('Not eligible'),helper:'Approval or publication requirements are incomplete'},
@@ -52,9 +52,9 @@ export default function QR_Verification() {
         {(search || status) && <Button variant="quiet" onClick={()=>{setSearch('');setStatus('');setPage(1);}}>Clear filters</Button>}
       </form>
       <AdminResultCount count={rows.length} noun="record"/>
-      <AdminTable caption="QR verification records" columns={columns} rows={pageItems} empty={search || status ? 'No QR records match your search or filters.' : 'No approved or verified records yet.'}/>
+      <AdminTable caption="QR verification records" columns={columns} rows={pageItems} empty={search || status ? 'No QR records match your search or filters.' : 'No approved or archived records yet.'}/>
       <HeadPaginationControls pagination={pagination} onPage={setPage}/>
-      <p className="head-note">Generation job status and failure logs are not recorded. Student QR codes are issued during final approval; historical QR codes are issued during administrator verification.</p>
+      <p className="head-note">View verification shows the verification details and QR code together. Student QR codes are issued during final approval; historical QR codes are issued automatically when the import is archived.</p>
     </StudentSection>
   </AdminPage>;
 }

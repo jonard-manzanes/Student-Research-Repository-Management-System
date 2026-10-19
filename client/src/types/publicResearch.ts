@@ -11,6 +11,9 @@ export interface PublicResearchRecord {
   keywords: string[];
   abstract: string;
   adviser?: string;
+  headName?: string | null;
+  publicPdf?: boolean;
+  archiveStatus?: 'Archived';
   /** Repository identifier printed beside the manuscript QR code. */
   verificationCode?: string;
   verificationStatus?: PublicVerificationStatus;

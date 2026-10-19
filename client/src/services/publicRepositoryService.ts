@@ -23,7 +23,7 @@ export function createPublicRepository(publicResearch: PublicResearchRecord[]) {
     const from = Number(query.yearFrom) || -Infinity;
     const to = Number(query.yearTo) || Infinity;
     const matches = publicResearch.filter(record =>
-      containsAll([record.title, ...record.authors, ...record.keywords, record.abstract, record.department, record.program, record.adviser].join(" "), query.q)
+      containsAll([record.title, ...record.authors, ...record.keywords, record.abstract, record.department, record.program, record.adviser, record.headName].join(" "), query.q)
       && containsAll(record.title, query.title)
       && containsAll(record.authors.join(" "), query.author)
       && containsAll(record.keywords.join(" "), query.keywords)

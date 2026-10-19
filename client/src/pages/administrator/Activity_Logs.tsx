@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { AdminDetailList, AdminPage, AdminResultCount, AdminSearch, AdminSelect, AdminTable, type AdminColumn } from "../../components/admin/AdminUI";
 import { StudentSection } from "../../components/student/StudentUI";
 import { HeadPaginationControls } from "../../components/workspace/HeadUI";
@@ -6,7 +6,7 @@ import { Button, Modal, LoadingState, ErrorState } from "../../components/ui";
 import { useAuth } from "../../hooks/useAuth";
 import { useStudentResource } from "../../hooks/useStudentResource";
 import { getAdminActivityLogs } from "../../services/adminActivityLogService";
-import { activityLogDate } from "../../utils/adminActivityLog";
+import { activityLogDate, formatActivityAction, formatActivityDetails, formatActivityTarget } from "../../utils/adminActivityLog";
 import { usePagination } from "../../hooks/usePagination";
 import type { AdminStoredActivityLog as AdminActivityLog } from "../../types/adminActivityLog";
 import { adminRoleLabels, formatAdminDateTime, matchesSearch } from "../../utils/adminStats";
@@ -17,13 +17,15 @@ export default function Activity_Logs() {
   const { token } = useAuth();
   const load = useCallback((signal: AbortSignal) => getAdminActivityLogs(token,signal),[token]);
   const resource = useStudentResource(load);
-  const logs = resource.data?.logs ?? [];
+  // Present readable labels everywhere (table, modal, search); keep the raw action code for filtering.
+  const logs = useMemo(() => (resource.data?.logs ?? []).map(log => ({ ...log,
+    targetLabel: formatActivityTarget(log.targetLabel), details: formatActivityDetails(log.action, log.details) })), [resource.data]);
   const [filters, setFilters] = useState(emptyFilters);
   const [selected, setSelected] = useState<AdminActivityLog | null>(null);
 
   // Filter calendar dates in the same Philippine timezone used for display.
   const rows = logs.filter(log =>
-    matchesSearch(filters.search, log.userName, log.targetLabel, log.details, log.action)
+    matchesSearch(filters.search, log.userName, log.targetLabel, log.details, log.action, formatActivityAction(log.action))
     && (!filters.from || activityLogDate(log.timestamp) >= filters.from)
     && (!filters.to || (activityLogDate(log.timestamp) !== "" && activityLogDate(log.timestamp) <= filters.to))
     && (!filters.role || log.role === filters.role)
@@ -32,16 +34,17 @@ export default function Activity_Logs() {
   const setFilter = (key: keyof typeof emptyFilters, value: string) => { setFilters(current => ({ ...current, [key]: value })); setPage(1); };
   const filtered = Object.values(filters).some(Boolean);
   const roles = [...new Set(logs.map(log => log.role))];
-  const actions = [...new Set(logs.map(log => log.action))].sort();
+  const actions = [...new Set(logs.map(log => log.action))]
+    .map(action => ({ value: action, label: formatActivityAction(action) }))
+    .sort((a, b) => a.label.localeCompare(b.label));
 
   const columns: AdminColumn<AdminActivityLog>[] = [
     { key: "time", header: "Timestamp", className: "admin-cell-nowrap", render: log => formatAdminDateTime(log.timestamp) },
     { key: "user", header: "User", render: log => log.userName },
     { key: "role", header: "Role", className: "admin-cell-nowrap", render: log => adminRoleLabels[log.role] },
-    { key: "action", header: "Action", render: log => log.action },
+    { key: "action", header: "Action", render: log => formatActivityAction(log.action) },
     { key: "target", header: "Target record", className: "admin-cell-title", render: log => <span className="head-title-clamp" title={log.targetLabel}>{log.targetLabel}</span> },
-    { key: "result", header: "Result", render: () => <span className="admin-cell-muted">Not recorded</span> },
-    { key: "view", header: "Details", className: "head-table-action admin-cell-actions", render: log => <Button size="sm" variant="quiet" onClick={() => setSelected(log)} aria-label={`View log details: ${log.action}, ${formatAdminDateTime(log.timestamp)}`}>View</Button> },
+    { key: "view", header: "Details", className: "head-table-action admin-cell-actions", render: log => <Button size="sm" variant="quiet" onClick={() => setSelected(log)} aria-label={`View log details: ${formatActivityAction(log.action)},${formatAdminDateTime(log.timestamp)}`}>View</Button> },
   ];
 
   if (resource.isLoading || resource.error || !resource.data) return <AdminPage title="Activity logs" description="Read-only audit trail of account, manuscript, and system events.">
@@ -56,10 +59,10 @@ export default function Activity_Logs() {
         <div className="submit-field head-field"><label htmlFor="logs-to">To</label>
           <input id="logs-to" type="date" value={filters.to} min={filters.from || undefined} onChange={event => setFilter("to", event.target.value)} /></div>
         <AdminSelect id="logs-role" label="Role" allLabel="All roles" value={filters.role} onChange={value => setFilter("role", value)} options={roles.map(role => ({ value: role, label: adminRoleLabels[role] }))} />
-        <AdminSelect id="logs-action" label="Action" allLabel="All actions" value={filters.action} onChange={value => setFilter("action", value)} options={actions.map(action => ({ value: action, label: action }))} />
+        <AdminSelect id="logs-action" label="Action" allLabel="All actions" value={filters.action} onChange={value => setFilter("action", value)} options={actions} />
         {filtered && <Button variant="quiet" onClick={() => { setFilters(emptyFilters); setPage(1); }}>Clear filters</Button>}
       </form>
-      <p className="head-note">Newest events first. Roles reflect current account records; event results are not stored.</p>
+      <p className="head-note">Newest events first. Roles reflect current account records.</p>
       <AdminResultCount count={rows.length} noun="event" />
       <AdminTable caption="Activity log entries" columns={columns} rows={pageItems} empty={filtered ? "No log entries match your search or filters." : "No activity recorded yet."} />
       <HeadPaginationControls pagination={pagination} onPage={setPage} />
@@ -71,10 +74,9 @@ export default function Activity_Logs() {
         { label: "Timestamp", value: formatAdminDateTime(selected.timestamp) },
         { label: "User", value: selected.userName },
         { label: "Role", value: adminRoleLabels[selected.role] },
-        { label: "Action", value: selected.action },
-        { label: "Result", value: "Not recorded" },
+        { label: "Action", value: formatActivityAction(selected.action) },
         { label: "Target record", value: selected.targetLabel, wide: true },
-        { label: "Details", value: selected.details, wide: true },
+        { label: "Details", value: selected.details || "No additional details recorded.", wide: true },
       ]} />
     </Modal>}
   </AdminPage>;

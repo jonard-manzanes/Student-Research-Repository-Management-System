@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from "react";
+import { X } from 'lucide-react';
 
 type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "secondary" | "quiet" | "danger";
@@ -41,15 +42,16 @@ export function StatusBadge({
 }
 
 type ModalProps = {
-  title: string;
+  title: ReactNode;
   open: boolean;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
   className?: string;
+  closeIcon?: boolean;
 };
 
-export function Modal({ title, open, onClose, children, footer, className }: ModalProps) {
+export function Modal({ title, open, onClose, children, footer, className, closeIcon = false }: ModalProps) {
   useEffect(() => {
     if (!open) return;
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -79,7 +81,7 @@ export function Modal({ title, open, onClose, children, footer, className }: Mod
             aria-label="Close dialog"
             onClick={onClose}
           >
-            Close
+            {closeIcon ? <X size={18} aria-hidden="true" /> : 'Close'}
           </Button>
         </header>
         <div className="modal-content">{children}</div>

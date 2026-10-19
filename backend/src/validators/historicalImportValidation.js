@@ -18,16 +18,15 @@ function list(value, label, max) {
 function metadata(body) {
   const researchYear = Number(body.researchYear);
   if (!Number.isInteger(researchYear) || researchYear < 1900 || researchYear > new Date().getUTCFullYear()) fail('Enter a valid original research year.');
-  if (!['institutional', 'public_metadata'].includes(body.accessLevel)) fail('Select document access.');
   if (![true, false, 'true', 'false'].includes(body.publicationAuthorized)) fail('Record publication authorization.');
   return {
     title: text(body.title, 'Research title', 500), abstract: text(body.abstract, 'Abstract', 10000),
     keywords: list(body.keywords, 'keywords', 20), authors: list(body.authors, 'authors', 30),
-    adviserName: text(body.adviserName, 'Original adviser', 200), headName: text(body.headName, 'Original department head', 200, false),
+    adviserName: text(body.adviserName, 'Original adviser', 200), headName: text(body.headName, 'Original department head', 200),
     researchYear, departmentId: id(body.departmentId), programId: id(body.programId),
     sourceInformation: text(body.sourceInformation, 'Source information', 10000, false),
     approvalEvidence: text(body.approvalEvidence, 'Prior approval evidence', 10000, false),
-    publicationAuthorized: body.publicationAuthorized === true || body.publicationAuthorized === 'true', accessLevel: body.accessLevel,
+    publicationAuthorized: body.publicationAuthorized === true || body.publicationAuthorized === 'true', accessLevel: 'public_metadata',
   };
 }
 function duplicateKey(input) {
@@ -36,13 +35,14 @@ function duplicateKey(input) {
 }
 async function pdf(file) {
   if (!file || file.mimetype !== 'application/pdf' || !file.originalname.toLowerCase().endsWith('.pdf') || !Buffer.isBuffer(file.buffer) || file.buffer.length > 50 * 1024 * 1024 || file.buffer.subarray(0, 5).toString() !== '%PDF-') fail('Upload a valid PDF of at most 50 MB.');
-  let document;
+  let task;
   try {
     const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
-    document = await getDocument({ data: new Uint8Array(file.buffer), isEvalSupported: false, useSystemFonts: false }).promise;
+    task = getDocument({ data: new Uint8Array(file.buffer), isEvalSupported: false, useSystemFonts: false });
+    const document = await task.promise;
     if (!document.numPages) fail('The PDF has no pages.');
   } catch { fail('The PDF is unreadable or encrypted.'); }
-  finally { if (document) await document.destroy(); }
+  finally { if (task) await task.destroy(); }
   return createHash('sha256').update(file.buffer).digest('hex');
 }
 module.exports = { fail, text, id, metadata, duplicateKey, pdf };

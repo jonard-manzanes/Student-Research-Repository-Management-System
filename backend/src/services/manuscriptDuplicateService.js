@@ -26,7 +26,7 @@ async function check(connection, { studentId, manuscriptId, title, hash, authorI
     (m.student_id=? OR EXISTS (SELECT 1 FROM manuscript_members mm WHERE mm.manuscript_id=m.id AND mm.student_id=?)) AS has_access,
     EXISTS (SELECT 1 FROM manuscript_versions v WHERE v.manuscript_id=m.id AND v.document_sha256=?) AS identical_pdf
     FROM manuscripts m WHERE ((m.source_type='student_submission' AND m.status<>'draft')
-      OR (m.source_type='historical_import' AND m.status='repository_verified')) AND m.id<>?`,
+      OR (m.source_type='historical_import' AND m.status IN ('archived','repository_verified'))) AND m.id<>?`,
   [...authorIds, ...authorIds, studentId, studentId, hash || null, manuscriptId || 0]);
   const normalized = normalizeTitle(title);
   const confirmed = rows.filter(row => Number(row.identical_pdf) || (Number(row.group_overlap) && normalizeTitle(row.title) === normalized));

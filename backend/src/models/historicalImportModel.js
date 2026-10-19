@@ -1,5 +1,6 @@
 const db = require('../db/database');
 const { fail } = require('../validators/historicalImportValidation');
+const heldLocks = new WeakMap();
 async function transaction(adminId, operation) {
   const connection = await db.getConnection();
   try {
@@ -13,7 +14,13 @@ async function transaction(adminId, operation) {
     await connection.rollback();
     if (error.code === 'ER_DUP_ENTRY') fail('A matching research record or original PDF already exists.', 409);
     throw error;
-  } finally { connection.release(); }
+  } finally {
+    try {
+      const locks = heldLocks.get(connection) || [];
+      heldLocks.delete(connection);
+      await require('../services/manuscriptDuplicateService').unlock(connection, locks);
+    } finally { connection.release(); }
+  }
 }
 async function audit(connection, adminId, manuscriptId, action, description) {
   await connection.execute('INSERT INTO activity_logs(user_id,manuscript_id,action,description) VALUES(?,?,?,?)', [adminId, manuscriptId, action, JSON.stringify(description)]);
@@ -72,6 +79,17 @@ async function checkProgram(connection, input) {
   const [rows] = await connection.execute('SELECT id FROM programs WHERE id=? AND department_id=?', [input.programId, input.departmentId]);
   if (!rows.length) fail('The program must belong to the selected department.');
 }
+async function checkDuplicate(connection, title, excludeId = 0, hash = null) {
+  const { normalizeTitle } = require('../utils/manuscriptDuplicates');
+  const locks = await require('../services/manuscriptDuplicateService').lock(connection, title, hash);
+  heldLocks.set(connection, [...(heldLocks.get(connection) || []), ...locks]);
+  const [rows] = await connection.execute(`SELECT m.id,m.title,
+    EXISTS (SELECT 1 FROM manuscript_versions v WHERE v.manuscript_id=m.id AND v.document_sha256=?) AS identical_pdf
+    FROM manuscripts m WHERE m.id<>? FOR SHARE`, [hash, excludeId]);
+  if (rows.some(row => normalizeTitle(row.title) === normalizeTitle(title) || Number(row.identical_pdf))) {
+    fail('A matching manuscript title or original PDF already exists.', 409);
+  }
+}
 async function details(connection, id) {
   const record = await detail(connection, id);
   const [versions] = await connection.execute('SELECT version_number,change_summary,created_at FROM manuscript_versions WHERE manuscript_id=? ORDER BY version_number DESC', [id]);
@@ -81,4 +99,4 @@ async function details(connection, id) {
     WHERE v.manuscript_id=? ORDER BY COALESCE(r.reviewed_at,r.created_at) DESC,r.id DESC`, [id]);
   return { ...record, versions, reviews };
 }
-module.exports = { transaction, audit, detail, details, list, checkProgram, parseList };
+module.exports = { transaction, audit, detail, details, list, checkProgram, checkDuplicate, parseList };

@@ -20,7 +20,7 @@ test('historical records use historical QR, verification date and stored SVG ava
   assert.equal(adminQrDate(historical),'2026-10-14');
   assert.equal(adminQrStatus({...historical,historical_qr_available:0}),'Not issued');
   assert.equal(adminQrStatus({...historical,verification_id:null}),'Not issued');
-  assert.equal(adminQrStatus({...historical,repository_eligible:0}),'Not eligible');
+  assert.equal(adminQrStatus({...historical,repository_eligible:0}),'Valid');
 });
 test('only approved, archived or verified records enter the QR management list',()=>{
   for(const status of ['approved','archived','repository_verified']) assert.equal(qrCandidate({...record,status}),true);

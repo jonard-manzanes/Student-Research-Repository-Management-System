@@ -1,7 +1,10 @@
+@import '../student/keyword-suggestions.css';
 .historical-steps { display:flex; gap:8px; padding:0; list-style:none; margin:0 0 16px; }
 .historical-steps li { flex:1; font-size:12px; padding:8px; border-bottom:2px solid #dfd6d6; }
 .historical-steps li[aria-current] { color:#800000; border-color:#b48b24; font-weight:600; }
 .historical-form { min-width:0; }
+.historical-form .ai-suggestion-label-row { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+.historical-form .ai-suggestion-button { height:auto; min-height:0; padding-top:0; padding-bottom:0; border:0; }
 .historical-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; grid-column:1/-1; border:0; padding:0; margin:0; min-width:0; }
 .historical-author { display:flex; gap:8px; }
 .historical-author input { min-width:0; flex:1; }

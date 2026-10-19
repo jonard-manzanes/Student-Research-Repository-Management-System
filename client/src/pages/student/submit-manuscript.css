@@ -1,3 +1,4 @@
+@import '../../components/student/keyword-suggestions.css';
 /* Submit Manuscript: one form panel with divided sections (overrides the shared submit styles in index.css). */
 .submit-page .submit-form { gap: 0; }
 .submit-page .submit-form-panel { padding: 0; }
@@ -27,12 +28,6 @@
 .abstract-summary-text { color: var(--text-secondary); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
 .abstract-summary-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .abstract-summary-confirmation { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
-.keyword-suggestions { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.keyword-suggestions > .button { align-self: flex-start; }
-.keyword-suggestion-chips { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
-.keyword-suggestion-chips button { max-width: 100%; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-subtle); color: var(--text-secondary); font: inherit; font-size: 12px; overflow-wrap: anywhere; cursor: pointer; }
-.keyword-suggestion-chips button[aria-pressed="true"] { border-color: var(--primary); opacity: .65; }
-.keyword-suggestion-chips button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .submit-page .pdf-dropzone { min-height: 120px; gap: 4px; padding: 12px 16px; }
 .submit-page .pdf-dropzone p { font-size: 11px; }
 .submit-page .pdf-dropzone .button { margin-top: 2px; }
@@ -52,9 +47,11 @@
 
 /* Read-only academic information */
 .submit-page .submit-academic-row {
+  display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 20px;
   border: 1px solid var(--line); border-radius: 4px; padding: 10px 14px; background: var(--surface-subtle);
 }
+.submit-page .submit-academic-row > .submit-field { grid-column: auto; min-width: 0; }
 .submit-page .submit-academic-row > .submit-field:nth-child(2) { grid-column: auto; }
 .submit-page .submit-academic-row .submit-field { gap: 2px; }
 .submit-page .submit-academic-value { min-height: 0; font-size: 13px; line-height: 1.5; }
@@ -68,7 +65,7 @@
 .submit-page .submit-actions { gap: 16px; border-top: 1px solid var(--line); padding: 14px 20px; background: var(--surface-subtle); }
 .submit-page .submit-actions > div { flex-shrink: 0; }
 
-@media (max-width: 767px) {
+@media (max-width: 600px) {
   .submit-page .submit-academic-row { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 600px) {

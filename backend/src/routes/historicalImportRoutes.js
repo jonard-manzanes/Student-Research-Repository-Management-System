@@ -8,10 +8,15 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 
   callback(null, true);
 } });
 router.get('/', controller.list);
+const analysis = require('../controllers/historicalAnalysisController');
+const { createSuggestionLimit } = require('../middleware/keywordSuggestionLimit');
+router.post('/historical/extract-metadata', createSuggestionLimit('PDF extraction'), upload.single('pdf'), analysis.extract);
+router.post('/historical/keyword-suggestions', createSuggestionLimit('keyword'), upload.single('pdf'), analysis.keywords);
 router.get('/:id/details', controller.details);
+router.get('/:id/qr', controller.previewQr);
 router.post('/historical', controller.create);
 router.patch('/historical/:id', controller.correct);
-router.post('/historical/:id/verify', controller.verify);
+router.post('/historical/:id/complete', controller.complete);
 router.get('/historical/:id/qr', controller.qr);
 for (const kind of ['original', 'evidence']) {
   const selectKind = (req, res, next) => { req.params.kind = kind; next(); };

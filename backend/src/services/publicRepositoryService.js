@@ -8,8 +8,12 @@ function publicCard(record) {
     id: record.id, title: record.title, authors: record.authors, adviser: record.adviser?.trim() || null,
     year: record.year, department: record.department, program: record.program,
     abstract: record.abstract, keywords: record.keywords,
+    ...(record.source_type === 'historical_import' ? {
+      headName: record.head_name || null, verificationCode: record.verification_id,
+      publicPdf: false, archiveStatus: 'Archived',
+    } : {}),
     historical: record.source_type === 'historical_import',
-    addedAt: record.approved_at || record.archived_at || record.verified_at || null,
+    addedAt: record.approved_at || record.archived_at || record.imported_at || record.verified_at || null,
   };
 }
 

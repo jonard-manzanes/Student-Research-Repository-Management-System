@@ -61,7 +61,6 @@ export default function Submit_Manuscript() {
   const previousExtraction = useRef({ title: '', abstract: '' });
   const [extractionMessage, setExtractionMessage] = useState('');
   const [isExtracting, setIsExtracting] = useState(false);
-  const [researchType, setResearchType] = useState("");
   const [errors, setErrors] = useState<FormErrors>({});
   const [notice, setNotice] = useState<Notice | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -174,7 +173,6 @@ export default function Submit_Manuscript() {
     setKeywords([]);
     setKeywordInput("");
     setAbstractText("");
-    setResearchType("");
     setErrors({});
     setUploadProgress(0);
     setDraftId(null);
@@ -651,21 +649,6 @@ export default function Submit_Manuscript() {
                 onChange={(event) => { metadataEdited.current.abstract = true; setAbstractText(event.target.value); }}
               />
               <span className="submit-field-hint">Original abstract from your PDF. Review and edit it before saving.</span>
-            </div>
-
-            <div className="submit-field">
-              <label htmlFor="research-type">Research type <span className="optional-mark">Optional</span></label>
-              <select
-                id="research-type"
-                value={researchType}
-                onChange={(event) => setResearchType(event.target.value)}
-              >
-                <option value="">Select research type</option>
-                <option>Applied Research</option>
-                <option>Basic Research</option>
-                <option>Developmental Research</option>
-                <option>Capstone Project</option>
-              </select>
             </div>
 
             <div className="submit-field">

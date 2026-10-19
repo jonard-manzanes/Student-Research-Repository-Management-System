@@ -42,7 +42,6 @@ export const navigationConfig: Record<string, NavigationConfig> = {
       { label: "Dashboard", to: "/admin", end: true },
       { label: "User Management", to: "/admin/users" },
       { label: "Repository Management", to: "/admin/repository" },
-      { label: "Digital Preservation", to: "/admin/digital-preservation" },
       { label: "QR Verification Management", to: "/admin/qr-verification" },
       { label: "Activity Logs", to: "/admin/activity-logs" },
     ],

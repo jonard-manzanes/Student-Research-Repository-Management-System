@@ -81,9 +81,9 @@ export default function Repository_Management() {
       <AdminTable caption="Repository manuscript records" columns={columns} rows={pageItems.map(item=>({...item,id:String(item.id)}))} empty={filtered ? 'No manuscripts match your search or filters.' : 'No manuscript records yet.'} />
       <HeadPaginationControls pagination={pagination} onPage={setPage} />
     </StudentSection>
-    {selected !== null && <RepositoryRecordModal id={selected} onClose={()=>setSelected(null)} onEdit={record=>{setSelected(null);setEditing(record);}} onChanged={resource.refresh} />}
+    {selected !== null && <RepositoryRecordModal id={selected} onClose={()=>setSelected(null)} onEdit={record=>{setSelected(null);setEditing(record);}} />}
     {editing && <ImportManuscriptModal data={data} record={editing==='new' ? undefined : editing} onClose={()=>{setEditing(null);resource.refresh();}} onSaved={()=>{
-      showNotification('success','Historical manuscript saved for administrator verification.');setEditing(null);resource.refresh();
+      showNotification('success','Historical manuscript archived successfully.');setEditing(null);resource.refresh();
     }} />}
   </AdminPage>;
 }

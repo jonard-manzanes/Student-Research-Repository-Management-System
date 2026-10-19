@@ -1,0 +1,6 @@
+.keyword-suggestions { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.keyword-suggestions > .button { align-self: flex-start; }
+.keyword-suggestion-chips { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+.keyword-suggestion-chips button { max-width: 100%; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-subtle); color: var(--text-secondary); font: inherit; font-size: 12px; overflow-wrap: anywhere; cursor: pointer; }
+.keyword-suggestion-chips button[aria-pressed="true"] { border-color: var(--primary); opacity: .65; }
+.keyword-suggestion-chips button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }

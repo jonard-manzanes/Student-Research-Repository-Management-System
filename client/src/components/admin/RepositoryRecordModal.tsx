@@ -3,20 +3,18 @@ import { Modal, Button, ErrorState, LoadingState } from '../ui';
 import { AdminBadge, AdminDetailList } from './AdminUI';
 import { useAuth } from '../../hooks/useAuth';
 import { useStudentResource } from '../../hooks/useStudentResource';
-import { downloadHistoricalFile, getAdminRepositoryDetail, verifyHistoricalRecord } from '../../services/historicalImportService';
+import { downloadHistoricalFile, getAdminRepositoryDetail } from '../../services/historicalImportService';
 import type { RepositoryAdminRecord } from '../../types/historicalImport';
 import { formatAdminDateTime } from '../../utils/adminStats';
 import { repositoryPublication, repositoryQr, repositoryStatusLabel, repositoryYear } from '../../utils/adminRepository';
 
-export function RepositoryRecordModal({ id, onClose, onEdit, onChanged }: {
-  id: number; onClose: () => void; onEdit: (record: RepositoryAdminRecord) => void; onChanged: () => void;
+export function RepositoryRecordModal({ id, onClose, onEdit }: {
+  id: number; onClose: () => void; onEdit: (record: RepositoryAdminRecord) => void;
 }) {
   const { token } = useAuth();
   const load = useCallback((signal: AbortSignal) => getAdminRepositoryDetail(token,id,signal),[token,id]);
   const resource = useStudentResource(load);
   const record = resource.data;
-  const [confirmed,setConfirmed] = useState(false);
-  const [notes,setNotes] = useState('');
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const historical = record?.source_type === 'historical_import';
@@ -24,13 +22,6 @@ export function RepositoryRecordModal({ id, onClose, onEdit, onChanged }: {
     setBusy(true);setError('');
     try { await downloadHistoricalFile(token,id,kind); }
     catch (failure) { setError(failure instanceof Error ? failure.message : 'Unable to download file.'); }
-    finally { setBusy(false); }
-  }
-  async function verify() {
-    if (!record || !confirmed || busy) return;
-    setBusy(true);setError('');
-    try { await verifyHistoricalRecord(token,id,record.metadata_revision,notes);onChanged();resource.refresh();setConfirmed(false); }
-    catch (failure) { setError(failure instanceof Error ? failure.message : 'Verification failed.'); }
     finally { setBusy(false); }
   }
   return <Modal open title="Manuscript details" className="admin-modal admin-modal-wide" onClose={()=>{if(!busy)onClose();}}
@@ -43,7 +34,7 @@ export function RepositoryRecordModal({ id, onClose, onEdit, onChanged }: {
         {label:'Academic year',value:repositoryYear(record)},
         {label:'Department',value:record.department || 'Not recorded'},
         {label:'Program',value:record.program || 'Not recorded'},
-        {label:'Approval status',value:<AdminBadge status={repositoryStatusLabel(record.status)}/>},
+        {label:historical ? 'Archive status' : 'Approval status',value:<AdminBadge status={repositoryStatusLabel(record.status)}/>},
         {label:'Repository record',value:<AdminBadge status={repositoryPublication(record)}/>},
         {label:'QR verification',value:<AdminBadge status={repositoryQr(record)}/>},
         {label:'Submitted',value:formatAdminDateTime(record.submitted_at)},
@@ -59,19 +50,14 @@ export function RepositoryRecordModal({ id, onClose, onEdit, onChanged }: {
       {historical && <section className="admin-detail-section"><h3>Historical provenance</h3>
         <p>{record.source_information || 'Not recorded'}</p><p>{record.approval_evidence || 'No prior approval evidence recorded'}</p>
         <p>Original department head: {record.head_name || 'Not recorded'}</p>
-        <p>Verification: {record.verification_status || 'Pending'} · {formatAdminDateTime(record.verified_at)}</p>
+        <p>Imported by administrator #{record.imported_by} · {formatAdminDateTime(record.imported_at)}</p>
         <p>Publication permission: {record.publication_authorized ? 'Recorded' : 'Pending'}</p>
         <div className="admin-cell-actions">
           {record.file_name && <Button disabled={busy} onClick={()=>download('original')}>Download original PDF</Button>}
           {record.evidence_file_name && <Button disabled={busy} onClick={()=>download('evidence')}>Download evidence</Button>}
           {repositoryQr(record)==='Valid' && <Button disabled={busy} onClick={()=>download('qr')}>Download QR</Button>}
         </div>
-        {record.verification_status !== 'verified' && <div className="admin-form-grid">
-          <div className="submit-field submit-field-full"><label htmlFor="repository-verification-notes">Verification notes</label><textarea id="repository-verification-notes" value={notes} maxLength={2000} onChange={event=>setNotes(event.target.value)} disabled={busy}/></div>
-          <label className="submit-field-full"><input type="checkbox" checked={confirmed} disabled={busy} onChange={event=>setConfirmed(event.target.checked)}/> I have checked the provenance and documented publication permission.</label>
-          <Button disabled={busy || !confirmed} onClick={verify}>Verify historical record</Button>
-          <p className="head-note">Repository verification records provenance and permission; it does not grant academic approval.</p>
-        </div>}
+        <p className="head-note">Archived historical record; no academic approval through the current review workflow is implied.</p>
       </section>}
     </>}
     {error && <p role="alert" className="admin-form-error">{error}</p>}

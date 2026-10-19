@@ -12,5 +12,5 @@ test('student verification displays authors, actual approval, date and exact ver
 });
 test('historical verification retains provenance wording without implying academic approval',()=>{
   const html=renderToStaticMarkup(React.createElement(VerificationResult,{record:{source_type:'historical_import',title:'Archive record',research_year:2000,verification_id:'historical-code',verified_at:'2026-10-15',access_level:'public_metadata',verification_scope:'Repository provenance and publication permission; not academic approval.'}}));
-  assert(html.includes('Verified Repository Record'));assert(html.includes('Research year: 2000'));assert(html.includes('not academic approval'));assert(!html.includes('Approval status:'));
+  assert(html.includes('Archived Historical Record'));assert(html.includes('Research year: 2000'));assert(html.includes('not academic approval'));assert(!html.includes('Approval status:'));
 });

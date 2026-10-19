@@ -6,10 +6,12 @@ import type { KeywordSuggestionInput } from '../../types/manuscript';
 type Props = KeywordSuggestionInput & {
   token: string | null; keywords: string[]; disabled: boolean;
   children?: ReactNode;
+  suggest?: typeof suggestManuscriptKeywords;
+  inputId?: string;
   onApply: (keywords: string[]) => void;
   onNotice: (notice: { kind: 'success' | 'error'; message: string }) => void;
 };
-export function KeywordSuggestions({ token, keywords, disabled, children, onApply, onNotice, ...input }: Props) {
+export function KeywordSuggestions({ token, keywords, disabled, children, onApply, onNotice, suggest = suggestManuscriptKeywords, inputId = 'keyword-input', ...input }: Props) {
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const request = useRef<AbortController | null>(null);
@@ -19,7 +21,7 @@ export function KeywordSuggestions({ token, keywords, disabled, children, onAppl
     const controller = new AbortController(); request.current = controller;
     setLoading(true); setSuggestions([]);
     try {
-      const result = await suggestManuscriptKeywords(input, token, controller.signal);
+      const result = await suggest(input, token, controller.signal);
       if (controller.signal.aborted) return;
       setSuggestions(result.keywords);
       onNotice({ kind: 'success', message: 'Keywords suggested. Choose individual keywords or apply all, then save your manuscript.' });
@@ -30,7 +32,7 @@ export function KeywordSuggestions({ token, keywords, disabled, children, onAppl
   const applied = (word: string) => keywords.some(value => value.toLowerCase() === word.toLowerCase());
   return <div className="keyword-suggestions" aria-busy={loading}>
     <div className="submit-label-row ai-suggestion-label-row flex items-center justify-between">
-      <label htmlFor="keyword-input">Keywords</label>
+      <label htmlFor={inputId}>Keywords</label>
       <Button type="button" size="sm" variant="secondary" className="ai-suggestion-button" disabled={disabled || loading || !token || (!input.pdf && !input.manuscriptId)} onClick={() => void generate()}>{loading ? 'Suggesting…' : 'Suggest Keywords'}</Button>
     </div>
     {children}
