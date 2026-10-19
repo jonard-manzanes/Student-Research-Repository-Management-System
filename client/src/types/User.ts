@@ -2,6 +2,7 @@ export type UserRole = "student" | "adviser" | "department_head" | "administrato
 
 export interface AuthUser {
   id: number;
+  student_number?: string | null;
   first_name: string;
   last_name: string;
   email: string;

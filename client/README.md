@@ -89,3 +89,7 @@ Admin Import Research no longer asks for a separate publication-permission check
 In Admin QR Verification Management, View verification opens a dialog showing the existing verification details and stored QR code together, with an SVG download link. Requests load only when opened and show loading/retry states. Previews use authenticated admin requests and support approved student versions and archived historical records. The table has no separate QR-image column.
 
 The admin verification dialog is capped at 500px with compact spacing, left-aligned manuscript details, a small historical/approved status badge, a 170px QR and a Download QR button below it. Raw verification UUIDs stay internal; historical records show only the short collection note. The shared Modal supports an opt-in accessible X close control, used here without a duplicate footer button; other dialogs keep their existing close controls.
+## Profile account editing
+
+Student, adviser and department head profiles provide Edit information and Change password dialogs using `PATCH /api/auth/me` and `PATCH /api/auth/me/password`. Users may edit first and last names; students may also view, edit or clear Student ID (`student_number`). Saved account details update the browser session immediately. Password changes use one new-password field with an optional visibility toggle and the existing 8–72 UTF-8 byte validation. Email and account role remain read-only. These features use the existing backend endpoints and Student ID migration.
+

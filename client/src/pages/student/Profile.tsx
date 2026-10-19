@@ -1,5 +1,6 @@
-import { useCallback, useState } from "react";
-import { Button, Card, ErrorState, LoadingState, Modal } from "../../components/ui";
+import { useCallback } from "react";
+import { Button, Card, ErrorState, LoadingState } from "../../components/ui";
+import { ProfileAccountActions } from "../../components/ProfileAccountActions";
 import { StudentPage, StudentSection } from "../../components/student/StudentUI";
 import { useAuth } from "../../hooks/useAuth";
 import { ProfilePhoto } from "../../components/ProfilePhoto";
@@ -23,7 +24,6 @@ async function loadAcademicInformation(token: string, signal: AbortSignal) {
 
 export default function StudentProfile() {
   const { user, token } = useAuth();
-  const [passwordOpen, setPasswordOpen] = useState(false);
   const load = useCallback((signal: AbortSignal) => {
     if (!token) throw new Error("Your session is no longer active. Please sign in again.");
     return loadAcademicInformation(token, signal);
@@ -44,15 +44,14 @@ export default function StudentProfile() {
           <ProfilePhoto initials={initials} name={name}>
             <h2>{name}</h2><p>{user?.email || "Email unavailable"}</p>
           </ProfilePhoto>
-          <Button type="button" onClick={() => setPasswordOpen(true)} disabled={!user}>Security</Button>
           </div>
         </Card>
-        <StudentSection title="Account information" description="Your signed-in student account.">
+        <StudentSection title="Account information" description="Your signed-in student account." action={<ProfileAccountActions />}>
           <dl className="student-profile-details">
             <div><dt>Full name</dt><dd>{name}</dd></div>
             <div><dt>Email</dt><dd>{user?.email || "Not available"}</dd></div>
             <div><dt>Account role</dt><dd>Student</dd></div>
-            <div><dt>Student ID</dt><dd>Not available in your profile</dd></div>
+            <div><dt>Student ID</dt><dd>{user?.student_number || "Not provided"}</dd></div>
           </dl>
         </StudentSection>
         <StudentSection title="Academic information" description="Your department, program and adviser assignment details.">
@@ -66,10 +65,6 @@ export default function StudentProfile() {
           )}
         </StudentSection>
       </div>
-      <Modal title="Change Password" open={passwordOpen} onClose={() => setPasswordOpen(false)}
-        footer={<Button type="button" onClick={() => setPasswordOpen(false)}>Close</Button>}>
-        <p className="student-profile-action-note">Password changes are currently unavailable.</p>
-      </Modal>
     </StudentPage>
   );
 }
