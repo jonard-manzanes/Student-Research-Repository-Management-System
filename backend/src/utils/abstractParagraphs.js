@@ -37,4 +37,32 @@ function formatAbstractParagraphs(lines) {
   return paragraphs.join('\n\n');
 }
 
-module.exports = { formatAbstractParagraphs };
+// A paragraph may end only at sentence-final punctuation, optionally followed by closing quotes/brackets.
+const sentenceEnd = /[.!?:;]["'”’)\]]*$/u;
+
+// Text-level cleanup after layout reconstruction. Only whitespace changes: stray spaces before
+// punctuation or inside brackets are removed, and paragraphs split mid-sentence are rejoined.
+function cleanAbstractText(text) {
+  const paragraphs = text.split(/\n\s*\n/u).map(paragraph => normalizeWhitespace(paragraph)
+    .replace(/(?<=[\p{L}\p{N}%)\]"”’])\s+(?=[,;!?](?:\s|$))/gu, '')
+    .replace(/(?<=\p{L})\s+(?=:(?:\s|$))/gu, '')
+    .replace(/(?<=[\p{L}\p{N})\]"”’])\s+(?=\.(?:\s+(?!\.)|$))/gu, '')
+    .replace(/(?<=[([])\s+(?=[\p{L}\p{N}])/gu, '')
+    .replace(/(?<=[\p{L}\p{N}.%])\s+(?=[)\]])/gu, '')).filter(Boolean);
+  const merged = [];
+  for (const paragraph of paragraphs) {
+    if (merged.length && (!sentenceEnd.test(merged.at(-1)) || /^\p{Ll}/u.test(paragraph))) merged[merged.length - 1] += ' ' + paragraph;
+    else merged.push(paragraph);
+  }
+  return merged.join('\n\n');
+}
+
+// Paragraph structure that layout rules cannot settle reliably: fragmented short paragraphs,
+// too many paragraphs, or a very long block whose original breaks were probably lost.
+function isAmbiguousAbstractLayout(text) {
+  const paragraphs = text.split('\n\n'), words = paragraph => paragraph.split(' ').length;
+  return paragraphs.length > 6 || (paragraphs.length > 1 && paragraphs.some(paragraph => words(paragraph) < 12)) ||
+    (paragraphs.length === 1 && words(paragraphs[0]) > 400);
+}
+
+module.exports = { formatAbstractParagraphs, cleanAbstractText, isAmbiguousAbstractLayout, normalizeWhitespace, sentenceEnd };

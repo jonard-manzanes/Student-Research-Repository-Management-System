@@ -920,6 +920,35 @@ textarea {
   min-width: 0;
 }
 
+.review-insights-topics {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.review-ai-insights {
+  gap: 4px;
+}
+
+.review-insights-card .similarity-heading,
+.review-insights-card .grammar-heading {
+  align-items: center;
+}
+
+.review-insights-card .similarity-heading + .similarity-note,
+.review-insights-card .grammar-heading + .grammar-note {
+  margin-top: 0;
+}
+
+.review-insights-card .internal-similarity > :last-child {
+  margin-bottom: 0;
+}
+
+.review-insights-card .grammar-checker {
+  padding-top: 0;
+}
+
 .review-info > span {
   display: block;
   margin-bottom: 3px;

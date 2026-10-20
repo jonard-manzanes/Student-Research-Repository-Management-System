@@ -103,7 +103,7 @@
 .manuscript-progress .progress-completed { border-top-style: solid; }
 .manuscript-progress .progress-upcoming { border-color: #D1D5DB; border-top-style: dashed; color: var(--muted); }
 .manuscript-progress .progress-active { border-radius: 0 0 4px 4px; }
-.manuscript-research-info #manuscript-abstract { max-width: 80ch; line-height: 1.8; margin-bottom: 8px; }
+.manuscript-research-info #manuscript-abstract { max-width: none; line-height: 1.8; margin-bottom: 8px; }
 .manuscript-abstract-toggle { margin-bottom: 16px; }
 .manuscript-keywords { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
 .manuscript-keywords li { max-width: 100%; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; color: var(--text-secondary); background: var(--surface-subtle); font-size: 12px; overflow-wrap: anywhere; }
@@ -188,7 +188,7 @@
 .manuscript-overview-compact .manuscript-research-info h3:not(:first-child) { margin-top: 4px; }
 .manuscript-overview-compact .manuscript-research-info #manuscript-abstract {
   width: 100%;
-  max-width: 900px;
+  max-width: none;
   margin: 0;
   line-height: 1.75;
   overflow-wrap: anywhere;
@@ -207,6 +207,9 @@
   margin: 0;
 }
 .manuscript-overview-compact .manuscript-keywords { gap: 6px; }
+.manuscript-details-page .manuscript-research-info + .internal-similarity {
+  margin-top: 12px;
+}
 .manuscript-overview-compact .manuscript-keywords li {
   padding: 2px 7px;
   line-height: 1.5;

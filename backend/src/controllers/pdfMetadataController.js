@@ -1,4 +1,5 @@
 const { extractPdfMetadata } = require('../services/pdfMetadataService');
+const { formatExtractedMetadata } = require('../services/pdfMetadataFormattingService');
 const { failure } = require('../services/pdfTextService');
 const model = require('../models/studentManuscriptModel');
 const jobs = require('../services/pdfMetadataJobs');
@@ -13,7 +14,7 @@ async function extract(req, res, next) {
       res.setHeader('Preference-Applied', 'respond-async');
       return res.status(202).json({ success: true, data });
     }
-    const data = await extractPdfMetadata(req.file.buffer);
+    const data = await formatExtractedMetadata(await extractPdfMetadata(req.file.buffer));
     res.setHeader('Cache-Control', 'private, no-store');
     return res.json({ success: true, data });
   } catch (error) { return next(error); }

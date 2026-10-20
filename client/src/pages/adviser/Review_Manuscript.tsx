@@ -1,3 +1,4 @@
+import { GrammarChecker } from '../../components/GrammarChecker';
 import { SimilarityReport } from '../../components/SimilarityReport';
 import { retainPdfUrl } from '../../services/privatePdfCache';
 import { RevisionDeadlineExtension } from "../../components/workspace/RevisionDeadlineExtension";
@@ -230,11 +231,14 @@ export default function Review_Manuscript() {
           </Card>
 
           <Card className="review-section review-insights-card">
+            <AiInsights token={token} manuscriptId={detail.id} version={detail.current_version} abstract={detail.abstract} keywords={detail.keywords} />
             <div className="review-insights-section">
               <SimilarityReport token={token} manuscriptId={detail.id} version={detail.current_version} />
             </div>
+            <div className="review-insights-section">
+              <GrammarChecker key={`grammar:${detail.id}:${detail.current_version}`} token={token} manuscriptId={detail.id} version={detail.current_version} />
+            </div>
 
-            <AiInsights token={token} manuscriptId={detail.id} version={detail.current_version} abstract={detail.abstract} keywords={detail.keywords} />
           </Card>
         </div>
 

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const PDFDocument = require('pdfkit');
 const { extractPdfMetadata, normalize } = require('../src/services/pdfMetadataService');
 const title = 'A RESEARCH REPOSITORY MANAGEMENT SYSTEM FOR STUDENT MANUSCRIPTS';
+const formattedTitle = 'A Research Repository Management System for Student Manuscripts';
 const paragraph = 'This study examines the management of student research manuscripts in an academic repository. The researchers evaluated document retrieval and submission workflows using a structured assessment. Results demonstrate improved access to research materials and consistent record management across participating departments.';
 async function fixture({ page = 5, bookmark = false, toc = false, multi = false, missing = false, blank = false, graphics = false, total = 16, headingless = false } = {}) {
   return new Promise(resolve => {
@@ -123,7 +124,8 @@ test('async extraction responds with 202 and exposes results only to the active 
     result = (await (await read()).json()).data; if (result.status !== 'processing') break;
     await new Promise(resolve => setTimeout(resolve, 30));
   }
-  assert.equal(result.status, 'completed'); assert.equal(result.result.title, title);
+  assert.equal(result.status, 'completed'); assert.equal(result.result.title, formattedTitle);
+  assert.equal(result.result.formatting.title, 'title-case');
 });
 test('endpoint enforces authentication, student role, active account and upload validation', async () => {
   assert.equal((await request({ token: false })).status, 401);
@@ -131,5 +133,8 @@ test('endpoint enforces authentication, student role, active account and upload 
   assert.equal((await request({ id: 99 })).status, 403);
   assert.equal((await request()).status, 400);
   const response = await request({ bytes: await fixture() });
-  assert.equal(response.status, 200); assert.equal((await response.json()).data.title, title);
+  assert.equal(response.status, 200);
+  const { data } = await response.json();
+  assert.equal(data.title, formattedTitle); assert.equal(normalize(data.abstract), paragraph);
+  assert.deepEqual(data.formatting, { title: 'title-case', abstract: 'deterministic' });
 });

@@ -1,8 +1,11 @@
 .internal-similarity { min-width: 0; }
+.internal-similarity > :last-child { margin-bottom: 0; }
 .similarity-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
 .similarity-heading h3, .similarity-heading h4 { margin: 0; overflow-wrap: anywhere; }
 .similarity-heading strong { font-size: .8rem; }
 .similarity-note { margin: .45rem 0; font-size: .82rem; color: var(--text-muted, #64748b); line-height: 1.5; }
+.similarity-note:has(+ .similarity-note) { margin-bottom: .15rem; }
+.similarity-note + .similarity-note { margin-top: .15rem; }
 .similarity-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin: .7rem 0; }
 .similarity-summary dt { font-size: .76rem; color: var(--text-muted, #64748b); }
 .similarity-summary dd { margin: .15rem 0 0; font-size: .95rem; font-weight: 600; text-transform: capitalize; }

@@ -1,6 +1,7 @@
 .notification-center-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 5px; }
 .notification-filters { margin: 0 0 0 auto; gap: 4px; }
 .notification-filters .student-filter-button { min-height: 28px; padding: 3px 10px; font-size: 12px; line-height: 1.3; }
+.student-notification-center .notification-center-header .button { min-height: 28px; padding: 3px 10px; font-size: 12px; line-height: 1.3; }
 .notification-result-count { margin: 0; font-size: 12px; color: var(--muted); white-space: nowrap; }
 .student-page .student-notification-center { width: 100%; max-width: none; min-width: 0; align-self: stretch; box-sizing: border-box; padding: 16px; }
 .student-notification-center .student-notification-item { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; height: auto; min-height: 0; padding: 6px 8px; }
@@ -36,7 +37,8 @@
   .notification-timestamp { text-align: left; }
   .student-notification-center .notification-metadata { align-items: flex-start; }
   .notification-filters { flex-wrap: wrap; gap: 3px; }
-  .notification-filters .student-filter-button { min-height: 28px; padding: 3px 8px; font-size: 11px; }
+  .notification-filters .student-filter-button,
+  .student-notification-center .notification-center-header .button { min-height: 28px; padding: 3px 8px; font-size: 11px; }
 }
 
 .notification-source-note { margin: 6px 0; font-size: 12px; color: var(--muted); }

@@ -1,3 +1,4 @@
+import { GrammarChecker } from '../../components/GrammarChecker';
 import { SimilarityReport } from '../../components/SimilarityReport';
 import { AiInsights } from "../../components/workspace/AiInsights";
 import { ExpandableAbstract } from "../../components/ExpandableAbstract";
@@ -97,10 +98,13 @@ export default function HeadManuscriptDetail({ resource: supplied, repository = 
               <HeadManuscriptPdf key={manuscript.id} manuscript={manuscript} token={token} />
             </Card>
         <StudentSection title="Analysis & Insights" className="review-section review-insights-card">
+          <AiInsights token={token} manuscriptId={manuscript.id} version={manuscript.current_version} abstract={manuscript.abstract} keywords={manuscript.keywords} summarize={summarizeHeadAbstract} />
           <div className="review-insights-section">
             <SimilarityReport token={token} manuscriptId={manuscript.id} version={manuscript.current_version} />
           </div>
-          <AiInsights token={token} manuscriptId={manuscript.id} version={manuscript.current_version} abstract={manuscript.abstract} keywords={manuscript.keywords} summarize={summarizeHeadAbstract} />
+          <div className="review-insights-section">
+            <GrammarChecker key={`grammar:${manuscript.id}:${manuscript.current_version}`} token={token} manuscriptId={manuscript.id} version={manuscript.current_version} />
+          </div>
         </StudentSection>
           </div>
           <aside className="review-detail-aside">

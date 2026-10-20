@@ -1,4 +1,5 @@
 .grammar-checker { min-width: 0; padding-top: 12px; }
+.internal-similarity + .grammar-checker { padding-top: 4px; }
 .grammar-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .grammar-checker .grammar-heading h3 { margin: 0; font-size: 14px; }
 .grammar-checker .grammar-note { margin: 4px 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
@@ -7,7 +8,14 @@
 .grammar-findings li { padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .grammar-checker .grammar-findings p { margin: 3px 0; font-size: 13px; line-height: 1.5; white-space: pre-wrap; }
 .grammar-finding-meta { color: var(--muted); font-size: 12px; }
-.grammar-ignore-actions { display: flex; gap: 4px 8px; flex-wrap: wrap; margin-top: 4px; }
+.grammar-finding-row { display: flex; align-items: flex-start; gap: 6px 12px; }
+.grammar-finding-content { flex: 1; min-width: 0; }
+.grammar-ignore-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: 0 1 180px; }
+.grammar-ignore-actions .button { min-height: 0; padding: 4px 8px; font-size: 12px; }
+@media (max-width: 480px) {
+  .grammar-finding-row { gap: 6px; }
+  .grammar-ignore-actions { flex-basis: 110px; }
+}
 .grammar-term-groups, .grammar-ignored { margin-top: 8px; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .grammar-term-groups summary, .grammar-ignored summary { cursor: pointer; }
 .grammar-term-groups ul, .grammar-ignored > ul { padding-left: 18px; }

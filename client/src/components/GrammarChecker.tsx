@@ -72,9 +72,7 @@ export function GrammarChecker({ token, manuscriptId, version }: { token: string
     : data.stage === 'checking' ? `Checking text batch ${Math.min((data.completedBatches || 0) + 1, data.totalBatches || 1)} of ${data.totalBatches || 1} with LanguageTool…`
     : data.totalPages ? `Extracting PDF page ${Math.min((data.extractedPages || 0) + 1, data.totalPages)} of ${data.totalPages}…`
     : 'Loading the PDF and preparing text extraction…';
-  const skipCounts = new Map<string, number>();
   const findingsById = new Map([...(data?.findings || []), ...(data?.ignoredFindings || [])].map(finding => [finding.id, finding]));
-  for (const item of data?.skipped || []) skipCounts.set(item.reason, (skipCounts.get(item.reason) || 0) + 1);
   return <section className="grammar-checker" aria-label="PDF grammar checker">
     <div className="grammar-heading"><h3>Grammar checker</h3>
       <Button type="button" variant="quiet" size="sm" disabled={!token || working || savingPreference} onClick={() => {
@@ -90,7 +88,6 @@ export function GrammarChecker({ token, manuscriptId, version }: { token: string
     {data?.status === 'completed' && <>
       <p className="grammar-counts">{data.counts?.total || 0} findings · {data.counts?.spelling || 0} spelling · {data.counts?.grammar || 0} grammar · {data.counts?.punctuation || 0} punctuation{data.counts?.style ? ` · ${data.counts.style} style` : ''}</p>
       <p className="grammar-note">Checked prose on {data.pagesChecked} of {data.totalPages} PDF pages. {data.message || 'Excluded content has not been checked.'}</p>
-      {!!skipCounts.size && <details className="grammar-note"><summary>Skipped content</summary><ul>{[...skipCounts].map(([reason, count]) => <li key={reason}>{reason.replaceAll('-', ' ')}: {count} fragments</li>)}</ul></details>}
       {!!data.termGroups?.length && <details className="grammar-term-groups"><summary>Repeated spelling terms ({data.termGroups.length})</summary>
         <p className="grammar-note">Frequency does not indicate correctness. Case and spelling rules are kept separate.</p>
         <ul>{data.termGroups.map(group => <li key={group.key}>
@@ -103,15 +100,18 @@ export function GrammarChecker({ token, manuscriptId, version }: { token: string
         </li>)}</ul>
       </details>}
       <ol className="grammar-findings">{data.findings.slice(0, visible).map(finding => <li key={finding.id}>
+        <div className="grammar-finding-row">
+        <div className="grammar-finding-content">
         <div className="grammar-finding-meta">PDF page{finding.pages.length > 1 ? 's' : ''} {finding.pages.join(', ')} · {finding.category}</div>
         <p><strong>Original: </strong>{finding.original || finding.context}</p>
         {finding.correction !== null && <p><strong>Suggestion: </strong>{finding.correction || '(remove this text)'}</p>}
         <p>{finding.explanation}</p>
         {finding.correction === null && <p className="grammar-note">No automatic replacement; review the explanation.</p>}
-        <small className="grammar-note">{finding.ruleId}{finding.severity ? ` · ${finding.severity}` : ''}</small>
+        </div>
         <div className="grammar-ignore-actions">
-          <Button type="button" variant="quiet" size="sm" disabled={savingPreference || working} onClick={() => void updateIgnore({ findingId: finding.id, scope: 'occurrence' })}>Ignore this occurrence</Button>
-          {finding.category === 'Spelling' && /\p{L}/u.test(finding.original) && !/\s/u.test(finding.original.trim()) && <Button type="button" variant="quiet" size="sm" disabled={savingPreference || working} onClick={() => void updateIgnore({ findingId: finding.id, scope: 'term' })}>Ignore all occurrences in this manuscript</Button>}
+          <Button type="button" variant="quiet" size="sm" disabled={savingPreference || working} title="Ignore only this occurrence" onClick={() => void updateIgnore({ findingId: finding.id, scope: 'occurrence' })}>Ignore Once</Button>
+          {finding.category === 'Spelling' && /\p{L}/u.test(finding.original) && !/\s/u.test(finding.original.trim()) && <Button type="button" variant="quiet" size="sm" disabled={savingPreference || working} title="Ignore every occurrence in this manuscript" onClick={() => void updateIgnore({ findingId: finding.id, scope: 'term' })}>Ignore All</Button>}
+        </div>
         </div>
       </li>)}</ol>
       {visible < data.findings.length && <Button type="button" variant="quiet" size="sm" onClick={() => setVisible(value => value + 8)}>Show more ({data.findings.length - visible} remaining)</Button>}
