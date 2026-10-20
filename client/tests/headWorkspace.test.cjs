@@ -44,7 +44,7 @@ test('analytics show four metrics, verified domains, five current stages and rec
   for(const label of ['Total Manuscripts','Approval Rate','Revision Rate','Average Review Time','50.0%','12.0 hours','Pending Department Head Review','Approved','Completed reviews','Revision requests','Average turnaround','Record a research domain','Unclassified research','Total manuscript views','Total manuscript downloads','Most viewed manuscripts','Most downloaded manuscripts','Show all programs','Show all statuses','Advanced Filters'])assert(markup.includes(label),label);
   assert(!markup.includes('student-summary-helper'));
   assert(!markup.includes('Adviser Revision Required'));
-  assert(markup.includes('analytics-status-success'));assert(markup.includes('analytics-status-warning'));
+  assert(markup.includes('analytics-stacked-bar'));assert(markup.includes('analytics-legend'));
   assert.match(markup, /<details class="analytics-usage-disclosure"><summary>Repository usage/);
   assert.match(markup, /<details class="analytics-advanced-filters"><summary>Advanced Filters/);
   assert(!markup.includes('Approval trend'));assert(!markup.includes('Research keywords'));assert(!markup.includes('head-filter-status'));
@@ -254,8 +254,8 @@ test('generated report previews retain real rows, concise metadata and both expo
  });
  test('analytics omit department and missing keywords and render chronological trends',()=>{
   const markup=render(pages.Analytics,{resource:{data:{...analytics,byKeyword:[{label:'Not recorded',count:2}],submissionTrend:[{label:'2026-03',count:2},{label:'2025-02',count:1}]}}});
-  assert(!markup.includes('Department research'));assert(!markup.includes('Research keywords'));assert(markup.includes('<polyline'));
-  assert(markup.indexOf('2025-02')<markup.indexOf('2026-03'));
+  assert(!markup.includes('Department research'));assert(!markup.includes('Research keywords'));assert(markup.includes('analytics-columns-plot'));
+  assert(markup.indexOf('Feb 2025')<markup.indexOf('Mar 2026'));
  });
 
 test('head review details use breadcrumbs, compact workflow metadata and the required sidebar order', () => {
