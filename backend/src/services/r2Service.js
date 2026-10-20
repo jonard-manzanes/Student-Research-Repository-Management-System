@@ -1,4 +1,5 @@
 const { S3Client, GetObjectCommand, PutObjectCommand, DeleteObjectCommand } = require("@aws-sdk/client-s3");
+const localManuscripts = require('./localManuscriptStorage');
 
 function getR2Config() {
   const endpoint = (process.env.R2_ENDPOINT || "").replace(/\/$/, "");
@@ -35,15 +36,21 @@ async function uploadPdf(file, objectKey) {
     forcePathStyle: true,
   });
 
-  await r2Client.send(
-    new PutObjectCommand({
-      Bucket: bucketName,
-      Key: objectKey,
-      Body: file.buffer,
-      ContentType: file.mimetype || "application/pdf",
-      ACL: "private",
-    }),
-  );
+  await localManuscripts.save(objectKey, file.buffer);
+  try {
+    await r2Client.send(
+      new PutObjectCommand({
+        Bucket: bucketName,
+        Key: objectKey,
+        Body: file.buffer,
+        ContentType: file.mimetype || "application/pdf",
+        ACL: "private",
+      }),
+    );
+  } catch (error) {
+    await localManuscripts.remove(objectKey);
+    throw error;
+  }
 
   return getPublicUrl(objectKey);
 }
@@ -62,6 +69,9 @@ function getObjectKey(fileUrl) {
 }
 
 async function getPdfObject(fileUrl, options = {}) {
+  const key = getObjectKey(fileUrl);
+  const local = await localManuscripts.read(key);
+  if (local) return local;
   const { endpoint, accessKeyId, secretAccessKey, bucketName } = getR2Config();
   const r2Client = new S3Client({
     region: "auto",
@@ -73,7 +83,7 @@ async function getPdfObject(fileUrl, options = {}) {
   return r2Client.send(
     new GetObjectCommand({
       Bucket: bucketName,
-      Key: getObjectKey(fileUrl),
+      Key: key,
     }),
     options,
   );
@@ -83,6 +93,7 @@ async function deletePdf(objectKey) {
   const { endpoint, accessKeyId, secretAccessKey, bucketName } = getR2Config();
   const client = new S3Client({ region: "auto", endpoint, credentials: { accessKeyId, secretAccessKey }, forcePathStyle: true });
   await client.send(new DeleteObjectCommand({ Bucket: bucketName, Key: objectKey }));
+  await localManuscripts.remove(objectKey);
 }
 
 function createClient() {
