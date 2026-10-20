@@ -208,4 +208,28 @@ async function saveDraft(req, res) {
   return saveManuscript(req, res, "draft");
 }
 
-module.exports = { getSubmissionOptions, createManuscript, saveDraft };
+async function deleteDraft(req, res) {
+  if (!req.user || req.user.role !== "student") {
+    return res.status(403).json({ success: false, message: "Only students can remove drafts." });
+  }
+  const manuscriptId = parseId(req.params.id);
+  if (!manuscriptId) {
+    return res.status(400).json({ success: false, message: "Invalid draft identifier." });
+  }
+  try {
+    const fileUrls = await manuscriptModel.deleteDraft({ studentId: Number(req.user.id), manuscriptId });
+    const { getObjectKey } = require("../services/r2Service");
+    for (const fileUrl of fileUrls) {
+      // The record is gone either way; a leftover file must not fail the request.
+      try { await deletePdf(getObjectKey(fileUrl)); }
+      catch (cleanupError) { console.error("Removing deleted draft PDF failed:", cleanupError.code || "storage error"); }
+    }
+    return res.json({ success: true, message: "Draft removed." });
+  } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
+    console.error("Removing manuscript draft failed:", error);
+    return res.status(500).json({ success: false, message: "Unable to remove the draft at the moment. Please try again." });
+  }
+}
+
+module.exports = { getSubmissionOptions, createManuscript, saveDraft, deleteDraft };

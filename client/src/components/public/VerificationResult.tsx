@@ -13,5 +13,11 @@ export function VerificationResult({ record }: { record: PublicVerification }) {
     </> : <p>Research year: {record.research_year}</p>}
     <p className="public-mono">{record.verification_id}</p>
     <p>{record.verification_scope}</p>
+    <dl className="public-verification-metadata">
+      {record.department?.trim() && <div><dt>Department</dt><dd>{record.department}</dd></div>}
+      {record.program?.trim() && <div><dt>Program</dt><dd>{record.program}</dd></div>}
+      {record.adviser_name?.trim() && <div><dt>Adviser</dt><dd>{record.adviser_name}</dd></div>}
+      {record.source_type === 'student_submission' && !!record.research_year && <div><dt>Research year</dt><dd>{record.research_year}</dd></div>}
+    </dl>
   </>;
 }

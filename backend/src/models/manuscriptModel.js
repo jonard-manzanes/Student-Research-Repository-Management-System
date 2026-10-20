@@ -263,4 +263,39 @@ async function saveManuscript({
   }
 }
 
-module.exports = { getSubmissionOptions, saveManuscript };
+/**
+ * Deletes a student's own unsubmitted draft. Members and versions cascade.
+ * Returns the stored PDF URLs so the caller can remove the files afterwards.
+ */
+async function deleteDraft({ studentId, manuscriptId }) {
+  const connection = await db.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [rows] = await connection.execute(
+      `SELECT id FROM manuscripts
+       WHERE id = ? AND student_id = ? AND status = 'draft' AND source_type = 'student_submission'
+       LIMIT 1 FOR UPDATE`,
+      [manuscriptId, studentId],
+    );
+    if (!rows.length) {
+      throw Object.assign(new Error("The draft could not be found or can no longer be removed."), { statusCode: 404 });
+    }
+    const [files] = await connection.execute(
+      `SELECT file_url FROM manuscript_versions WHERE manuscript_id = ? AND file_url IS NOT NULL`,
+      [manuscriptId],
+    );
+    await connection.execute(
+      `DELETE FROM manuscripts WHERE id = ? AND student_id = ? AND status = 'draft'`,
+      [manuscriptId, studentId],
+    );
+    await connection.commit();
+    return files.map((file) => file.file_url);
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+module.exports = { getSubmissionOptions, saveManuscript, deleteDraft };

@@ -7,6 +7,7 @@ const {
   getSubmissionOptions,
   createManuscript,
   saveDraft,
+  deleteDraft,
 } = require("../controllers/manuscriptController");
 
 const revisionController = require("../controllers/manuscriptRevisionController");
@@ -40,6 +41,7 @@ router.get("/:id/qr", authenticateToken, requireRoles("student"), studentControl
 router.get("/:id", authenticateToken, requireRoles("student"), studentController.detail);
 router.post("/:id/revisions", authenticateToken, requireRoles("student"), upload.single("pdf"), revisionController.resubmit);
 router.post("/drafts", authenticateToken, upload.single("pdf"), saveDraft);
+router.delete("/drafts/:id", authenticateToken, requireRoles("student"), deleteDraft);
 router.post("/", authenticateToken, upload.single("pdf"), createManuscript);
 
 module.exports = router;

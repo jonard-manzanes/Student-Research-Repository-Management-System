@@ -14,3 +14,13 @@ test('historical verification retains provenance wording without implying academ
   const html=renderToStaticMarkup(React.createElement(VerificationResult,{record:{source_type:'historical_import',title:'Archive record',research_year:2000,verification_id:'historical-code',verified_at:'2026-10-15',access_level:'public_metadata',verification_scope:'Repository provenance and publication permission; not academic approval.'}}));
   assert(html.includes('Archived Historical Record'));assert(html.includes('Research year: 2000'));assert(html.includes('not academic approval'));assert(!html.includes('Approval status:'));
 });
+
+test('verification displays available metadata for both sources and hides missing fields',()=>{
+  for (const source_type of ['student_submission','historical_import']) {
+    const record={source_type,title:'Record',authors:[],approved_at:'2026-10-20',research_year:2025,verification_id:'code',department:'Engineering',program:'Computer Engineering',adviser_name:'Adviser Example'};
+    const html=renderToStaticMarkup(React.createElement(VerificationResult,{record}));
+    for(const value of ['Engineering','Computer Engineering','Adviser Example','2025']) assert(html.includes(value));
+    const missing=renderToStaticMarkup(React.createElement(VerificationResult,{record:{...record,department:null,program:null,adviser_name:null,research_year:null}}));
+    for(const value of ['<dt>Department','<dt>Program','<dt>Adviser','<dt>Research year','Not provided']) assert(!missing.includes(value));
+  }
+});

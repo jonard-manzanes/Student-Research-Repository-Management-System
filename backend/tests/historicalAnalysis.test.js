@@ -56,3 +56,15 @@ test('admin analysis requests are rate limited', async () => {
   for (let i = 0; i < 5; i++) assert.equal((await request('/keyword-suggestions', { id: 30 })).status, 200);
   assert.equal((await request('/keyword-suggestions', { id: 30 })).status, 429);
 });
+test('import extraction returns a Title Case title and a formatting summary', async () => {
+  const cover = await new Promise(resolve => {
+    const pdf = new PDFDocument(); const chunks = [];
+    pdf.on('data', chunk => chunks.push(chunk)); pdf.on('end', () => resolve(Buffer.concat(chunks)));
+    pdf.font('Helvetica-Bold').fontSize(20).text('MEDIREMIND: AN IOT-BASED MEDICATION REMINDER', 72, 180, { align: 'center' });
+    pdf.text('SYSTEM FOR THE EVSU BSIT PROGRAM', { align: 'center' }); pdf.end();
+  });
+  const response = await request('/extract-metadata', { id: 30, file: cover });
+  const { data } = await response.json();
+  assert.equal(data.title, 'MediRemind: An IoT-Based Medication Reminder System for the EVSU BSIT Program');
+  assert.equal(data.formatting.title, 'title-case');
+});

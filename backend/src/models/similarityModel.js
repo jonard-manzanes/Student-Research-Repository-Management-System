@@ -19,7 +19,7 @@ async function source(user, manuscriptId) {
   const person = await actor(user);
   let access, values;
   if (person.role === 'student') { access = '(m.student_id=? OR EXISTS (SELECT 1 FROM manuscript_members mm WHERE mm.manuscript_id=m.id AND mm.student_id=?))'; values = [person.id, person.id]; }
-  else if (person.role === 'adviser') { access = "m.adviser_id=? AND m.status IN ('under_adviser_review','revision_required')"; values = [person.id]; }
+  else if (person.role === 'adviser') { access = "m.adviser_id=? AND m.status<>'draft'"; values = [person.id]; }
   else if (person.role === 'department_head') { access = "COALESCE(h.department_id,student.department_id)=? AND m.status<>'draft'"; values = [person.departmentId]; }
   else if (['admin', 'administrator'].includes(person.role)) { access = '1=1'; values = []; }
   else throw fail('You cannot access similarity reports.', 403);

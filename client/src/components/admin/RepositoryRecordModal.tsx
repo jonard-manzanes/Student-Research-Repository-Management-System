@@ -44,20 +44,21 @@ export function RepositoryRecordModal({ id, onClose, onEdit }: {
       <section className="admin-detail-section"><h3>Version history</h3>
         {record.versions.length ? <ul className="admin-timeline">{record.versions.map(version=><li key={version.version_number}><strong>Version {version.version_number} — {version.change_summary || 'No change summary recorded'}</strong><span>{formatAdminDateTime(version.created_at)}</span></li>)}</ul> : <p>No versions recorded.</p>}
       </section>
-      <section className="admin-detail-section"><h3>Approval information</h3>
-        {record.reviews.length ? <ul className="admin-timeline">{record.reviews.map(review=><li key={review.id}><strong>{repositoryStatusLabel(review.reviewer_role)}: {repositoryStatusLabel(review.decision)} — {review.reviewer_name || 'Not recorded'}</strong><p>Version {review.version_number}{review.remarks ? ' · '+review.remarks : ''}</p><span>{formatAdminDateTime(review.reviewed_at)}</span></li>)}</ul> : <p>No review decisions recorded in this system.</p>}
-      </section>
+      {record.reviews.length > 0 && <section className="admin-detail-section"><h3>Approval information</h3>
+        <ul className="admin-timeline">{record.reviews.map(review=><li key={review.id}><strong>{repositoryStatusLabel(review.reviewer_role)}: {repositoryStatusLabel(review.decision)} — {review.reviewer_name || 'Not recorded'}</strong><p>Version {review.version_number}{review.remarks ? ' · '+review.remarks : ''}</p><span>{formatAdminDateTime(review.reviewed_at)}</span></li>)}</ul>
+      </section>}
       {historical && <section className="admin-detail-section"><h3>Historical provenance</h3>
-        <p>{record.source_information || 'Not recorded'}</p><p>{record.approval_evidence || 'No prior approval evidence recorded'}</p>
-        <p>Original department head: {record.head_name || 'Not recorded'}</p>
-        <p>Imported by administrator #{record.imported_by} · {formatAdminDateTime(record.imported_at)}</p>
-        <p>Publication permission: {record.publication_authorized ? 'Recorded' : 'Pending'}</p>
-        <div className="admin-cell-actions">
+        <AdminDetailList items={[
+          {label:'Original department head',value:record.head_name || 'Not recorded'},
+          {label:'Publication permission',value:<AdminBadge status={record.publication_authorized ? 'Verified' : 'Pending'} label={record.publication_authorized ? 'Recorded' : 'Pending'}/>},
+          {label:'Imported by',value:'Administrator #'+record.imported_by},
+          {label:'Imported on',value:formatAdminDateTime(record.imported_at)},
+        ]}/>
+        {(record.file_name || record.evidence_file_name || repositoryQr(record)==='Valid') && <div className="admin-detail-actions">
           {record.file_name && <Button disabled={busy} onClick={()=>download('original')}>Download original PDF</Button>}
           {record.evidence_file_name && <Button disabled={busy} onClick={()=>download('evidence')}>Download evidence</Button>}
           {repositoryQr(record)==='Valid' && <Button disabled={busy} onClick={()=>download('qr')}>Download QR</Button>}
-        </div>
-        <p className="head-note">Archived historical record; no academic approval through the current review workflow is implied.</p>
+        </div>}
       </section>}
     </>}
     {error && <p role="alert" className="admin-form-error">{error}</p>}

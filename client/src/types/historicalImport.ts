@@ -30,6 +30,7 @@ export interface RepositoryAdminData {
   programs: { id: number; name: string; code: string; department_id: number }[];
 }
 export interface RepositoryVerification {
+  department?: string | null; program?: string | null; adviser_name?: string | null;
   title: string; research_year: number; verification_id: string; verified_at: string;
   source_type: 'historical_import'; verification_scope: string; access_level: string;
   archive_status?: 'Archived'; archived_at?: string; imported_at?: string;

@@ -27,7 +27,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { useHeadResource } from "../../hooks/useHeadResource";
 import { getHeadManuscript, applyHeadDecision, summarizeHeadAbstract } from "../../services/headWorkspaceService";
 import type { HeadResource, HeadManuscriptDetail } from "../../types/headWorkspace";
-import { getVersionReviewOutcome } from "../../utils/manuscriptDetail";
+import { getVersionReviewOutcome, isFinalApproved } from "../../utils/manuscriptDetail";
 import { formatManuscriptDate, manuscriptStatusLabels, manuscriptStatusTone } from "../../utils/studentManuscript";
 
 export default function HeadManuscriptDetail({ resource: supplied, repository = false }: { resource?: HeadResource<HeadManuscriptDetail>; repository?: boolean }) {
@@ -99,12 +99,14 @@ export default function HeadManuscriptDetail({ resource: supplied, repository = 
             </Card>
         <StudentSection title="Analysis & Insights" className="review-section review-insights-card">
           <AiInsights token={token} manuscriptId={manuscript.id} version={manuscript.current_version} abstract={manuscript.abstract} keywords={manuscript.keywords} summarize={summarizeHeadAbstract} />
-          <div className="review-insights-section">
-            <SimilarityReport token={token} manuscriptId={manuscript.id} version={manuscript.current_version} />
-          </div>
-          <div className="review-insights-section">
-            <GrammarChecker key={`grammar:${manuscript.id}:${manuscript.current_version}`} token={token} manuscriptId={manuscript.id} version={manuscript.current_version} />
-          </div>
+          {!isFinalApproved(manuscript.status) && <>
+            <div className="review-insights-section">
+              <SimilarityReport token={token} manuscriptId={manuscript.id} version={manuscript.current_version} />
+            </div>
+            <div className="review-insights-section">
+              <GrammarChecker key={`grammar:${manuscript.id}:${manuscript.current_version}`} token={token} manuscriptId={manuscript.id} version={manuscript.current_version} />
+            </div>
+          </>}
         </StudentSection>
           </div>
           <aside className="review-detail-aside">

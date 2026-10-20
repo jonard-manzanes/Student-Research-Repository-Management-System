@@ -122,3 +122,5 @@ The shared web workspace sidebar uses the existing EVSU campus photo beneath a d
 ## Contextual AI grammar validation
 
 The shared grammar panel shows the backend's `validating` stage and reviewed/total findings. After LanguageTool, the backend reviews each finding in its full paragraph and filters high-confidence false positives. The completed report message explains the review result or that original findings were retained because AI validation was unavailable. Existing ignore/restore controls apply to remaining findings. AI credentials stay on the backend; rerun Check/Recheck after backend configuration changes.
+
+Public QR verification displays saved department, program, adviser and research year when available. Missing metadata fields are hidden instead of showing repeated placeholder messages.

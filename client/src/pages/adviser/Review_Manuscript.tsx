@@ -1,5 +1,6 @@
 import { GrammarChecker } from '../../components/GrammarChecker';
 import { SimilarityReport } from '../../components/SimilarityReport';
+import { isFinalApproved } from '../../utils/manuscriptDetail';
 import { retainPdfUrl } from '../../services/privatePdfCache';
 import { RevisionDeadlineExtension } from "../../components/workspace/RevisionDeadlineExtension";
 import { AiInsights } from "../../components/workspace/AiInsights";
@@ -232,12 +233,14 @@ export default function Review_Manuscript() {
 
           <Card className="review-section review-insights-card">
             <AiInsights token={token} manuscriptId={detail.id} version={detail.current_version} abstract={detail.abstract} keywords={detail.keywords} />
-            <div className="review-insights-section">
-              <SimilarityReport token={token} manuscriptId={detail.id} version={detail.current_version} />
-            </div>
-            <div className="review-insights-section">
-              <GrammarChecker key={`grammar:${detail.id}:${detail.current_version}`} token={token} manuscriptId={detail.id} version={detail.current_version} />
-            </div>
+            {!isFinalApproved(detail.status) && <>
+              <div className="review-insights-section">
+                <SimilarityReport token={token} manuscriptId={detail.id} version={detail.current_version} />
+              </div>
+              <div className="review-insights-section">
+                <GrammarChecker key={`grammar:${detail.id}:${detail.current_version}`} token={token} manuscriptId={detail.id} version={detail.current_version} />
+              </div>
+            </>}
 
           </Card>
         </div>

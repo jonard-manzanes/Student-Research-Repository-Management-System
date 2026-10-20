@@ -41,7 +41,7 @@ async function getReviewableManuscript(adviserId, manuscriptId) {
      LEFT JOIN users AS adviser ON adviser.id = m.adviser_id
      LEFT JOIN manuscript_versions AS version
        ON version.manuscript_id = m.id AND version.version_number = m.current_version
-     WHERE m.id = ? AND m.adviser_id = ? AND m.status IN ('under_adviser_review', 'revision_required')
+     WHERE m.id = ? AND m.adviser_id = ? AND m.status <> 'draft'
      LIMIT 1`,
     [manuscriptId, adviserId],
   );
@@ -100,7 +100,7 @@ async function getCurrentPdf(adviserId, manuscriptId) {
      FROM manuscripts AS m
      INNER JOIN manuscript_versions AS v
        ON v.manuscript_id = m.id AND v.version_number = m.current_version
-     WHERE m.id = ? AND m.adviser_id = ? AND m.status IN ('under_adviser_review', 'revision_required')
+     WHERE m.id = ? AND m.adviser_id = ? AND m.status <> 'draft'
      LIMIT 1`,
     [manuscriptId, adviserId],
   );

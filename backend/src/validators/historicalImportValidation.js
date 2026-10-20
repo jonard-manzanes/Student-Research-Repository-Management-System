@@ -8,6 +8,10 @@ function text(value, label, max, required = true) {
   return clean;
 }
 function id(value) { const result = Number(value); if (!Number.isSafeInteger(result) || result < 1) fail('Invalid record identifier.'); return result; }
+function capitalizeName(value) {
+  return value.replace(/\s+/gu, ' ').toLowerCase()
+    .replace(/(^|[^\p{L}\p{M}])(\p{L})/gu, (_, boundary, letter) => boundary + letter.toUpperCase());
+}
 function list(value, label, max) {
   if (typeof value === 'string') { try { value = JSON.parse(value); } catch { fail(`${label} must be a list.`); } }
   if (!Array.isArray(value) || !value.length || value.length > max) fail(`Enter 1–${max} ${label}.`);
@@ -21,8 +25,9 @@ function metadata(body) {
   if (![true, false, 'true', 'false'].includes(body.publicationAuthorized)) fail('Record publication authorization.');
   return {
     title: text(body.title, 'Research title', 500), abstract: text(body.abstract, 'Abstract', 10000),
-    keywords: list(body.keywords, 'keywords', 20), authors: list(body.authors, 'authors', 30),
-    adviserName: text(body.adviserName, 'Original adviser', 200), headName: text(body.headName, 'Original department head', 200),
+    keywords: list(body.keywords, 'keywords', 20), authors: list(body.authors, 'authors', 30).map(capitalizeName),
+    adviserName: capitalizeName(text(body.adviserName, 'Original adviser', 200)),
+    headName: capitalizeName(text(body.headName, 'Original department head', 200)),
     researchYear, departmentId: id(body.departmentId), programId: id(body.programId),
     sourceInformation: text(body.sourceInformation, 'Source information', 10000, false),
     approvalEvidence: text(body.approvalEvidence, 'Prior approval evidence', 10000, false),

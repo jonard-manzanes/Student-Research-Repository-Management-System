@@ -17,7 +17,7 @@ import { useStudentResource } from "../../hooks/useStudentResource";
 import { getStudentManuscript } from "../../services/manuscriptService";
 import { formatManuscriptDate, manuscriptCardStatusLabels, manuscriptStatusTone } from "../../utils/studentManuscript";
 import { isRevisionOverdue, REVISION_DEADLINE_PASSED, getCurrentRevision } from "../../utils/manuscriptRevision";
-import { getManuscriptDetailTab, getManuscriptProgress, getManuscriptVersions, getRevisionDeadline, getVersionReviewOutcome, manuscriptDetailTabs } from "../../utils/manuscriptDetail";
+import { getManuscriptDetailTab, getManuscriptProgress, getManuscriptVersions, getRevisionDeadline, getVersionReviewOutcome, isFinalApproved, manuscriptDetailTabs } from "../../utils/manuscriptDetail";
 import "./manuscript-detail.css";
 
 export default function Manuscript_Detail() {
@@ -125,8 +125,8 @@ export default function Manuscript_Detail() {
               </StudentSection>
               <StudentSection title="Research information">
                 <ManuscriptResearch key={data.id + ":" + data.abstract} abstract={data.abstract} keywords={data.keywords} clampAbstract />
-                {data.file_name && <SimilarityReport token={token} manuscriptId={data.id} version={data.current_version} summaryOnly />}
-                {data.file_name && <GrammarChecker key={`grammar:${data.id}:${data.current_version}`} token={token} manuscriptId={data.id} version={data.current_version} />}
+                {data.file_name && !isFinalApproved(data.status) && <SimilarityReport token={token} manuscriptId={data.id} version={data.current_version} summaryOnly />}
+                {data.file_name && !isFinalApproved(data.status) && <GrammarChecker key={`grammar:${data.id}:${data.current_version}`} token={token} manuscriptId={data.id} version={data.current_version} />}
               </StudentSection>
             </section>
             <section id="revision-requests" role="tabpanel" aria-labelledby="manuscript-tab-feedback" tabIndex={0}

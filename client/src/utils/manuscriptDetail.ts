@@ -1,6 +1,11 @@
 import type { ManuscriptFeedbackEntry, ManuscriptProgressStep, StudentManuscriptDetail } from "../types/studentManuscript";
 import { manilaDate } from "./manuscriptRevision";
 
+/** Final-approved or archived manuscripts no longer show review-time analysis (grammar, similarity). */
+export function isFinalApproved(status: string) {
+  return status === "approved" || status === "archived";
+}
+
 export function getManuscriptProgress(data: StudentManuscriptDetail): ManuscriptProgressStep[] {
   const fullyApproved = data.status === "approved" || data.status === "archived";
   const submitted = data.status !== "draft";

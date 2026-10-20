@@ -93,8 +93,10 @@ async function complete(adminId, id) {
 }
 async function publicVerification(code) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(code)) validation.fail('Verification record not found.', 404);
-  const [rows] = await db.execute(`SELECT m.title,h.research_year,h.verification_id,h.verified_at,h.imported_at,m.archived_at,h.access_level
-    FROM historical_imports h JOIN manuscripts m ON m.id=h.manuscript_id WHERE h.verification_id=? AND (m.status='archived' OR (m.status='repository_verified' AND h.verification_status='verified'))`, [code]);
+  const [rows] = await db.execute(`SELECT m.title,d.name AS department,p.name AS program,h.adviser_name,h.research_year,h.verification_id,h.verified_at,h.imported_at,m.archived_at,h.access_level
+    FROM historical_imports h JOIN manuscripts m ON m.id=h.manuscript_id
+    LEFT JOIN departments d ON d.id=h.department_id LEFT JOIN programs p ON p.id=h.program_id
+    WHERE h.verification_id=? AND (m.status='archived' OR (m.status='repository_verified' AND h.verification_status='verified'))`, [code]);
   if (!rows[0]) validation.fail('Verification record not found.', 404);
   return { ...rows[0], access_level: 'public_metadata', source_type: 'historical_import', archive_status: 'Archived', verification_scope: 'Archived historical record imported by an administrator. Not approved through the current Student, Adviser and Department Head review workflow.' };
 }

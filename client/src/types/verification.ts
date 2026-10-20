@@ -1,4 +1,5 @@
 export interface StudentVerification {
+  department?: string | null; program?: string | null; adviser_name?: string | null; research_year?: number | null;
   source_type: 'student_submission';
   title: string;
   authors: string[];

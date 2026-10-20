@@ -113,4 +113,4 @@ async function getObjectByKey(objectKey, options = {}) {
   return client.send(new GetObjectCommand({ Bucket: bucketName, Key: objectKey }), options);
 }
 
-module.exports = { uploadPdf, getPublicUrl, getPdfObject, deletePdf, uploadObject, getObjectByKey, deleteObject: deletePdf };
+module.exports = { uploadPdf, getPublicUrl, getPdfObject, getObjectKey, deletePdf, uploadObject, getObjectByKey, deleteObject: deletePdf };

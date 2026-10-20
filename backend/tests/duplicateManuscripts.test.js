@@ -43,6 +43,7 @@ before(async () => {
   const storage = {
     uploadPdf: async (file, key) => { uploads++; objects.set(key, Buffer.from(file.buffer)); return 'https://storage.invalid/' + key; },
     deletePdf: async key => { deletes++; objects.delete(key); },
+    getObjectKey: url => url.replace('https://storage.invalid/',''),
     getPdfObject: async url => ({ Body: Readable.from([objects.get(url.replace('https://storage.invalid/','')) || Buffer.from('%PDF-1.7 legacy fixture')]) }),
   };
   require.cache[require.resolve('../src/services/r2Service')] = { id: require.resolve('../src/services/r2Service'), filename: require.resolve('../src/services/r2Service'), loaded: true, exports: storage };
@@ -118,6 +119,21 @@ test('saved draft PDF is checked on final submission and the rejected draft rema
   const rejected=await submit(3,{title,authors:[3,4],pdf:null,manuscriptId:draft.body.data.manuscriptId});
   assert.equal(rejected.body.code,'MANUSCRIPT_ALREADY_SUBMITTED');assert.equal(uploads,before);
   const [rows]=await pool.execute('SELECT status FROM manuscripts WHERE id=?',[draft.body.data.manuscriptId]);assert.equal(rows[0].status,'draft');
+});
+test('only the owner can remove an unsubmitted draft, and its PDF is deleted with it', async () => {
+  const remove = (id, manuscriptId) => fetch(base + '/api/manuscripts/drafts/' + manuscriptId, { method: 'DELETE', headers: { Authorization: 'Bearer ' + token(id) } });
+  const draft = await submit(5, { title: 'Removable draft fixture', authors: [5], pdf: '%PDF-1.7 removable draft', draft: true });
+  assert.equal(draft.status, 201);
+  const draftId = draft.body.data.manuscriptId, before = objects.size;
+  assert.equal((await remove(6, draftId)).status, 404);
+  assert.equal((await remove(5, originalId)).status, 404);
+  assert.equal((await remove(5, 'abc')).status, 400);
+  const removed = await remove(5, draftId);
+  assert.equal(removed.status, 200); assert.equal((await removed.json()).success, true);
+  const [rows] = await pool.execute('SELECT COUNT(*) AS count FROM manuscripts WHERE id=?', [draftId]); assert.equal(rows[0].count, 0);
+  const [versions] = await pool.execute('SELECT COUNT(*) AS count FROM manuscript_versions WHERE manuscript_id=?', [draftId]); assert.equal(versions[0].count, 0);
+  assert.equal(objects.size, before - 1);
+  const [original] = await pool.execute('SELECT COUNT(*) AS count FROM manuscripts WHERE id=?', [originalId]); assert.equal(original[0].count, 1);
 });
 test('identical PDF submissions with different titles and disjoint authors still serialize safely', async () => {
   const before=uploads,pdf='%PDF-1.7 same file from separate accounts';
