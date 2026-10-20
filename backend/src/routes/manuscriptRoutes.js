@@ -29,6 +29,7 @@ const upload = multer({
 });
 
 router.get("/options", authenticateToken, getSubmissionOptions);
+router.get('/extract-metadata/jobs/:jobId', authenticateToken, requireRoles('student'), require('../controllers/pdfMetadataController').status);
 router.post("/extract-metadata", authenticateToken, requireRoles("student"), require("../middleware/keywordSuggestionLimit").createSuggestionLimit("PDF extraction"), upload.single("pdf"), require("../controllers/pdfMetadataController").extract);
 router.post("/keyword-suggestions", authenticateToken, requireRoles("student"), require("../middleware/keywordSuggestionLimit"), upload.single("pdf"), require("../controllers/keywordSuggestionController").suggest);
 router.post("/abstract-suggestions", authenticateToken, requireRoles("student"), require("../middleware/keywordSuggestionLimit").createSuggestionLimit("summary"), upload.single("pdf"), require("../controllers/abstractSuggestionController").suggest);

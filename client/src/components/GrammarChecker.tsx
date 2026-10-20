@@ -67,6 +67,7 @@ export function GrammarChecker({ token, manuscriptId, version }: { token: string
     : data.status === 'queued' ? 'Waiting for the grammar checker…'
     : data.stage === 'downloading' ? 'Loading the saved manuscript PDF…'
     : data.stage === 'opening_pdf' ? 'Opening the PDF for text extraction…'
+    : data.stage === 'validating' ? `AI reviewing findings in context (${data.aiValidation?.reviewedFindings || 0} of ${data.aiValidation?.totalFindings || 0})…`
     : data.stage === 'preparing' ? `Preparing extracted paragraphs from ${data.totalPages || data.extractedPages || 0} PDF pages…`
     : data.stage === 'checking' ? `Checking text batch ${Math.min((data.completedBatches || 0) + 1, data.totalBatches || 1)} of ${data.totalBatches || 1} with LanguageTool…`
     : data.totalPages ? `Extracting PDF page ${Math.min((data.extractedPages || 0) + 1, data.totalPages)} of ${data.totalPages}…`

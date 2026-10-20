@@ -118,3 +118,7 @@ Student, adviser and department head profiles provide Edit information and Chang
 
 The shared web workspace sidebar uses the existing EVSU campus photo beneath a dark maroon overlay. This applies to student, adviser, department head and administrator navigation, including the responsive menu.
 
+
+## Contextual AI grammar validation
+
+The shared grammar panel shows the backend's `validating` stage and reviewed/total findings. After LanguageTool, the backend reviews each finding in its full paragraph and filters high-confidence false positives. The completed report message explains the review result or that original findings were retained because AI validation was unavailable. Existing ignore/restore controls apply to remaining findings. AI credentials stay on the backend; rerun Check/Recheck after backend configuration changes.

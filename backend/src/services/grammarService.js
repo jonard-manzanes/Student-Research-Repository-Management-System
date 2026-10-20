@@ -2,6 +2,7 @@ const reports = require('../models/grammarCacheModel');
 const manuscriptText = require('./manuscriptTextService');
 const { download } = require('./pdfDownloadService');
 const languageTool = require('./languageToolService');
+const aiValidator = require('./grammarAiValidationService');
 const { batches, findingsForBatch } = require('./grammarFindingService');
 const { failure } = require('./pdfTextService');
 const jobs = new Map(), queue = [];
@@ -47,11 +48,16 @@ async function run(job) {
       for (const entry of batch.entries) for (const span of entry.paragraph.spans) checked.add(span.page);
       job.completedBatches++; job.pagesChecked = checked.size;
     }
+    job.stage = 'validating';
+    const validated = await aiValidator.review(job.findings, prepared.paragraphs, {
+      expires: job.expires, onProgress: progress => { job.aiValidation = progress; },
+    });
+    job.findings = validated.findings; job.aiValidation = validated.aiValidation;
     job.counts = { total: job.findings.length, spelling: 0, grammar: 0, punctuation: 0, style: 0 };
     for (const f of job.findings) job.counts[f.category.toLowerCase()]++;
     job.grammarScore = !work.length ? null : Math.max(0, Math.round(100 * (1 - job.findings.length / Math.max(1, prepared.paragraphs.reduce((n, p) => n + p.text.split(/\s+/u).length, 0)))));
     job.status = 'completed'; job.stage = 'completed'; job.analyzedAt = new Date().toISOString();
-    job.message = work.length ? null : 'No reliable complete prose was found. Scanned PDFs require manual review; OCR is not supported.';
+    job.message = work.length ? validated.message : 'No reliable complete prose was found. Scanned PDFs require manual review; OCR is not supported.';
   } catch (error) {
     job.status = 'failed'; job.stage = 'failed'; job.message = error.statusCode ? error.message : 'The grammar check could not read this PDF or reach the checking service. Please try again.';
     job.findings = []; // A failed check must not masquerade as a complete report.

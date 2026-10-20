@@ -58,6 +58,12 @@ test('a processing download shows the actual stage instead of zero extraction co
   h.requests[0].resolve({ status: 'processing', stage: 'downloading', findings: [], version: 2, extractedPages: 0, completedBatches: 0 }); await flush();
   assert(find(h.render(), n => n.props.children === 'Loading the saved manuscript PDF…'));
 }));
+
+test('final AI validation displays review progress rather than extraction progress', async () => harness(async h => {
+  h.requests[0].resolve({ status: 'processing', stage: 'validating', findings: [],
+    aiValidation: { status: 'processing', reviewedFindings: 16, totalFindings: 20, removedCount: 0 } }); await flush();
+  assert(find(h.render(), n => n.props.children === 'AI reviewing findings in context (16 of 20)…'));
+}));
 test('results for a different PDF version are rejected and unmount cancels requests', async () => harness(async h => {
   h.requests[0].resolve({ ...completed, version: 3 }); await flush();
   assert(find(h.render(), n => typeof n.props.children === 'string' && n.props.children.includes('newer PDF version')));

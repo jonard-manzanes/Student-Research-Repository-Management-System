@@ -104,10 +104,27 @@ before(async () => {
   base = `http://127.0.0.1:${server.address().port}/api/manuscripts/extract-metadata`;
 });
 after(async () => { model.assertActiveStudent = originalActive; await new Promise(resolve => server.close(resolve)); await db.end(); });
-async function request({ role = 'student', id = 1, token = true, bytes } = {}) {
+async function request({ role = 'student', id = 1, token = true, bytes, asyncJob = false } = {}) {
   const body = new FormData(); if (bytes) body.append('pdf', new Blob([bytes], { type: 'application/pdf' }), 'manuscript.pdf');
-  return fetch(base, { method: 'POST', body, headers: token ? { Authorization: 'Bearer ' + require('jsonwebtoken').sign({ id, role, email: 'test@example.invalid' }, process.env.JWT_SECRET) } : {} });
+  return fetch(base, { method: 'POST', body, headers: { ...(asyncJob ? { Prefer: 'respond-async' } : {}), ...(token ? { Authorization: 'Bearer ' + require('jsonwebtoken').sign({ id, role, email: 'test@example.invalid' }, process.env.JWT_SECRET) } : {}) } });
 }
+
+test('async extraction responds with 202 and exposes results only to the active student who uploaded it', async () => {
+  const response = await request({ bytes: await fixture(), asyncJob: true, id: 55 });
+  assert.equal(response.status, 202); const { data } = await response.json();
+  const read = (id = 55, role = 'student', path = data.jobId) => fetch(`${base}/jobs/${path}`, {
+    headers: { Authorization: 'Bearer ' + require('jsonwebtoken').sign({ id, role, email: 'test@example.invalid' }, process.env.JWT_SECRET) },
+  });
+  assert.equal((await fetch(`${base}/jobs/${data.jobId}`)).status, 401);
+  assert.equal((await read(56)).status, 404); assert.equal((await read(55, 'adviser')).status, 403);
+  assert.equal((await read(99)).status, 403); assert.equal((await read(55, 'student', 'invalid')).status, 400);
+  let result;
+  for (let i = 0; i < 100; i++) {
+    result = (await (await read()).json()).data; if (result.status !== 'processing') break;
+    await new Promise(resolve => setTimeout(resolve, 30));
+  }
+  assert.equal(result.status, 'completed'); assert.equal(result.result.title, title);
+});
 test('endpoint enforces authentication, student role, active account and upload validation', async () => {
   assert.equal((await request({ token: false })).status, 401);
   assert.equal((await request({ role: 'adviser' })).status, 403);

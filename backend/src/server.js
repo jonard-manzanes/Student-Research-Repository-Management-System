@@ -31,6 +31,7 @@ app.use("/api/admin", require("./routes/adminDashboardRoutes"));
 app.get('/api/repository/verify/:code', require('./controllers/publicVerificationController').verify);
 app.get('/api/repository/historical', require('./controllers/historicalImportController').publicRecords);
 
+app.use(require('./middleware/clientDisconnectHandler'));
 app.use((error, req, res, next) => {
   if (error instanceof multer.MulterError) {
     if (error.code === "LIMIT_FILE_SIZE") {

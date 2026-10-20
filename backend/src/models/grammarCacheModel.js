@@ -1,6 +1,7 @@
 const db = require('../db/database');
 const { createHash } = require('node:crypto');
-const settings = () => ({ language: 'en-US', pipeline: 'layout-v2', batchSize: 8000, checker: process.env.GRAMMAR_CHECKER_VERSION || '6.6' });
+const settings = () => ({ language: 'en-US', pipeline: 'layout-v3-ai', batchSize: 8000,
+  ai: require('../services/grammarAiValidationService').settings(), checker: process.env.GRAMMAR_CHECKER_VERSION || '6.6' });
 const keyFor = source => createHash('sha256').update(JSON.stringify([source.versionId, source.fileUrl, source.documentSha256 || null, settings()])).digest('hex');
 async function read(source) {
   const [rows] = await db.execute('SELECT result_json FROM grammar_analysis_cache WHERE cache_key=?', [keyFor(source)]);

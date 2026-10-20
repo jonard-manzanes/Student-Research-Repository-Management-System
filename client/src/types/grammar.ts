@@ -21,7 +21,8 @@ export interface GrammarResult {
   ignorePreferences?: { id: string; scope: 'term' | 'occurrence'; term: string; ruleId: string; versionId: number | null }[];
   termGroups?: { key: string; term: string; ruleId: string; count: number; visibleCount: number; ignoredCount: number; findingIds: string[] }[];
   rawCounts?: GrammarResult['counts'];
-  stage?: 'queued' | 'downloading' | 'opening_pdf' | 'extracting' | 'preparing' | 'checking' | 'completed' | 'failed';
+  stage?: 'queued' | 'downloading' | 'opening_pdf' | 'extracting' | 'preparing' | 'checking' | 'validating' | 'completed' | 'failed';
+  aiValidation?: { status: 'processing' | 'completed' | 'unavailable' | 'disabled' | 'not_needed'; totalFindings: number; reviewedFindings: number; removedCount: number };
   status: 'idle' | 'queued' | 'processing' | 'completed' | 'failed';
   versionId?: number;
   version?: number;

@@ -24,6 +24,27 @@ test('SQL persists complete report and reads driver JSON/string representations'
   stored = JSON.parse(stored);
   assert.deepEqual(await reports.read({ versionId: 1, fileUrl: 'a' }), result);
 });
+
+test('analysis key changes when AI model, availability or enabled state changes without storing the API key', () => {
+  const source = { versionId: 12, fileUrl: 'private/test.pdf' };
+  const names = ['OPENAI_MODEL', 'OPENAI_API_KEY', 'GRAMMAR_AI_VALIDATION_ENABLED'];
+  const previous = Object.fromEntries(names.map(name => [name, process.env[name]]));
+  try {
+    process.env.OPENAI_MODEL = 'first-model'; process.env.OPENAI_API_KEY = 'first-secret';
+    process.env.GRAMMAR_AI_VALIDATION_ENABLED = 'true';
+    const key = reports.keyFor(source);
+    process.env.OPENAI_API_KEY = 'different-secret'; assert.equal(reports.keyFor(source), key);
+    delete process.env.OPENAI_API_KEY; assert.notEqual(reports.keyFor(source), key);
+    process.env.OPENAI_API_KEY = 'first-secret';
+    process.env.OPENAI_MODEL = 'second-model'; assert.notEqual(reports.keyFor(source), key);
+    process.env.OPENAI_MODEL = 'first-model';
+    process.env.GRAMMAR_AI_VALIDATION_ENABLED = 'false'; assert.notEqual(reports.keyFor(source), key);
+  } finally {
+    for (const [name, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    }
+  }
+});
 test('named lock uses one dedicated connection and always returns it', async () => {
   const calls = []; let released = 0, acquired = 1;
   db.getConnection = async () => ({ execute: async (sql, params) => { calls.push([sql, params]); return [[{ acquired }]]; }, release: () => released++ });
