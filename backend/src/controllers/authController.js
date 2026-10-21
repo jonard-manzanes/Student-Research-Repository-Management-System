@@ -1,3 +1,5 @@
+const { randomUUID } = require("node:crypto");
+const presence = require("../services/presenceService");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const userModel = require("../models/userModel");
@@ -16,6 +18,7 @@ const emailVerification = require("../services/emailVerificationService");
 const loginCode = require("../services/loginCodeService");
 
 const academicProfile = require("../services/academicProfileService");
+const { accountError } = require("../utils/accountStatus");
 const SALT_ROUNDS = 12;
 const TOKEN_LIFETIME = "1h";
 
@@ -35,18 +38,21 @@ function toSafeUser(user) {
     last_name: user.last_name,
     email: user.email,
     role: user.role,
+    account_status: user.account_status,
     is_active: Boolean(Number(user.is_active)),
     created_at: user.created_at,
     updated_at: user.updated_at,
   };
 }
 
-function issueToken(user) {
-  return jwt.sign(
+async function issueToken(user) {
+  const token = jwt.sign(
     { id: user.id, email: user.email, role: user.role },
     getJwtSecret(),
-    { subject: String(user.id), expiresIn: TOKEN_LIFETIME },
+    { subject: String(user.id), expiresIn: TOKEN_LIFETIME, jwtid: randomUUID() },
   );
+  await presence.openSession(user.id, token, jwt.decode(token).exp);
+  return token;
 }
 
 function respondWithServerError(res, error, context) {
@@ -67,7 +73,10 @@ async function register(req, res) {
   const email = input.email.trim().toLowerCase();
 
   try {
-    await academicProfile.validateSelection(input);
+    if (input.role === "adviser") {
+      const [rows] = await require("../db/database").execute("SELECT id FROM departments WHERE id=?", [input.department_id]);
+      if (!rows.length) return res.status(400).json({ success: false, message: "Select a valid department." });
+    } else await academicProfile.validateSelection(input);
     const existingUser = await userModel.findByEmail(email);
     if (existingUser) {
       return res
@@ -81,9 +90,9 @@ async function register(req, res) {
       lastName: input.last_name.trim(),
       email,
       passwordHash,
-      role: "student",
+      role: input.role === "adviser" ? "adviser" : "student",
       departmentId: input.department_id,
-      programId: input.program_id,
+      programId: input.role === "adviser" ? null : input.program_id,
     });
     const user = await userModel.findSafeById(id);
     try {
@@ -131,6 +140,8 @@ async function checkCredentials(input) {
       },
     };
   }
+  const blocked = accountError(user);
+  if (blocked) return { status: 403, body: blocked };
   return { user };
 }
 
@@ -141,7 +152,9 @@ async function login(req, res) {
     const { user, status, body } = await checkCredentials(input);
     if (!user) return res.status(status).json(body);
 
-    const token = issueToken(user);
+    const blocked = accountError(user);
+    if (blocked) return res.status(403).json(blocked);
+    const token = await issueToken(user);
     return res.json({
       success: true,
       message: "Login successful",
@@ -188,7 +201,9 @@ async function verifyLoginCode(req, res) {
       return res.status(403).json({ success: false, message: "This account is inactive" });
     }
 
-    const token = issueToken(user);
+    const blocked = accountError(user);
+    if (blocked) return res.status(403).json(blocked);
+    const token = await issueToken(user);
     return res.json({
       success: true,
       message: "Login successful",
@@ -210,6 +225,8 @@ async function currentUser(req, res) {
       });
     }
 
+    const blocked = accountError(user);
+    if (blocked) return res.status(403).json(blocked);
     return res.json({
       success: true,
       message: "Authenticated user",
@@ -299,8 +316,8 @@ async function verifyEmail(req, res) {
   }
 
   try {
-    await emailVerification.verify(input.token);
-    return res.json({ success: true, message: "Your email has been verified. You can now sign in." });
+    const result = await emailVerification.verify(input.token);
+    return res.json({ success: true, message: result?.pendingAdviser ? "Your email has been verified. Your adviser account is awaiting Department Head approval." : "Your email has been verified. You can now sign in." });
   } catch (error) {
     if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
     return respondWithServerError(res, error, "Email verification failed");

@@ -7,11 +7,12 @@ async function authorize(connection, id) {
 }
 async function list(adminId) {
   await authorize(db, adminId);
-  const [rows] = await db.execute('SELECT id,first_name,last_name,email,role,is_active,department_id,program_id,created_at FROM users ORDER BY created_at DESC,id DESC');
+  const [rows] = await db.execute('SELECT id,first_name,last_name,email,role,is_active,account_status,rejection_reason,department_id,program_id,created_at FROM users ORDER BY created_at DESC,id DESC');
   const [departments] = await db.execute('SELECT id,name,code FROM departments ORDER BY name');
   const [programs] = await db.execute('SELECT id,name,code,department_id FROM programs ORDER BY name');
   return {
     users: rows.map(u => ({ id: String(u.id), firstName: u.first_name, lastName: u.last_name, email: u.email,
+      accountStatus: u.account_status, rejectionReason: u.rejection_reason,
       role: u.role === 'admin' ? 'administrator' : u.role, status: u.is_active ? 'Active' : 'Inactive',
       departmentId: u.department_id == null ? null : String(u.department_id), programId: u.program_id == null ? null : String(u.program_id), createdAt: u.created_at })),
     departments: departments.map(d => ({ ...d, id: String(d.id), code: d.code || d.name })),

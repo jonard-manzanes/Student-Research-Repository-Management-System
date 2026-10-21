@@ -5,7 +5,7 @@ const ts = require('typescript');
 for (const extension of ['.ts', '.tsx']) require.extensions[extension] = (module, filename) => module._compile(
   ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText, filename);
 require.extensions['.css'] = () => {};
-require.extensions['.svg'] = module => { module.exports = ''; };
+for (const extension of ['.svg', '.png', '.jpg', '.webp']) require.extensions[extension] = module => { module.exports = ''; };
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { MemoryRouter,Routes,Route } = require('react-router');

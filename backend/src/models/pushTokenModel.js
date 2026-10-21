@@ -32,7 +32,7 @@ async function claimPending(claim, limit, connection = db) {
     [claim],
   );
   const [rows] = await connection.execute(
-    'SELECT id, user_id, manuscript_id, title, message FROM notifications WHERE push_claim = ? ORDER BY id',
+    'SELECT id, user_id, manuscript_id, title, message, type FROM notifications WHERE push_claim = ? ORDER BY id',
     [claim],
   );
   return rows;

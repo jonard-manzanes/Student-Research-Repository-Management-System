@@ -20,6 +20,8 @@ export interface AdminProgram {
 export type AdminAccountStatus = "Active" | "Inactive";
 
 export interface AdminUser {
+  accountStatus?: "pending" | "approved" | "rejected";
+  rejectionReason?: string | null;
   id: string;
   firstName: string;
   lastName: string;

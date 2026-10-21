@@ -89,26 +89,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(() => {
     clearPrivatePdfCache();
     try {
-      const token = window.localStorage.getItem("authToken");
-      if (token) void markPresenceOffline(token); // Shows the user as offline immediately.
+      if (session?.token) void markPresenceOffline(session.token);
     } catch { /* Presence is best-effort. */ }
     try {
-      window.localStorage.removeItem("authToken");
-      window.localStorage.removeItem("authUser");
+      if (window.localStorage.getItem("authToken") === session?.token) {
+        window.localStorage.removeItem("authToken");
+        window.localStorage.removeItem("authUser");
+      }
     } catch {
       setSession(null);
       throw new Error("Unable to clear the saved session from this browser.");
     }
     setSession(null);
+  }, [session]);
+
+  // Tabs sharing a browser token share its login/logout state. Closing a tab
+  // does not revoke the token; another tab may still be sending heartbeats.
+  useEffect(() => {
+    const syncSession = (event: StorageEvent) => {
+      if (event.key === "authToken" || event.key === "authUser" || event.key === null) setSession(readStoredSession());
+    };
+    window.addEventListener("storage", syncSession);
+    return () => window.removeEventListener("storage", syncSession);
   }, []);
 
   // While signed in, check in so others see this user as online; stops on sign-out or expiry.
   const sessionToken = session?.token;
   useEffect(() => {
     if (!sessionToken) return;
-    void sendPresenceHeartbeat(sessionToken);
-    const timer = window.setInterval(() => void sendPresenceHeartbeat(sessionToken), PRESENCE_HEARTBEAT_MS);
-    return () => window.clearInterval(timer);
+    const controller = new AbortController();
+    void sendPresenceHeartbeat(sessionToken, controller.signal);
+    const timer = window.setInterval(() => void sendPresenceHeartbeat(sessionToken, controller.signal), PRESENCE_HEARTBEAT_MS);
+    const resume = () => { if (document.visibilityState === "visible") void sendPresenceHeartbeat(sessionToken, controller.signal); };
+    document.addEventListener("visibilitychange", resume);
+    return () => { controller.abort(); window.clearInterval(timer); document.removeEventListener("visibilitychange", resume); };
   }, [sessionToken]);
 
   useEffect(() => {

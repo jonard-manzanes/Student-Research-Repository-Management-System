@@ -51,7 +51,7 @@ export default function HeadNotifications({ resource: supplied }: { resource?: H
       <HeadContentState resource={resource} unavailable="Department notifications are unavailable.">
         {!notifications.length ? <HeadEmptyState>{filter === "all" ? "No notifications to display." : "No " + filter + " notifications to display."}</HeadEmptyState> :
           <ul className="student-notification-list head-notifications">{notifications.map(item => {
-            const destination = item.manuscript_id !== null ? "/head/manuscripts/" + item.manuscript_id : null;
+            const destination = item.type === "adviser_account_request" ? "/head/advisers" : item.manuscript_id !== null ? "/head/manuscripts/" + item.manuscript_id : null;
             return <li key={item.id}>
               <NotificationItem update={item} destination={destination}>
                 {item.is_read === null && <span className="head-note">Read state not recorded</span>}

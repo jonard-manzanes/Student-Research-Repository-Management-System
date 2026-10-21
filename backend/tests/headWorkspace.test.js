@@ -20,6 +20,10 @@ before(async()=>{
   }
   await connection.query("CREATE DATABASE "+database);created=true;await connection.query("USE "+database);
   for(const definition of definitions)await connection.query(definition);
+  await require('../scripts/migratePresence')(connection);
+  await require('../scripts/migrateAdviserAccounts')(connection);
+  await require('../scripts/migrateEmailVerification')(connection);
+  await require('../scripts/migrateLoginCodes')(connection);
   await require('../scripts/migrateAdviserAssignments')(connection);
   await require("../scripts/migrateDuplicateManuscripts")(connection);
   await require('../scripts/migrateAnalytics')(connection);
@@ -50,8 +54,12 @@ before(async()=>{
   require.cache[require.resolve("../src/services/r2Service")]={id:require.resolve("../src/services/r2Service"),filename:require.resolve("../src/services/r2Service"),loaded:true,
     exports:{getPdfObject:async()=>{reads++;return{Body:Readable.from(["%PDF-test"])};},uploadPdf:async()=>"https://storage.invalid/revision.pdf",deletePdf:async()=>{}}};
   process.env.JWT_SECRET="head-integration-test-secret";
+  // This fixture shares one transaction connection; background analysis has separate suites.
+  require('../src/services/grammarService').scheduleUpload = () => {};
+  require('../src/services/similarityService').scheduleUpload = () => {};
   const app=express();app.use(express.json());
   app.get('/api/repository/verify/:code',require('../src/controllers/publicVerificationController').verify);
+  app.use("/api/auth",require("../src/routes/authRoutes"));
   app.use("/api/head",require("../src/routes/headWorkspaceRoutes"));
   app.use("/api/notifications",require("../src/routes/notificationRoutes"));
   app.use("/api/public/repository",require("../src/routes/publicRepositoryRoutes"));
@@ -725,4 +733,66 @@ test('student QR view allows only active manuscript authors and returns the save
   try {const failed=await request(path,{},token(1,'student'));assert.equal(failed.response.status,500);assert(!JSON.stringify(failed.body).includes('private QR SQL error'));}
   finally {connection.execute=execute;}
   const [after]=await connection.execute('SELECT COUNT(*) AS count FROM manuscript_verifications');assert.equal(after[0].count,before[0].count);
+});
+
+
+test('adviser self-registration, verification, department approval, login guards and safe removal', async () => {
+  const email = require('../src/services/emailService');
+  const originalMail = email.sendOrLog;
+  const sent = [];
+  email.sendOrLog = async mail => { sent.push(mail); };
+  const json = body => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  try {
+    const input = { first_name: 'New', last_name: 'Adviser', email: 'new.adviser@evsu.edu.ph', password: 'password123', department_id: 1, role: 'adviser' };
+    for (const role of ['admin','department_head','administrator']) assert.equal((await request('/api/auth/register', json({ ...input, role }), null)).response.status, 400);
+    assert.equal((await request('/api/auth/register', json({ ...input, program_id: 1 }), null)).response.status, 400);
+    const created = await request('/api/auth/register', json(input), null);
+    assert.equal(created.response.status, 201);
+    const id = created.body.data.user.id;
+    const [[stored]] = await connection.execute('SELECT account_status,program_id,email_verified_at FROM users WHERE id=?', [id]);
+    assert.equal(stored.account_status, 'pending'); assert.equal(stored.program_id, null); assert.equal(stored.email_verified_at, null);
+    assert(!(await request('/api/head/adviser-requests')).body.data.some(u => u.id === id));
+    const linkToken = sent[0].text.match(/token=([a-f0-9]{64})/)[1];
+    assert.equal((await request('/api/auth/verify-email', json({ token: linkToken }), null)).response.status, 200);
+    const [[notice]] = await connection.execute("SELECT COUNT(*) AS total FROM notifications WHERE user_id=6 AND type='adviser_account_request'");
+    assert.equal(Number(notice.total), 1);
+    for (const path of ['/api/auth/login','/api/auth/login/code']) {
+      const blocked = await request(path, json(input), null);
+      assert.equal(blocked.response.status,403); assert.equal(blocked.body.code,'ACCOUNT_PENDING_APPROVAL');
+    }
+    assert.equal((await request('/api/auth/me', {}, token(id,'adviser'))).body.code,'ACCOUNT_PENDING_APPROVAL');
+    assert((await request('/api/head/adviser-requests')).body.data.some(u => u.id === id));
+    assert(!(await request('/api/head/adviser-requests', {}, token(7))).body.data.some(u => u.id === id));
+    for (const role of ['student','adviser','admin']) assert.equal((await request('/api/head/adviser-requests', {}, token(6,role))).response.status,403);
+    for (const action of ['approve','reject']) assert.equal((await request('/api/head/adviser-requests/'+id+'/'+action,json({}),token(7))).response.status,404);
+    assert.equal((await request('/api/head/advisers/'+id,{method:'DELETE'},token(7))).response.status,404);
+    assert.equal((await request('/api/head/adviser-requests/'+id+'/reject',json({reason:'x'.repeat(1001)}))).response.status,400);
+    assert.equal((await request('/api/head/adviser-requests/'+id+'/approve',json({}))).response.status,200);
+    assert.equal((await request('/api/head/adviser-requests/'+id+'/approve',json({}))).response.status,409);
+    assert.equal((await request('/api/auth/login',json(input),null)).response.status,200);
+    assert.equal((await request('/api/head/advisers/4',{method:'DELETE'})).response.status,409);
+    const [activeReview] = await connection.execute("INSERT INTO manuscripts(student_id,adviser_id,title,status) VALUES(1,?,'Removal conflict test','under_adviser_review')",[id]);
+    assert.equal((await request('/api/head/advisers/'+id,{method:'DELETE'})).response.status,409);
+    await connection.execute("UPDATE manuscripts SET status='approved' WHERE id=?",[activeReview.insertId]);
+    assert.equal((await request('/api/head/advisers/'+id,{method:'DELETE'})).response.status,200);
+    assert.equal((await request('/api/auth/me',{},token(id,'adviser'))).response.status,403);
+    const rejected = await request('/api/auth/register',json({...input,email:'rejected.adviser@evsu.edu.ph'}),null);
+    const rejectedId = rejected.body.data.user.id;
+    await connection.execute('UPDATE users SET email_verified_at=NOW() WHERE id=?',[rejectedId]);
+    const execute = connection.execute;
+    connection.execute = function(sql, ...args) { if (sql.startsWith('INSERT INTO activity_logs')) return Promise.reject(new Error('simulated activity log failure')); return execute.call(this,sql,...args); };
+    try { assert.equal((await request('/api/head/adviser-requests/'+rejectedId+'/approve',json({}))).response.status,500); }
+    finally { connection.execute = execute; }
+    const [[unchanged]] = await connection.execute('SELECT account_status FROM users WHERE id=?',[rejectedId]);
+    assert.equal(unchanged.account_status,'pending');
+    assert.equal((await request('/api/head/adviser-requests/'+rejectedId+'/reject',json({reason:'Wrong department'}))).response.status,200);
+    assert.equal((await request('/api/auth/me',{},token(rejectedId,'adviser'))).body.code,'ACCOUNT_REJECTED');
+    const [[logged]] = await connection.execute("SELECT COUNT(*) AS total FROM activity_logs WHERE user_id=6 AND action IN ('adviser_account_approve','adviser_account_reject','adviser_account_remove')");
+    assert.equal(Number(logged.total),3);
+    const denied = await request('/api/auth/login',json({...input,email:'rejected.adviser@evsu.edu.ph'}),null);
+    assert.equal(denied.body.code,'ACCOUNT_REJECTED'); assert.match(denied.body.message,/Wrong department/);
+    const student = await request('/api/auth/register',json({...input,email:'unchanged.student@evsu.edu.ph',role:'student',program_id:1}),null);
+    assert.equal(student.response.status,201); assert.equal(student.body.data.user.account_status,'approved');
+    assert.equal((await request('/api/auth/login',json({...input,email:'unchanged.student@evsu.edu.ph'}),null)).body.code,'EMAIL_NOT_VERIFIED');
+  } finally { email.sendOrLog = originalMail; }
 });

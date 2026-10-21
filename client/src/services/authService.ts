@@ -1,6 +1,6 @@
 import { notifyAuthSessionExpired } from "../contexts/sessionEvents";
 import { API_ORIGIN } from "../config/api";
-import type { AuthUser, LoginInput, RegisterInput } from "../types/User";
+import type { AuthUser, LoginInput, RegisterInput, AdviserRegisterInput } from "../types/User";
 
 const AUTH_API_URL = API_ORIGIN + "/api/auth";
 
@@ -28,7 +28,7 @@ interface AuthResponse {
 
 async function postAuth(
   endpoint: "register" | "login" | "login/code" | "login/verify-code" | "forgot-password" | "reset-password" | "verify-email" | "resend-verification",
-  input: RegisterInput | LoginInput | { email: string } | { token: string; password?: string } | { challenge_token: string; code: string },
+  input: (AdviserRegisterInput & { role: "adviser" }) | RegisterInput | LoginInput | { email: string } | { token: string; password?: string } | { challenge_token: string; code: string },
 ): Promise<AuthResponse> {
   let response: Response;
   try {
@@ -103,4 +103,8 @@ export async function updateAcademicProfile(token: string, departmentId: number,
   if (response.status === 401) notifyAuthSessionExpired();
   const result = await response.json();
   if (!response.ok || !result.success) throw new Error(result.message || "Unable to update academic information.");
+}
+
+export function registerAdviser(input: AdviserRegisterInput) {
+  return postAuth("register", { ...input, role: "adviser" });
 }

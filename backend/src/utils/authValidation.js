@@ -31,10 +31,15 @@ function validateRegistration(input) {
     return "Password must be between 8 and 72 bytes";
   }
 
-  if (role !== undefined && role !== "student") {
-    return "Public registration is only available for the student role";
+  if (role !== undefined && !["student", "adviser"].includes(role)) {
+    return "Public registration is only available for student or adviser roles";
   }
 
+  if (role === "adviser") {
+    if (!Number.isSafeInteger(input.department_id) || input.department_id < 1) return "Select a valid department.";
+    if (input.program_id != null) return "Advisers must not select a program.";
+    return null;
+  }
   if (!Number.isSafeInteger(input.department_id) || input.department_id < 1 || !Number.isSafeInteger(input.program_id) || input.program_id < 1) return "Select a valid department and program.";
   return null;
 }

@@ -1,6 +1,10 @@
+const presence = require("../services/presenceService");
 const jwt = require("jsonwebtoken");
 
-function authenticateToken(req, res, next) {
+const userModel = require("../models/userModel");
+const { accountError } = require("../utils/accountStatus");
+
+async function authenticateToken(req, res, next) {
   const authorization = req.get("authorization");
   const match = authorization && authorization.match(/^Bearer\s+(\S+)$/i);
 
@@ -28,9 +32,24 @@ function authenticateToken(req, res, next) {
       return res.status(401).json({ success: false, message: "Invalid or expired token" });
     }
 
+    if (payload.exp !== undefined) req.authSession = presence.identity(match[1], payload.exp);
+    // New login tokens have a unique jti and a stored session. Existing JWTs can
+    // join presence through heartbeat without invalidating sessions at deployment.
+    if (payload.jti && (!req.authSession || !await presence.valid(payload.id, req.authSession.tokenHash))) {
+      return res.status(401).json({ success: false, message: "Your session is no longer active. Please sign in again." });
+    }
+    // Adviser self-registration is the only flow that creates approval-gated accounts.
+    if (payload.role === "adviser") {
+      const user = await userModel.findSafeById(payload.id);
+      if (!user || !Number(user.is_active)) return res.status(403).json({ success: false, message: "This account is inactive or unavailable" });
+      const blocked = accountError(user);
+      if (blocked) return res.status(403).json(blocked);
+    }
     req.user = { id: payload.id, email: payload.email, role: payload.role };
     return next();
-  } catch {
+  } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
+    if (!["JsonWebTokenError", "TokenExpiredError", "NotBeforeError"].includes(error.name)) return next(error);
     return res.status(401).json({ success: false, message: "Invalid or expired token" });
   }
 }

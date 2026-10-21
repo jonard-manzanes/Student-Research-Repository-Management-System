@@ -70,3 +70,7 @@ export const getHeadManuscriptPdf = (token: string | null, id: number, versionId
   getPrivatePdf(HEAD_API_URL + (repository ? "/repository/" : "/manuscripts/") + id + "/file" + queryString({ versionId }), token, signal, versionId, 'id');
 export const getHeadReportExport = (token: string | null, query: ResearchReportQuery, format: "pdf" | "xlsx", signal?: AbortSignal) =>
   binary("/reports/export/" + format + queryString(query), token, signal);
+
+export const getAdviserAccountRequests = (token: string | null, signal?: AbortSignal) => json<import('../types/headWorkspace').AdviserAccountRequest[]>("/adviser-requests", token, { signal });
+export const decideAdviserAccount = (token: string | null, id: number, approved: boolean, reason?: string) => json<{ id: number; emailDelivered: boolean }>("/adviser-requests/" + id + (approved ? "/approve" : "/reject"), token, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason }) });
+export const removeHeadAdviser = (token: string | null, id: number) => json<{ id: number }>("/advisers/" + id, token, { method: "DELETE" });

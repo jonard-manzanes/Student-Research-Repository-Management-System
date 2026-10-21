@@ -69,7 +69,7 @@ async function headOverview(headId) {
   const head = await model.user(headId, 'department_head', db);
   if (!head.department_id) fail('Your department is not assigned.', 403);
   const [advisers] = await db.execute(`SELECT id,CONCAT(first_name,' ',last_name) AS name FROM users
-    WHERE department_id=? AND role='adviser' AND is_active=1 ORDER BY last_name,first_name`, [head.department_id]);
+    WHERE department_id=? AND role='adviser' AND is_active=1 AND account_status='approved' ORDER BY last_name,first_name`, [head.department_id]);
   const [students] = await db.execute(`SELECT s.id,CONCAT(s.first_name,' ',s.last_name) AS name,p.name AS program_name,
     sa.id AS assignment_id,sa.adviser_id,CONCAT(a.first_name,' ',a.last_name) AS adviser_name
     FROM users s LEFT JOIN programs p ON p.id=s.program_id

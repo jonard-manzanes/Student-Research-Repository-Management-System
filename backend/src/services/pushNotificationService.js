@@ -19,7 +19,7 @@ function buildMessages(notifications, tokens) {
     sound: 'default',
     priority: 'high',
     channelId: 'default',
-    data: { notificationId: n.id, manuscriptId: n.manuscript_id ?? null },
+    data: { ...(n.type === 'adviser_account_request' ? { type: n.type } : {}), notificationId: n.id, manuscriptId: n.manuscript_id ?? null },
   })));
 }
 

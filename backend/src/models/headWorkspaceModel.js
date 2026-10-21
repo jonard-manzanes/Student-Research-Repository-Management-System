@@ -100,7 +100,7 @@ async function workload(head,options,connection){
   const [rows]=await connection.execute("SELECT a.id,CONCAT(a.first_name,' ',a.last_name) AS name,COUNT(scoped.id) AS totalManuscripts, " +
     "COALESCE(SUM(scoped.status='under_adviser_review'),0) AS pendingReviews,COALESCE(SUM(scoped.status='revision_required'),0) AS revisionRequests " +
     "FROM users a LEFT JOIN (SELECT m.id,m.adviser_id,m.status "+FROM+" WHERE "+scope.sql+") scoped ON scoped.adviser_id=a.id " +
-    "WHERE a.department_id=? AND a.role='adviser' AND a.is_active=1 GROUP BY a.id,a.first_name,a.last_name ORDER BY pendingReviews DESC,a.id",
+    "WHERE a.department_id=? AND a.role='adviser' AND a.is_active=1 AND a.account_status='approved' GROUP BY a.id,a.first_name,a.last_name ORDER BY pendingReviews DESC,a.id",
     [...scope.values,head.department_id]);
   return rows.map(row=>({...row,totalManuscripts:Number(row.totalManuscripts),pendingReviews:Number(row.pendingReviews),revisionRequests:Number(row.revisionRequests)}));
 }

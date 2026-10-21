@@ -219,7 +219,7 @@ test('adviser online status follows heartbeats and sign-out without touching is_
   assert.equal((await assignment()).adviser_online, false); // Never signed in through the app.
   assert.equal((await request('/api/presence/heartbeat','POST',{},adviser)).response.status,200);
   assert.equal((await assignment()).adviser_online, true);
-  await pool.execute('UPDATE users SET last_seen_at = NOW() - INTERVAL 3 MINUTE WHERE id = ?', [adviserId]);
+  await pool.execute('UPDATE user_presence_sessions SET last_seen_at = UTC_TIMESTAMP() - INTERVAL 3 MINUTE WHERE user_id = ?', [adviserId]);
   assert.equal((await assignment()).adviser_online, false); // Closed without signing out: lapses after the window.
   await request('/api/presence/heartbeat','POST',{},adviser);
   assert.equal((await request('/api/presence/offline','POST',{},adviser)).response.status,200);
@@ -265,4 +265,21 @@ test('database errors are sanitized and notifications are available through exis
   const notices = await request('/api/notifications?state=all&page=1&pageSize=50');
   assert.equal(notices.response.status,200);
   assert(notices.body.data.items.some(item=>item.title==='Adviser request approved'));
+});
+
+
+test('student academic staff presence exposes only active heads in the student department', async () => {
+  const detail = async () => (await request(root+'/student')).body.data;
+  let data = await detail();
+  assert.deepEqual(data.department_heads.map(head => head.id), [21]);
+  assert.equal(data.department_heads[0].online, false);
+  await request('/api/presence/heartbeat','POST',{},token(21,'department_head'));
+  await request('/api/presence/heartbeat','POST',{},token(22,'department_head'));
+  data = await detail();
+  assert.deepEqual(data.department_heads, [{ id:21, name:'Fixture Account 21', online:true }]);
+  await request('/api/presence/offline','POST',{},token(21,'department_head'));
+  assert.equal((await detail()).department_heads[0].online,false);
+  await pool.execute('UPDATE users SET is_active=0 WHERE id=21');
+  try { assert.deepEqual((await detail()).department_heads,[]); }
+  finally { await pool.execute('UPDATE users SET is_active=1 WHERE id=21'); }
 });

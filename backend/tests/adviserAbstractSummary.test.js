@@ -1,4 +1,5 @@
 const { test, before, after } = require('node:test');
+require('./helpers/approvedAdviserSession')(test);
 const assert = require('node:assert/strict');
 const model = require('../src/models/adviserReviewModel');
 const db = require('../src/db/database');

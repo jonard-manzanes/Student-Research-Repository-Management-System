@@ -41,7 +41,7 @@ export default function User_Management() {
     { key: "role", header: "Role", className: "admin-cell-nowrap", render: user => adminRoleLabels[user.role] },
     { key: "department", header: "Department", render: user => user.role === "administrator" ? "Administration" : names.department(user.departmentId).replace("Department of ", "") },
     { key: "program", header: "Program", render: user => user.programId ? names.programCode(user.programId) : <span className="admin-cell-muted">Not applicable</span> },
-    { key: "status", header: "Status", render: user => <AdminBadge status={user.status} /> },
+    { key: "status", header: "Status", render: user => <><AdminBadge status={user.status} />{user.accountStatus && user.accountStatus !== "approved" && <span className="admin-subtext" title={user.rejectionReason || undefined}>{user.accountStatus === "pending" ? "Awaiting head approval" : "Rejected"}</span>}</> },
     { key: "created", header: "Date created", className: "admin-cell-nowrap", render: user => formatAdminDate(user.createdAt) },
     { key: "actions", header: "Actions", className: "head-table-action admin-cell-actions", render: user => <>
       <Button size="sm" variant="quiet" onClick={() => setEditing(user)} aria-label={`Edit ${user.firstName} ${user.lastName}`}>Edit</Button>

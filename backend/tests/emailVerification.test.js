@@ -14,6 +14,7 @@ const patch = (target, key, value) => { originals.push([target, key, target[key]
 let sent, created, env;
 
 beforeEach(() => {
+  patch(require("../src/services/presenceService"), "openSession", async () => {});
   sent = []; created = []; env = { ...process.env };
   process.env.PUBLIC_APP_ORIGIN = "https://repo.example.edu";
   process.env.NODE_ENV = "production";
@@ -71,6 +72,7 @@ function fakeConnection() {
 }
 
 test("verify consumes a valid token in a transaction and rejects unknown ones", async () => {
+  patch(require("../src/services/adviserAccountService"), "notifyHeads", async () => false);
   const connection = fakeConnection();
   let verified;
   patch(db, "getConnection", async () => connection);

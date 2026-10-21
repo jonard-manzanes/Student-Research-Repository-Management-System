@@ -16,6 +16,7 @@ const patch = (target, key, value) => { originals.push([target, key, target[key]
 let sent, created, env;
 
 beforeEach(() => {
+  patch(require("../src/services/presenceService"), "openSession", async () => {});
   sent = []; created = []; env = { ...process.env };
   process.env.NODE_ENV = "production";
   process.env.JWT_SECRET = "test-secret";

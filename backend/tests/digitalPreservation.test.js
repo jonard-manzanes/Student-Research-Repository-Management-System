@@ -1,4 +1,5 @@
 const {test,after}=require('node:test');
+require('./helpers/approvedAdviserSession')(test);
 const assert=require('node:assert/strict');
 const {Readable}=require('node:stream');
 const {createHash}=require('node:crypto');

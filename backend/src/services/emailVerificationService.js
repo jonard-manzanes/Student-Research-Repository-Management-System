@@ -44,7 +44,9 @@ async function verify(token) {
       throw Object.assign(new Error("This verification link is invalid or has expired. Request a new one."), { statusCode: 400 });
     }
     await verificationModel.consumeAndVerify({ tokenId: record.id, userId: record.user_id }, connection);
+    const pendingAdviser = await require("./adviserAccountService").notifyHeads(record.user_id, connection);
     await connection.commit();
+    return { pendingAdviser };
   } catch (error) {
     if (!error.statusCode) await connection.rollback().catch(() => {});
     throw error;

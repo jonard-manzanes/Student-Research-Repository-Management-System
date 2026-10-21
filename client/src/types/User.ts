@@ -23,3 +23,5 @@ export interface LoginInput {
   email: string;
   password: string;
 }
+
+export type AdviserRegisterInput = Omit<RegisterInput, "program_id">;

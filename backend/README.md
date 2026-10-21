@@ -241,7 +241,7 @@ Send `Authorization: Bearer <token>` on private endpoints. JWT identity, not a c
 
 New student GET endpoints require role `student` and a currently active database account. A student can read a manuscript when they are its lead owner (`manuscripts.student_id`) or a member (`manuscript_members.student_id`). Missing and unauthorized manuscript IDs both return 404. Membership grants read access; only the lead owner can edit or submit a draft, and only while status is `draft`.
 
-Existing adviser endpoints require role `adviser`, assignment to that adviser, and status `under_adviser_review`. Public registration always creates students. Database roles include `student`, `adviser`, `department_head`, and `admin`. No role permissions or authentication contracts were changed.
+Existing adviser endpoints require role `adviser`, assignment to that adviser, and status `under_adviser_review`. Public registration accepts students and department-scoped advisers; advisers must verify their email and receive Department Head approval. Database roles include `student`, `adviser`, `department_head`, and `admin`. Adviser account approval is enforced during login and protected adviser requests.
 
 ## API overview
 
@@ -251,7 +251,7 @@ Submission validation: `GET /api/manuscripts/options` returns the student's `adv
 |---|---|---|---|
 | GET | / | API health message | Public |
 | GET | /api/test-db | Existing database connectivity check | Public |
-| POST | /api/auth/register | Register student | Public |
+| POST | /api/auth/register | Register student or adviser | Public |
 | POST | /api/auth/login | Sign in | Public |
 | POST | /api/auth/login/code | Mobile sign-in step 1: check password, email a 6-digit code | Public |
 | POST | /api/auth/login/verify-code | Mobile sign-in step 2: exchange the code for a session token | Public |
@@ -398,7 +398,7 @@ Initial submission enters under_adviser_review. Adviser approval forwards to und
 
 ## Authentication endpoints
 
-Register JSON: department_id and program_id (required positive integer IDs, program must belong to department), first_name, last_name (nonblank, max 100 chars), valid email ending in @evsu.edu.ph (max 254 chars), password (8–72 UTF-8 bytes), optional role restricted to student. Returns 201 with success, message ("Account created. Check your EVSU email for a link to verify your account before signing in."), data.user; 400 invalid body or non-EVSU email, 409 duplicate email, 500 server error. The account is created unverified and a verification link is emailed (see Email verification); if creating the link fails the account still exists and the student can resend from sign-in.
+Register JSON: department_id (required positive integer ID), program_id (required for students and must belong to the department; omitted for advisers), first_name, last_name (nonblank, max 100 chars), valid email ending in @evsu.edu.ph (max 254 chars), password (8–72 UTF-8 bytes), optional role restricted to student or adviser (defaults to student). Advisers are pending until email verification and Department Head approval; students are approved without an approval step. Returns 201 with success, message ("Account created. Check your EVSU email for a link to verify your account before signing in."), data.user; 400 invalid body or non-EVSU email, 409 duplicate email, 500 server error. The account is created unverified and a verification link is emailed (see Email verification); if creating the link fails the account still exists and the student can resend from sign-in.
 
 Login JSON: valid email ending in @evsu.edu.ph and nonempty password. Returns success, message, data.user and data.token; 400 invalid input or non-EVSU email, 401 invalid credentials, 403 inactive account, 403 `{ "success": false, "code": "EMAIL_NOT_VERIFIED", "message": "Verify your email before signing in. Check your inbox for the verification link." }` when the password is correct but the email is unverified, 500 server error. Both endpoints trim email whitespace and accept the EVSU domain case-insensitively; subdomains and lookalike domains are rejected. Existing accounts with other email domains cannot log in.
 
@@ -771,7 +771,25 @@ All three require a valid token and an active account; users can only read or ch
 
 ## Online presence
 
-Run `npm run migrate:presence` once to add the nullable `users.last_seen_at` column (additive and idempotent). Signed-in clients call `POST /api/presence/heartbeat` every 60 seconds; `POST /api/presence/offline` clears it on sign-out. The student adviser status includes `assignment.adviser_online`, true only when the adviser pinged within the last 2 minutes. Presence never changes `is_active`, so signing out cannot disable an account. If the migration has not been run yet, `adviser_online` is simply `false` and assignment, submission and draft features keep working.
+`users.is_active` continues to mean account activation/administrative access. Login, logout and heartbeats never change it. Online status is derived from the shared MySQL `user_presence_sessions` table: an active, approved account is online while at least one unrevoked session has an unexpired JWT and a heartbeat within the last 120 seconds. No stored boolean or periodic offline-status update is needed, so expired/disconnected sessions become offline even when every app is closed.
+
+Run `npm run migrate:presence` in `backend/` using the existing MySQL environment configuration, or restart the server (the migration runs before listening). This additive, repeatable migration retains the legacy nullable `users.last_seen_at` column, but no longer uses it to decide presence. It adds `user_presence_sessions`: token_hash (SHA-256 primary key; raw JWTs are never stored), user_id (FK users.id), UTC expires_at, UTC last_seen_at and nullable revoked_at, with user/status/time and expiry indexes. Existing account activation and approval values are preserved.
+
+Successful `POST /api/auth/login` and `POST /api/auth/login/verify-code` issue distinct one-hour JWTs with random jti values and open their presence session before responding. Requesting a login code creates no session. Managed JWTs are checked against their stored session on authenticated API requests; a revoked/expired session cannot access protected routes or revive itself through an in-flight heartbeat. Existing JWTs without jti may join presence at their first authenticated heartbeat without forcing a sign-in at deployment. Their original authentication semantics remain until expiry; offline creates a tombstone so they cannot resume presence after logout.
+
+| Method | Endpoint | Request | Access / result |
+|---|---|---|---|
+| POST | /api/presence/heartbeat | No body, path or query parameters | Bearer JWT, all account roles; refresh only the caller's token session |
+| POST | /api/presence/offline | No body, path or query parameters | Bearer JWT, all account roles; revoke only the caller's token session |
+| GET | /api/presence/me | No body, path or query parameters | Bearer JWT, all account roles; read caller's aggregate presence without renewing it |
+
+All responses set `Cache-Control: private, no-store`. Success (200): `{"success":true,"data":{"online":true,"activeSessions":2}}`. Logging out of web while mobile is present returns online true and activeSessions 1. Logging out of the last present session returns online false and activeSessions 0. Session/user IDs and expiry values supplied by a caller are ignored; identity and expiry always come from the verified JWT. Errors: 401 missing/invalid/expired/revoked token, missing token expiry, or heartbeat for an unavailable account; existing adviser approval/account guards can return 403; 500 sanitized database error. Repeating logout with a managed token returns 401 because it has already been revoked; it never affects other sessions.
+
+Web and mobile send heartbeats every 60 seconds. Repeat heartbeats for the same token write a newer timestamp at most once per 30 seconds. Browser tabs sharing localStorage share the same token/session; storage events synchronize logout, and closing one tab only stops its loop, allowing other tabs/devices to keep the user online. Web resumes on visibility changes; mobile checks in on foreground resume and pauses while inactive/backgrounded. App closure, force-close, lost connectivity and failed logout delivery lapse after the 120-second timeout. JWT expiry overrides even a fresh heartbeat immediately. Backgrounded or browser-suspended clients can therefore show offline while their login remains restorable; a valid foreground heartbeat brings them online again.
+
+The existing `assignment.adviser_online` field now uses the same aggregate session query, so mobile activity updates the web adviser indicator. `GET /api/presence/me` and the mobile presence API expose the same state for the current user. Existing access-status labels and UI layout are retained. Server cleanup runs hourly and deletes at most 500 rows whose JWTs expired over a day ago; logout tombstones survive token expiry, preventing heartbeat/logout races from recreating a session.
+
+Tests: `node --test tests/presence.test.js tests/adviserAssignments.test.js tests/loginCode.test.js tests/emailVerification.test.js` exercises real MySQL disposable fixtures, password/code login, simultaneous sessions, independent logout, token expiry, stale heartbeats, reconnection, authorization, SQL errors, UTC timestamps, migration idempotence and bounded cleanup. Web lifecycle checks are in `client/tests/presence.test.cjs`; mobile lifecycle/context checks run with `npm run test:presence` from mobile. These simulate browser/app lifecycle events; they do not replace physical device or browser interaction testing.
 
 
 ## Public discovery catalog
@@ -1059,3 +1077,37 @@ Mobile remote notification payloads now use high priority with the existing defa
 Adviser approval notifications: POST /api/adviser/manuscripts/:id/approve now creates a review notification for the lead student and each manuscript coauthor as well as the existing department-head notification. The student receives 'Manuscript approved by adviser' identifying the approved version and confirming forwarding to department-head review. This does not imply final department-head approval. Both notices are written inside the approval transaction; a notification insert failure rolls back the approval. Existing assignment checks, duplicate-review prevention, response shape and revision-request behavior are unchanged. The shared notification list and mobile push worker pick up the new notice; no schema migration or mobile rebuild is needed. Restart/deploy the backend to apply. Tests: node --test tests/adviserApprovalNotification.test.js tests/pushNotificationPayload.test.js.
 
 Manuscript student alerts now use the owner plus the recorded manuscript_members list, deduplicated by student ID. Adviser approval, adviser revision requests, department-head approval/revision requests, and revision deadline extensions each notify every manuscript student once inside the existing transaction. Reviewer and assignment alerts keep their existing recipients. Member notifications use the existing scoped notification API and push-token dispatch, so each signed-in member device can receive its own push when configured. Existing records are not backfilled. No migration or APK rebuild is required; deploy/restart the backend. Verification includes the SQL-backed review workflow with a coauthor, member notification-list access, duplicate-recipient prevention, unauthorized/stale review rejection, concurrent approval and transaction rollback.
+
+
+## Adviser self-registration and Department Head approval
+
+Run `npm run migrate:adviser-accounts` from `backend/` with the existing MySQL environment configuration. Server startup also runs this additive, repeatable migration before listening. Existing users default to approved. New columns: `account_status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'approved'`, nullable `approved_by` (FK to users, ON DELETE SET NULL), `approved_at`, and `rejection_reason VARCHAR(1000)`. Admin deactivation continues to use `is_active` independently.
+
+| Method | Endpoint | Request and access | Success |
+|---|---|---|---|
+| GET | /api/head/adviser-requests | Bearer token; active department_head with a department; no body or query parameters | 200; data is the department's verified pending adviser list |
+| POST | /api/head/adviser-requests/:id/approve | Same head access; positive integer adviser id; no body required | 200; data: {id,emailDelivered} |
+| POST | /api/head/adviser-requests/:id/reject | Same head access; positive integer adviser id; optional JSON {reason:string}, at most 1000 characters | 200; data: {id,emailDelivered} |
+| DELETE | /api/head/advisers/:id | Same head access; positive integer adviser id; no body | 200; data: {id,emailDelivered:true} |
+
+Adviser registration example:
+
+```json
+{"first_name":"Ana","last_name":"Santos","email":"ana.santos@evsu.edu.ph","password":"a-strong-password","role":"adviser","department_id":1}
+```
+
+Only student and adviser roles are accepted publicly (omitted role defaults to student). Names are required, at most 100 characters each; EVSU email is required; password must contain 8-72 UTF-8 bytes. Advisers require an existing department and cannot supply a program. Students still require a program belonging to their department and remain approved. Both use the existing email verification link. An adviser is created pending and appears for heads only after verification. Verification atomically inserts an `adviser_account_request` notification for each active approved head in the same department. Existing push polling delivers these rows; the new push type routes mobile heads to Advisers.
+
+List example: `{"success":true,"data":[{"id":20,"name":"Ana Santos","email":"ana.santos@evsu.edu.ph","department_id":1,"department_name":"Computer Studies","created_at":"2026-10-21T00:00:00.000Z"}]}`.
+Decision example: `{"success":true,"data":{"id":20,"emailDelivered":true}}`. Decisions and removal write the existing activity log in the same transaction as the account change. Approval records the head and timestamp. Rejection stores the optional reason. Approval/rejection sends email through emailService after commit; if delivery fails the decision remains saved and emailDelivered is false. Development without SMTP uses the existing email log fallback.
+
+Errors use `{success:false,message}`: 400 invalid identifier/body/selection, 401 missing or invalid token, 403 wrong role/inactive or unassigned head, 404 target is not an adviser in the head's department, 409 request is no longer active/verified/pending or removal would leave students or active manuscript reviews assigned, 500 database failure. Removal sets is_active=0 and retains all assignments, reviews and history; active assignments and nonterminal manuscripts must be reassigned/completed first. Approval/rejection is serialized with row locks; repeated decisions return 409.
+
+Password login and login-code requests return 403 with `ACCOUNT_PENDING_APPROVAL` after email verification, or `ACCOUNT_REJECTED` with a rejection reason if recorded. Login-code completion, current-user lookup and adviser Bearer requests also enforce approval, so previously issued tokens/challenges cannot bypass a decision or deactivation. Admin user management continues to list all accounts and exposes accountStatus and rejectionReason separately from Active/Inactive.
+
+Verification: `node --test tests/adviserAccounts.test.js tests/authValidation.test.js tests/emailVerification.test.js`; the database-backed adviser workflow is in `tests/headWorkspace.test.js` and uses a disposable database and mocked mail delivery.
+
+
+### Student profile staff presence
+
+The existing authenticated student `GET /api/adviser-assignments/student` response (also embedded as adviserAssignment in `GET /api/manuscripts/options`) now includes `department_heads: [{id,name,online}]`. Only active approved Department Heads in the authenticated student's own department are returned, ordered by last name, first name and ID. Multiple heads are supported; absent/unassigned departments return an empty list. The existing assignment.adviser_online and each head.online use the shared session heartbeat status, including mobile and web sessions. No body, new endpoint, schema migration or additional public access is introduced. Existing authentication/error handling and other response fields remain unchanged. The mobile student profile polls the smaller assignment endpoint every 30 seconds while foregrounded and refreshes on foreground resume. Backend coverage: `node --test tests/adviserAssignments.test.js` (13 checks passed, including cross-department head isolation and head online/offline/deactivation).

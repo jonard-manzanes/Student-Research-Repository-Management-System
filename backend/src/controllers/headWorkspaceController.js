@@ -16,6 +16,11 @@ function handle(operation){return async(req,res,next)=>{
 };}
 const reportService=require('../services/headReportService');
 function reportOptions(req){return require('../validators/headReportValidation').parse(req.query);}
+const adviserAccounts = require("../services/adviserAccountService");
+exports.adviserRequests=handle(req=>adviserAccounts.list(req.user.id));
+exports.approveAdviser=handle(req=>adviserAccounts.act(req.user.id,validation.id(req.params.id),"approve"));
+exports.rejectAdviser=handle(req=>adviserAccounts.act(req.user.id,validation.id(req.params.id),"reject",req.body?.reason));
+exports.removeAdviser=handle(req=>adviserAccounts.act(req.user.id,validation.id(req.params.id),"remove"));
 exports.profile=handle(req=>service.profile(req.user.id));
 exports.dashboard=handle(req=>service.dashboard(req.user.id));
 exports.list=handle(req=>service.list(req.user.id,validation.list(req.query)));

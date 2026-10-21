@@ -30,3 +30,5 @@ export type HeadReportData = HeadAnalyticsData & { approvedByProgram: HeadChartR
 export type HeadNotification = StudentDashboardData["updates"][number] & { id: number; type: string | null };
 export type HeadNotificationList = { items: HeadNotification[]; pagination: HeadPagination; unreadCount: number };
 export type HeadProfileData = { id: number; first_name: string; last_name: string; email: string; role: "department_head"; department_id: number; department_name: string };
+
+export type AdviserAccountRequest = { id: number; name: string; email: string; department_id: number; department_name: string; created_at: string };

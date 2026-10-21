@@ -29,7 +29,7 @@ async function getSubmissionOptions(studentId) {
     db.execute(
       `SELECT id, first_name, last_name, department_id, program_id
        FROM users
-       WHERE role = 'adviser' AND is_active = 1 AND department_id = ?
+       WHERE role = 'adviser' AND is_active = 1 AND account_status = 'approved' AND department_id = ?
        ORDER BY last_name, first_name`,
       [studentRows[0].department_id],
     ),
@@ -132,7 +132,7 @@ async function saveManuscript({
       const [adviserRows] = await connection.execute(
         `SELECT id
          FROM users
-         WHERE id = ? AND role = 'adviser' AND is_active = 1
+         WHERE id = ? AND role = 'adviser' AND is_active = 1 AND account_status = 'approved'
            AND department_id = ?
          LIMIT 1`,
         [adviserId, student.department_id],

@@ -1,7 +1,7 @@
 import { NotificationMessage } from "../components/Notifications";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { getAcademicOptions, type AcademicOptions } from "../services/authService";
+import { getAcademicOptions, registerAdviser, type AcademicOptions } from "../services/authService";
 import { EVSU_EMAIL_ERROR, isEvsuEmail } from "../auth/emailValidation";
 
 import evsuLogo from '../assets/main_logo.png';
@@ -16,6 +16,7 @@ function AdviserRegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
   const [academicOptions, setAcademicOptions] = useState<AcademicOptions | null>(null);
@@ -30,7 +31,7 @@ function AdviserRegisterPage() {
     return () => controller.abort();
   }, [optionsAttempt]);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
 
@@ -44,8 +45,13 @@ function AdviserRegisterPage() {
     }
     if (!departmentId) { setError("Select your department."); return; }
 
-    // Frontend only: adviser registration has no backend endpoint yet, so no account is created.
-    setSubmitted(true);
+    if (busy) return;
+    setBusy(true);
+    try {
+      await registerAdviser({ first_name: firstName.trim(), last_name: lastName.trim(), email: email.trim().toLowerCase(), password, department_id: Number(departmentId) });
+      setSubmitted(true);
+    } catch (failure) { setError(failure instanceof Error ? failure.message : "Unable to submit your request."); }
+    finally { setBusy(false); }
   }
 
   const departmentName = academicOptions?.departments.find(item => item.id === Number(departmentId))?.name;
@@ -77,7 +83,7 @@ function AdviserRegisterPage() {
             <div className="login-kicker">REQUEST SENT</div>
             <div className="login-heading">
               <h2>Awaiting approval</h2>
-              <p>Your adviser account request was sent to the Department Head{departmentName ? ` of ${departmentName}` : ""}. You'll get an email at <strong>{email.trim().toLowerCase()}</strong> once it's approved.</p>
+              <p>Check your email to verify your account first. Your adviser account request will then be sent to the Department Head{departmentName ? ` of ${departmentName}` : ""}. You'll get an email at <strong>{email.trim().toLowerCase()}</strong> once it's approved.</p>
             </div>
             <Link className="login-submit" to="/login" style={{ textDecoration: "none" }}>
               <span>Back to sign in</span>
@@ -178,7 +184,7 @@ function AdviserRegisterPage() {
 
             {error && <NotificationMessage kind="error" message={error} onDismiss={() => setError("")} />}
 
-            <button className="login-submit" type="submit" disabled={!academicOptions}>
+            <button className="login-submit" type="submit" disabled={busy || !academicOptions}>
               <span>Submit request</span>
               <span aria-hidden="true">→</span>
             </button>

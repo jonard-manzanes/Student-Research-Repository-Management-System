@@ -1,4 +1,5 @@
 const { test, before, after } = require('node:test');
+require('./helpers/approvedAdviserSession')(test);
 const assert = require('node:assert/strict');
 const express = require('express');
 const jwt = require('jsonwebtoken');

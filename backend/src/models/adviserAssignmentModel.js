@@ -1,12 +1,12 @@
 const { fail } = require('../validators/adviserAssignmentValidation');
 
 async function user(id, role, connection, lock = false) {
-  const [rows] = await connection.execute(`SELECT u.id,u.first_name,u.last_name,u.role,u.is_active,u.department_id,u.program_id,
+  const [rows] = await connection.execute(`SELECT u.id,u.first_name,u.last_name,u.role,u.is_active,u.account_status,u.department_id,u.program_id,
     d.name AS department_name,p.name AS program_name FROM users u
     LEFT JOIN departments d ON d.id=u.department_id LEFT JOIN programs p ON p.id=u.program_id
     WHERE u.id=? ${lock ? 'FOR UPDATE' : ''}`, [id]);
   const result = rows[0];
-  if (!result || result.role !== role || !result.is_active) fail('An active ' + role.replace('_', ' ') + ' account is required.', 403);
+  if (!result || result.role !== role || !result.is_active || (result.account_status && result.account_status !== 'approved')) fail('An active ' + role.replace('_', ' ') + ' account is required.', 403);
   return result;
 }
 async function active(studentId, connection, lock = false) {
@@ -24,14 +24,11 @@ async function latestRequest(studentId, connection) {
     WHERE r.student_id=? ORDER BY r.id DESC LIMIT 1`, [studentId]);
   return rows[0] || null;
 }
-// Online = signed in and pinged recently (see routes/presenceRoutes.js); independent of account is_active.
-const ONLINE_WINDOW_MINUTES = 2;
+// Shared status includes web and mobile sessions; account activation is separate.
 async function online(userId, connection) {
-  try {
-    const [rows] = await connection.execute(`SELECT last_seen_at IS NOT NULL AND last_seen_at >= NOW() - INTERVAL ${ONLINE_WINDOW_MINUTES} MINUTE AS online FROM users WHERE id = ?`, [userId]);
-    return Boolean(Number(rows[0]?.online));
-  } catch (error) {
-    if (error.code === 'ER_BAD_FIELD_ERROR') return false; // Presence migration not yet run: never block assignment features.
+  try { return (await require('./presenceModel').status(userId, connection)).online; }
+  catch (error) {
+    if (error.code === 'ER_NO_SUCH_TABLE') return false;
     throw error;
   }
 }
@@ -40,9 +37,11 @@ async function studentStatus(studentId, connection) {
   const assignment = await active(studentId, connection);
   const request = await latestRequest(studentId, connection);
   if (assignment) assignment.adviser_online = await online(assignment.adviser_id, connection);
+  const [heads] = await connection.execute("SELECT id,CONCAT(first_name,' ',last_name) AS name FROM users WHERE role='department_head' AND department_id=? AND is_active=1 AND account_status='approved' ORDER BY last_name,first_name,id", [student.department_id]);
+  const departmentHeads = await Promise.all(heads.map(async head => ({ ...head, online: await online(head.id, connection) })));
   const usable = Boolean(assignment && assignment.adviser_active && assignment.adviser_role === 'adviser' && student.department_id && assignment.department_id === student.department_id);
   return { status: assignment ? 'assigned' : request?.status === 'pending' ? 'pending' : request?.status === 'rejected' ? 'rejected' : 'unassigned',
-    assignment, request, canSubmit: usable };
+    assignment, request, department_heads: departmentHeads, canSubmit: usable };
 }
 async function pending(adviserId, connection, departmentId) {
   const [rows] = await connection.execute(`SELECT r.id,r.student_id,r.adviser_id,r.created_at,

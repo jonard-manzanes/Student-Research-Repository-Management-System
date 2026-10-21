@@ -124,3 +124,13 @@ The shared web workspace sidebar uses the existing EVSU campus photo beneath a d
 The shared grammar panel shows the backend's `validating` stage and reviewed/total findings. After LanguageTool, the backend reviews each finding in its full paragraph and filters high-confidence false positives. The completed report message explains the review result or that original findings were retained because AI validation was unavailable. Existing ignore/restore controls apply to remaining findings. AI credentials stay on the backend; rerun Check/Recheck after backend configuration changes.
 
 Public QR verification displays saved department, program, adviser and research year when available. Missing metadata fields are hidden instead of showing repeated placeholder messages.
+
+
+## Adviser account approval
+
+Adviser registration calls the shared `POST /api/auth/register` endpoint with `role: adviser` and a department (no program). The existing success screen explains email verification followed by Department Head approval. Sign-in displays the backend's pending/rejected messages, including any rejection reason. Heads load verified pending requests from `GET /api/head/adviser-requests`, approve or reject with an optional reason, and remove advisers with `DELETE /api/head/advisers/:id`. Actions disable while busy, show server errors (including removal conflicts), and refresh requests/workload. Request notifications open `/head/advisers`. Admin user management shows pending/rejected status separately from Active/Inactive. Run the backend adviser account migration before using the feature; the existing layout and student registration flow are retained.
+
+
+## Session-aware online presence
+
+Web uses the existing login JWT to heartbeat every minute, with an immediate check-in after login/restoration and when the page becomes visible. Each login has its own server-side presence session; logout revokes this browser's token while other web/mobile logins remain online. Browser tabs sharing the saved token synchronize login/logout using storage events. Closing a tab does not send a global offline event. Missing heartbeats time out after two minutes, and JWT expiry ends presence even without logout. Pending requests are cancelled during cleanup; late errors from old tokens cannot clear a newer login. Account activation (is_active) retains its administrative meaning. The existing adviser status indicator now includes mobile heartbeats through the shared backend query. Run the backend presence migration before deployment. Tests: `node --test tests/presence.test.cjs`.
