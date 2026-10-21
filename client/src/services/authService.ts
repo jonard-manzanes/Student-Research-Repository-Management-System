@@ -1,5 +1,6 @@
 import { notifyAuthSessionExpired } from "../contexts/sessionEvents";
 import { API_ORIGIN } from "../config/api";
+import { AUTO_LOGOUT_ENABLED } from "../config/auth";
 import type { AuthUser, LoginInput, RegisterInput, AdviserRegisterInput } from "../types/User";
 
 const AUTH_API_URL = API_ORIGIN + "/api/auth";
@@ -36,7 +37,9 @@ async function postAuth(
     response = await fetch(`${AUTH_API_URL}/${endpoint}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input),
+      body: JSON.stringify(endpoint === "login" || endpoint === "login/verify-code"
+        ? { ...input, auto_logout: AUTO_LOGOUT_ENABLED }
+        : input),
     });
   } catch {
     throw new Error(

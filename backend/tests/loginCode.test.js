@@ -33,6 +33,38 @@ afterEach(() => {
 function response() {
   return { statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
 }
+
+test("auto logout switch controls password and code session expiry", async () => {
+  const user = { id: 5, email: "ok@evsu.edu.ph", role: "student", is_active: 1, account_status: "approved", email_verified_at: new Date(), password_hash: await bcrypt.hash("password123", 4) };
+  patch(userModel, "findByEmail", async () => user);
+  patch(userModel, "findSafeById", async () => user);
+  patch(service, "verify", async () => user.id);
+  for (const autoLogout of [undefined, true, false]) {
+    for (const method of ["login", "verifyLoginCode"]) {
+      const res = response();
+      await authController[method]({ body: { email: user.email, password: "password123", challenge_token: "a".repeat(64), code: "123456", auto_logout: autoLogout } }, res);
+      assert.equal(res.statusCode, 200);
+      const payload = jwt.verify(res.body.data.token, process.env.JWT_SECRET);
+      if (autoLogout === false) {
+        assert.equal(payload.exp, undefined);
+        assert.equal(payload.auto_logout, false);
+      } else assert.equal(payload.exp - payload.iat, 3600);
+    }
+  }
+});
+
+test("persistent sessions retain revocation checks and reject expired ordinary tokens", async () => {
+  const presence = require("../src/services/presenceService");
+  assert.equal(presence.identity("token", undefined, true).expiresAt, "9999-12-31 00:00:00");
+  assert.throws(() => presence.identity("token", undefined), { statusCode: 401 });
+  assert.throws(() => presence.identity("token", 1), { statusCode: 401 });
+  const authenticateToken = require("../src/middleware/authMiddleware");
+  const token = jwt.sign({ id: 5, email: "ok@evsu.edu.ph", role: "student", auto_logout: false }, process.env.JWT_SECRET, { jwtid: "persistent-session" });
+  patch(presence, "valid", async () => false);
+  const res = response();
+  await authenticateToken({ get: () => "Bearer " + token }, res, () => assert.fail("revoked session must not authenticate"));
+  assert.equal(res.statusCode, 401);
+});
 function fakeConnection() {
   const calls = [];
   return { calls, beginTransaction: async () => calls.push("begin"), commit: async () => calls.push("commit"),

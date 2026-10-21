@@ -46,13 +46,13 @@ function toSafeUser(user) {
   };
 }
 
-async function issueToken(user) {
+async function issueToken(user, autoLogout = true) {
   const token = jwt.sign(
-    { id: user.id, email: user.email, role: user.role },
+    { id: user.id, email: user.email, role: user.role, ...(autoLogout ? {} : { auto_logout: false }) },
     getJwtSecret(),
-    { subject: String(user.id), expiresIn: TOKEN_LIFETIME, jwtid: randomUUID() },
+    { subject: String(user.id), ...(autoLogout ? { expiresIn: TOKEN_LIFETIME } : {}), jwtid: randomUUID() },
   );
-  await presence.openSession(user.id, token, jwt.decode(token).exp);
+  await presence.openSession(user.id, token, jwt.decode(token).exp, !autoLogout);
   return token;
 }
 
@@ -163,7 +163,7 @@ async function login(req, res) {
 
     const blocked = accountError(user);
     if (blocked) return res.status(403).json(blocked);
-    const token = await issueToken(user);
+    const token = await issueToken(user, input.auto_logout !== false);
     return res.json({
       success: true,
       message: "Login successful",
@@ -212,7 +212,7 @@ async function verifyLoginCode(req, res) {
 
     const blocked = accountError(user);
     if (blocked) return res.status(403).json(blocked);
-    const token = await issueToken(user);
+    const token = await issueToken(user, input.auto_logout !== false);
     return res.json({
       success: true,
       message: "Login successful",

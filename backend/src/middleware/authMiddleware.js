@@ -32,7 +32,7 @@ async function authenticateToken(req, res, next) {
       return res.status(401).json({ success: false, message: "Invalid or expired token" });
     }
 
-    if (payload.exp !== undefined) req.authSession = presence.identity(match[1], payload.exp);
+    if (payload.exp !== undefined || payload.auto_logout === false) req.authSession = presence.identity(match[1], payload.exp, payload.auto_logout === false);
     // New login tokens have a unique jti and a stored session. Existing JWTs can
     // join presence through heartbeat without invalidating sessions at deployment.
     if (payload.jti && (!req.authSession || !await presence.valid(payload.id, req.authSession.tokenHash))) {

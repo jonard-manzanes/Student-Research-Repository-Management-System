@@ -10,6 +10,7 @@ import type { AuthUser } from "../types/User";
 import { getUserRole } from "../auth/roles";
 import { AuthContext, type AuthContextValue } from "./AuthContextStore";
 import { AUTH_SESSION_EXPIRED_EVENT } from "./sessionEvents";
+import { AUTO_LOGOUT_ENABLED } from "../config/auth";
 import { markPresenceOffline, PRESENCE_HEARTBEAT_MS, sendPresenceHeartbeat } from "../services/presenceService";
 
 type AuthSession = {
@@ -126,7 +127,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [sessionToken]);
 
   useEffect(() => {
-    if (!session) return;
+    window.addEventListener(AUTH_SESSION_EXPIRED_EVENT, signOut);
+    return () => window.removeEventListener(AUTH_SESSION_EXPIRED_EVENT, signOut);
+  }, [signOut]);
+
+  useEffect(() => {
+    if (!session || !AUTO_LOGOUT_ENABLED) return;
 
     const expiration = getTokenExpiration(session.token);
     if (expiration === null) {
@@ -142,13 +148,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (document.visibilityState === "visible") expireIfNeeded();
     };
 
-    window.addEventListener(AUTH_SESSION_EXPIRED_EVENT, signOut);
     window.addEventListener("focus", expireIfNeeded);
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
       window.clearTimeout(timeout);
-      window.removeEventListener(AUTH_SESSION_EXPIRED_EVENT, signOut);
       window.removeEventListener("focus", expireIfNeeded);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };

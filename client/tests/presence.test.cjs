@@ -7,11 +7,14 @@ for (const extension of ['.ts', '.tsx']) require.extensions[extension] = (module
 }).outputText, filename);
 const React = require('react');
 const presence = require('../src/services/presenceService.ts');
+const authConfig = require('../src/config/auth.ts');
 const { AuthProvider } = require('../src/contexts/AuthContext.tsx');
 const user = { id: 1, first_name: 'Test', last_name: 'Student', email: 'student@evsu.edu.ph', role: 'student', is_active: true };
 const token = label => label + '.' + Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url') + '.signature';
 
 function browser(run) {
+  const originalAutoLogout = authConfig.AUTO_LOGOUT_ENABLED;
+  authConfig.AUTO_LOGOUT_ENABLED = true;
   const originals = { window: global.window, document: global.document, fetch: global.fetch,
     state: React.useState, effect: React.useEffect, memo: React.useMemo, callback: React.useCallback };
   const storage = new Map(), events = new Map(), documentEvents = new Map(), intervals = new Map(), timeouts = new Map();
@@ -32,6 +35,7 @@ function browser(run) {
   React.useMemo = fn => fn(); React.useCallback = fn => fn;
   const render = () => { effects.length = 0; return AuthProvider({ children: null }).props.value; };
   const cleanup = () => {
+    authConfig.AUTO_LOGOUT_ENABLED = originalAutoLogout;
     global.window = originals.window; global.document = originals.document; global.fetch = originals.fetch;
     React.useState = originals.state; React.useEffect = originals.effect; React.useMemo = originals.memo; React.useCallback = originals.callback;
   };
@@ -84,6 +88,20 @@ test('web tabs synchronize explicit logout; token expiry also calls the session 
   [...h.timeouts.values()][0].fn();
   assert.equal(h.state(), null); assert(!h.storage.has('authToken'));
   nextCleanups.forEach(cleanup => cleanup());
+}));
+
+test('disabled auto logout keeps persistent sessions while server rejection still signs out', () => browser(h => {
+  authConfig.AUTO_LOGOUT_ENABLED = false;
+  const persistent = 'web.' + Buffer.from(JSON.stringify({ auto_logout: false })).toString('base64url') + '.signature';
+  h.storage.set('authToken', persistent); h.storage.set('authUser', JSON.stringify(user));
+  h.render();
+  const cleanups = h.effects.map(setup => setup()).filter(Boolean);
+  assert.equal(h.timeouts.size, 0);
+  assert.equal(h.state().token, persistent);
+  h.events.get('auth:session-expired')();
+  assert.equal(h.state(), null);
+  assert(!h.storage.has('authToken'));
+  cleanups.forEach(cleanup => cleanup());
 }));
 
 test('presence uses authenticated keepalive requests; outages are silent and rejected heartbeats expire the local session', async () => browser(async h => {
