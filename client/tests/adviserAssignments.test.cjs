@@ -83,17 +83,24 @@ test('student adviser button is contextual and its modal matches every assignmen
   }finally{assignmentHook.useAdviserAssignment=original;}
 }));
 
-test('profile displays read-only program, department, adviser and approval status without a join form', () => withAuth(() => {
-  const original=resources.useStudentResource;
+test('profile mirrors mobile: adviser and head presence when assigned, request name when pending, join button otherwise', () => withAuth(() => {
+  const original=resources.useStudentResource, originalHook=assignmentHook.useAdviserAssignment;
   try{
-    for(const status of [assigned,pending,unassigned]) {
+    for(const status of [{...assigned,assignment:{...assigned.assignment,adviser_online:true},department_heads:[{id:3,name:'Head Person',online:false}]},pending,unassigned]) {
       resources.useStudentResource=()=>({data:{student:{id:1,program_id:1,department_id:1},programs:[{id:1,name:'Registered Program'}],departments:[{id:1,name:'Engineering'}],adviserAssignment:status},isLoading:false,error:'',refresh(){}});
+      assignmentHook.useAdviserAssignment=()=>({data:status,error:'',refresh(){}});
       const markup=renderToStaticMarkup(React.createElement(Profile));
-      assert.match(markup,/Registered Program/);assert.match(markup,/Adviser Assignment Status/);
-      assert(markup.includes(status.status==='assigned'?'Approved Adviser':status.status==='pending'?'Pending Approval':'Not Assigned'));
-      assert.doesNotMatch(markup,/Adviser Join Code|Join Adviser/);
+      assert.match(markup,/Registered Program/);
+      if(status.status==='assigned'){
+        for(const text of ['Approved Adviser','Online','Department Head','Head Person','Offline'])assert(markup.includes(text),text);
+        assert.doesNotMatch(markup,/Adviser Assignment Status|Join Adviser/);
+      } else {
+        assert.match(markup,/Adviser Assignment Status/);
+        if(status.status==='pending'){assert(markup.includes('Requested Adviser (Pending Approval)'));assert.doesNotMatch(markup,/Join Adviser/);}
+        else {assert(markup.includes('Not Assigned'));assert.match(markup,/Join Adviser/);}
+      }
     }
-  }finally{resources.useStudentResource=original;}
+  }finally{resources.useStudentResource=original;assignmentHook.useAdviserAssignment=originalHook;}
 }));
 
 test('join form guards repeated clicks, preserves invalid input and allows retry after a failed request', async () => withAuth(async () => {

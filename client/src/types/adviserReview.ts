@@ -75,9 +75,29 @@ export type AdviserReviewDetail = {
   }>;
 };
 
+export type AdviserDashboardApproved = {
+  id: number;
+  title: string;
+  status: ManuscriptStatus;
+  current_version: number;
+  student_name: string;
+  approved_at: string | null;
+};
+
+export type AdviserDashboardActivity = {
+  id: string;
+  manuscript_id: number;
+  title: string;
+  kind: "submitted" | "approved" | "revision_required" | "rejected";
+  actor_name: string;
+  occurred_at: string;
+};
+
 export type AdviserDashboardData = {
-  summary: { pendingReviews: number; revisionRequests: number; approvedManuscripts: number; assignedStudents: number };
+  summary: { pendingReviews: number; revisionRequests: number; revisionManuscripts?: number; approvedManuscripts: number; assignedStudents: number };
   manuscripts: (AdviserManuscriptRow & { status: "under_adviser_review"; version_created_at: string | null; review_date: string | null; review_date_kind: "submitted" | "uploaded" })[];
+  recentlyApproved?: AdviserDashboardApproved[];
+  recentActivity?: AdviserDashboardActivity[];
 };
 
 export type AdviserAdvisee = {

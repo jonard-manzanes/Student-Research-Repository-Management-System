@@ -1,12 +1,14 @@
 .history-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 200px) minmax(0, 180px); gap: 12px; align-items: end; }
 .history-controls :is(input, select) { min-width: 0; width: 100%; min-height: 40px; }
 .history-count { margin: 0; color: var(--muted); font-size: 12px; }
+/* Sits right under the filters instead of a full section gap away. */
+.role-page .history-filter-help { margin-top: -8px; }
 .history-records { display: grid; gap: 8px; }
 .history-timeline-entry:hover { background: var(--surface-subtle); }
 .history-review-entry > summary:focus-visible, .history-group-timeline > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .history-record-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
-.history-record-heading h2 { flex: 1 1 240px; min-width: 0; margin: 0; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
-.history-group-count { margin: 4px 0 0; padding: 6px 0; color: var(--muted); font-size: 12px; cursor: pointer; }
+.history-record-heading h2 { flex: 1 1 240px; min-width: 0; margin: 0; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.history-group-count { margin: 0; padding: 2px 0 6px; color: var(--muted); font-size: 12px; cursor: pointer; }
 .history-timeline { margin: 0; padding: 0; list-style: none; border-left: 2px solid var(--line); }
 .history-timeline li + li { border-top: 1px solid var(--line); }
 .history-timeline-entry { display: grid; grid-template-columns: 12px minmax(0, 90px) minmax(0, 1fr) minmax(0, 160px); align-items: center; gap: 6px 12px; padding: 9px 12px; font-size: 13px; overflow-wrap: anywhere; cursor: pointer; border-radius: 4px; }

@@ -140,4 +140,26 @@
 .head-adviser-request-actions { display: flex; flex-shrink: 0; gap: 6px; }
 .head-adviser-reject-reason { width: 100%; margin-top: 6px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font: inherit; font-size: 13px; }
 .head-adviser-request-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 6px; border-radius: 10px; background: #fff; color: var(--primary); font-size: 11px; font-weight: 700; }
-.head-adviser-workload-meta { display: flex; align-items: center; gap: 12px; }
+
+/* Advisers page: one card per adviser with photo, presence and workload. */
+.head-adviser-cards { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.head-adviser-card { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 5px; background: var(--paper); }
+.head-adviser-card > button { flex-shrink: 0; }
+.head-adviser-avatar { display: grid; flex-shrink: 0; place-items: center; box-sizing: border-box; width: 40px; height: 40px; border: 2px solid var(--muted); border-radius: 50%; object-fit: cover; color: var(--primary); background: var(--surface-subtle); font-size: 14px; font-weight: 700; }
+.head-adviser-card-body { display: grid; flex: 1; gap: 2px; min-width: 0; font-size: 13px; }
+.head-adviser-card-name { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.head-adviser-card-name strong { overflow: hidden; color: var(--text); text-overflow: ellipsis; white-space: nowrap; }
+.head-adviser-status { flex-shrink: 0; color: var(--muted); font-size: 12px; }
+.head-adviser-status-online { color: var(--success); }
+.head-adviser-avatar.head-adviser-avatar-online { border-color: var(--success); }
+.head-adviser-card-meta { color: var(--muted); font-size: 12px; line-height: 1.4; }
+
+/* Dashboard: section title and link outside, rows inside the bordered card. */
+.head-dashboard-block { display: flex; flex-direction: column; min-width: 0; }
+.head-page .head-dashboard-block > .student-section-heading { align-items: baseline; margin: 0 0 4px; }
+.head-page .head-dashboard-block > .student-section-heading h2 { margin: 0; line-height: 1.3; }
+.head-page .head-dashboard-block > .student-section-heading .student-text-link { min-height: 0; }
+.head-dashboard-block > .head-dashboard-section { padding: 12px 16px; }
+/* Recent Activity: heading on the left, timestamp on the right of the same line. */
+.head-page .head-activity-row .head-activity-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.head-page .head-activity-row .head-activity-heading > span { flex-shrink: 0; color: var(--muted); font-size: 12px; }

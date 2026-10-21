@@ -282,7 +282,7 @@ Submission validation: `GET /api/manuscripts/options` returns the student's `adv
 | GET | /api/manuscripts/:id | Authorized details, members, reviews, revisions, versions | Bearer; active student |
 | GET | /api/manuscripts/:id/file | Download authorized current PDF | Bearer; active student |
 | GET | /api/adviser/advisees | Distinct assigned student authors and their scoped manuscripts | Bearer; active adviser |
-| GET | /api/adviser/dashboard | Adviser statistics and full assigned review queue | Bearer; active adviser |
+| GET | /api/adviser/dashboard | Adviser statistics, full assigned review queue, recently approved manuscripts and recent activity | Bearer; active adviser |
 | GET | /api/adviser/reviews | Paginated own completed review events | Bearer; active adviser |
 | GET | /api/adviser/reviews/:id | Read-only historical review details | Bearer; active adviser / own review |
 | GET | /api/adviser/reviews/:id/file | Exact reviewed-version PDF under existing access rules | Bearer; active adviser / existing manuscript PDF permissions |
@@ -515,18 +515,23 @@ Tests need MySQL connectivity and permission to create/drop an isolated test dat
 
 Requires a valid bearer token with role adviser and a currently active adviser database account. Identity always comes from the verified token; supplied adviserId parameters do not change scope. No path parameters, query parameters or request body are required. Successful responses use private, no-store caching and the existing JSON envelope.
 
-`data.summary` contains numeric pendingReviews, revisionRequests, approvedManuscripts and assignedStudents. Counts and queue are read in one repeatable-read transaction:
+`data.summary` contains numeric pendingReviews, revisionRequests, revisionManuscripts, approvedManuscripts and assignedStudents. Counts and queue are read in one repeatable-read transaction:
 
 - pendingReviews: manuscripts whose current adviser_id matches the signed-in adviser and whose status is under_adviser_review. This is exactly the existing reviewable queue/detail/action definition.
 - revisionRequests: pending or overdue adviser-role request records issued by this adviser (requested_by) on manuscripts still assigned to them. Submitted/resolved requests, department-head requests and requests on reassigned manuscripts are excluded. This is a count of active requests, not distinct manuscripts.
+- revisionManuscripts: manuscripts currently assigned to this adviser whose status is revision_required or department_head_revision_required.
 - approvedManuscripts: distinct manuscript IDs with an approved adviser-role review decision by this adviser. Repeated approved versions count once. Recorded historical approvals remain counted even after forwarding, archival or reassignment; other reviewers' approvals do not count.
 - assignedStudents: distinct active student users who are lead authors or manuscript members of any manuscript currently assigned to this adviser, across all manuscript statuses. The schema has no separate student/adviser assignment table; duplicate membership and lead-author appearances count once.
 
 `data.manuscripts` is the full existing assigned under_adviser_review queue, sorted by the current review date then manuscript ID, oldest first. Fields: id, title, student_id, student_name, program_name, department_name, current_version, submitted_at, status, version_created_at, review_date, review_date_kind. No private file_url is returned. Latest version is the manuscript current_version pointer joined to manuscript_versions. Version 1 uses the recorded manuscript submitted_at and kind submitted; later versions use their recorded created_at and kind uploaded. The schema has no per-version resubmission timestamp, so uploads are labelled accurately rather than presented as submissions. Missing dates remain null. The reused GET /api/adviser/manuscripts query now also supplies version_created_at without removing or renaming existing fields or changing its order.
 
+`data.recentlyApproved` lists up to 3 manuscripts still assigned to this adviser with status adviser_approved, under_department_head_review, approved or archived and an approved adviser-role review, newest approval first. Fields: id, title, status, current_version, student_name, approved_at (latest adviser approval time).
+
+`data.recentActivity` lists up to 3 of the newest events on this adviser's manuscripts: submissions (kind submitted, actor_name is the lead student) and review decisions (kind approved, revision_required or rejected, actor_name is the reviewer). Fields: id, manuscript_id, title, kind, actor_name, occurred_at. Events without a date are omitted.
+
 Empty-account response:
 ```json
-{ "success": true, "data": { "summary": { "pendingReviews": 0, "revisionRequests": 0, "approvedManuscripts": 0, "assignedStudents": 0 }, "manuscripts": [] } }
+{ "success": true, "data": { "summary": { "pendingReviews": 0, "revisionRequests": 0, "revisionManuscripts": 0, "approvedManuscripts": 0, "assignedStudents": 0 }, "manuscripts": [], "recentlyApproved": [], "recentActivity": [] } }
 ```
 
 Errors: 401 missing/invalid/expired bearer token; 403 wrong role, inactive/missing adviser; 500 unexpected database errors through the existing central handler. Error example: `{ "success": false, "message": "An active adviser account is required." }`. No schema or existing review-action permissions changed.
@@ -634,7 +639,7 @@ The existing student detail model accepts internal optional uploader/member-orde
 
 ### Dashboard and analytics definitions
 
-Dashboard data contains department, summary, attention, adviserWorkload, activity and unreadCount. summary has:
+Dashboard data contains department, summary, attention, adviserWorkload, activity and unreadCount. Each dashboard adviserWorkload row also has has_photo (load it from GET /api/head/advisers/:id/photo) and online (shared web/mobile presence); analytics and report workload rows do not include these fields. summary has:
 - totalManuscripts: all department non-draft manuscripts, including rejected/approved/archived records.
 - activeManuscripts: non-draft manuscripts excluding approved, archived and rejected.
 - pendingFinalReviews: department manuscripts with status under_department_head_review.
@@ -1089,6 +1094,7 @@ Run `npm run migrate:adviser-accounts` from `backend/` with the existing MySQL e
 | POST | /api/head/adviser-requests/:id/approve | Same head access; positive integer adviser id; no body required | 200; data: {id,emailDelivered} |
 | POST | /api/head/adviser-requests/:id/reject | Same head access; positive integer adviser id; optional JSON {reason:string}, at most 1000 characters | 200; data: {id,emailDelivered} |
 | DELETE | /api/head/advisers/:id | Same head access; positive integer adviser id; no body | 200; data: {id,emailDelivered:true} |
+| GET | /api/head/advisers/:id/photo | Same head access; positive integer id of an active, approved adviser in the head's department | 200 image stream (JPEG, PNG or WebP), private no-store; 404 when the adviser is outside the department, inactive or has no photo |
 
 Adviser registration example:
 

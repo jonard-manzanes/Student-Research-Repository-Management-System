@@ -21,6 +21,22 @@ function presentAnalytics(data){
   return {...result,byKeyword:[...counts].map(([label,count])=>({label,count})).sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label)),
     missingMetrics:["Research domains are available in Department Analytics, outside this report.","Public publication authorization, visibility and publication dates are not recorded.","Adviser capacity and time spent reviewing are not recorded."]};
 }
+// Adds has_photo and online to dashboard workload rows; reports keep the plain workload shape.
+async function advisersWithPresence(rows,connection){
+  if(!rows.length)return rows;
+  const [photos]=await connection.execute("SELECT id FROM users WHERE profile_photo_key IS NOT NULL AND id IN ("+rows.map(()=>"?").join(",")+")",rows.map(row=>row.id));
+  const withPhoto=new Set(photos.map(row=>Number(row.id)));
+  const assignments=require("../models/adviserAssignmentModel");
+  return Promise.all(rows.map(async row=>({...row,has_photo:withPhoto.has(Number(row.id)),online:await assignments.online(row.id,connection)})));
+}
+// Only active, approved advisers in the head's own department.
+async function adviserPhoto(headId,adviserId){
+  await snapshot(headId,async(head,connection)=>{
+    const [rows]=await connection.execute("SELECT id FROM users WHERE id=? AND role='adviser' AND department_id=? AND is_active=1 AND account_status='approved'",[adviserId,head.department_id]);
+    if(!rows.length)throw Object.assign(new Error("Profile photo not found."),{statusCode:404});
+  });
+  return require("./profilePhotoService").read(adviserId);
+}
 function list(headId,options,repository=false){return snapshot(headId,(head,connection)=>model.list(head,options,connection,repository));}
 function profile(headId){return snapshot(headId,async(head,connection)=>{
   const [rows]=await connection.execute("SELECT id,first_name,last_name,email,role FROM users WHERE id=?",[head.id]);
@@ -30,7 +46,7 @@ function dashboard(headId){return snapshot(headId,async(head,connection)=>{
   const summary=await model.summary(head,{},connection);
   const attention=(await model.list(head,{status:"under_department_head_review",page:1,pageSize:5},connection)).items;
   const revisions=(await model.list(head,{status:"department_head_revision_required",page:1,pageSize:5},connection)).items;
-  const workload=await model.workload(head,{},connection);
+  const workload=await advisersWithPresence(await model.workload(head,{},connection),connection);
   return {department:{id:head.department_id,name:head.department_name},summary,adviserWorkload:workload,attention:[...attention,...revisions],
     activity:await model.activity(head,connection),unreadCount:await notifications.unread(head,connection)};
 });}
@@ -70,4 +86,4 @@ function report(headId,options){return snapshot(headId,async(head,connection)=>{
 });}
 function notificationList(headId,options){return snapshot(headId,(head,connection)=>notifications.list(head,options,connection));}
 function markRead(headId,id){return snapshot(headId,(head,connection)=>notifications.mark(head,id,connection));}
-module.exports={snapshot,list,profile,dashboard,detail,pdf,analytics,setDomain,report,notificationList,markRead};
+module.exports={snapshot,list,profile,dashboard,adviserPhoto,detail,pdf,analytics,setDomain,report,notificationList,markRead};

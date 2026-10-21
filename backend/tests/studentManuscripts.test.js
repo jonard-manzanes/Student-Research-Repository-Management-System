@@ -252,17 +252,22 @@ test('adviser dashboard counts actual scoped requests, distinct approvals and as
   const result = await request('/api/adviser/dashboard?adviserId=5', {}, token(9,'adviser'));
   assert.equal(result.response.status, 200);
   assert.equal(result.response.headers.get('cache-control'), 'private, no-store');
-  assert.deepEqual(result.body.data.summary, { pendingReviews: 1, revisionRequests: 2, approvedManuscripts: 1, assignedStudents: 3 });
+  assert.deepEqual(result.body.data.summary, { pendingReviews: 1, revisionRequests: 2, revisionManuscripts: 1, approvedManuscripts: 1, assignedStudents: 3 });
   assert.deepEqual(result.body.data.manuscripts.map(item => item.id), [201]);
   assert.equal(result.body.data.manuscripts[0].current_version, 2);
   assert.equal(result.body.data.manuscripts[0].review_date_kind, 'uploaded');
   assert.equal(result.body.data.manuscripts[0].review_date, result.body.data.manuscripts[0].version_created_at);
+  assert.deepEqual(result.body.data.recentlyApproved.map(item => item.id), [204,203]);
+  assert(result.body.data.recentlyApproved.every(item => item.approved_at));
+  assert(result.body.data.recentActivity.length <= 3 && result.body.data.recentActivity.every(item => item.occurred_at));
   assert(!JSON.stringify(result.body.data).includes('file_url'));
   const queue = await request('/api/adviser/manuscripts', {}, token(9,'adviser'));
   assert.equal(result.body.data.summary.pendingReviews, queue.body.data.length);
   const empty = await request('/api/adviser/dashboard', {}, token(10,'adviser'));
-  assert.deepEqual(empty.body.data.summary, { pendingReviews: 0, revisionRequests: 0, approvedManuscripts: 0, assignedStudents: 0 });
+  assert.deepEqual(empty.body.data.summary, { pendingReviews: 0, revisionRequests: 0, revisionManuscripts: 0, approvedManuscripts: 0, assignedStudents: 0 });
   assert.deepEqual(empty.body.data.manuscripts, []);
+  assert.deepEqual(empty.body.data.recentlyApproved, []);
+  assert.deepEqual(empty.body.data.recentActivity, []);
 });
 
 test('adviser dashboard protects identity and forwards database failures safely', async () => {
@@ -327,7 +332,7 @@ test('actual adviser frontend dashboard service reads authenticated database res
   try {
     const api = require('../../client/src/services/adviserReviewService.ts');
     const result = await api.getAdviserDashboard(token(9,'adviser'));
-    assert.deepEqual(result.summary, { pendingReviews: 0, revisionRequests: 3, approvedManuscripts: 2, assignedStudents: 3 });
+    assert.deepEqual(result.summary, { pendingReviews: 0, revisionRequests: 3, revisionManuscripts: 2, approvedManuscripts: 2, assignedStudents: 3 });
     assert.deepEqual(result.manuscripts, []);
   } finally {
     global.fetch = originalFetch;

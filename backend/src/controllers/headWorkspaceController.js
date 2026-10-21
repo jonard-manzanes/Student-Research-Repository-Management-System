@@ -21,6 +21,15 @@ exports.adviserRequests=handle(req=>adviserAccounts.list(req.user.id));
 exports.approveAdviser=handle(req=>adviserAccounts.act(req.user.id,validation.id(req.params.id),"approve"));
 exports.rejectAdviser=handle(req=>adviserAccounts.act(req.user.id,validation.id(req.params.id),"reject",req.body?.reason));
 exports.removeAdviser=handle(req=>adviserAccounts.act(req.user.id,validation.id(req.params.id),"remove"));
+exports.adviserPhoto=handle(async(req,res)=>{
+  const photo=await service.adviserPhoto(req.user.id,validation.id(req.params.id));
+  res.setHeader("Content-Type",photo.contentType);
+  res.setHeader("X-Content-Type-Options","nosniff");
+  photo.body.on("error",error=>res.destroy(error));
+  // Mark headers sent before returning so the JSON wrapper cannot write to the stream.
+  res.flushHeaders();
+  photo.body.pipe(res);
+});
 exports.profile=handle(req=>service.profile(req.user.id));
 exports.dashboard=handle(req=>service.dashboard(req.user.id));
 exports.list=handle(req=>service.list(req.user.id,validation.list(req.query)));

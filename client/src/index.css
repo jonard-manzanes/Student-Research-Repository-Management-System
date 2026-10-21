@@ -1983,7 +1983,6 @@ a {
 
 .profile-avatar:has(.profile-avatar-image) {
   overflow: hidden;
-  border-radius: 50%;
 }
 
 .profile-avatar-image {
@@ -1997,7 +1996,7 @@ a {
   height: 34px;
   flex-basis: 34px;
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: 50%;
   background: var(--primary-soft);
   font-family: "Segoe UI", Arial, sans-serif;
   font-size: 12px;

@@ -4,13 +4,15 @@ import { useAuth } from '../hooks/useAuth';
 import { changePassword, updateAccountInfo } from '../services/accountService';
 import { validateNewPassword } from '../auth/passwordValidation';
 
-export function ProfileAccountActions() {
+/** `only` renders just one of the two buttons, so they can sit in different places on the profile. */
+export function ProfileAccountActions({ only }: { only?: 'edit' | 'password' } = {}) {
   const { user, token, signIn } = useAuth();
   const [mode, setMode] = useState<'edit' | 'password' | null>(null);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [studentNumber, setStudentNumber] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -18,14 +20,14 @@ export function ProfileAccountActions() {
   const saving = useRef(false);
   function open(next: 'edit' | 'password') {
     setFirstName(user?.first_name ?? ''); setLastName(user?.last_name ?? '');
-    setStudentNumber(user?.student_number ?? ''); setPassword(''); setShowPassword(false);
+    setStudentNumber(user?.student_number ?? ''); setPassword(''); setConfirmPassword(''); setShowPassword(false);
     setError(''); setMessage(''); setMode(next);
   }
-  function close() { if (!saving.current) { setMode(null); setPassword(''); } }
+  function close() { if (!saving.current) { setMode(null); setPassword(''); setConfirmPassword(''); } }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving.current || !token || !user) return;
-    const problem = mode === 'password' ? validateNewPassword(password, password)
+    const problem = mode === 'password' ? validateNewPassword(password, confirmPassword)
       : !firstName.trim() || !lastName.trim() ? 'Enter your first and last name.'
       : user.role === 'student' && studentNumber.trim() && !/^[A-Za-z0-9 -]+$/.test(studentNumber.trim()) ? 'Student ID may contain letters, numbers, spaces or hyphens.' : '';
     if (problem) { setError(problem); return; }
@@ -40,14 +42,14 @@ export function ProfileAccountActions() {
         signIn(token, updated);
       }
       setMessage(mode === 'password' ? 'Password updated.' : 'Account information updated.');
-      setMode(null); setPassword('');
+      setMode(null); setPassword(''); setConfirmPassword('');
     } catch (error) { setError(error instanceof Error ? error.message : 'Unable to update your account.'); }
     finally { saving.current = false; setBusy(false); }
   }
   return <div className="profile-account-actions">
     <div className="profile-account-buttons">
-      <Button type="button" disabled={!user || !token} onClick={() => open('edit')}>Edit information</Button>
-      <Button type="button" disabled={!user || !token} onClick={() => open('password')}>Change password</Button>
+      {only !== 'password' && <Button type="button" disabled={!user || !token} onClick={() => open('edit')}>Edit information</Button>}
+      {only !== 'edit' && <Button type="button" disabled={!user || !token} onClick={() => open('password')}>Change password</Button>}
     </div>
     {message && <p role="status" className="student-profile-action-note">{message}</p>}
     <Modal title={mode === 'password' ? 'Change Password' : 'Edit account information'} open={mode !== null} onClose={close}
@@ -56,8 +58,12 @@ export function ProfileAccountActions() {
         {mode === 'password' ? <>
           <label htmlFor="profile-new-password">New password</label>
           <input id="profile-new-password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" required value={password} disabled={busy} onChange={event => setPassword(event.target.value)} />
-          <label className="profile-password-toggle"><input type="checkbox" checked={showPassword} onChange={event => setShowPassword(event.target.checked)} /> Show password</label>
-          <p className="student-profile-action-note">Use 8–72 UTF-8 bytes.</p>
+          <label htmlFor="profile-confirm-password">Confirm new password</label>
+          <input id="profile-confirm-password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" required value={confirmPassword} disabled={busy} onChange={event => setConfirmPassword(event.target.value)} />
+          <div className="profile-password-row">
+            <label className="profile-password-toggle"><input type="checkbox" checked={showPassword} onChange={event => setShowPassword(event.target.checked)} /> Show password</label>
+            <p className="student-profile-action-note">Use 8 to 72 characters.</p>
+          </div>
         </> : <>
           <label htmlFor="profile-first-name">First name</label>
           <input id="profile-first-name" autoComplete="given-name" maxLength={100} required value={firstName} disabled={busy} onChange={event => setFirstName(event.target.value)} />

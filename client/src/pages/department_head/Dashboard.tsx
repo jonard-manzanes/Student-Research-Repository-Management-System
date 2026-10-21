@@ -1,7 +1,7 @@
-import { useCallback } from "react";
+import { useCallback, type ReactNode } from "react";
 import { Link } from "react-router";
 import { HeadContentState, HeadPage, HeadSummary } from "../../components/workspace/HeadUI";
-import { StudentSection } from "../../components/student/StudentUI";
+import { Card } from "../../components/ui";
 import { useAuth } from "../../hooks/useAuth";
 import { useHeadResource } from "../../hooks/useHeadResource";
 import { getHeadDashboard } from "../../services/headWorkspaceService";
@@ -9,6 +9,14 @@ import type { HeadDashboardData, HeadResource } from "../../types/headWorkspace"
 import { formatNotificationTimestamp } from "../../utils/studentNotifications";
 import { headActivityContent, latestHeadActivity } from "../../utils/headPresentation";
 import { manuscriptStatusLabels, manuscriptStatusTone } from "../../utils/studentManuscript";
+
+/** Section title and link sit above the bordered card that holds the rows. */
+function DashboardBlock({ title, action, className = "", children }: { title: string; action?: ReactNode; className?: string; children: ReactNode }) {
+  return <section className={"head-dashboard-block " + className}>
+    <div className="student-section-heading"><h2>{title}</h2>{action}</div>
+    <Card className="head-dashboard-section">{children}</Card>
+  </section>;
+}
 
 export default function HeadDashboard({ resource: supplied }: { resource?: HeadResource<HeadDashboardData> }) {
   const { token } = useAuth();
@@ -21,7 +29,7 @@ export default function HeadDashboard({ resource: supplied }: { resource?: HeadR
       { label: "Pending Final Reviews", value: data?.summary.pendingFinalReviews },
       { label: "Approved Manuscripts", value: data?.summary.approvedManuscripts },
     ]} />
-    <StudentSection title="Requires Attention" className="head-attention-section head-dashboard-section" action={<Link className="student-text-link" to="/head/manuscripts">All manuscripts</Link>}>
+    <DashboardBlock title="Requires Attention" className="head-attention-section" action={<Link className="student-text-link" to="/head/manuscripts">All manuscripts</Link>}>
         <HeadContentState resource={resource} unavailable="The department review queue is unavailable.">
           {!data?.attention.length ? <div className="state-panel head-dashboard-empty"><p>No pending final reviews or department revision requests were returned</p></div> :
             <ul className="student-list head-compact-list">{data.attention.map(item => <li key={item.id}>
@@ -30,18 +38,17 @@ export default function HeadDashboard({ resource: supplied }: { resource?: HeadR
               </Link>
             </li>)}</ul>}
         </HeadContentState>
-      </StudentSection>
-    {data && <StudentSection title="Recent Activity" className="head-dashboard-section" action={<Link className="student-text-link" to="/head/notifications">Notifications{data.unreadCount > 0 ? " (" + data.unreadCount + " unread)" : ""}</Link>}>
+      </DashboardBlock>
+    {data && <DashboardBlock title="Recent Activity" action={<Link className="student-text-link" to="/head/notifications">Notifications{data.unreadCount > 0 ? " (" + data.unreadCount + " unread)" : ""}</Link>}>
         {!data.activity.length ? <div className="state-panel head-dashboard-empty"><p>No department manuscript activity is recorded.</p></div> :
           <ul className="student-list head-compact-list">{latestHeadActivity(data.activity).map(item => {
             const content = headActivityContent(item);
             return <li key={item.event_id}><div className="student-list-row head-activity-row">
-              <h3>{content.heading}</h3>
+              <div className="head-activity-heading"><h3>{content.heading}</h3><span>{formatNotificationTimestamp(item.created_at)}</span></div>
               <p className="head-title-clamp">{item.manuscript_id ? <Link to={"/head/manuscripts/" + item.manuscript_id}>{content.manuscriptTitle}</Link> : content.manuscriptTitle}</p>
               {content.summary && <p>{content.summary}</p>}
-              <span>{formatNotificationTimestamp(item.created_at)}</span>
             </div></li>;
           })}</ul>}
-      </StudentSection>}
+      </DashboardBlock>}
   </HeadPage>;
 }

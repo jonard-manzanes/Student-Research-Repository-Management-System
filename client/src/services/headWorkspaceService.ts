@@ -74,3 +74,11 @@ export const getHeadReportExport = (token: string | null, query: ResearchReportQ
 export const getAdviserAccountRequests = (token: string | null, signal?: AbortSignal) => json<import('../types/headWorkspace').AdviserAccountRequest[]>("/adviser-requests", token, { signal });
 export const decideAdviserAccount = (token: string | null, id: number, approved: boolean, reason?: string) => json<{ id: number; emailDelivered: boolean }>("/adviser-requests/" + id + (approved ? "/approve" : "/reject"), token, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason }) });
 export const removeHeadAdviser = (token: string | null, id: number) => json<{ id: number }>("/advisers/" + id, token, { method: "DELETE" });
+
+// Returns null when the adviser has no photo.
+export async function getHeadAdviserPhoto(token: string | null, id: number, signal?: AbortSignal): Promise<Blob | null> {
+  const response = await request("/advisers/" + id + "/photo", token, { signal });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error("Unable to load the adviser photo.");
+  return response.blob();
+}

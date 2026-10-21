@@ -8,7 +8,8 @@
 .student-profile-overview > section { min-width: 0; }
 .student-profile-summary-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .student-profile-summary-row > .student-profile-summary { flex: 1 1 220px; min-width: 0; }
-.student-profile-summary-row > .button { flex: 0 0 auto; margin-left: auto; }
+.student-profile-summary-row > :is(.button, .profile-account-actions) { flex: 0 0 auto; margin-left: auto; }
+.student-profile-summary-row > .profile-account-actions { justify-items: end; }
 .student-profile-action-note { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
 .student-profile-overview .student-profile-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .student-profile-overview .student-profile-summary h2 { font-size: 17px; line-height: 1.3; }
@@ -54,3 +55,18 @@
 .photo-cropper-zoom input { flex: 1; min-width: 0; margin: 0; accent-color: var(--primary); }
 .photo-cropper-hint { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
 .photo-cropper .submit-field-error { margin: 0; }
+
+/* Name with online status on the far right (student adviser/head, adviser's head). */
+.student-profile-details .profile-presence-value { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.profile-presence-value > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.profile-presence { display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.profile-presence-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.profile-presence-online { color: var(--success); }
+.profile-presence-online .profile-presence-dot { background: var(--success); }
+.profile-join-adviser { display: grid; gap: 4px; justify-items: start; }
+.profile-join-adviser p { margin: 0; }
+
+/* "Show password" and the length hint share one line. */
+.profile-password-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.profile-password-row > .student-profile-action-note { margin: 0; }
+.profile-password-row > .profile-password-toggle { color: var(--text-secondary); font-size: 13px; font-weight: 600; }

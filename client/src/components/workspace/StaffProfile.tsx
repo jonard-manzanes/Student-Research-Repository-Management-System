@@ -15,11 +15,14 @@ export default function StaffProfile({ role, academicInformation }: { role: "Adv
     <StudentPage title="My Profile" description="Review your account and university-managed academic information.">
       <div className="student-profile-overview">
         <Card className="student-section">
-          <ProfilePhoto initials={initials} name={name}>
-            <h2>{name}</h2><p>{user?.email || "Email unavailable"}</p>
-          </ProfilePhoto>
+          <div className="student-profile-summary-row">
+            <ProfilePhoto initials={initials} name={name}>
+              <h2>{name}</h2><p>{user?.email || "Email unavailable"}</p>
+            </ProfilePhoto>
+            <ProfileAccountActions only="password" />
+          </div>
         </Card>
-        <StudentSection title="Account information" description={"Your signed-in " + role.toLowerCase() + " account."} action={<ProfileAccountActions />}>
+        <StudentSection title="Account information" description={"Your signed-in " + role.toLowerCase() + " account."} action={<ProfileAccountActions only="edit" />}>
           <dl className="student-profile-details">
             <div><dt>Full name</dt><dd>{name}</dd></div>
             <div><dt>Email</dt><dd>{user?.email || "Not available"}</dd></div>

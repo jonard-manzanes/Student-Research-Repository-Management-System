@@ -8,6 +8,7 @@ router.get("/adviser-requests",controller.adviserRequests);
 router.post("/adviser-requests/:id/approve",controller.approveAdviser);
 router.post("/adviser-requests/:id/reject",controller.rejectAdviser);
 router.delete("/advisers/:id",controller.removeAdviser);
+router.get("/advisers/:id/photo",controller.adviserPhoto);
 router.get("/profile",controller.profile);
 router.get("/dashboard",controller.dashboard);
 router.get("/manuscripts",controller.list);

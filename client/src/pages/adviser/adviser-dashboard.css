@@ -21,3 +21,15 @@
 @media (max-width: 420px) { .adviser-dashboard-stats { grid-template-columns: 1fr;  gap: 12px; } }
 
 .adviser-dashboard-stats .role-summary-helper { display: block; }
+
+.adviser-dashboard-stats.adviser-dashboard-stats-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.role-page .adviser-dashboard-empty { margin: 0; color: var(--muted); font-size: 14px; }
+.adviser-dashboard-more { display: block; margin-top: 10px; text-align: center; }
+.adviser-dashboard-activity { margin: 0; padding: 4px 16px; list-style: none; border: 1px solid var(--line); border-radius: 5px; background: var(--paper); }
+.adviser-dashboard-activity > li + li { border-top: 1px solid var(--line); }
+.adviser-dashboard-activity a { display: grid; gap: 2px; padding: 10px 0; color: inherit; text-decoration: none; }
+.adviser-dashboard-activity a:hover .adviser-dashboard-activity-text { text-decoration: underline; }
+.adviser-dashboard-activity a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.adviser-dashboard-activity-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.adviser-dashboard-activity-date { color: var(--muted); font-size: 12px; }
+@media (max-width: 700px) { .adviser-dashboard-stats.adviser-dashboard-stats-three { grid-template-columns: 1fr; } }

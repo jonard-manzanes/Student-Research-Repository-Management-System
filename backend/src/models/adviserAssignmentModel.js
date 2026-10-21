@@ -81,4 +81,4 @@ async function notifyAssigned(connection, studentId, assignmentId, title, messag
 async function log(connection, actorId, action, description) {
   await connection.execute('INSERT INTO activity_logs(user_id,manuscript_id,action,description) VALUES (?,NULL,?,?)', [actorId, action, description]);
 }
-module.exports = { user, active, latestRequest, activeHeads, studentStatus, pending, assignedStudents, activeManuscripts, notify, notifyAssigned, log };
+module.exports = { user, active, latestRequest, online, activeHeads, studentStatus, pending, assignedStudents, activeManuscripts, notify, notifyAssigned, log };

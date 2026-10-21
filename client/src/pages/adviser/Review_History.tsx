@@ -31,7 +31,7 @@ export default function Review_History() {
       <div className="submit-field"><label htmlFor="history-decision">Review decision</label><select id="history-decision" value={query.decision} onChange={event => update("decision", event.target.value)} aria-describedby="history-filter-help"><option value="all">All decisions</option><option value="approved">Approved</option><option value="revision_required">Revision Requested</option></select></div>
       <div className="submit-field"><label htmlFor="history-sort">Latest review date</label><select id="history-sort" value={query.sort} onChange={event => update("sort", event.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></div>
     </form>
-    <p id="history-filter-help" className="history-count">Decision filters match any review in a manuscript; timelines show all its decisions.</p>
+    <p id="history-filter-help" className="history-count history-filter-help">Decision filters match any review in a manuscript; timelines show all its decisions.</p>
     {isLoading ? <Card><LoadingState label="Loading your review history" /></Card> : error ? <Card><ErrorState description={error} /><Button onClick={refresh}>Try again</Button></Card> : data && <>
       <div className="result-count-group">
 <p className="history-count" role="status">{result.total} manuscript{result.total === 1 ? "" : "s"} · {result.reviewCount} review decision{result.reviewCount === 1 ? "" : "s"}</p>

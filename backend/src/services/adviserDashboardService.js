@@ -11,7 +11,9 @@ async function dashboard(adviserId) {
       review_date_kind: row.current_version > 1 ? 'uploaded' : 'submitted',
     }));
     manuscripts.sort((a, b) => new Date(a.review_date || 0).getTime() - new Date(b.review_date || 0).getTime() || a.id - b.id);
-    return { summary, manuscripts };
+    const recentlyApproved = await dashboardModel.recentlyApproved(adviserId, connection);
+    const recentActivity = await dashboardModel.recentActivity(adviserId, connection);
+    return { summary, manuscripts, recentlyApproved, recentActivity };
   });
 }
 
