@@ -10,10 +10,15 @@ import type { HeadResource } from '../../types/headWorkspace';
 import type { ReportingPeriod, ResearchReportData, ResearchReportQuery, ResearchReportType } from '../../types/headReports';
 import './reports.css';
 
-const reportTypes: { value: ResearchReportType; label: string }[] = [
-  { value: 'output', label: 'Research Output Report' }, { value: 'accreditation', label: 'Accreditation Summary Report' },
-  { value: 'workload', label: 'Adviser Workload Report' }, { value: 'review', label: 'Manuscript Review Report' }, { value: 'usage', label: 'Repository Usage Report' },
+const reportTypes: { value: ResearchReportType; label: string; description: string }[] = [
+  { value: 'output', label: 'Research Output Report', description: 'Every manuscript in scope, with breakdowns by program, year, academic year and research domain.' },
+  { value: 'accreditation', label: 'Accreditation Summary Report', description: 'The research output data under the EVSU institutional header, ready to submit as accreditation evidence.' },
+  { value: 'workload', label: 'Adviser Workload Report', description: 'Assigned, pending and completed reviews, revision requests and average turnaround for each adviser.' },
+  { value: 'review', label: 'Manuscript Review Report', description: "Each manuscript's review stage, revision requests, latest decision and final approval date." },
+  { value: 'usage', label: 'Repository Usage Report', description: 'Views and downloads per manuscript, with the most accessed titles.' },
 ];
+const missingDates = (query: ResearchReportQuery) => query.period === 'custom' && (!query.from || !query.to);
+const fileSlug = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 function queryKey(query: ResearchReportQuery) {
   return JSON.stringify({ type: query.type, period: query.period || 'all', programId: query.programId || '', academicYear: query.academicYear || '', from: query.from || '', to: query.to || '' });
 }
@@ -37,6 +42,8 @@ export default function Reports({ resource: supplied }: { resource?: HeadResourc
   const [exporting, setExporting] = useState<'' | 'pdf' | 'xlsx'>('');
   const controller = useRef<AbortController | null>(null);
   const currentKey = useRef(key);
+  // The first preview loads from the URL; later filter changes wait for Generate Report.
+  const initialQuery = useRef(query);
   useEffect(() => { currentKey.current = key; }, [key]);
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => {
@@ -44,11 +51,12 @@ export default function Reports({ resource: supplied }: { resource?: HeadResourc
     controller.current?.abort();
     const request = new AbortController();
     controller.current = request;
+    const query = initialQuery.current, key = queryKey(query);
     void Promise.resolve().then(async () => {
       if (request.signal.aborted) return;
       setExporting(''); setError('');
-      if (query.period === 'custom' && (!query.from || !query.to)) {
-        setBusy(false); setError('Select both custom dates to update the report.');
+      if (missingDates(query)) {
+        setBusy(false); setError('Select both custom dates, then generate the report.');
         if (controller.current === request) controller.current = null;
         return;
       }
@@ -65,7 +73,7 @@ export default function Reports({ resource: supplied }: { resource?: HeadResourc
       }
     });
     return () => { request.abort(); controller.current?.abort(); };
-  }, [token, query, key, supplied]);
+  }, [token, supplied]);
   const stale = Boolean(report && generatedKey !== key);
   function update(name: keyof ResearchReportQuery, value: string) {
     const next = new URLSearchParams(params);
@@ -76,6 +84,7 @@ export default function Reports({ resource: supplied }: { resource?: HeadResourc
   }
   async function generate(page?: number) {
     if (controller.current || exporting) return;
+    if (page === undefined && missingDates(query)) { setError('Select both custom dates, then generate the report.'); return; }
     const request = new AbortController(); controller.current = request; setBusy(true); setError('');
     const filters = page === undefined ? query : generatedQuery!;
     const requestKey = page === undefined ? key : generatedKey;
@@ -94,7 +103,7 @@ export default function Reports({ resource: supplied }: { resource?: HeadResourc
       const blob = await getHeadReportExport(token, { ...generatedQuery, reportId: report.reportId }, format, request.signal);
       if (currentKey.current !== exportKey || request.signal.aborted) return;
       const url = URL.createObjectURL(blob), link = document.createElement('a');
-      link.href = url;link.download = `department-${report.reportType}-report.${format}`;
+      link.href = url;link.download = `${fileSlug(report.department.name) || 'department'}-${report.reportType}-report-${report.generatedAt.slice(0, 10)}.${format}`;
       document.body.append(link);link.click();link.remove();window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (failure) { if (!request.signal.aborted) setError(failure instanceof Error ? failure.message : 'Could not export the report.'); }
     finally { if (!request.signal.aborted) setExporting('');if (controller.current === request) controller.current = null; }
@@ -102,11 +111,12 @@ export default function Reports({ resource: supplied }: { resource?: HeadResourc
   return <div className="department-reports"><HeadPage title="Research Reports" description="Generate and export departmental research reports.">
     <Card className="head-report-generator"><form onSubmit={event => { event.preventDefault(); void generate(); }}>
       <div className="head-report-generator-grid">
-        <div className="submit-field"><label htmlFor="report-type">Report Type</label><select id="report-type" value={type} onChange={event => update('type', event.target.value)}>{reportTypes.map(row => <option value={row.value} key={row.value}>{row.label}</option>)}</select></div>
+        <div className="submit-field"><label htmlFor="report-type">Report Type</label><select id="report-type" aria-describedby="report-type-description" value={type} onChange={event => update('type', event.target.value)}>{reportTypes.map(row => <option value={row.value} key={row.value}>{row.label}</option>)}</select></div>
         <div className="submit-field"><label htmlFor="report-period">Reporting Period</label><select id="report-period" value={period} onChange={event => update('period', event.target.value)}><option value="all">All time</option><option value="current_year">This calendar year</option><option value="previous_year">Previous calendar year</option><option value="custom">Custom date range</option></select></div>
         <div className="submit-field"><label htmlFor="report-program">Program</label><select id="report-program" value={query.programId} onChange={event => update('programId', event.target.value)}><option value="">All programs</option>{options.data?.programs.map(program => <option value={program.id} key={program.id}>{program.name}</option>)}</select></div>
         <div className="head-report-generator-actions"><Button type="submit" variant="primary" disabled={busy || Boolean(exporting)}>{busy ? 'Generating…' : 'Generate Report'}</Button><Button type="button" variant="quiet" onClick={() => setParams({}, { replace: true })}>Clear Filters</Button></div>
       </div>
+      <p id="report-type-description" className="head-report-type-description">{reportTypes.find(row => row.value === type)?.description}</p>
       <details className="head-report-advanced" open={period === 'custom' ? true : undefined}><summary>Advanced Filters{query.academicYear && ' · Academic year active'}</summary><div className="head-report-advanced-grid">
         <div className="submit-field"><label htmlFor="report-from">Custom start date</label><input id="report-from" type="date" value={query.from} onChange={event => update('from', event.target.value)} /></div>
         <div className="submit-field"><label htmlFor="report-to">Custom end date</label><input id="report-to" type="date" value={query.to} onChange={event => update('to', event.target.value)} /></div>

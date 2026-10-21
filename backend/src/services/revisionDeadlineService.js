@@ -1,4 +1,5 @@
 const db = require("../db/database");
+const { notifyStudents } = require('../models/manuscriptNotificationModel');
 const revisionModel = require("../models/manuscriptRevisionModel");
 const { validDate, todayInManila } = require("../utils/revisionDeadline");
 
@@ -34,7 +35,8 @@ async function extend(reviewerId, role, manuscriptId, input) {
     await connection.execute("UPDATE revision_requests SET due_date = ?, status = 'pending' WHERE id = ?", [input.dueDate, revision.id]);
     const description = `Revision request ${revision.id} deadline extended from ${revision.due_date || "unassigned"} to ${input.dueDate} (Asia/Manila).`;
     await connection.execute("INSERT INTO activity_logs (user_id, manuscript_id, action, description) VALUES (?, ?, 'revision_deadline_extended', ?)", [reviewerId, manuscriptId, description]);
-    await connection.execute("INSERT INTO notifications (user_id, manuscript_id, title, message, type) VALUES (?, ?, 'Revision deadline extended', ?, 'revision')", [manuscript.student_id, manuscriptId, `The revision deadline for "${manuscript.title}" is now ${input.dueDate} (Philippine time).`]);
+    await notifyStudents(connection, manuscriptId, manuscript.student_id, 'Revision deadline extended',
+      `The revision deadline for "${manuscript.title}" is now ${input.dueDate} (Philippine time).`, 'revision');
     await connection.commit();
     return { revisionId: revision.id, due_date: input.dueDate, current_version: manuscript.current_version };
   } catch (error) { await connection.rollback(); throw error; }

@@ -1,4 +1,5 @@
 const db=require("../db/database");
+const { notifyStudents } = require('./manuscriptNotificationModel');
 const model=require("./headWorkspaceModel");
 const verification=require("../services/manuscriptVerificationService");
 async function canReview(head,manuscript,connection){
@@ -35,8 +36,7 @@ async function apply(headId,id,input,revision){
     const title=revision?"Department head revision requested":"Manuscript approved";
     const approvalRemarks=input.remarks?"\n\nRemarks: "+input.remarks:"";
     const description=revision?input.remarks+"\n\nRevision due date: "+input.dueDate:"Your manuscript was approved by the department head."+approvalRemarks;
-    await connection.execute("INSERT INTO notifications (user_id,manuscript_id,title,message,type) VALUES (?,?,?,?,?)",
-      [manuscript.student_id,id,title,description,revision?"revision":"review"]);
+    await notifyStudents(connection,id,manuscript.student_id,title,description,revision?"revision":"review");
     // Advisers lose review access after forwarding, so final approval remarks reach them by notification.
     if(!revision&&manuscript.adviser_id)await connection.execute("INSERT INTO notifications (user_id,manuscript_id,title,message,type) VALUES (?,?,?,?,?)",
       [manuscript.adviser_id,id,title,"Version "+manuscript.current_version+" of "+manuscript.title+" was approved by the department head."+approvalRemarks,"review"]);

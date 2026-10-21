@@ -180,18 +180,30 @@ test("real submission forwards to head, requests revision, returns new version d
   const studentToken=token(1,"student"),adviserToken=token(4,"adviser");
   const created=await request("/api/manuscripts",{method:"POST",body:submission},studentToken);
   assert.equal(created.response.status,201);workflowId=created.body.data.manuscriptId;
+  async function assertStudentNotices(title) {
+    const [rows]=await connection.execute('SELECT user_id FROM notifications WHERE manuscript_id=? AND title=? AND user_id IN (1,2,3) ORDER BY user_id',[workflowId,title]);
+    assert.deepEqual(rows.map(row=>row.user_id),[1,2],title+' reaches owner and coauthor exactly once, excluding unrelated students');
+  }
   const approved=await request("/api/adviser/manuscripts/"+workflowId+"/approve",{method:"POST"},adviserToken);
   assert.equal(approved.response.status,200);
+  await assertStudentNotices('Manuscript approved by adviser');
   let notifications=(await request("/api/head/notifications?state=unread")).body.data;
   assert.equal(notifications.items.filter(item=>item.manuscript_id===workflowId).length,1);
   const headDetail=(await request("/api/head/manuscripts/"+workflowId)).body.data;
   assert.equal(headDetail.permissions.canReview,true);
   const revision=await request("/api/head/manuscripts/"+workflowId+"/request-revision",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({currentVersion:1,remarks:"Clarify the final analysis",dueDate:"2099-12-01"})});
   assert.equal(revision.response.status,200);
+  await assertStudentNotices('Department head revision requested');
   const requested=(await request("/api/manuscripts/"+workflowId,{},studentToken)).body.data;
   assert.equal(requested.status,"department_head_revision_required");
   assert.equal(requested.permissions.canResubmit,true);
   assert.equal(requested.revisions[0].reviewer_role,"department_head");
+  const extended=await request('/api/head/manuscripts/'+workflowId+'/extend-deadline',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({revisionId:requested.permissions.revisionRequestId,currentVersion:1,dueDate:'2099-12-02'}),
+  });
+  assert.equal(extended.response.status,200);
+  await assertStudentNotices('Revision deadline extended');
   const revised=new FormData();revised.append("revisionId",String(requested.permissions.revisionRequestId));revised.append("currentVersion","1");revised.append("response","Analysis clarified");revised.append("pdf",new Blob(["%PDF-1.7\nupdated"],{type:"application/pdf"}),"revised.pdf");
   const resubmission=await request("/api/manuscripts/"+workflowId+"/revisions",{method:"POST",body:revised},studentToken);
   assert.equal(resubmission.response.status,201);
@@ -203,6 +215,9 @@ test("real submission forwards to head, requests revision, returns new version d
   const json={method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({currentVersion:2})};
   const final=await request("/api/head/manuscripts/"+workflowId+"/approve",json);
   assert.equal(final.response.status,200);assert.equal(final.body.data.status,"approved");
+  await assertStudentNotices('Manuscript approved');
+  const coauthorNotices=(await request('/api/notifications?state=all&pageSize=50',{},token(2,'student'))).body.data.items;
+  assert.ok(coauthorNotices.some(notice=>notice.manuscript_id===workflowId&&notice.title==='Manuscript approved'));
   const verification = final.body.data.verification;
   const [qrRows] = await connection.execute('SELECT q.*,v.manuscript_id,v.version_number FROM manuscript_verifications q JOIN manuscript_versions v ON v.id=q.manuscript_version_id WHERE v.manuscript_id=?', [workflowId]);
   assert.equal(qrRows.length,1);assert.equal(qrRows[0].version_number,2);

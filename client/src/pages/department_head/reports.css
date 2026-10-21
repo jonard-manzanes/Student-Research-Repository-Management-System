@@ -38,3 +38,6 @@
   .head-report-generator-grid { grid-template-columns: minmax(0, 1fr); }
   .head-report-generator-actions .button { flex: 1 1 auto; }
 }
+.head-report-type-description { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.head-report-preview-header .head-report-scope { margin-top: 2px; color: var(--text); }
+.head-report-secondary + .head-report-secondary { margin-top: 4px; }

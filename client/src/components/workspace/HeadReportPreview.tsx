@@ -9,6 +9,11 @@ function ReportDetailTable({ table }: { table: ReportTable }) {
     </table>
   </div>;
 }
+function appliedScope(report: ResearchReportData) {
+  const programId = report.appliedFilters?.programId;
+  const program = programId ? report.filters?.programs.find(row => String(row.id) === String(programId))?.name ?? 'Selected program' : 'All department programs';
+  return `Program: ${program} · Academic year: ${report.appliedFilters?.academicYear || 'All recorded years'}`;
+}
 export function HeadReportPreview({ report, stale, busy, exporting, onExport, onPage }: {
   report: ResearchReportData; stale: boolean; busy: boolean; exporting: '' | 'pdf' | 'xlsx';
   onExport: (format: 'pdf' | 'xlsx') => void; onPage: (page: number) => void;
@@ -17,17 +22,18 @@ export function HeadReportPreview({ report, stale, busy, exporting, onExport, on
     <header className="head-report-preview-header"><div>
       {report.reportType === 'accreditation' && <p className="head-report-institution">Eastern Visayas State University · Ormoc Campus</p>}
       <h2>{report.reportTitle}</h2><p>{report.department.name} · {report.periodLabel} · Generated {new Date(report.generatedAt).toLocaleString('en-PH', { timeZone: 'Asia/Manila' })}</p>
+      <p className="head-report-scope">{appliedScope(report)}</p>
     </div><div className="student-page-actions">
       <Button size="sm" variant="secondary" disabled={stale || busy || Boolean(exporting)} onClick={() => onExport('pdf')}>{exporting === 'pdf' ? 'Exporting PDF…' : 'Export PDF'}</Button>
       <Button size="sm" variant="secondary" disabled={stale || busy || Boolean(exporting)} onClick={() => onExport('xlsx')}>{exporting === 'xlsx' ? 'Exporting Excel…' : 'Export Excel'}</Button>
     </div></header>
-    {stale && <p className="head-report-stale" role="status">{busy ? 'Updating report for the selected filters…' : 'The preview does not match the selected filters. Retry to update it.'}</p>}
+    {stale && <p className="head-report-stale" role="status">{busy ? 'Updating report for the selected filters…' : 'The preview does not match the selected filters. Press Generate Report to update it.'}</p>}
     <HeadSummary items={report.metrics.map(metric => ({ label: metric.label, value: metric.value }))} />
     {!report.pagination.total ? <p className="head-report-empty">{report.reportType === 'usage' ? 'No recorded repository usage matches these filters.' : 'No records match these filters.'}</p> : <>
       <div className="head-report-details"><ReportDetailTable table={report.detailTable} />
         <fieldset className="head-report-pagination" disabled={stale || busy || Boolean(exporting)}><HeadPaginationControls pagination={report.pagination} onPage={onPage} /></fieldset>
       </div>
-      {report.secondaryTables.map(table => <details className="head-report-secondary" key={table.title}><summary>{table.title}</summary><ReportDetailTable table={table} /></details>)}
+      {report.secondaryTables.map(table => <details className="head-report-secondary" key={table.title} open><summary>{table.title}</summary><ReportDetailTable table={table} /></details>)}
     </>}
   </section>;
 }

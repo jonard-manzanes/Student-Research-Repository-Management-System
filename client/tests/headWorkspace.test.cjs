@@ -236,7 +236,7 @@ test('generated report previews retain real rows, concise metadata and both expo
   const props={report:preview,stale:false,busy:false,exporting:'',onExport(){},onPage(){}};
   const markup=render(HeadReportPreview,props);
   for(const text of ['Eastern Visayas State University','Ormoc Campus','Recorded Department','2026-01-01 to 2026-12-31','Recorded research title','Recorded Author','Export PDF','Export Excel','Page 1 of 2'])assert(markup.includes(text),text);
-  const stale=render(HeadReportPreview,{...props,stale:true});assert(stale.includes('The preview does not match the selected filters'));
+  const stale=render(HeadReportPreview,{...props,stale:true});assert(stale.includes('The preview does not match the selected filters'));assert(markup.includes('Program: All department programs'));assert(markup.includes('<details class="head-report-secondary"')||!preview.secondaryTables.length);
   const updating=render(HeadReportPreview,{...props,stale:true,busy:true});assert(updating.includes('Updating report for the selected filters'));
   assert.match(stale,/disabled=""[^>]*>Export PDF/);assert.match(stale,/disabled=""[^>]*>Export Excel/);assert.match(stale,/<fieldset[^>]*disabled=""/);
   const empty=render(HeadReportPreview,{...props,report:{...preview,metrics:[{label:'Total manuscripts',value:0}],pagination:{...preview.pagination,total:0}}});

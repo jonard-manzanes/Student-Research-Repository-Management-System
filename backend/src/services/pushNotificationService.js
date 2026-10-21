@@ -17,6 +17,7 @@ function buildMessages(notifications, tokens) {
     title: n.title,
     body: n.message,
     sound: 'default',
+    priority: 'high',
     channelId: 'default',
     data: { notificationId: n.id, manuscriptId: n.manuscript_id ?? null },
   })));

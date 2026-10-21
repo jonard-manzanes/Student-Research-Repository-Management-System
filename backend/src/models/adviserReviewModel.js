@@ -1,4 +1,5 @@
 const db = require("../db/database");
+const { notifyStudents } = require('./manuscriptNotificationModel');
 
 async function listForAdviser(adviserId, connection = db) {
   const [rows] = await connection.execute(
@@ -170,11 +171,8 @@ async function applyReviewDecision({ adviserId, manuscriptId, decision, remarks,
         `UPDATE manuscripts SET status = 'revision_required' WHERE id = ?`,
         [manuscriptId],
       );
-      await connection.execute(
-        `INSERT INTO notifications (user_id, manuscript_id, title, message, type, created_at)
-         VALUES (?, ?, 'Manuscript revision requested', ?, 'revision', NOW())`,
-        [manuscript.student_id, manuscriptId, `${remarks}\n\nRevision due date: ${dueDate}.`],
-      );
+      await notifyStudents(connection, manuscriptId, manuscript.student_id,
+        'Manuscript revision requested', `${remarks}\n\nRevision due date: ${dueDate}.`, 'revision');
       await connection.execute(
         `INSERT INTO activity_logs (user_id, manuscript_id, action, description, created_at)
          VALUES (?, ?, 'revision_requested', ?, NOW())`,
@@ -229,6 +227,8 @@ async function applyReviewDecision({ adviserId, manuscriptId, decision, remarks,
          VALUES (?, ?, 'Manuscript awaiting department review', ?, 'review', NOW())`,
         [departmentHeadId, manuscriptId, `The manuscript "${manuscript.title}" was approved by its adviser.`],
       );
+      await notifyStudents(connection, manuscriptId, manuscript.student_id,
+        'Manuscript approved by adviser', `Version ${manuscript.current_version} of "${manuscript.title}" was approved by your adviser and forwarded to the department head for review.`, 'review');
       await connection.execute(
         `INSERT INTO activity_logs (user_id, manuscript_id, action, description, created_at)
          VALUES (?, ?, 'adviser_approved', ?, NOW())`,
