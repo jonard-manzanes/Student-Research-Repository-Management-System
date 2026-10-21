@@ -39,10 +39,10 @@ export default function User_Management() {
   const columns: AdminColumn<AdminUser>[] = [
     { key: "name", header: "Full name", className: "head-manuscript-title admin-cell-title", render: user => <>{user.firstName} {user.lastName}<span className="admin-subtext">{user.email}</span></> },
     { key: "role", header: "Role", className: "admin-cell-nowrap", render: user => adminRoleLabels[user.role] },
-    { key: "department", header: "Department", render: user => user.role === "administrator" ? "Administration" : names.department(user.departmentId).replace("Department of ", "") },
-    { key: "program", header: "Program", render: user => user.programId ? names.programCode(user.programId) : <span className="admin-cell-muted">Not applicable</span> },
+    { key: "department", header: "Department", className: "admin-user-secondary", render: user => user.role === "administrator" ? "Administration" : names.department(user.departmentId).replace("Department of ", "") },
+    { key: "program", header: "Program", className: "admin-user-secondary", render: user => user.programId ? names.programCode(user.programId) : <span className="admin-cell-muted">Not applicable</span> },
     { key: "status", header: "Status", render: user => <><AdminBadge status={user.status} />{user.accountStatus && user.accountStatus !== "approved" && <span className="admin-subtext" title={user.rejectionReason || undefined}>{user.accountStatus === "pending" ? "Awaiting head approval" : "Rejected"}</span>}</> },
-    { key: "created", header: "Date created", className: "admin-cell-nowrap", render: user => formatAdminDate(user.createdAt) },
+    { key: "created", header: "Date created", className: "admin-cell-nowrap admin-user-secondary", render: user => formatAdminDate(user.createdAt) },
     { key: "actions", header: "Actions", className: "head-table-action admin-cell-actions", render: user => <>
       <Button size="sm" variant="quiet" onClick={() => setEditing(user)} aria-label={`Edit ${user.firstName} ${user.lastName}`}>Edit</Button>
       <Button size="sm" variant={user.status === "Active" ? "danger" : "secondary"} onClick={() => setStatusTarget(user)}>{user.status === "Active" ? "Deactivate" : "Activate"}</Button>
@@ -73,7 +73,7 @@ export default function User_Management() {
       return { label: adminRoleLabels[role] + "s", value: inRole.length, helper: `${inRole.filter(user => user.status === "Active").length} active` };
     })} />
 
-    <StudentSection title="Accounts">
+    <StudentSection title="Accounts" className="admin-users-section">
       <form className="head-controls" role="search" onSubmit={event => event.preventDefault()}>
         <AdminSearch id="users-search" label="Search users" placeholder="Name or email" value={filters.search} onChange={value => setFilter("search", value)} />
         <AdminSelect id="users-role" label="Role" allLabel="All roles" value={filters.role} onChange={value => setFilter("role", value)} options={roleOrder.map(role => ({ value: role, label: adminRoleLabels[role] }))} />

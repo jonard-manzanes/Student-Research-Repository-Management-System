@@ -146,3 +146,7 @@ Web and mobile each use `src/config/auth.ts` with `SEND_SIGN_IN_VERIFICATION=fal
 ### Automatic logout switch
 
 Web and mobile each configure `AUTO_LOGOUT_ENABLED` in `src/config/auth.ts` (currently `false`). `true` creates sessions expiring after one hour; `false` creates persistent sessions without time-based expiry. Restart/rebuild the apps and restart the updated backend, then sign out and sign in again: existing tokens keep their original expiry. Both password and sign-in-code login send `auto_logout` to the backend. Omitting it preserves the one-hour default. Manual logout revokes the stored session, and revoked/inactive/unapproved sessions remain blocked with either setting. Presence stores persistent sessions using a year-9999 expiration sentinel; JWT signature and stored session checks remain required.
+
+## Administrator mobile layouts
+
+Admin tables share `AdminTable`: cells wrap compound values together, and screens up to 767px show labelled record cards with wrapping actions. Filters use two columns on small tablets and one column up to 420px. Admin buttons provide 44px touch targets on mobile. Admin dialogs keep headers and footer actions visible while their contents scroll within the viewport; forms use one column. These rules live in `components/admin/admin-pages.css` and retain the existing desktop tables, EVSU theme, routes, and API behavior.

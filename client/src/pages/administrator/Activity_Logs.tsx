@@ -39,11 +39,11 @@ export default function Activity_Logs() {
     .sort((a, b) => a.label.localeCompare(b.label));
 
   const columns: AdminColumn<AdminActivityLog>[] = [
-    { key: "time", header: "Timestamp", className: "admin-cell-nowrap", render: log => formatAdminDateTime(log.timestamp) },
-    { key: "user", header: "User", render: log => log.userName },
-    { key: "role", header: "Role", className: "admin-cell-nowrap", render: log => adminRoleLabels[log.role] },
-    { key: "action", header: "Action", render: log => formatActivityAction(log.action) },
-    { key: "target", header: "Target record", className: "admin-cell-title", render: log => <span className="head-title-clamp" title={log.targetLabel}>{log.targetLabel}</span> },
+    { key: "time", header: "Timestamp", className: "admin-cell-nowrap admin-log-time", render: log => formatAdminDateTime(log.timestamp) },
+    { key: "user", header: "User", className: "admin-log-user", render: log => log.userName },
+    { key: "role", header: "Role", className: "admin-cell-nowrap admin-log-role", render: log => adminRoleLabels[log.role] },
+    { key: "action", header: "Action", className: "admin-log-action", render: log => formatActivityAction(log.action) },
+    { key: "target", header: "Target record", className: "admin-cell-title admin-log-target", render: log => <span className="head-title-clamp" title={log.targetLabel}>{log.targetLabel}</span> },
     { key: "view", header: "Details", className: "head-table-action admin-cell-actions", render: log => <Button size="sm" variant="quiet" onClick={() => setSelected(log)} aria-label={`View log details: ${formatActivityAction(log.action)},${formatAdminDateTime(log.timestamp)}`}>View</Button> },
   ];
 
@@ -51,7 +51,7 @@ export default function Activity_Logs() {
     {resource.isLoading ? <LoadingState label="Loading activity logs"/> : <><ErrorState title="Could not load activity logs" description={resource.error || 'Logs unavailable.'}/><Button onClick={resource.refresh}>Try again</Button></>}
   </AdminPage>;
   return <AdminPage title="Activity logs" description="Read-only audit trail of account, manuscript, and system events.">
-    <StudentSection title="Audit events">
+    <StudentSection title="Audit events" className="admin-logs-section">
       <form className="head-controls" role="search" onSubmit={event => event.preventDefault()}>
         <AdminSearch id="logs-search" label="Search logs" placeholder="User, record, or details" value={filters.search} onChange={value => setFilter("search", value)} />
         <div className="submit-field head-field"><label htmlFor="logs-from">From</label>

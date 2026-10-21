@@ -82,3 +82,99 @@
 }
 .admin-detail-title { margin: 0 0 12px; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
 .admin-subheading { margin: 14px 0 8px; font-size: 14px; }
+
+/* Compound values stay together when desktop rows become labelled mobile cards. */
+.admin-cell-content { min-width: 0; overflow-wrap: anywhere; }
+.admin-cell-actions .admin-cell-content { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.admin-table .admin-cell-actions .button + .button { margin-left: 0; }
+.admin-page :is(.student-section, .submit-field, .admin-toolbar, .head-controls) { min-width: 0; }
+.admin-modal :is(.submit-field, .historical-author) { min-width: 0; }
+.admin-modal :is(input, select, textarea) { max-width: 100%; }
+.admin-modal :is(dd, p, h3, label) { overflow-wrap: anywhere; }
+
+@media (max-width: 767px) {
+  .admin-page .student-summary-grid,
+  .admin-page .head-summary-grid:has(> :nth-child(3):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .admin-page .head-summary-card { min-width: 0; padding: 12px; }
+  .admin-page .head-table-scroll { overflow: visible; }
+  .admin-table tbody { display: grid; gap: 12px; }
+  .admin-table tbody tr { padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); }
+  .admin-table tbody tr:last-child { border-bottom: 1px solid var(--line); }
+  .admin-table td { grid-template-columns: minmax(0, 100px) minmax(0, 1fr); gap: 12px; padding: 6px 0; white-space: normal; }
+  .admin-table td::before { font-size: 12px; line-height: 1.6; }
+  .admin-table td.admin-cell-nowrap { white-space: normal; }
+  .admin-table .admin-cell-title { display: block; margin-bottom: 6px; padding: 0 0 10px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .admin-table .admin-cell-title::before { display: none; }
+  .admin-table .head-title-clamp { display: block; overflow: visible; -webkit-line-clamp: unset; }
+  .admin-table td.admin-cell-actions { display: block; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .admin-cell-actions .admin-cell-content { justify-content: flex-start; }
+  .admin-cell-actions .button { flex: 1 1 110px; }
+  .admin-page .button,
+  :is(.admin-modal, .admin-verification-modal) .button { min-height: 44px; min-width: 44px; height: auto; padding: 10px 12px; white-space: normal; overflow-wrap: anywhere; text-align: center; }
+  .admin-page .head-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+  .admin-page .head-controls .head-search-field { grid-column: 1 / -1; }
+  .admin-page .head-field :is(input, select) { width: 100%; min-width: 0; min-height: 44px; font-size: 16px; }
+  .admin-page .student-page-actions,
+  .admin-page .admin-toolbar { width: 100%; align-items: stretch; }
+  .admin-page :is(.student-page-actions, .admin-toolbar) > .button { flex: 1 1 160px; }
+  .admin-page .student-page-header > .student-page-actions { flex: 1 0 100%; }
+  .admin-page .student-page-header > .student-page-actions > .button { width: 100%; flex: 1 0 100%; }
+  .admin-page .head-pagination { justify-content: space-between; }
+  .admin-page .head-pagination .button { flex: 1 1 auto; }
+  .admin-workspace .sidebar-menu-toggle { min-width: 44px; min-height: 44px; }
+  :is(.admin-modal, .admin-verification-modal) { display: flex; flex-direction: column; max-height: calc(100dvh - 40px); min-width: 0; }
+  :is(.admin-modal, .admin-verification-modal) .modal-header { flex-shrink: 0; }
+  :is(.admin-modal, .admin-verification-modal) .modal-header h2 { min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
+  :is(.admin-modal, .admin-verification-modal) .modal-header > .button { flex-shrink: 0; }
+  :is(.admin-modal, .admin-verification-modal) .modal-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .admin-modal .modal-footer { flex-shrink: 0; flex-wrap: wrap; }
+  .admin-modal .modal-footer > .button { flex: 1 1 140px; }
+  .admin-modal .admin-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .admin-modal :is(input, select, textarea) { font-size: 16px; }
+  .admin-modal .historical-actions > .button,
+  .admin-modal .admin-detail-actions > .button { flex: 1 1 160px; }
+  .admin-settings-actions { position: static; padding: 12px; }
+  .admin-settings-actions p { flex-basis: 100%; }
+  .admin-settings-actions .button { flex: 1 1 140px; }
+  .admin-verification-details dl { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  .admin-verification-details dd { margin-bottom: 8px; }
+}
+
+@media (max-width: 420px) {
+  .admin-page .head-controls { grid-template-columns: minmax(0, 1fr); }
+  .admin-page .student-section { padding: 12px; }
+  .admin-table td { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .admin-table td::before { font-weight: 600; }
+}
+
+/* User cards prioritize identity, role, access status and account actions. */
+@media (max-width: 767px) {
+  .admin-page .head-controls { gap: 8px 10px; }
+  .admin-page .head-controls .submit-field { gap: 4px; }
+  .admin-page .head-field :is(input, select) { padding: 8px 10px; line-height: 1.4; }
+  .admin-page .button,
+  :is(.admin-modal, .admin-verification-modal) .button { padding: 8px 12px; font-size: 14px; line-height: 1.4; }
+  .admin-page .student-page-header h1 { font-size: 22px; line-height: 1.3; }
+  .admin-page .student-page-header p { font-size: 13px; line-height: 1.5; }
+  .admin-page .admin-table { font-size: 13px; line-height: 1.5; }
+  .admin-page .admin-subtext { font-size: 12px; line-height: 1.4; }
+  .admin-users-section .admin-table tbody { gap: 8px; }
+  .admin-users-section .admin-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; padding: 10px 12px; }
+  .admin-users-section .admin-table td { display: block; padding: 2px 0; }
+  .admin-users-section .admin-table td::before { display: none; }
+  .admin-users-section .admin-table td.admin-user-secondary { display: none; }
+  .admin-users-section .admin-table .admin-cell-title { grid-column: 1 / -1; margin: 0; padding: 0 0 4px; border: 0; }
+  .admin-users-section .admin-table td.admin-cell-actions { grid-column: 1 / -1; margin: 4px 0 0; padding: 8px 0 0; }
+  .admin-logs-section .admin-table tbody { gap: 8px; }
+  .admin-logs-section .admin-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "action action" "target target" "user user" "time view"; align-items: center; gap: 3px 10px; padding: 10px 12px; }
+  .admin-logs-section .admin-table td { display: block; min-width: 0; margin: 0; padding: 0; border: 0; }
+  .admin-logs-section .admin-table td::before { display: none; }
+  .admin-logs-section .admin-table .admin-log-action { grid-area: action; font-size: 14px; font-weight: 600; }
+  .admin-logs-section .admin-table .admin-log-target { grid-area: target; font-size: 13px; font-weight: 400; }
+  .admin-logs-section .admin-log-target .head-title-clamp { display: -webkit-box; -webkit-line-clamp: 2; overflow: hidden; }
+  .admin-logs-section .admin-table .admin-log-user { grid-area: user; color: var(--muted); font-size: 12px; }
+  .admin-logs-section .admin-table .admin-log-time { grid-area: time; color: var(--muted); font-size: 12px; }
+  .admin-logs-section .admin-table .admin-log-role { display: none; }
+  .admin-logs-section .admin-table td.admin-cell-actions { grid-area: view; }
+  .admin-logs-section .admin-cell-actions .button { flex: 0 0 auto; }
+}
