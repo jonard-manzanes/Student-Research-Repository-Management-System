@@ -1,4 +1,5 @@
 const db = require("../db/database");
+const { capitalizePersonName } = require("../utils/personName");
 
 async function findByEmail(email) {
   const [rows] = await db.execute(
@@ -18,7 +19,7 @@ async function create({ firstName, lastName, email, passwordHash, role, departme
     // Self-registered accounts stay unverified until the emailed link is opened.
     `INSERT INTO users (first_name, last_name, email, password_hash, role, is_active, department_id, program_id, email_verified_at, account_status)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)`,
-    [firstName, lastName, email, passwordHash, role, 1, departmentId, programId, role === "adviser" ? "pending" : "approved"]
+    [capitalizePersonName(firstName), capitalizePersonName(lastName), email, passwordHash, role, 1, departmentId, programId, role === "adviser" ? "pending" : "approved"]
   );
 
   return result.insertId;

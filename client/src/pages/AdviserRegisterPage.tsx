@@ -18,6 +18,7 @@ function AdviserRegisterPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [verificationRequired, setVerificationRequired] = useState(true);
 
   const [academicOptions, setAcademicOptions] = useState<AcademicOptions | null>(null);
   const [departmentId, setDepartmentId] = useState("");
@@ -48,7 +49,8 @@ function AdviserRegisterPage() {
     if (busy) return;
     setBusy(true);
     try {
-      await registerAdviser({ first_name: firstName.trim(), last_name: lastName.trim(), email: email.trim().toLowerCase(), password, department_id: Number(departmentId) });
+      const result = await registerAdviser({ first_name: firstName.trim(), last_name: lastName.trim(), email: email.trim().toLowerCase(), password, department_id: Number(departmentId) });
+      setVerificationRequired(result.data?.verification_required !== false);
       setSubmitted(true);
     } catch (failure) { setError(failure instanceof Error ? failure.message : "Unable to submit your request."); }
     finally { setBusy(false); }
@@ -83,7 +85,7 @@ function AdviserRegisterPage() {
             <div className="login-kicker">REQUEST SENT</div>
             <div className="login-heading">
               <h2>Awaiting approval</h2>
-              <p>Check your email to verify your account first. Your adviser account request will then be sent to the Department Head{departmentName ? ` of ${departmentName}` : ""}. You'll get an email at <strong>{email.trim().toLowerCase()}</strong> once it's approved.</p>
+              <p>{verificationRequired ? "Check your email to verify your account first. Your adviser account request will then be sent to the Department Head" : "Your adviser account request has been sent to the Department Head"}{departmentName ? ` of ${departmentName}` : ""}. You'll get an email at <strong>{email.trim().toLowerCase()}</strong> once it's approved.</p>
             </div>
             <Link className="login-submit" to="/login" style={{ textDecoration: "none" }}>
               <span>Back to sign in</span>

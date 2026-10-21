@@ -134,3 +134,11 @@ Adviser registration calls the shared `POST /api/auth/register` endpoint with `r
 ## Session-aware online presence
 
 Web uses the existing login JWT to heartbeat every minute, with an immediate check-in after login/restoration and when the page becomes visible. Each login has its own server-side presence session; logout revokes this browser's token while other web/mobile logins remain online. Browser tabs sharing the saved token synchronize login/logout using storage events. Closing a tab does not send a global offline event. Missing heartbeats time out after two minutes, and JWT expiry ends presence even without logout. Pending requests are cancelled during cleanup; late errors from old tokens cannot clear a newer login. Account activation (is_active) retains its administrative meaning. The existing adviser status indicator now includes mobile heartbeats through the shared backend query. Run the backend presence migration before deployment. Tests: `node --test tests/presence.test.cjs`.
+
+### Optional email verification
+
+The Department Head's Pending adviser accounts dialog uses the header Close button; the duplicate footer Close button has been removed.
+
+Registration verification for web and mobile is controlled by `backend/src/config/auth.js` (`SEND_REGISTRATION_VERIFICATION`, currently `false`), or the backend environment variable `SEND_REGISTRATION_VERIFICATION=true/false`. Restart the backend after changing it. When off, no registration link is sent; students can sign in and adviser requests proceed directly to Department Head approval. Existing unverified accounts can sign in while it is off.
+
+Web and mobile each use `src/config/auth.ts` with `SEND_SIGN_IN_VERIFICATION=false` to skip sending sign-in codes and use email/password. Set it to `true` to restore emailed sign-in codes, then restart/rebuild the app. Password recovery still requires its reset link/code. Adviser account approval remains required.

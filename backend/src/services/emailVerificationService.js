@@ -2,6 +2,7 @@ const db = require("../db/database");
 const userModel = require("../models/userModel");
 const verificationModel = require("../models/emailVerificationModel");
 const emailService = require("./emailService");
+const authConfig = require("../config/auth");
 const { newToken, hashToken, appLink, escapeHtml } = require("../utils/authTokens");
 
 const TOKEN_TTL_MINUTES = 24 * 60;
@@ -20,6 +21,19 @@ async function deliver(user, link) {
 
 /** Creates a fresh link and emails it after the caller responds; failures are only logged. */
 async function issue(user) {
+  if (!authConfig.sendRegistrationVerification) {
+    const connection = await db.getConnection();
+    try {
+      await connection.beginTransaction();
+      const [result] = await connection.execute("UPDATE users SET email_verified_at=UTC_TIMESTAMP() WHERE id=? AND email_verified_at IS NULL", [user.id]);
+      if (result.affectedRows) await require("./adviserAccountService").notifyHeads(user.id, connection);
+      await connection.commit();
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally { connection.release(); }
+    return;
+  }
   const token = newToken();
   const link = appLink("/verify-email", token);
   await verificationModel.create({ userId: user.id, tokenHash: hashToken(token), ttlMinutes: TOKEN_TTL_MINUTES });
@@ -28,6 +42,7 @@ async function issue(user) {
 
 // Always resolves without revealing whether the email belongs to an unverified account.
 async function resend(email) {
+  if (!authConfig.sendRegistrationVerification) return;
   const user = await userModel.findByEmail(email);
   if (!user || user.email_verified_at || !Boolean(Number(user.is_active))) return;
   if (await verificationModel.countRecent(user.id, REQUEST_WINDOW_MINUTES) >= MAX_REQUESTS_PER_WINDOW) return;

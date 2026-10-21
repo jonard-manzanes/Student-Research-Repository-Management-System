@@ -26,7 +26,8 @@ test('create hashes password and writes account and audit in one transaction', a
     }
   });
   try {
-    assert.deepEqual(await service.save(1,undefined,input),{id:'12'});
+    assert.deepEqual(await service.save(1,undefined,{...input,firstName:'  jUAN cARLOS ',lastName:'DELA CRUZ  '}),{id:'12'});
+    assert.deepEqual(insert.slice(0,2),['Juan Carlos','Dela Cruz']);
     assert.equal(await bcrypt.compare(input.password,insert[7]),true);
     assert.equal(insert[3],'student');
     assert.ok(committed && released);

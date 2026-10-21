@@ -4,11 +4,7 @@ const bcrypt = require("bcryptjs");
 const db = require("../src/db/database");
 
 const accounts = [
-  { email: "jonard.manzanes@evsu.edu.ph", firstName: "Jonard", lastName: "Manzanes", role: "student" },
-  { email: "student3@evsu.edu.ph", firstName: "Student", lastName: "Three", role: "student" },
   { email: "admin@evsu.edu.ph", firstName: "Admin", lastName: "Account", role: "admin" },
-  { email: "head@evsu.edu.ph", firstName: "Department", lastName: "Head", role: "department_head" },
-  { email: "adviser@evsu.edu.ph", firstName: "Adviser", lastName: "Account", role: "adviser" },
 ];
 
 async function seedUsers(connection, hashPassword = (password) => bcrypt.hash(password, 12)) {

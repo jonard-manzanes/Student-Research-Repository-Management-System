@@ -50,8 +50,7 @@ export function HeadAdviserAccountRequests({ department, onChanged }: { departme
     <Button disabled={busy} type="button" variant="primary" size="sm" onClick={() => setOpen(true)}>
       Pending adviser accounts <span className="head-adviser-request-count">{pending.length}</span>
     </Button>
-    <Modal title="Pending adviser accounts" open={open} onClose={close} className="head-adviser-requests-modal"
-      footer={<Button disabled={busy} type="button" variant="quiet" onClick={close}>Close</Button>}>
+    <Modal title="Pending adviser accounts" open={open} onClose={close} className="head-adviser-requests-modal">
       <p className="submit-field-hint">Advisers who registered under {department.name}. Approve them so they can sign in.</p>
       {loading && <p role="status">Loading requests...</p>}
       {error && <p role="alert">{error} <button type="button" disabled={busy} onClick={() => void load()}>Retry</button></p>}

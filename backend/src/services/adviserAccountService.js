@@ -1,6 +1,7 @@
 const db = require('../db/database');
 const heads = require('../models/headWorkspaceModel');
 const emailService = require('./emailService');
+const authConfig = require('../config/auth');
 function fail(message, statusCode) { throw Object.assign(new Error(message), { statusCode }); }
 
 async function list(headId) {
@@ -14,7 +15,7 @@ async function notifyHeads(userId, connection) {
   const [users] = await connection.execute("SELECT id,first_name,last_name,department_id FROM users WHERE id=? AND role='adviser' AND account_status='pending' AND is_active=1", [userId]);
   const user = users[0];
   if (!user) return false;
-  await connection.execute("INSERT INTO notifications(user_id,title,message,type) SELECT id,?,?, 'adviser_account_request' FROM users WHERE role='department_head' AND department_id=? AND is_active=1 AND account_status='approved'", ['Adviser account approval requested', user.first_name + ' ' + user.last_name + ' has verified their email and is awaiting your approval.', user.department_id]);
+  await connection.execute("INSERT INTO notifications(user_id,title,message,type) SELECT id,?,?, 'adviser_account_request' FROM users WHERE role='department_head' AND department_id=? AND is_active=1 AND account_status='approved'", ['Adviser account approval requested', user.first_name + ' ' + user.last_name + (authConfig.sendRegistrationVerification ? ' has verified their email and is awaiting your approval.' : ' has requested an adviser account and is awaiting your approval.'), user.department_id]);
   return true;
 }
 

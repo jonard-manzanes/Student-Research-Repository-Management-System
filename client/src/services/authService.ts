@@ -23,6 +23,7 @@ interface AuthResponse {
     token?: string;
     challenge_token?: string;
     expires_in_minutes?: number;
+    verification_required?: boolean;
   };
 }
 

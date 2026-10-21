@@ -16,6 +16,7 @@ let sent, created, env;
 beforeEach(() => {
   patch(require("../src/services/presenceService"), "openSession", async () => {});
   sent = []; created = []; env = { ...process.env };
+  process.env.SEND_REGISTRATION_VERIFICATION = "true";
   process.env.PUBLIC_APP_ORIGIN = "https://repo.example.edu";
   process.env.NODE_ENV = "production";
   process.env.JWT_SECRET = "test-secret";
@@ -115,6 +116,50 @@ test("resend-verification responds identically for unknown and unverified emails
   const bad = response();
   await authController.resendVerification({ body: { email: "x@gmail.com" } }, bad);
   assert.equal(bad.statusCode, 400);
+});
+
+test("disabled registration verification skips mail and queues adviser approval atomically", async () => {
+  process.env.SEND_REGISTRATION_VERIFICATION = "false";
+  const connection = fakeConnection();
+  connection.execute = async () => [{ affectedRows: 1 }];
+  patch(db, "getConnection", async () => connection);
+  let notified = 0;
+  patch(require("../src/services/adviserAccountService"), "notifyHeads", async (id, conn) => {
+    assert.equal(id, 5); assert.equal(conn, connection); notified++;
+  });
+  await service.issue({ id: 5 });
+  await service.resend("u@evsu.edu.ph");
+  assert.equal(notified, 1);
+  assert.equal(sent.length, 0);
+  assert.equal(created.length, 0);
+  assert.deepEqual(connection.calls, ["begin", "commit", "release"]);
+  connection.calls.length = 0;
+  patch(require("../src/services/adviserAccountService"), "notifyHeads", async () => { throw new Error("notification failed"); });
+  await assert.rejects(service.issue({ id: 5 }), /notification failed/);
+  assert.deepEqual(connection.calls, ["begin", "rollback", "release"]);
+});
+
+test("disabled registration verification allows password login but preserves approval and credential checks", async () => {
+  process.env.SEND_REGISTRATION_VERIFICATION = "false";
+  const passwordHash = await require("bcryptjs").hash("password123", 4);
+  let user = { id: 5, email: "u@evsu.edu.ph", role: "student", is_active: 1, password_hash: passwordHash, email_verified_at: null, account_status: "approved" };
+  patch(userModel, "findByEmail", async () => user);
+  patch(service, "issue", async () => {});
+  for (const [status, expected] of [["approved", 200], ["pending", 403], ["rejected", 403]]) {
+    user = { ...user, account_status: status, role: status === "approved" ? "student" : "adviser" };
+    const res = response();
+    await authController.login({ body: { email: user.email, password: "password123" } }, res);
+    assert.equal(res.statusCode, expected);
+    if (expected === 200) assert.ok(res.body.data.token);
+    else assert.match(res.body.code, /^ACCOUNT_/);
+  }
+  const wrong = response();
+  await authController.login({ body: { email: user.email, password: "wrong" } }, wrong);
+  assert.equal(wrong.statusCode, 401);
+  user.is_active = 0;
+  const inactive = response();
+  await authController.login({ body: { email: user.email, password: "password123" } }, inactive);
+  assert.equal(inactive.statusCode, 403);
 });
 
 test.after(() => db.end());

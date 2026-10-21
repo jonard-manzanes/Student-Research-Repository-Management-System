@@ -1,5 +1,6 @@
 const db = require('../db/database');
 const bcrypt = require('bcryptjs');
+const { capitalizePersonName } = require('../utils/personName');
 function fail(message, statusCode = 400) { throw Object.assign(new Error(message), { statusCode }); }
 async function authorize(connection, id) {
   const [rows] = await connection.execute("SELECT id FROM users WHERE id=? AND role IN ('admin','administrator') AND is_active=1", [id]);
@@ -72,7 +73,9 @@ async function save(adminId, id, input) {
     }
     const [columns] = await connection.query("SHOW COLUMNS FROM users LIKE 'role'");
     const role = input.role === 'administrator' && !columns[0].Type.includes("'administrator'") ? 'admin' : input.role;
-    const values = [input.firstName.trim(),input.lastName.trim(),input.email.trim().toLowerCase(),role,input.status === 'Active' ? 1 : 0,departmentId,programId];
+    const firstName = id ? input.firstName.trim() : capitalizePersonName(input.firstName);
+    const lastName = id ? input.lastName.trim() : capitalizePersonName(input.lastName);
+    const values = [firstName,lastName,input.email.trim().toLowerCase(),role,input.status === 'Active' ? 1 : 0,departmentId,programId];
     const passwordHash = input.password ? await bcrypt.hash(input.password,12) : null;
     if (id) {
       await connection.execute('UPDATE users SET first_name=?,last_name=?,email=?,role=?,is_active=?,department_id=?,program_id=?' + (passwordHash ? ',password_hash=?' : '') + ' WHERE id=?', [...values,...(passwordHash ? [passwordHash] : []),id]);
