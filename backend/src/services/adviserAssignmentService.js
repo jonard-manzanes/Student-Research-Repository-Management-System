@@ -34,8 +34,10 @@ async function join(studentId, body = {}) {
   });
 }
 async function adviserOverview(adviserId) {
-  await model.user(adviserId, 'adviser', db);
-  return { code: await codes.current(adviserId), pendingRequests: await model.pending(adviserId, db) };
+  const adviser = await model.user(adviserId, 'adviser', db);
+  return { code: await codes.current(adviserId), pendingRequests: await model.pending(adviserId, db),
+    department_name: adviser.department_name ?? null,
+    department_heads: adviser.department_id ? await model.activeHeads(adviser.department_id, db) : [] };
 }
 async function decide(adviserId, requestId, decision) {
   requestId = id(requestId);

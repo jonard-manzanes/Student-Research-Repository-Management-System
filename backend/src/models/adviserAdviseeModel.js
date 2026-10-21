@@ -3,6 +3,10 @@ async function list(adviserId, connection) {
     `SELECT student.id AS student_id, student.first_name, student.last_name,
             program.name AS program_name, department.name AS department_name,
             m.id AS manuscript_id, m.title, m.status, version.version_number AS latest_version,
+            m.submitted_at,
+            (SELECT MAX(r.reviewed_at) FROM reviews r
+             INNER JOIN manuscript_versions rv ON rv.id = r.manuscript_version_id
+             WHERE rv.manuscript_id = m.id AND r.reviewer_role = 'adviser' AND r.decision = 'approved') AS adviser_approved_at,
             CASE WHEN m.student_id = student.id THEN 'lead' ELSE 'member' END AS author_role
      FROM manuscripts m
      INNER JOIN users student ON (student.id = m.student_id OR EXISTS (

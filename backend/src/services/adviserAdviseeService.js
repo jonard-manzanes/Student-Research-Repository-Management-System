@@ -22,6 +22,7 @@ async function list(adviserId) {
       students.get(row.student_id).manuscripts.push({
         id: row.manuscript_id, title: row.title, status: row.status,
         latest_version: row.latest_version, author_role: row.author_role,
+        submitted_at: row.submitted_at ?? null, adviser_approved_at: row.adviser_approved_at ?? null,
       });
     }
     return { total: students.size, students: [...students.values()] };

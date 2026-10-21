@@ -32,13 +32,16 @@ async function online(userId, connection) {
     throw error;
   }
 }
+async function activeHeads(departmentId, connection) {
+  const [heads] = await connection.execute("SELECT id,CONCAT(first_name,' ',last_name) AS name FROM users WHERE role='department_head' AND department_id=? AND is_active=1 AND account_status='approved' ORDER BY last_name,first_name,id", [departmentId ?? null]);
+  return Promise.all(heads.map(async head => ({ ...head, online: await online(head.id, connection) })));
+}
 async function studentStatus(studentId, connection) {
   const student = await user(studentId, 'student', connection);
   const assignment = await active(studentId, connection);
   const request = await latestRequest(studentId, connection);
   if (assignment) assignment.adviser_online = await online(assignment.adviser_id, connection);
-  const [heads] = await connection.execute("SELECT id,CONCAT(first_name,' ',last_name) AS name FROM users WHERE role='department_head' AND department_id=? AND is_active=1 AND account_status='approved' ORDER BY last_name,first_name,id", [student.department_id]);
-  const departmentHeads = await Promise.all(heads.map(async head => ({ ...head, online: await online(head.id, connection) })));
+  const departmentHeads = await activeHeads(student.department_id, connection);
   const usable = Boolean(assignment && assignment.adviser_active && assignment.adviser_role === 'adviser' && student.department_id && assignment.department_id === student.department_id);
   return { status: assignment ? 'assigned' : request?.status === 'pending' ? 'pending' : request?.status === 'rejected' ? 'rejected' : 'unassigned',
     assignment, request, department_heads: departmentHeads, canSubmit: usable };
@@ -78,4 +81,4 @@ async function notifyAssigned(connection, studentId, assignmentId, title, messag
 async function log(connection, actorId, action, description) {
   await connection.execute('INSERT INTO activity_logs(user_id,manuscript_id,action,description) VALUES (?,NULL,?,?)', [actorId, action, description]);
 }
-module.exports = { user, active, latestRequest, studentStatus, pending, assignedStudents, activeManuscripts, notify, notifyAssigned, log };
+module.exports = { user, active, latestRequest, activeHeads, studentStatus, pending, assignedStudents, activeManuscripts, notify, notifyAssigned, log };

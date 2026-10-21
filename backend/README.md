@@ -265,7 +265,7 @@ Submission validation: `GET /api/manuscripts/options` returns the student's `adv
 | GET | /api/manuscripts/options | Students, departments, programs, advisers, current student | Bearer; active student |
 | GET | /api/adviser-assignments/student | Own assignment/request status | Bearer; active student |
 | POST | /api/adviser-assignments/student/requests | Submit a join request | Bearer; active student; rate-limited |
-| GET | /api/adviser-assignments/adviser | Own active code and pending requests | Bearer; active adviser |
+| GET | /api/adviser-assignments/adviser | Own active code, pending requests, own department_name and active department_heads (id, name, online) | Bearer; active adviser |
 | POST | /api/adviser-assignments/adviser/code | Generate own code | Bearer; active adviser |
 | POST | /api/adviser-assignments/adviser/code/regenerate | Replace own code | Bearer; active adviser |
 | DELETE | /api/adviser-assignments/adviser/code | Revoke own code | Bearer; active adviser |
@@ -539,7 +539,7 @@ Verification: all 15 backend database integration tests and all 46 client tests 
 
 Requires a valid adviser bearer token and an active adviser database account. No path/query parameters or request body. The signed token determines adviser identity; supplied adviserId parameters do not change scope. Responses use the existing success/data envelope with private, no-store caching.
 
-`data` contains total (distinct students) and students. Each student has id, name, program_name, department_name, is_assigned and manuscripts. Current assignments include students without manuscripts (`manuscripts: []`). Historical manuscript authors remain accessible for existing review responsibilities and have `is_assigned: false` when no current assignment exists. Each manuscript has id, title, status, latest_version (nullable), and author_role (lead or member). Program/department belong to that student; group authors are not assigned the lead author's program. No private file URLs or unrelated student fields are returned.
+`data` contains total (distinct students) and students. Each student has id, name, program_name, department_name, is_assigned and manuscripts. Current assignments include students without manuscripts (`manuscripts: []`). Historical manuscript authors remain accessible for existing review responsibilities and have `is_assigned: false` when no current assignment exists. Each manuscript has id, title, status, latest_version (nullable), author_role (lead or member), submitted_at (nullable), and adviser_approved_at (nullable; latest adviser approval review time). Program/department belong to that student; group authors are not assigned the lead author's program. No private file URLs or unrelated student fields are returned.
 
 The service merges current approved assignments with active student lead/member associations on manuscripts whose adviser_id matches the authenticated adviser. EXISTS and identity grouping avoid duplicate students/manuscripts. Active-adviser validation and both reads share a repeatable-read transaction. Adviser Dashboard Assigned Students counts the same union. Assignment changes do not rewrite historical manuscript ownership.
 
