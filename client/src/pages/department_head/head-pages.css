@@ -133,3 +133,11 @@
 }
 
 .head-page .head-empty-state { align-items: center; text-align: center; padding: 20px 0; }
+.modal-panel.head-adviser-requests-modal { width: min(460px, calc(100% - 32px)); }
+.head-adviser-requests-modal .modal-content > p { margin: 0 0 4px; }
+.head-adviser-request { padding: 8px 0; }
+.head-adviser-request p { margin: 2px 0 0; font-size: 12px; }
+.head-adviser-request-actions { display: flex; flex-shrink: 0; gap: 6px; }
+.head-adviser-reject-reason { width: 100%; margin-top: 6px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font: inherit; font-size: 13px; }
+.head-adviser-request-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 6px; border-radius: 10px; background: #fff; color: var(--primary); font-size: 11px; font-weight: 700; }
+.head-adviser-workload-meta { display: flex; align-items: center; gap: 12px; }

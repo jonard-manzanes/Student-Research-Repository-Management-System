@@ -207,10 +207,12 @@ function LoginPage() {
             </button>
           </form>
 
-          <p className="auth-switch">
-            New to the repository? <Link to="/register">Create an account</Link>
-          </p>
-          <p className="auth-note">Registration is currently available for student accounts.</p>
+          <div className="auth-links">
+            <p className="auth-switch auth-switch-split">
+              <span>New to the repository? <Link to="/register">Create an account</Link></span>
+              <Link to="/register/adviser">Are you an adviser?</Link>
+            </p>
+          </div>
         </div>
         <footer className="login-panel-footer">© 2026 EVSU Ormoc Campus</footer>
       </section>

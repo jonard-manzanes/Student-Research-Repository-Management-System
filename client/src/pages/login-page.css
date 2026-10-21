@@ -131,6 +131,10 @@
 .login-page.login-campus .login-submit:hover:not(:disabled) { background: #5C0000; border-color: #5C0000; }
 .login-page.login-campus .login-submit:active:not(:disabled) { background: #9B0000; }
 .login-page.register-page .login-panel-footer { position: static; margin-top: 20px; }
+.login-page .auth-links { display: grid; gap: 6px; margin-top: 18px; }
+.login-page .auth-links .auth-switch { margin: 0; }
+.login-page .auth-switch-split { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 16px; }
+.login-page .auth-links + .auth-note { margin-top: 16px; padding-top: 12px; border-top: 1px solid #eee7e3; }
 .login-page.register-page .academic-fields { margin-bottom: 0; }
 .login-page.register-page .register-form > label[for="register-email"] { margin-top: 8px; }
 .login-campus .forgot-password-link { padding: 0; border: 0; background: none; color: #800000; font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }

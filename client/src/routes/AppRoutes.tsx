@@ -12,6 +12,7 @@ import ForgotPasswordPage from '../pages/ForgotPasswordPage';
 import ResetPasswordPage from '../pages/ResetPasswordPage';
 import VerifyEmailPage from '../pages/VerifyEmailPage';
 import RegisterPage from "../pages/RegisterPage";
+import AdviserRegisterPage from "../pages/AdviserRegisterPage";
 import AdminActivityLogs from "../pages/administrator/Activity_Logs";
 import AdminDashboard from "../pages/administrator/Dashboard";
 import AdminProfile from "../pages/administrator/Profile";
@@ -26,6 +27,7 @@ import AdviserProfile from "../pages/adviser/Profile";
 import AdviserRepository from "../pages/adviser/Repository";
 import ReviewHistory from "../pages/adviser/Review_History";
 import ReviewManuscript from "../pages/adviser/Review_Manuscript";
+import HeadAdvisers from "../pages/department_head/Advisers";
 import HeadAnalytics from "../pages/department_head/Analytics";
 import HeadDashboard from "../pages/department_head/Dashboard";
 import FinalReview from "../pages/department_head/Final_Review";
@@ -71,6 +73,7 @@ export default function AppRoutes() {
         element={isAuthenticated ? <Navigate to={homePath} replace /> : <LoginPage />}
       />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/register/adviser" element={<AdviserRegisterPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/verify-email" element={<VerifyEmailPage />} />
@@ -124,6 +127,7 @@ export default function AppRoutes() {
           <Route path="approvals" element={<FinalReview />} />
           <Route path="manuscripts" element={<HeadManuscripts />} />
           <Route path="manuscripts/:id" element={<HeadManuscriptDetail />} />
+          <Route path="advisers" element={<HeadAdvisers />} />
           <Route path="repository" element={<HeadRepository />} />
           <Route path="repository/:id" element={<HeadManuscriptDetail repository />} />
           <Route path="reports" element={<HeadReports />} />

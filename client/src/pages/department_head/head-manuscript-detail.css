@@ -87,3 +87,5 @@
   .head-pdf-header-controls { width: auto; flex: 0 0 auto; justify-content: flex-end; }
   .head-pdf-header-controls .button { white-space: nowrap; }
 }
+/* Keep the decision buttons first whenever the head can review, at every width. */
+.head-manuscript-review .review-actions-card.head-review-actions-card { order: -1; }

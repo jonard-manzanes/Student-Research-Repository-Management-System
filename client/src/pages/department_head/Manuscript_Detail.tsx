@@ -113,7 +113,7 @@ export default function HeadManuscriptDetail({ resource: supplied, repository = 
             {manuscript.activeRevision && <StudentSection title="Revision deadline" className="review-section review-actions-card compact-review-actions">
               <RevisionDeadlineExtension key={manuscript.activeRevision.id} manuscriptId={manuscript.id} currentVersion={manuscript.current_version} role="department_head" revision={manuscript.activeRevision} onExtended={() => resource.onRetry?.()} />
             </StudentSection>}
-        {canReview && <StudentSection title="Review Actions" className="review-section review-actions-card compact-review-actions">
+        {canReview && <StudentSection title="Review Actions" className="review-section review-actions-card compact-review-actions head-review-actions-card">
             {!revisionOpen && <div className="review-actions">
               <Button variant="primary" disabled={busy} aria-haspopup="dialog" onClick={() => { setApproveOpen(true); setActionError(""); }}>Approve</Button>
               <Button disabled={busy} aria-expanded={revisionOpen} aria-controls="head-revision-form" onClick={() => setRevisionOpen(true)}>Request Revisions</Button>

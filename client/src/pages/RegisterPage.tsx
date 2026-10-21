@@ -185,9 +185,12 @@ function RegisterPage() {
             </button>
           </form>
 
-          <p className="auth-switch">
-            Already have an account? <Link to="/login">Sign in</Link>
-          </p>
+          <div className="auth-links">
+            <p className="auth-switch auth-switch-split">
+              <span>Already have an account? <Link to="/login">Sign in</Link></span>
+              <Link to="/register/adviser">Are you an adviser?</Link>
+            </p>
+          </div>
           <p className="auth-note">By creating an account, you agree to use the repository responsibly.</p>
         </div>
         <footer className="login-panel-footer">© 2026 EVSU Ormoc Campus</footer>

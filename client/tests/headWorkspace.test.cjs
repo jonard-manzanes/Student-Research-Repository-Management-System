@@ -11,7 +11,7 @@ const { renderToStaticMarkup } = require('react-dom/server');
 const { MemoryRouter,Routes,Route } = require('react-router');
 const { AuthContext } = require('../src/contexts/AuthContextStore.ts');
 const AppRoutes = require('../src/routes/AppRoutes.tsx').default;
-const pages = Object.fromEntries(['Dashboard','Manuscripts','Final_Review','Repository','Analytics','Reports','Notifications','Manuscript_Detail','Profile']
+const pages = Object.fromEntries(['Dashboard','Advisers','Manuscripts','Final_Review','Repository','Analytics','Reports','Notifications','Manuscript_Detail','Profile']
   .map(name => [name,require('../src/pages/department_head/' + name + '.tsx').default]));
 const auth = { user:{id:21,first_name:'Authenticated',last_name:'Head',email:'head@example.invalid',role:'department_head',is_active:true},role:'department_head',token:'head-token',isAuthenticated:true,signOut(){} };
 function render(component,props={},path='/head') {
@@ -73,7 +73,7 @@ test('all existing head routes and the private research details route retain nav
     if (heading) assert(new RegExp('<h1[^>]*>' + heading + '</h1>').test(markup),path);
     else assert(!markup.includes('Department head dashboard'),path);
     assert(markup.includes('Department Head workspace'),path);
-    for(const destination of ['/head/manuscripts','/head/repository','/head/analytics','/head/reports','/head/notifications','/head/profile'])assert(markup.includes('href="' + destination + '"'),path);
+    for(const destination of ['/head/manuscripts','/head/advisers','/head/repository','/head/analytics','/head/reports','/head/notifications','/head/profile'])assert(markup.includes('href="' + destination + '"'),path);
     assert(!markup.includes('Institutional impact and community health systems'));
     assert(!markup.includes('Jane Student'));
     assert(!markup.includes('24 active tracks'));
@@ -119,7 +119,8 @@ test('manuscript table displays server records with one details action each and 
 test('dashboard and analytics use server aggregates rather than counting one page of records',()=>{
   const markup=render(pages.Dashboard,{resource:{data:{...dashboard,summary:{...summary,activeManuscripts:27}}}});
   assert(markup.includes('head-summary-value">27<'));
-  assert(markup.includes('Stored Adviser'));
+  assert(!markup.includes('Stored Adviser'));
+  assert(render(pages.Advisers,{resource:{data:dashboard}}).includes('Stored Adviser'));
   assert(markup.includes('2 unread'));
   assert(markup.includes('Recent Activity'));
   const charts=render(pages.Analytics,{resource:{data:analytics}});

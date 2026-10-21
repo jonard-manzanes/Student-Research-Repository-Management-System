@@ -1,0 +1,202 @@
+import { NotificationMessage } from "../components/Notifications";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router";
+import { getAcademicOptions, type AcademicOptions } from "../services/authService";
+import { EVSU_EMAIL_ERROR, isEvsuEmail } from "../auth/emailValidation";
+
+import evsuLogo from '../assets/main_logo.png';
+import evsuBuilding from '../assets/EVSU-Building-2048x1150.jpg';
+import './login-page.css';
+
+function AdviserRegisterPage() {
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+
+  const [academicOptions, setAcademicOptions] = useState<AcademicOptions | null>(null);
+  const [departmentId, setDepartmentId] = useState("");
+  const [optionsError, setOptionsError] = useState("");
+  const [optionsAttempt, setOptionsAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    getAcademicOptions(controller.signal).then(setAcademicOptions).catch(error => {
+      if (!controller.signal.aborted) setOptionsError(error instanceof Error ? error.message : "Unable to load departments.");
+    });
+    return () => controller.abort();
+  }, [optionsAttempt]);
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+
+    if (!isEvsuEmail(email)) {
+      setError(EVSU_EMAIL_ERROR);
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError("The passwords do not match.");
+      return;
+    }
+    if (!departmentId) { setError("Select your department."); return; }
+
+    // Frontend only: adviser registration has no backend endpoint yet, so no account is created.
+    setSubmitted(true);
+  }
+
+  const departmentName = academicOptions?.departments.find(item => item.id === Number(departmentId))?.name;
+
+  return (
+    <main className="login-page login-campus register-page">
+      <img className="login-scene-photo" src={evsuBuilding} alt="" aria-hidden="true" />
+      <img className="login-scene-watermark" src={evsuLogo} alt="" aria-hidden="true" />
+      <section className="login-intro" aria-label="University Research Repository">
+        <div className="intro-topline">
+          <img className="login-campus-logo" src={evsuLogo} alt="EVSU Research Repository logo" width={56} height={56} />
+          <span>Research Repository</span>
+        </div>
+        <div className="intro-copy">
+          <div className="eyebrow"><span /> ADVISER ACCESS</div>
+          <h1>Guide your<br /><em>students' research.</em></h1>
+          <p>Request an adviser account. Your Department Head reviews and approves it before you can sign in.</p>
+        </div>
+        <div className="intro-grid" aria-hidden="true" />
+        <footer className="intro-footer">
+          <span>STUDENT RESEARCH REPOSITORY</span>
+          <span>EVSU · ORMOC CAMPUS</span>
+        </footer>
+      </section>
+
+      <section className="login-panel">
+        <div className="login-form-wrap">
+          {submitted ? <>
+            <div className="login-kicker">REQUEST SENT</div>
+            <div className="login-heading">
+              <h2>Awaiting approval</h2>
+              <p>Your adviser account request was sent to the Department Head{departmentName ? ` of ${departmentName}` : ""}. You'll get an email at <strong>{email.trim().toLowerCase()}</strong> once it's approved.</p>
+            </div>
+            <Link className="login-submit" to="/login" style={{ textDecoration: "none" }}>
+              <span>Back to sign in</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          </> : <>
+          <div className="login-kicker">ADVISER REGISTRATION</div>
+          <div className="login-heading">
+            <h2>Request an adviser account</h2>
+            <p>Your Department Head will review your request.</p>
+          </div>
+
+          <form className="login-form register-form" onSubmit={handleSubmit}>
+            <div className="name-fields">
+              <div className="auth-field">
+                <label htmlFor="adviser-first-name">First name</label>
+                <input
+                  id="adviser-first-name"
+                  type="text"
+                  autoComplete="given-name"
+                  placeholder="First name"
+                  maxLength={100}
+                  value={firstName}
+                  onChange={(event) => setFirstName(event.target.value)}
+                  required
+                />
+              </div>
+              <div className="auth-field">
+                <label htmlFor="adviser-last-name">Last name</label>
+                <input
+                  id="adviser-last-name"
+                  type="text"
+                  autoComplete="family-name"
+                  placeholder="Last name"
+                  maxLength={100}
+                  value={lastName}
+                  onChange={(event) => setLastName(event.target.value)}
+                  required
+                />
+              </div>
+            </div>
+
+            {academicOptions ? <div className="academic-fields" style={{ gridTemplateColumns: "1fr" }}>
+              <div className="auth-field"><label htmlFor="adviser-department">Department</label>
+                <select id="adviser-department" value={departmentId} onChange={event => setDepartmentId(event.target.value)} required>
+                  <option value="">Select department</option>
+                  {academicOptions.departments.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </select></div>
+            </div> : optionsError ? <div><NotificationMessage kind="error" message={optionsError} /><button type="button" onClick={() => { setOptionsError(""); setOptionsAttempt(value => value + 1); }}>Retry loading departments</button></div> : <p role="status">Loading departments...</p>}
+            <label htmlFor="adviser-email" style={{ marginTop: 8 }}>Email address</label>
+            <input
+              id="adviser-email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@evsu.edu.ph"
+              maxLength={254}
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+            />
+
+            <div className="password-label-row">
+              <label htmlFor="adviser-password">Password</label>
+              <span className="password-hint">At least 8 characters</span>
+            </div>
+            <div className="password-field">
+              <input
+                id="adviser-password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                placeholder="Create a password"
+                minLength={8}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+              />
+              <button
+                className="password-toggle"
+                type="button"
+                onClick={() => setShowPassword((visible) => !visible)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? "HIDE" : "SHOW"}
+              </button>
+            </div>
+
+            <label className="confirm-label" htmlFor="adviser-confirm-password">Confirm password</label>
+            <input
+              id="adviser-confirm-password"
+              type="password"
+              autoComplete="new-password"
+              placeholder="Enter your password again"
+              minLength={8}
+              value={confirmPassword}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+              required
+            />
+
+            {error && <NotificationMessage kind="error" message={error} onDismiss={() => setError("")} />}
+
+            <button className="login-submit" type="submit" disabled={!academicOptions}>
+              <span>Submit request</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </form>
+
+          <div className="auth-links">
+            <p className="auth-switch auth-switch-split">
+              <span>Already have an account? <Link to="/login">Sign in</Link></span>
+              <Link to="/register">Are you a student?</Link>
+            </p>
+          </div>
+          <p className="auth-note">Adviser accounts are activated after Department Head approval.</p>
+          </>}
+        </div>
+        <footer className="login-panel-footer">© 2026 EVSU Ormoc Campus</footer>
+      </section>
+    </main>
+  );
+}
+
+export default AdviserRegisterPage;

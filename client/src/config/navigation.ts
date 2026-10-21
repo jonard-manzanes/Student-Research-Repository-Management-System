@@ -29,6 +29,7 @@ export const navigationConfig: Record<string, NavigationConfig> = {
     items: [
       { label: "Dashboard", to: "/head", end: true },
       { label: "Manuscripts", to: "/head/manuscripts" },
+      { label: "Advisers", to: "/head/advisers" },
       { label: "Research Repository", to: "/head/repository" },
       { label: "Analytics", to: "/head/analytics" },
       { label: "Reports", to: "/head/reports" },
