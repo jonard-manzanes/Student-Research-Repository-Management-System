@@ -156,6 +156,9 @@
 .head-adviser-status { flex-shrink: 0; color: var(--muted); font-size: 12px; }
 .head-adviser-status-online { color: var(--success); }
 .head-adviser-avatar.head-adviser-avatar-online { border-color: var(--success); }
+.head-adviser-table-name { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.head-adviser-table-name .student-text-link { text-align: left; overflow-wrap: anywhere; }
+.head-advisers-table td { vertical-align: middle; }
 .head-adviser-card-meta { color: var(--muted); font-size: 12px; line-height: 1.4; }
 
 /* Dashboard: section title and link outside, rows inside the bordered card. */

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { HeadContentState, HeadPage } from "../../components/workspace/HeadUI";
-import { Button, Modal } from "../../components/ui";
+import { Button, Card, Modal } from "../../components/ui";
 import { useAuth } from "../../hooks/useAuth";
 import { useHeadResource } from "../../hooks/useHeadResource";
 import { getHeadAdviserPhoto, getHeadDashboard, removeHeadAdviser } from "../../services/headWorkspaceService";
@@ -53,7 +53,11 @@ export default function HeadAdvisers({ resource: supplied }: { resource?: HeadRe
     action={data && <HeadAdviserAccountRequests department={data.department} onChanged={resource.onRetry} />}>
       <HeadContentState resource={resource} unavailable="Adviser workload is unavailable.">
         {!advisers.length ? <div className="state-panel head-dashboard-empty"><p>No active advisers are assigned to this department.</p></div> :
-          <ul className="head-adviser-cards">{advisers.map(adviser => <li className="head-adviser-card head-clickable-row" key={adviser.id} tabIndex={0} aria-label={`View adviser details: ${adviser.name}`}
+          <Card className="student-section"><div className="head-table-scroll">
+            <table className="head-manuscript-table head-advisers-table">
+              <caption className="sr-only">Department advisers</caption>
+              <thead><tr>{['Adviser', 'Status', 'Pending reviews', 'Revision requests', 'Actions'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+              <tbody>{advisers.map(adviser => <tr className="head-clickable-row" key={adviser.id} tabIndex={0}
             onClick={event => {
               if ((event.target as HTMLElement).closest('a, button, input, select, textarea')) return;
               setSelected(adviser);
@@ -63,18 +67,21 @@ export default function HeadAdvisers({ resource: supplied }: { resource?: HeadRe
               event.preventDefault();
               setSelected(adviser);
             }}>
-            <AdviserAvatar adviser={adviser} />
-            <div className="head-adviser-card-body">
-              <span className="head-adviser-card-name">
-                <strong>{adviser.name}</strong>
+            <td data-label="Adviser"><div className="head-adviser-table-name">
+              <AdviserAvatar adviser={adviser} />
+              <button type="button" className="student-text-link" aria-label={`View adviser details: ${adviser.name}`} onClick={() => setSelected(adviser)}>{adviser.name}</button>
+            </div></td>
+            <td data-label="Status">
                 <span className={"head-adviser-status" + (adviser.online ? " head-adviser-status-online" : "")}>
-                  ({adviser.online === undefined ? "Status unavailable" : adviser.online ? "Online" : "Offline"})
+                  {adviser.online === undefined ? "Status unavailable" : adviser.online ? "Online" : "Offline"}
                 </span>
-              </span>
-              <span className="head-adviser-card-meta">{adviser.pendingReviews} pending reviews · {adviser.revisionRequests} revision requests</span>
-            </div>
-            <Button disabled={busy} type="button" variant="danger" size="sm" onClick={() => setRemoving(adviser)}>Remove</Button>
-          </li>)}</ul>}
+            </td>
+            <td data-label="Pending reviews">{adviser.pendingReviews}</td>
+            <td data-label="Revision requests">{adviser.revisionRequests}</td>
+            <td data-label="Actions" className="head-table-action"><Button disabled={busy} type="button" variant="danger" size="sm" onClick={() => setRemoving(adviser)}>Remove</Button></td>
+          </tr>)}</tbody>
+            </table>
+          </div></Card>}
       </HeadContentState>
     {selected && <Modal title="Adviser details" open onClose={() => setSelected(null)} className="head-adviser-requests-modal"
       footer={<Button onClick={() => setSelected(null)}>Close</Button>}>

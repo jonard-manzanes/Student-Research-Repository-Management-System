@@ -1,6 +1,7 @@
 import { NotificationMessage } from "../components/Notifications";
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
+import { ArrowLeft } from "lucide-react";
 import { AuthRequestError, login as submitLogin, requestLoginCode, verifyLoginCode, resendVerification } from "../services/authService";
 import { SEND_SIGN_IN_VERIFICATION } from "../config/auth";
 import { getRoleHomePath, getUserRole } from "../auth/roles";
@@ -109,13 +110,16 @@ function LoginPage() {
   }
 
   return (
-    <main className="login-page login-campus">
+    <main className="login-page login-campus login-sign-in">
       <img className="login-scene-photo" src={evsuBuilding} alt="" aria-hidden="true" />
       <img className="login-scene-watermark" src={evsuLogo} alt="" aria-hidden="true" />
       <section className="login-intro" aria-label="EVSU ORMOC CAMPUS - RESEARCH REPOSITORY">
         <div className="intro-topline">
           <img className="login-campus-logo" src={evsuLogo} alt="EVSU Research Repository logo" width={56} height={56} />
           <span>Research Repository</span>
+          <Link className="login-public-back" to="/" aria-label="Back to public repository">
+            <ArrowLeft size={18} aria-hidden="true" />
+          </Link>
         </div>
         <div className="intro-copy">
           <div className="eyebrow">EVSU ORMOC CAMPUS · RESEARCH REPOSITORY</div>

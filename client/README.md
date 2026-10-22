@@ -172,3 +172,7 @@ Web and mobile each configure `AUTO_LOGOUT_ENABLED` in `src/config/auth.ts` (cur
 Admin tables share `AdminTable`: cells wrap compound values together, and screens up to 767px show labelled record cards with wrapping actions. Filters use two columns on small tablets and one column up to 420px. Admin buttons provide 44px touch targets on mobile. Admin dialogs keep headers and footer actions visible while their contents scroll within the viewport; forms use one column. These rules live in `components/admin/admin-pages.css` and retain the existing desktop tables, EVSU theme, routes, and API behavior.
 
 Repository access labels use Institutional for signed-in PDF access. The Department Head repository still lists only that head's department, while eligible metadata and abstracts are publicly discoverable. Student and adviser repository descriptions distinguish public metadata from institutional PDFs.
+
+The web Department Head Advisers page uses a responsive table with photo/initials, name, online status, pending reviews, revision requests and Remove. Clicking a row or adviser name opens the same details dialog.
+
+On small screens, the web login uses a compact 48px brand header, 26px logo and smaller sign-in heading. An accessible back arrow on the opposite side of the brand header returns directly to the public homepage.

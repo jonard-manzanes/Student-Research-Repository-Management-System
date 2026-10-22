@@ -148,6 +148,7 @@
 .forgot-password-page .reset-password-action { justify-content: center; text-decoration: none; }
 .forgot-password-page .login-form .password-field + label { margin-top: 12px; }
 .forgot-password-error a { color: #800000; }
+.login-public-back { display: none; }
 @media (max-width: 899px) {
   .login-page.login-campus { display: flex; flex-direction: column; }
   .login-page.login-campus .login-intro {
@@ -164,4 +165,14 @@
   .login-campus .intro-footer { display: none; }
   .login-page.login-campus .login-panel { min-height: 0; flex: 1; padding: 24px 20px 40px; }
   .login-campus .login-panel-footer { position: static; margin: 20px 0 0; }
+  .login-page.login-sign-in .login-intro { min-height: 48px; height: 48px; flex-basis: 48px; padding: 2px 20px; }
+  .login-sign-in .intro-topline { gap: 8px; font-size: 14px; }
+  .login-sign-in .login-campus-logo { width: 26px; height: 26px; }
+  .login-sign-in .login-heading h2 { font-size: 20px; }
+  .login-page.login-sign-in .login-panel { display: grid; grid-template-rows: 1fr auto 1fr; justify-items: center; align-items: center; min-height: calc(100dvh - 48px); width: 100%; padding: 24px 20px; }
+  .login-sign-in .login-form-wrap { grid-row: 2; }
+  .login-sign-in .login-panel-footer { grid-row: 3; align-self: end; }
+  .login-sign-in .login-public-back { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; height: 44px; margin-left: auto; color: #FFFFFF; border-radius: 4px; text-decoration: none; }
+  .login-sign-in .login-public-back:hover { background: rgba(255,255,255,.12); }
+  .login-sign-in .login-public-back:focus-visible { outline: 2px solid #F2B705; outline-offset: 2px; }
 }
