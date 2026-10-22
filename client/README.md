@@ -36,6 +36,10 @@ Public Home, Browse Research, Advanced Search and Research Details now load GET 
 
 Cards display title, authors, research year, department, program, abstract and keywords. Final-approved eligible submissions and completed archived historical imports authorized for public access appear. Details use the same fields, keyword links and citation copy; unsupported adviser/type/QR metadata is removed. Student PDFs retain signed-in institutional access; historical originals also require institutional sign-in. Verify queries the existing /api/repository/verify/:code endpoint for real historical provenance identifiers. Earlier public sample-catalog descriptions are superseded. Mock records remain as test fixtures and in unrelated demo screens.
 
+Admin repository management labels its year column, filter, sort and details as Research year. Student records use the calendar year of final approval; historical imports use the entered research year. Records without that date or year show Not recorded.
+
+The admin repository Status badge and filter display approved, archived, repository-verified or repository-eligible records as Archived. This is a display label; workflow decisions and publication eligibility remain unchanged. Submitted / added shows the import date (falling back to creation) for historical imports, creation date for archived-display student records, and submission date (falling back to creation) for other records. Date sorting follows the displayed date.
+
 ### Student manuscript overview presentation
 
 Student Manuscript Details uses equal-width metadata cells for authors, adviser, program, department and original submission: three columns on desktop, two at tablet widths and one below 480px. Labels sit 5px above wrapping values. Overview sections use subtle dividers and 24px combined spacing; header, tabs, review progress and manuscript actions retain their behavior.

@@ -1,4 +1,4 @@
-﻿import { useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { AdminBadge, AdminPage, AdminResultCount, AdminSearch, AdminSelect, AdminTable, type AdminColumn } from '../../components/admin/AdminUI';
 import { ImportManuscriptModal } from '../../components/admin/ImportManuscriptModal';
 import { RepositoryRecordModal } from '../../components/admin/RepositoryRecordModal';
@@ -12,7 +12,7 @@ import type { RepositoryAdminRecord } from '../../types/historicalImport';
 import { usePagination } from '../../hooks/usePagination';
 import { showNotification } from '../../services/notificationService';
 import { formatAdminDate, matchesSearch } from '../../utils/adminStats';
-import { repositoryStatusLabel, repositoryYear, repositoryQr, repositoryPublication, repositoryInWorkflow } from '../../utils/adminRepository';
+import { repositoryAddedDate, repositoryDisplayStatus, repositoryStatusLabel, repositoryYear, repositoryQr, repositoryPublication, repositoryInWorkflow } from '../../utils/adminRepository';
 
 const emptyFilters = { search: '', department: '', status: '', year: '', qr: '' };
 type Row = Omit<RepositoryAdminRecord, 'id'> & { id: string };
@@ -28,30 +28,30 @@ export default function Repository_Management() {
   const [selected, setSelected] = useState<number | null>(null);
   const [editing, setEditing] = useState<RepositoryAdminRecord | 'new' | null>(null);
   const sorters: Record<string, (a: RepositoryAdminRecord,b: RepositoryAdminRecord)=>number> = {
-    newest: (a,b)=>(b.submitted_at || b.created_at || '').localeCompare(a.submitted_at || a.created_at || ''),
-    oldest: (a,b)=>(a.submitted_at || a.created_at || '').localeCompare(b.submitted_at || b.created_at || ''),
+    newest: (a,b)=>repositoryAddedDate(b).localeCompare(repositoryAddedDate(a)),
+    oldest: (a,b)=>repositoryAddedDate(a).localeCompare(repositoryAddedDate(b)),
     title: (a,b)=>a.title.localeCompare(b.title),
     year: (a,b)=>repositoryYear(b).localeCompare(repositoryYear(a)) || a.title.localeCompare(b.title),
   };
   const manuscripts = records.filter(item =>
     matchesSearch(filters.search, item.title, item.authors.join(' '), item.keywords.join(' '), item.adviser_name)
     && (!filters.department || String(item.department_id) === filters.department)
-    && (!filters.status || item.status === filters.status)
+    && (!filters.status || repositoryDisplayStatus(item) === filters.status)
     && (!filters.year || repositoryYear(item) === filters.year)
     && (!filters.qr || repositoryQr(item) === filters.qr)).sort(sorters[sort]);
   const { pagination, setPage, pageItems } = usePagination(manuscripts, 10);
   const setFilter = (key: keyof typeof emptyFilters, value: string) => { setFilters(current => ({ ...current, [key]: value })); setPage(1); };
   const filtered = Object.values(filters).some(Boolean);
   const years = [...new Set(records.map(repositoryYear))].sort().reverse();
-  const statuses = [...new Set(records.map(record => record.status))].sort();
+  const statuses = [...new Set(records.map(repositoryDisplayStatus))].sort();
   const columns: AdminColumn<Row>[] = [
     { key:'title',header:'Research title',className:'head-manuscript-title admin-cell-title',render:item=><span className="head-title-clamp" title={item.title}>{item.title}</span> },
     { key:'authors',header:'Authors',render:item=>item.authors.join(', ') || 'Not recorded' },
     { key:'department',header:'Department',render:item=>item.department || 'Not recorded' },
     { key:'program',header:'Program',render:item=>item.program || 'Not recorded' },
-    { key:'year',header:'Academic year',render:item=>repositoryYear(asRecord(item)) },
-    { key:'status',header:'Approval status',render:item=><AdminBadge status={repositoryStatusLabel(item.status)} /> },
-    { key:'submitted',header:'Submitted',render:item=>formatAdminDate(item.submitted_at) },
+    { key:'year',header:'Research year',render:item=>repositoryYear(asRecord(item)) },
+    { key:'status',header:'Status',render:item=><AdminBadge status={repositoryStatusLabel(repositoryDisplayStatus(asRecord(item)))} /> },
+    { key:'submitted',header:'Submitted / added',render:item=>formatAdminDate(repositoryAddedDate(asRecord(item))) },
     { key:'record',header:'Repository record',render:item=><AdminBadge status={repositoryPublication(asRecord(item))} /> },
     { key:'qr',header:'QR verification',render:item=><AdminBadge status={repositoryQr(asRecord(item))} /> },
     { key:'actions',header:'Actions',className:'head-table-action admin-cell-actions',render:item=><Button size="sm" variant="quiet" onClick={()=>setSelected(Number(item.id))} aria-label={'View details: '+item.title}>View</Button> },
@@ -71,10 +71,10 @@ export default function Repository_Management() {
       <form className="head-controls" role="search" onSubmit={event=>event.preventDefault()}>
         <AdminSearch id="repo-search" label="Search manuscripts" placeholder="Title, author, adviser, or keyword" value={filters.search} onChange={value=>setFilter('search',value)} />
         <AdminSelect id="repo-department" label="Department" allLabel="All departments" value={filters.department} onChange={value=>setFilter('department',value)} options={data.departments.map(item=>({value:String(item.id),label:item.name}))} />
-        <AdminSelect id="repo-status" label="Approval status" allLabel="All statuses" value={filters.status} onChange={value=>setFilter('status',value)} options={statuses.map(value=>({value,label:repositoryStatusLabel(value)}))} />
-        <AdminSelect id="repo-year" label="Academic year" allLabel="All years" value={filters.year} onChange={value=>setFilter('year',value)} options={years.map(value=>({value,label:value}))} />
+        <AdminSelect id="repo-status" label="Status" allLabel="All statuses" value={filters.status} onChange={value=>setFilter('status',value)} options={statuses.map(value=>({value,label:repositoryStatusLabel(value)}))} />
+        <AdminSelect id="repo-year" label="Research year" allLabel="All years" value={filters.year} onChange={value=>setFilter('year',value)} options={years.map(value=>({value,label:value}))} />
         <AdminSelect id="repo-qr" label="QR status" allLabel="All QR statuses" value={filters.qr} onChange={value=>setFilter('qr',value)} options={['Valid','Not generated'].map(value=>({value,label:value}))} />
-        <AdminSelect id="repo-sort" label="Sort by" value={sort} onChange={value=>{setSort(value);setPage(1);}} options={[{value:'newest',label:'Newest submission'},{value:'oldest',label:'Oldest submission'},{value:'title',label:'Title A–Z'},{value:'year',label:'Academic year'}]} />
+        <AdminSelect id="repo-sort" label="Sort by" value={sort} onChange={value=>{setSort(value);setPage(1);}} options={[{value:'newest',label:'Newest submitted / added'},{value:'oldest',label:'Oldest submitted / added'},{value:'title',label:'Title A–Z'},{value:'year',label:'Research year'}]} />
         {filtered && <Button variant="quiet" onClick={()=>{setFilters(emptyFilters);setPage(1);}}>Clear filters</Button>}
       </form>
       <AdminResultCount count={manuscripts.length} noun="manuscript" />

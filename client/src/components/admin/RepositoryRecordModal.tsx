@@ -6,7 +6,7 @@ import { useStudentResource } from '../../hooks/useStudentResource';
 import { downloadHistoricalFile, getAdminRepositoryDetail } from '../../services/historicalImportService';
 import type { RepositoryAdminRecord } from '../../types/historicalImport';
 import { formatAdminDateTime } from '../../utils/adminStats';
-import { repositoryPublication, repositoryQr, repositoryStatusLabel, repositoryYear } from '../../utils/adminRepository';
+import { repositoryAddedDate, repositoryDisplayStatus, repositoryPublication, repositoryQr, repositoryStatusLabel, repositoryYear } from '../../utils/adminRepository';
 
 export function RepositoryRecordModal({ id, onClose, onEdit }: {
   id: number; onClose: () => void; onEdit: (record: RepositoryAdminRecord) => void;
@@ -31,13 +31,13 @@ export function RepositoryRecordModal({ id, onClose, onEdit }: {
       <AdminDetailList items={[
         {label:'Authors',value:record.authors.join(', ') || 'Not recorded',wide:true},
         {label:'Adviser',value:record.adviser_name || 'Not recorded'},
-        {label:'Academic year',value:repositoryYear(record)},
+        {label:'Research year',value:repositoryYear(record)},
         {label:'Department',value:record.department || 'Not recorded'},
         {label:'Program',value:record.program || 'Not recorded'},
-        {label:historical ? 'Archive status' : 'Approval status',value:<AdminBadge status={repositoryStatusLabel(record.status)}/>},
+        {label:'Status',value:<AdminBadge status={repositoryStatusLabel(repositoryDisplayStatus(record))}/>},
         {label:'Repository record',value:<AdminBadge status={repositoryPublication(record)}/>},
         {label:'QR verification',value:<AdminBadge status={repositoryQr(record)}/>},
-        {label:'Submitted',value:formatAdminDateTime(record.submitted_at)},
+        {label:historical || repositoryDisplayStatus(record) === 'archived' ? 'Added' : 'Submitted / added',value:formatAdminDateTime(repositoryAddedDate(record))},
       ]}/>
       <section className="admin-detail-section"><h3>Abstract</h3><p>{record.abstract || 'Not recorded'}</p></section>
       <section className="admin-detail-section"><h3>Keywords</h3><p>{record.keywords.join(', ') || 'Not recorded'}</p></section>
