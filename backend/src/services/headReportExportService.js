@@ -24,7 +24,7 @@ async function pdf(report){
       doc.font('Helvetica').fontSize(9).fillColor('#29262e').text('Ormoc Campus | '+report.department.name,left,doc.y+4,{width});
       doc.font('Helvetica-Bold').fontSize(12).text(report.reportTitle,left,doc.y+6,{width});
       doc.font('Helvetica').fontSize(8).text('Reporting period: '+report.periodLabel+' | Generated: '+new Date(report.generatedAt).toLocaleString('en-PH',{timeZone:'Asia/Manila'}),left,doc.y+4,{width});
-      doc.text('Program: '+(report.filters.programs.find(row=>row.id===report.appliedFilters.programId)?.name||'All department programs')+' | Academic year: '+(report.appliedFilters.academicYear||'All recorded years'),left,doc.y+4,{width});
+      doc.text('Program: '+(report.filters.programs.find(row=>row.id===report.appliedFilters.programId)?.name||'All department programs')+' | Research year: '+(report.appliedFilters.year||'All research years'),left,doc.y+4,{width});
       y=doc.y+10;
     }
     function page(){doc.addPage();header();}
@@ -91,7 +91,7 @@ async function xlsx(report){
     {field:'Department',value:report.department.name},{field:'Institution',value:'Eastern Visayas State University'},
     {field:'Campus',value:'Ormoc Campus'},{field:'Report',value:report.reportTitle},{field:'Reporting period',value:report.periodLabel},
     {field:'Generated at',value:new Date(report.generatedAt)},{field:'Program',value:report.filters.programs.find(row=>row.id===report.appliedFilters.programId)?.name||'All department programs'},
-    {field:'Academic year',value:report.appliedFilters.academicYear||'All recorded years'},{field:'Start date',value:report.appliedFilters.from?new Date(report.appliedFilters.from+'T00:00:00Z'):null},
+    {field:'Research year',value:report.appliedFilters.year||'All research years'},{field:'Start date',value:report.appliedFilters.from?new Date(report.appliedFilters.from+'T00:00:00Z'):null},
     {field:'End date',value:report.appliedFilters.to?new Date(report.appliedFilters.to+'T00:00:00Z'):null},
     {field:'Scope',value:'Original submission cohort; usage also filters access dates. Research evidence, not an accreditation compliance certification.'},
   ]);style(scope);scope.getCell('B7').numFmt='yyyy-mm-dd hh:mm';scope.getCell('B10').numFmt='yyyy-mm-dd';scope.getCell('B11').numFmt='yyyy-mm-dd';

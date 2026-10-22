@@ -190,7 +190,7 @@ export default function HeadManuscriptDetail({ resource: supplied, repository = 
     <HeadPage title={manuscript?.title ?? "Manuscript Details"} headerContent={manuscript ? <RepositoryMetadata
       authors={manuscript.members.map(member => [member.first_name, member.last_name].filter(Boolean).join(" "))}
       year={Number((manuscript.approved_at || manuscript.archived_at || manuscript.submitted_at)?.slice(0, 4)) || null}
-      program={manuscript.program_name} adviser={manuscript.adviser_name} institutional accessNote="Department only" /> : undefined}>
+      program={manuscript.program_name} adviser={manuscript.adviser_name} institutional /> : undefined}>
       {notifications}
       <HeadContentState resource={resource} unavailable="This manuscript is unavailable.">
         {manuscript && <div className="manuscript-detail">

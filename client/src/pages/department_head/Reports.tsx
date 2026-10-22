@@ -11,7 +11,7 @@ import type { ReportingPeriod, ResearchReportData, ResearchReportQuery, Research
 import './reports.css';
 
 const reportTypes: { value: ResearchReportType; label: string; description: string }[] = [
-  { value: 'output', label: 'Research Output Report', description: 'Every manuscript in scope, with breakdowns by program, year, academic year and research domain.' },
+  { value: 'output', label: 'Research Output Report', description: 'Every manuscript in scope, with breakdowns by program and research year.' },
   { value: 'accreditation', label: 'Accreditation Summary Report', description: 'The research output data under the EVSU institutional header, ready to submit as accreditation evidence.' },
   { value: 'workload', label: 'Adviser Workload Report', description: 'Assigned, pending and completed reviews, revision requests and average turnaround for each adviser.' },
   { value: 'review', label: 'Manuscript Review Report', description: "Each manuscript's review stage, revision requests, latest decision and final approval date." },
@@ -20,15 +20,15 @@ const reportTypes: { value: ResearchReportType; label: string; description: stri
 const missingDates = (query: ResearchReportQuery) => query.period === 'custom' && (!query.from || !query.to);
 const fileSlug = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 function queryKey(query: ResearchReportQuery) {
-  return JSON.stringify({ type: query.type, period: query.period || 'all', programId: query.programId || '', academicYear: query.academicYear || '', from: query.from || '', to: query.to || '' });
+  return JSON.stringify({ type: query.type, period: query.period || 'all', programId: query.programId || '', year: query.year || '', from: query.from || '', to: query.to || '' });
 }
 export default function Reports({ resource: supplied }: { resource?: HeadResource<ResearchReportData> }) {
   const { token } = useAuth();
   const [params, setParams] = useSearchParams();
   const type = reportTypes.some(row => row.value === params.get('type')) ? params.get('type') as ResearchReportType : 'accreditation';
   const period = (['all', 'current_year', 'previous_year', 'custom'].includes(params.get('period') || '') ? params.get('period') : params.has('from') || params.has('to') ? 'custom' : 'all') as ReportingPeriod;
-  const programId = params.get('programId') || '', academicYear = params.get('academicYear') || '', from = params.get('from') || '', to = params.get('to') || '';
-  const query: ResearchReportQuery = useMemo(() => ({ type, period, programId, academicYear, from, to }), [type, period, programId, academicYear, from, to]);
+  const programId = params.get('programId') || '', year = params.get('year') || '', from = params.get('from') || '', to = params.get('to') || '';
+  const query: ResearchReportQuery = useMemo(() => ({ type, period, programId, year, from, to }), [type, period, programId, year, from, to]);
   const key = queryKey(query);
   const loadOptions = useCallback(async (signal: AbortSignal) => (await getHeadManuscripts(token, { pageSize: 1 }, signal)).filters, [token]);
   const suppliedOptions = useMemo(() => supplied ? { ...supplied, data: supplied.data?.filters } : undefined, [supplied]);
@@ -114,13 +114,13 @@ export default function Reports({ resource: supplied }: { resource?: HeadResourc
         <div className="submit-field"><label htmlFor="report-type">Report Type</label><select id="report-type" aria-describedby="report-type-description" value={type} onChange={event => update('type', event.target.value)}>{reportTypes.map(row => <option value={row.value} key={row.value}>{row.label}</option>)}</select></div>
         <div className="submit-field"><label htmlFor="report-period">Reporting Period</label><select id="report-period" value={period} onChange={event => update('period', event.target.value)}><option value="all">All time</option><option value="current_year">This calendar year</option><option value="previous_year">Previous calendar year</option><option value="custom">Custom date range</option></select></div>
         <div className="submit-field"><label htmlFor="report-program">Program</label><select id="report-program" value={query.programId} onChange={event => update('programId', event.target.value)}><option value="">All programs</option>{options.data?.programs.map(program => <option value={program.id} key={program.id}>{program.name}</option>)}</select></div>
-        <div className="head-report-generator-actions"><Button type="submit" variant="primary" disabled={busy || Boolean(exporting)}>{busy ? 'Generating…' : 'Generate Report'}</Button><Button type="button" variant="quiet" onClick={() => setParams({}, { replace: true })}>Clear Filters</Button></div>
+        <div className="head-report-generator-actions"><Button type="submit" variant="primary" disabled={busy || Boolean(exporting)}>{busy ? 'Generating…' : 'Generate Report'}</Button><Button type="button" variant="quiet" className="head-clear-filters-gold" onClick={() => setParams({}, { replace: true })}>Clear Filters</Button></div>
       </div>
       <p id="report-type-description" className="head-report-type-description">{reportTypes.find(row => row.value === type)?.description}</p>
-      <details className="head-report-advanced" open={period === 'custom' ? true : undefined}><summary>Advanced Filters{query.academicYear && ' · Academic year active'}</summary><div className="head-report-advanced-grid">
+      <details className="head-report-advanced" open={period === 'custom' ? true : undefined}><summary>Advanced Filters{query.year && ' · Research year active'}</summary><div className="head-report-advanced-grid">
         <div className="submit-field"><label htmlFor="report-from">Custom start date</label><input id="report-from" type="date" value={query.from} onChange={event => update('from', event.target.value)} /></div>
         <div className="submit-field"><label htmlFor="report-to">Custom end date</label><input id="report-to" type="date" value={query.to} onChange={event => update('to', event.target.value)} /></div>
-        <div className="submit-field"><label htmlFor="report-academic-year">Academic year</label><select id="report-academic-year" value={query.academicYear} disabled={!options.data?.academicYears.length} onChange={event => update('academicYear', event.target.value)}><option value="">All recorded years</option>{options.data?.academicYears.map(year => <option key={year}>{year}</option>)}</select></div>
+        <div className="submit-field"><label htmlFor="report-research-year">Research year</label><select id="report-research-year" value={query.year} disabled={!options.data?.years.length} onChange={event => update('year', event.target.value)}><option value="">All research years</option>{options.data?.years.map(year => <option key={year}>{year}</option>)}</select></div>
       </div></details>
     </form></Card>
     {options.isLoading && <p className="head-note" role="status">Loading report filters…</p>}

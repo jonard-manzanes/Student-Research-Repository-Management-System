@@ -43,7 +43,7 @@ export default function Research_Repository({ repositoryPath = "/student/reposit
     setParams(next, { replace: true });
   }
   return (
-    <StudentPage title="Research Repository" description="Explore approved and archived research across departments. Access is limited to signed-in students and advisers."
+    <StudentPage title="Research Repository" description="Explore approved and archived research across departments. Public visitors can view metadata and abstracts; PDFs require institutional sign-in."
       action={<form className="student-repository-header-search" role="search" onSubmit={event => event.preventDefault()}>
           <div className="student-search-row">
             <div className="submit-field">

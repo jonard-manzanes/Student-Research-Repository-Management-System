@@ -132,7 +132,9 @@ test('private repository cards navigate to authenticated research details and sh
   const markup=render(pages.Repository,{resource:{data:{...listing,items:[records[1]]}}});
   assert(markup.includes('Stored education manuscript'));
   assert(markup.includes('href="/head/repository/102"'));
-  assert(markup.includes('Department only'));
+  assert(markup.includes('Institutional'));
+  assert(markup.includes('Showing research from your department.'));
+  assert(!markup.includes('Department only'));
   assert(markup.includes('2026'));
   assert(markup.includes('Approved'));
   assert(markup.includes('View Research'));
@@ -170,7 +172,8 @@ test('head detail preserves history and actual version PDF actions; repository m
   const research=render(pages.Manuscript_Detail,{resource:{data:detail},repository:true});
   assert(!research.includes('>Approve<'));
   assert(!research.includes('Request Revisions'));
-  assert(research.includes('Department only'));
+  assert(research.includes('Institutional'));
+  assert(!research.includes('Department only'));
   assert(research.includes('Authors:'));
   assert(research.includes('Abstract and keywords'));
   assert(research.includes('Research Document'));

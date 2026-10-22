@@ -1,7 +1,6 @@
 import { useCallback } from "react";
 import { HeadPage } from "../../components/workspace/HeadUI";
 import { HeadManuscriptCollection } from "../../components/workspace/HeadManuscriptCollection";
-import { Card } from "../../components/ui";
 import { useAuth } from "../../hooks/useAuth";
 import { useHeadResource } from "../../hooks/useHeadResource";
 import { useHeadQuery } from "../../hooks/useHeadQuery";
@@ -14,6 +13,6 @@ export default function Manuscripts({ resource: supplied }: { resource?: HeadRes
   const load = useCallback((signal: AbortSignal) => getHeadManuscripts(token, requestQuery, signal), [token, requestQuery]);
   const resource = useHeadResource(load, supplied);
   return <HeadPage title="Department manuscripts" description="Review manuscript progress and department decisions.">
-    <Card className="student-section"><HeadManuscriptCollection resource={resource} query={query} update={update} clear={clear} /></Card>
+    <HeadManuscriptCollection resource={resource} query={query} update={update} clear={clear} separateSections />
   </HeadPage>;
 }

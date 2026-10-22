@@ -15,15 +15,15 @@ function details(report,records){
  if(type==='workload')return table('Adviser workload',[col('name','Adviser name',2),col('totalManuscripts','Assigned manuscripts',1,'number'),col('pendingReviews','Pending reviews',1,'number'),col('completedReviews','Completed reviews',1,'number'),col('revisionRequests','Revision requests',1,'number'),col('averageReviewHours','Average turnaround (hours)',1.5,'number')],records);
  if(type==='review')return table('Manuscript reviews',[...manuscripts.slice(0,5),col('reviewStage','Review stage',1.4),manuscripts[5],col('revisionRequests','Revision requests',0.8,'number'),col('latestDecision','Latest decision',1),col('finalApprovalDate','Final approval date',1,'date')],records);
  if(type==='usage')return table('Repository access',[manuscripts[0],manuscripts[1],manuscripts[3],col('views','Views',0.7,'number'),col('downloads','Downloads',0.8,'number')],records);
- return table('Supporting manuscripts',[...manuscripts,col('academic_year','Academic year',1),col('research_domain','Research domain',1.2)],records);
+ return table('Supporting manuscripts',[...manuscripts,col('research_year','Research year',1),col('research_domain','Research domain',1.2)],records);
 }
 function grouped(title,rows){return table(title,[col('label','Category',4),col('count','Manuscripts',1,'number')],rows);}
 function secondary(report){
  const types=['output','accreditation','all'];
  if(types.includes(report.reportType)) {
-   const academic=new Map();for(const row of report.manuscripts)academic.set(row.academic_year||'Not recorded',(academic.get(row.academic_year||'Not recorded')||0)+1);
+   const years=new Map();for(const row of report.manuscripts)years.set(row.research_year||'Not recorded',(years.get(row.research_year||'Not recorded')||0)+1);
    return [grouped('Research output by program',report.byProgram),grouped('Research output by submission year',report.byYear),
-    grouped('Research output by academic year',[...academic].sort(([a],[b])=>a.localeCompare(b)).map(([label,count])=>({label,count}))),grouped('Research domain distribution',report.byDomain),
+    grouped('Research output by research year',[...years].sort(([a],[b])=>String(a).localeCompare(String(b))).map(([label,count])=>({label,count}))),grouped('Research domain distribution',report.byDomain),
     ...(report.reportType==='all'?[grouped('Manuscript status summary',report.byStatus.map(row=>({...row,label:labels[row.label]||row.label}))),grouped('Approved and archived research',report.approvedByProgram)]:[])];
  }
  if(report.reportType==='usage')return [table('Most accessed manuscripts',[col('label','Manuscript title',4),col('count','Views and downloads',1,'number')],

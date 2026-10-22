@@ -34,6 +34,7 @@ export default function HeadAdvisers({ resource: supplied }: { resource?: HeadRe
   const resource = useHeadResource(load, supplied);
   const data = !resource.isLoading && !resource.error ? resource.data : undefined;
   const [removing, setRemoving] = useState<HeadAdviserWorkload | null>(null);
+  const [selected, setSelected] = useState<HeadAdviserWorkload | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const advisers = data?.adviserWorkload ?? [];
@@ -52,7 +53,16 @@ export default function HeadAdvisers({ resource: supplied }: { resource?: HeadRe
     action={data && <HeadAdviserAccountRequests department={data.department} onChanged={resource.onRetry} />}>
       <HeadContentState resource={resource} unavailable="Adviser workload is unavailable.">
         {!advisers.length ? <div className="state-panel head-dashboard-empty"><p>No active advisers are assigned to this department.</p></div> :
-          <ul className="head-adviser-cards">{advisers.map(adviser => <li className="head-adviser-card" key={adviser.id}>
+          <ul className="head-adviser-cards">{advisers.map(adviser => <li className="head-adviser-card head-clickable-row" key={adviser.id} tabIndex={0} aria-label={`View adviser details: ${adviser.name}`}
+            onClick={event => {
+              if ((event.target as HTMLElement).closest('a, button, input, select, textarea')) return;
+              setSelected(adviser);
+            }}
+            onKeyDown={event => {
+              if (event.target !== event.currentTarget || !['Enter', ' '].includes(event.key)) return;
+              event.preventDefault();
+              setSelected(adviser);
+            }}>
             <AdviserAvatar adviser={adviser} />
             <div className="head-adviser-card-body">
               <span className="head-adviser-card-name">
@@ -66,6 +76,17 @@ export default function HeadAdvisers({ resource: supplied }: { resource?: HeadRe
             <Button disabled={busy} type="button" variant="danger" size="sm" onClick={() => setRemoving(adviser)}>Remove</Button>
           </li>)}</ul>}
       </HeadContentState>
+    {selected && <Modal title="Adviser details" open onClose={() => setSelected(null)} className="head-adviser-requests-modal"
+      footer={<Button onClick={() => setSelected(null)}>Close</Button>}>
+      <h3>{selected.name}</h3>
+      <dl className="head-detail-grid">
+        <div><dt>Department</dt><dd>{data?.department.name}</dd></div>
+        <div><dt>Status</dt><dd>{selected.online === undefined ? 'Status unavailable' : selected.online ? 'Online' : 'Offline'}</dd></div>
+        <div><dt>Assigned manuscripts</dt><dd>{selected.totalManuscripts}</dd></div>
+        <div><dt>Pending reviews</dt><dd>{selected.pendingReviews}</dd></div>
+        <div><dt>Revision requests</dt><dd>{selected.revisionRequests}</dd></div>
+      </dl>
+    </Modal>}
     <Modal title="Remove adviser" open={Boolean(removing)} onClose={() => setRemoving(null)} className="head-adviser-requests-modal"
       footer={<><Button disabled={busy} type="button" variant="quiet" onClick={() => setRemoving(null)}>Cancel</Button>
         <Button disabled={busy} type="button" variant="danger" onClick={remove}>Remove adviser</Button></>}>

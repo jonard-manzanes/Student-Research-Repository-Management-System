@@ -25,7 +25,7 @@ export function HeadReportFilters({ filters, query, update, clear, leading, clas
         <option value="all">All statuses</option>{filters?.statuses.map(status => <option key={status} value={status}>{manuscriptStatusLabels[status]}</option>)}
       </select></div>}
     {!advancedDates && dates}
-    <Button variant="quiet" onClick={clear}>Clear filters</Button>
+    <Button variant="quiet" className="head-clear-filters-gold" onClick={clear}>Clear filters</Button>
     {advancedDates && <details className="analytics-advanced-filters"><summary>Advanced Filters{(query.from || query.to) && <span className="analytics-filter-active"> · Date range active</span>}</summary><div className="head-controls">{dates}</div></details>}
   </div>;
 }

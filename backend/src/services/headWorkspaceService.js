@@ -59,7 +59,7 @@ function detail(headId,id,repository=false){return snapshot(headId,async(head,co
   const revisionContext = !repository ? await require('./revisionDeadlineService').active(head.id, 'department_head', id, connection) : null;
   return {...result,activeRevision:revisionContext?.revision ?? null,academic_year:record.academic_year,research_type:record.research_type,department_head_id:record.department_head_id,
     similarityReports:reports,permissions:{canEditDraft:false,canReview:!repository && await review.canReview(head,record,connection)},
-    repositoryAccess:repository?"Department only":null,publicationStatus:null};
+    repositoryAccess:repository?"Institutional":null,publicationStatus:null};
 });}
 function pdf(headId,id,versionId,repository=false){return snapshot(headId,(head,connection)=>model.pdf(head,id,versionId,connection,repository));}
 function analytics(headId,options){return snapshot(headId,async(head,connection)=>({

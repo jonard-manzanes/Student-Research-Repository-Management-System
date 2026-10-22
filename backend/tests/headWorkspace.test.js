@@ -160,7 +160,7 @@ test("repository requires completed review evidence, is private and searches mem
   assert.equal((await request("/api/head/repository?year=2025")).body.data.pagination.total,0);
   assert.equal((await request("/api/head/repository?status=archived")).body.data.pagination.total,1);
   assert.equal((await request("/api/head/repository/102")).response.status,404);
-  assert.equal((await request("/api/head/repository/105")).body.data.repositoryAccess,"Department only");
+  assert.equal((await request("/api/head/repository/105")).body.data.repositoryAccess,"Institutional");
   assert.equal((await request("/api/head/repository/105")).body.data.publicationStatus,null);
   const file=await fetch(base+"/api/head/repository/105/file",{headers:{Authorization:"Bearer "+token()}});
   assert.equal(file.status,200);assert.equal(await file.text(),"%PDF-test");

@@ -44,6 +44,14 @@ User Management rows open Edit user; Activity Logs rows open Log details. QR Man
 
 Activity Logs separates Search and filters from the Audit events container, which holds the result count, events table and pagination.
 
+Department manuscripts also separates its search controls from its Manuscripts container (results, table and pagination). The search container uses only the small field labels, without a section heading. The shared final review queue keeps its existing layout.
+
+Department manuscript rows open manuscript details on click or Enter/Space, including the final review queue. Adviser cards open a details dialog showing saved department and workload figures. Existing review/view links and Remove buttons keep their own actions.
+
+The Reports preview hides the Research domain column and domain distribution section. PDF and Excel exports still use the backend report definition.
+
+Reports uses Research year instead of Academic year in Advanced Filters, the report scope, supporting manuscript table and year breakdown. Options and filtering use the existing `year` API parameter: approval year, falling back to archive then submission year. PDF/Excel reports use the same research year definition.
+
 The admin repository Status badge and filter display approved, archived, repository-verified or repository-eligible records as Archived. This is a display label; workflow decisions and publication eligibility remain unchanged. Submitted / added shows the import date (falling back to creation) for historical imports, creation date for archived-display student records, and submission date (falling back to creation) for other records. Date sorting follows the displayed date.
 
 Admin Add user and Edit user password fields include an eye button to show or hide the password being entered. Passwords start hidden; editing allows a new password and keeps the current password when left blank.
@@ -162,3 +170,5 @@ Web and mobile each configure `AUTO_LOGOUT_ENABLED` in `src/config/auth.ts` (cur
 ## Administrator mobile layouts
 
 Admin tables share `AdminTable`: cells wrap compound values together, and screens up to 767px show labelled record cards with wrapping actions. Filters use two columns on small tablets and one column up to 420px. Admin buttons provide 44px touch targets on mobile. Admin dialogs keep headers and footer actions visible while their contents scroll within the viewport; forms use one column. These rules live in `components/admin/admin-pages.css` and retain the existing desktop tables, EVSU theme, routes, and API behavior.
+
+Repository access labels use Institutional for signed-in PDF access. The Department Head repository still lists only that head's department, while eligible metadata and abstracts are publicly discoverable. Student and adviser repository descriptions distinguish public metadata from institutional PDFs.

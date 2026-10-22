@@ -1,10 +1,14 @@
 /* Department-specific content; page, card, heading, summary and form styles
    come from the shared Student components and EVSU tokens. */
 .head-page { min-width: 0; width: 100%; }
+.head-page .head-clickable-row { cursor: pointer; }
+.head-page .head-clickable-row:hover { background: var(--surface-muted); }
+.head-page .head-clickable-row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .head-page .head-research-grid { row-gap: 8px; }
 .head-page .state-panel { min-height: 0; align-items: flex-start; padding: 12px 0; text-align: left; }
 .head-summary-unavailable { font-size: 15px; font-weight: 500; color: var(--muted); }
 .head-controls { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-end; }
+.head-page .button.head-clear-filters-gold { border: 1px solid var(--accent); }
 .head-field { flex: 1 1 160px; }
 .head-field select { min-height: 40px; }
 .head-search-field { flex: 3 1 280px; }

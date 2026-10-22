@@ -15,7 +15,7 @@ export type HeadManuscriptDetail = Omit<StudentManuscriptDetail, "versions" | "p
   versions: (StudentManuscriptDetail["versions"][number] & { uploaded_by_name: string | null })[];
   similarityReports: { id: number; manuscript_version_id: number; similarity_percentage: number | string | null; status: string; generated_at: string | null; created_at: string | null }[];
   permissions: StudentManuscript["permissions"] & { canReview: boolean };
-  repositoryAccess: "Department only" | null; publicationStatus: null;
+  repositoryAccess: "Institutional" | null; publicationStatus: null;
 };
 export type HeadSummaryData = { totalManuscripts: number; activeManuscripts: number; pendingFinalReviews: number; approvedManuscripts: number; archivedManuscripts: number; revisionRequests: number };
 export type HeadAdviserWorkload = { id: number; name: string; totalManuscripts: number; pendingReviews: number; revisionRequests: number; has_photo?: boolean; online?: boolean };

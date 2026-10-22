@@ -6,6 +6,7 @@ async function details(head,options,connection) {
   const scope=workspace.where(head.department_id,options);
   const [rows]=await connection.execute(`SELECT m.id,m.title,m.student_id,m.status,DATE_FORMAT(m.submitted_at,'%Y-%m-%d') AS submitted_at,
    NULLIF(TRIM(m.academic_year),'') AS academic_year,NULLIF(TRIM(m.research_domain),'') AS research_domain,
+   YEAR(COALESCE(m.approved_at,m.archived_at,m.submitted_at)) AS research_year,
    CONCAT(student.first_name,' ',student.last_name) AS leadAuthor,CONCAT(adviser.first_name,' ',adviser.last_name) AS adviser,
    CASE WHEN program.department_id=? THEN program.name END AS program,
    (SELECT COUNT(*) FROM revision_requests rr WHERE rr.manuscript_id=m.id) AS revisionRequests,
