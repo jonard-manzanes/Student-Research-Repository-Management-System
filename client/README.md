@@ -38,7 +38,15 @@ Cards display title, authors, research year, department, program, abstract and k
 
 Admin repository management labels its year column, filter, sort and details as Research year. Student records use the calendar year of final approval; historical imports use the entered research year. Records without that date or year show Not recorded.
 
+Repository rows open manuscript details when clicked or focused and activated with Enter or Space. The View button remains available. The repository table omits the QR verification column.
+
+User Management rows open Edit user; Activity Logs rows open Log details. QR Management rows open verification details when a valid QR exists, or manuscript details otherwise. All support row clicks and Enter/Space, while existing action buttons keep their own behavior.
+
+Activity Logs separates Search and filters from the Audit events container, which holds the result count, events table and pagination.
+
 The admin repository Status badge and filter display approved, archived, repository-verified or repository-eligible records as Archived. This is a display label; workflow decisions and publication eligibility remain unchanged. Submitted / added shows the import date (falling back to creation) for historical imports, creation date for archived-display student records, and submission date (falling back to creation) for other records. Date sorting follows the displayed date.
+
+Admin Add user and Edit user password fields include an eye button to show or hide the password being entered. Passwords start hidden; editing allows a new password and keeps the current password when left blank.
 
 ### Student manuscript overview presentation
 

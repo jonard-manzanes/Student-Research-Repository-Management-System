@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { Button, Modal } from "../ui";
 import type { AdminDepartment, AdminProgram, AdminUser } from "../../types/admin";
 import type { UserRole } from "../../types/User";
@@ -16,6 +17,7 @@ export function UserFormModal({ user, users, departments, programs, onSave, onCl
 }) {
   const [form, setForm] = useState<AdminUserInput>(() => user ? { ...user } : emptyUser);
   const [saving, setSaving] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const update = <K extends keyof AdminUserInput>(key: K, value: AdminUserInput[K]) => setForm(current => {
     const next = { ...current, [key]: value };
@@ -47,7 +49,12 @@ export function UserFormModal({ user, users, departments, programs, onSave, onCl
       <div className="submit-field submit-field-full"><label htmlFor="user-email">Email</label>
         <input id="user-email" type="email" placeholder="name@evsu.edu.ph" value={form.email} onChange={event => update("email", event.target.value)} /></div>
       <div className="submit-field submit-field-full"><label htmlFor="user-password">{user ? "New password (leave blank to keep current)" : "Initial password"}</label>
-        <input id="user-password" type="password" autoComplete="new-password" value={form.password ?? ""} onChange={event => update("password", event.target.value)} /></div>
+        <div className="admin-password-field">
+          <input id="user-password" type={showPassword ? "text" : "password"} autoComplete="new-password" value={form.password ?? ""} onChange={event => update("password", event.target.value)} />
+          <button type="button" className="admin-password-toggle" disabled={saving} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} aria-controls="user-password" onClick={() => setShowPassword(current => !current)}>
+            {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+          </button>
+        </div></div>
       <div className="submit-field"><label htmlFor="user-role">Role</label>
         <select id="user-role" value={form.role} onChange={event => update("role", event.target.value as UserRole)}>
           {roles.map(role => <option key={role} value={role}>{adminRoleLabels[role]}</option>)}

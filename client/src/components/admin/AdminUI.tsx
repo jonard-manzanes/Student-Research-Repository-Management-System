@@ -24,15 +24,27 @@ export function AdminBadge({ status, label = status }: { status: string; label?:
 export type AdminColumn<T> = { key: string; header: string; render: (row: T) => ReactNode; className?: string };
 
 /** Desktop table that collapses into labelled cards on small screens (head-manuscript-table styles). */
-export function AdminTable<T extends { id: string }>({ caption, columns, rows, empty }: {
+export function AdminTable<T extends { id: string }>({ caption, columns, rows, empty, onRowClick }: {
   caption: string; columns: AdminColumn<T>[]; rows: T[]; empty: string;
+  onRowClick?: (row: T) => void;
 }) {
   if (!rows.length) return <div className="state-panel head-empty-state"><p>{empty}</p></div>;
   return <div className="head-table-scroll">
     <table className="head-manuscript-table admin-table">
       <caption className="sr-only">{caption}</caption>
       <thead><tr>{columns.map(column => <th key={column.key} scope="col">{column.header}</th>)}</tr></thead>
-      <tbody>{rows.map(row => <tr key={row.id}>
+      <tbody>{rows.map(row => <tr key={row.id}
+        className={onRowClick ? 'admin-clickable-row' : undefined}
+        tabIndex={onRowClick ? 0 : undefined}
+        onClick={onRowClick ? event => {
+          if ((event.target as HTMLElement).closest('button, a, input, select, textarea')) return;
+          onRowClick(row);
+        } : undefined}
+        onKeyDown={onRowClick ? event => {
+          if (event.target !== event.currentTarget || !['Enter', ' '].includes(event.key)) return;
+          event.preventDefault();
+          onRowClick(row);
+        } : undefined}>
         {columns.map(column => <td key={column.key} data-label={column.header} className={column.className}>
           <div className="admin-cell-content">{column.render(row)}</div>
         </td>)}

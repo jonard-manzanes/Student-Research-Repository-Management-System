@@ -26,7 +26,7 @@ export function AdminVerificationDetails({ record, qrSvg, id }: { record: Public
   </div>;
 }
 
-function AdminVerificationDialog({ token, id, identifier, onClose }: {
+export function AdminVerificationDialog({ token, id, identifier, onClose }: {
   token: string | null; id: number; identifier: string; onClose: () => void;
 }) {
   const load = useCallback(async (signal: AbortSignal) => {

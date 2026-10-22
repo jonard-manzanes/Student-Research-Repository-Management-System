@@ -5,11 +5,16 @@
 
 .admin-table { min-width: 0; }
 .admin-table td { vertical-align: middle; }
+.admin-table .admin-clickable-row { cursor: pointer; }
+.admin-table .admin-clickable-row:hover { background: var(--surface-muted); }
+.admin-table .admin-clickable-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .admin-table .admin-cell-title { width: 32%; min-width: 220px; max-width: 380px; font-weight: 600; font-size: 13px; }
 .admin-table .admin-cell-muted { color: var(--muted); }
 .admin-table .admin-cell-nowrap { white-space: nowrap; }
 .admin-table .admin-cell-actions { white-space: nowrap; text-align: right; }
 .admin-table .admin-cell-actions .button + .button { margin-left: 6px; }
+.admin-table .button.admin-user-edit { border: 1px solid #eab308; }
+.admin-table .admin-user-actions .button { width: 100px; }
 .admin-subtext { display: block; color: var(--muted); font-size: 11px; font-weight: 400; overflow-wrap: anywhere; }
 .admin-mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; }
 
@@ -38,6 +43,11 @@
 .admin-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
 .admin-form-grid .submit-field-full { grid-column: 1 / -1; }
 .admin-form-error { margin: 0; color: var(--error); font-size: 12px; }
+.admin-password-field { position: relative; }
+.admin-password-field input { width: 100%; padding-right: 48px; }
+.admin-password-toggle { position: absolute; top: 0; right: 0; bottom: 0; width: 44px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+.admin-password-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: -3px; }
+.admin-password-toggle:disabled { cursor: default; opacity: 0.5; }
 .admin-detail-grid { margin-top: 4px; }
 .admin-detail-section { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
 .admin-detail-section h3 { margin: 0 0 8px; font-size: 14px; }

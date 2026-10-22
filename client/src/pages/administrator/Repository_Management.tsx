@@ -53,7 +53,6 @@ export default function Repository_Management() {
     { key:'status',header:'Status',render:item=><AdminBadge status={repositoryStatusLabel(repositoryDisplayStatus(asRecord(item)))} /> },
     { key:'submitted',header:'Submitted / added',render:item=>formatAdminDate(repositoryAddedDate(asRecord(item))) },
     { key:'record',header:'Repository record',render:item=><AdminBadge status={repositoryPublication(asRecord(item))} /> },
-    { key:'qr',header:'QR verification',render:item=><AdminBadge status={repositoryQr(asRecord(item))} /> },
     { key:'actions',header:'Actions',className:'head-table-action admin-cell-actions',render:item=><Button size="sm" variant="quiet" onClick={()=>setSelected(Number(item.id))} aria-label={'View details: '+item.title}>View</Button> },
   ];
   if (!data || resource.error) return <AdminPage title="Repository management" description="Manuscript records, approval progress, and repository publication status.">
@@ -78,7 +77,7 @@ export default function Repository_Management() {
         {filtered && <Button variant="quiet" onClick={()=>{setFilters(emptyFilters);setPage(1);}}>Clear filters</Button>}
       </form>
       <AdminResultCount count={manuscripts.length} noun="manuscript" />
-      <AdminTable caption="Repository manuscript records" columns={columns} rows={pageItems.map(item=>({...item,id:String(item.id)}))} empty={filtered ? 'No manuscripts match your search or filters.' : 'No manuscript records yet.'} />
+      <AdminTable caption="Repository manuscript records" columns={columns} rows={pageItems.map(item=>({...item,id:String(item.id)}))} onRowClick={item=>setSelected(Number(item.id))} empty={filtered ? 'No manuscripts match your search or filters.' : 'No manuscript records yet.'} />
       <HeadPaginationControls pagination={pagination} onPage={setPage} />
     </StudentSection>
     {selected !== null && <RepositoryRecordModal id={selected} onClose={()=>setSelected(null)} onEdit={record=>{setSelected(null);setEditing(record);}} />}

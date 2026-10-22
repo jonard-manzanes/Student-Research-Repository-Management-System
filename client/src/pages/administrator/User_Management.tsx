@@ -43,8 +43,8 @@ export default function User_Management() {
     { key: "program", header: "Program", className: "admin-user-secondary", render: user => user.programId ? names.programCode(user.programId) : <span className="admin-cell-muted">Not applicable</span> },
     { key: "status", header: "Status", render: user => <><AdminBadge status={user.status} />{user.accountStatus && user.accountStatus !== "approved" && <span className="admin-subtext" title={user.rejectionReason || undefined}>{user.accountStatus === "pending" ? "Awaiting head approval" : "Rejected"}</span>}</> },
     { key: "created", header: "Date created", className: "admin-cell-nowrap admin-user-secondary", render: user => formatAdminDate(user.createdAt) },
-    { key: "actions", header: "Actions", className: "head-table-action admin-cell-actions", render: user => <>
-      <Button size="sm" variant="quiet" onClick={() => setEditing(user)} aria-label={`Edit ${user.firstName} ${user.lastName}`}>Edit</Button>
+    { key: "actions", header: "Actions", className: "head-table-action admin-cell-actions admin-user-actions", render: user => <>
+      <Button size="sm" variant="quiet" className="admin-user-edit" onClick={() => setEditing(user)} aria-label={`Edit ${user.firstName} ${user.lastName}`}>Edit</Button>
       <Button size="sm" variant={user.status === "Active" ? "danger" : "secondary"} onClick={() => setStatusTarget(user)}>{user.status === "Active" ? "Deactivate" : "Activate"}</Button>
     </> },
   ];
@@ -82,7 +82,7 @@ export default function User_Management() {
         {filtered && <Button variant="quiet" onClick={() => { setFilters(emptyFilters); setPage(1); }}>Clear filters</Button>}
       </form>
       <AdminResultCount count={users.length} noun="account" />
-      <AdminTable caption="User accounts" columns={columns} rows={pageItems} empty={filtered ? "No accounts match your search or filters." : "No accounts yet."} />
+      <AdminTable caption="User accounts" columns={columns} rows={pageItems} onRowClick={setEditing} empty={filtered ? "No accounts match your search or filters." : "No accounts yet."} />
       <HeadPaginationControls pagination={pagination} onPage={setPage} />
     </StudentSection>
 

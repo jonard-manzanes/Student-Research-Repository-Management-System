@@ -51,7 +51,7 @@ export default function Activity_Logs() {
     {resource.isLoading ? <LoadingState label="Loading activity logs"/> : <><ErrorState title="Could not load activity logs" description={resource.error || 'Logs unavailable.'}/><Button onClick={resource.refresh}>Try again</Button></>}
   </AdminPage>;
   return <AdminPage title="Activity logs" description="Read-only audit trail of account, manuscript, and system events.">
-    <StudentSection title="Audit events" className="admin-logs-section">
+    <StudentSection title="Search and filters">
       <form className="head-controls" role="search" onSubmit={event => event.preventDefault()}>
         <AdminSearch id="logs-search" label="Search logs" placeholder="User, record, or details" value={filters.search} onChange={value => setFilter("search", value)} />
         <div className="submit-field head-field"><label htmlFor="logs-from">From</label>
@@ -62,9 +62,11 @@ export default function Activity_Logs() {
         <AdminSelect id="logs-action" label="Action" allLabel="All actions" value={filters.action} onChange={value => setFilter("action", value)} options={actions} />
         {filtered && <Button variant="quiet" onClick={() => { setFilters(emptyFilters); setPage(1); }}>Clear filters</Button>}
       </form>
+    </StudentSection>
+    <StudentSection title="Audit events" className="admin-logs-section">
       <p className="head-note">Newest events first. Roles reflect current account records.</p>
       <AdminResultCount count={rows.length} noun="event" />
-      <AdminTable caption="Activity log entries" columns={columns} rows={pageItems} empty={filtered ? "No log entries match your search or filters." : "No activity recorded yet."} />
+      <AdminTable caption="Activity log entries" columns={columns} rows={pageItems} onRowClick={setSelected} empty={filtered ? "No log entries match your search or filters." : "No activity recorded yet."} />
       <HeadPaginationControls pagination={pagination} onPage={setPage} />
     </StudentSection>
 
