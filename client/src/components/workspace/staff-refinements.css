@@ -1,0 +1,104 @@
+/* Staff web content: shared EVSU refinements for Adviser, Head and Administrator. */
+.staff-interface :is(.role-page, .student-page) { gap: 16px; }
+.staff-interface :is(.role-page-header, .student-page-header, .review-page-header) { align-items: flex-start; gap: 12px 20px; }
+.staff-interface :is(.role-page-header, .student-page-header, .review-page-header) h1 { margin: 0; font-size: clamp(22px, 2.5vw, 26px); line-height: 1.4; }
+.staff-interface :is(.role-page-header, .student-page-header, .review-page-header) p { max-width: 65ch; font-size: 13px; line-height: 1.6; }
+.staff-interface :is(.role-card, .student-section) { min-width: 0; padding: 16px; }
+.staff-interface .student-section-heading { align-items: center; gap: 8px 16px; margin-bottom: 12px; }
+.staff-interface :is(.student-section-heading, .review-section-heading) h2 { font-size: 15px; line-height: 1.5; }
+.staff-interface .workspace-content :is(button, input, select, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.staff-interface .workspace-content .state-panel { padding: 24px 16px; }
+.staff-interface .workspace-content .state-panel p { max-width: 55ch; line-height: 1.6; }
+.staff-interface .workspace-content .status-badge { max-width: 100%; line-height: 1.5; white-space: normal; overflow-wrap: anywhere; }
+
+/* Summary values and work queues use the same rhythm as Student dashboard cards. */
+.staff-interface :is(.head-summary-card, .adviser-dashboard-stats > .role-card) { padding: 14px 16px; }
+.staff-interface :is(.student-summary-value, .adviser-dashboard-stat-value) { font-size: 24px; line-height: 1.3; font-variant-numeric: tabular-nums; margin-top: 6px; }
+.staff-interface .head-summary-unavailable { font-size: 15px; }
+.staff-interface .staff-summary-attention { border-color: var(--warning-border); background: var(--warning-soft); }
+.staff-interface .staff-summary-attention :is(.student-summary-value, .adviser-dashboard-stat-value) { color: var(--warning); }
+.staff-interface .adviser-dashboard-review { padding: 14px 16px; gap: 10px; }
+.staff-interface .adviser-dashboard-review-heading { align-items: start; gap: 8px 16px; }
+.staff-interface .adviser-dashboard-review-heading h3 { line-height: 1.5; }
+.staff-interface .adviser-dashboard-review-metadata { gap: 4px 8px; font-size: 12px; line-height: 1.6; }
+.staff-interface .adviser-dashboard-queue-header { margin-bottom: 8px; }
+.staff-interface .adviser-dashboard-section-title { font-size: 15px; line-height: 1.5; }
+.staff-interface .head-attention-row { gap: 8px 16px; padding-block: 12px; }
+.staff-interface :is(.head-activity-row, .adviser-dashboard-activity a) { line-height: 1.6; }
+.staff-interface .head-attention-section .head-dashboard-section { border-color: var(--warning-border); }
+.staff-interface :is(.head-title-clamp, .adviser-dashboard-review-heading h3) { overflow-wrap: anywhere; }
+
+/* Filters and table rows: keep metadata readable and actions predictable. */
+.staff-interface .head-controls { gap: 12px; margin-bottom: 12px; }
+.staff-interface :is(.head-controls, .admin-form-grid) .submit-field { gap: 6px; }
+.staff-interface :is(.head-controls, .admin-form-grid) :is(input, select) { min-height: 40px; border-radius: 4px; }
+.staff-interface :is(.head-manuscript-table, .data-table) { font-size: 13px; }
+.staff-interface :is(.head-manuscript-table, .data-table) th { font-size: 12px; color: var(--muted); font-weight: 600; background: var(--surface-subtle); }
+.staff-interface :is(.head-manuscript-table, .data-table) :is(th, td) { padding: 12px; line-height: 1.5; vertical-align: middle; }
+.staff-interface :is(.admin-subtext, .review-table-subtitle) { margin-top: 4px; font-size: 12px; line-height: 1.5; }
+.staff-interface .admin-cell-actions .admin-cell-content { align-items: center; gap: 8px; }
+.staff-interface .admin-table .admin-user-actions .button { width: auto; min-width: 76px; }
+.staff-interface :is(.head-pagination, .role-card-actions, .admin-detail-actions) { flex-wrap: wrap; gap: 8px; }
+
+/* Review forms and document controls: preserve decisions and permission checks. */
+.staff-interface .review-section { padding: 16px; }
+.staff-interface .review-actions-card { border-color: var(--primary-border); }
+.staff-interface .review-actions { gap: 8px; }
+.staff-interface .review-inline-form { gap: 12px; margin-top: 16px; padding-top: 16px; }
+.staff-interface :is(.review-action-field, .review-inline-form) label { color: var(--text-secondary); font-size: 13px; font-weight: 600; }
+.staff-interface :is(.review-inline-form, .admin-form-grid) :is(input, textarea, select)[aria-invalid="true"] { border-color: var(--error); background: var(--error-soft); }
+.staff-interface :is(.submit-field-error, .head-report-error, .review-inline-error) { line-height: 1.6; overflow-wrap: anywhere; }
+.staff-interface .review-section-heading { gap: 8px 16px; }
+.staff-interface .review-inline-form-footer { gap: 8px; }
+.staff-interface :is(.review-version-list, .head-detail-versions) > li { padding-block: 12px; }
+.staff-interface :is(.head-detail-grid, .head-manuscript-facts) { row-gap: 16px; }
+
+/* Shared staff profiles and repositories. */
+.staff-interface .student-profile-details { gap: 0 24px; }
+.staff-interface .student-profile-details > div { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.staff-interface .student-profile-details dt { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.staff-interface .student-profile-details dd { margin-top: 4px; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.staff-interface .student-research-card { padding: 16px; gap: 8px; }
+.staff-interface .student-research-card .student-record-heading h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.5; }
+.staff-interface .student-research-filters { gap: 12px; }
+
+/* Adviser and Head notifications retain the existing read/unread actions. */
+.staff-interface .student-notification-center .notification-center-header { gap: 8px 12px; padding-bottom: 12px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.staff-interface .student-notification-center .student-notification-list > li > .student-notification-item { padding: 12px; border-left: 3px solid transparent; }
+.staff-interface .student-notification-center .student-notification-list > li > .notification-unread { border-left-color: var(--primary); background: var(--primary-soft); }
+.staff-interface .student-notification-center .notification-description { line-height: 1.6; }
+.staff-interface .student-notification-center .notification-metadata .button { min-height: 32px; padding: 4px 6px; font-size: 12px; }
+.staff-interface .student-notification-center :is(.notification-filters .student-filter-button, .notification-center-header .button) { min-height: 36px; padding: 6px 10px; font-size: 12px; }
+
+@media (max-width: 767px) {
+  .staff-interface .student-page-header > .student-page-actions { width: 100%; }
+  .staff-interface .student-page-header > .student-page-actions > .button { flex: 1 1 160px; }
+  .staff-interface .role-page-header-with-action { flex-wrap: wrap; }
+  .staff-interface .assignment-management-actions { width: 100%; }
+  .staff-interface .assignment-management-actions > .button { flex: 1 1 140px; min-height: 44px; }
+  .staff-interface :is(.head-controls, .admin-toolbar, .review-actions, .review-inline-form-footer) .button { min-height: 44px; }
+  .staff-interface .head-controls :is(input, select) { min-height: 44px; font-size: 16px; }
+  .staff-interface :is(.head-manuscript-table, .data-table) td { padding: 6px 0; }
+  .staff-interface .adviser-review-page .data-table { display: block; min-width: 0; width: 100%; }
+  .staff-interface .adviser-review-page .data-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .staff-interface .adviser-review-page .data-table tbody { display: block; }
+  .staff-interface .adviser-review-page .data-table tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .staff-interface .adviser-review-page .data-table td { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 8px; min-width: 0; max-width: none; border: 0; overflow-wrap: anywhere; }
+  .staff-interface .adviser-review-page .data-table td::before { content: attr(data-label); color: var(--muted); font-size: 12px; font-weight: 400; }
+  .staff-interface .adviser-review-page .data-table td:first-child { display: block; padding-bottom: 8px; }
+  .staff-interface .adviser-review-page .data-table td:first-child::before { display: none; }
+  .staff-interface .adviser-review-page .data-table td .button { min-height: 44px; }
+}
+@media (max-width: 600px) {
+  .staff-interface .review-actions > .button, .staff-interface .review-inline-form-footer > .button { flex: 1 1 140px; }
+  .staff-interface .student-profile-summary-row { flex-wrap: wrap; }
+  .staff-interface .student-profile-summary-row > .profile-account-actions { width: 100%; margin-left: 0; justify-items: stretch; }
+  .staff-interface .student-profile-summary-row .profile-account-buttons .button { flex: 1; }
+  .staff-interface .student-notification-center .student-notification-item { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .staff-interface .student-notification-center .notification-metadata { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; max-width: none; }
+  .staff-interface .student-notification-center :is(.notification-metadata .button, .notification-filters .student-filter-button, .notification-center-header .button) { min-height: 44px; }
+  .staff-interface .notification-filters { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .staff-interface .workspace-content :is(.adviser-dashboard-review, .student-research-card) { transition: none; }
+}

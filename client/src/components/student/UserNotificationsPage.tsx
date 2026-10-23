@@ -36,7 +36,6 @@ export function UserNotificationsPage({ role }: { role: 'student' | 'adviser' })
       <div className="notification-center-header">
         {!isLoading && !error && data && <p className="notification-result-count" role="status">{data.pagination.total} {data.pagination.total === 1 ? 'notification' : 'notifications'}</p>}
         <NotificationFilters value={filter} disabled={busy} onChange={value => update('state', value)} />
-        {!isLoading && !error && data && data.unreadCount > 0 && <Button disabled={busy} onClick={() => void mark()}>Mark all as read</Button>}
       </div>
       {actionError && <p role="alert">{actionError}</p>}
       {isLoading ? <LoadingState label="Loading your notifications" /> : error ? <><ErrorState title="Could not load notifications" description={error} /><Button onClick={refresh}>Try again</Button></> : !data?.items.length ?

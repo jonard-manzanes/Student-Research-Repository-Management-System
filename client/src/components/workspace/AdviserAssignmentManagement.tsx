@@ -37,7 +37,7 @@ export function AdviserAssignmentManagement() {
     finally { guard.current = false; setBusy(false); }
   }
   return <>
-    <div className="assignment-actions">
+    <div className="assignment-actions assignment-management-actions">
       <Button type="button" variant="secondary" aria-haspopup="dialog" onClick={() => setOpen(true)}>Join Code</Button>
       <Button type="button" variant="secondary" aria-haspopup="dialog" onClick={() => setRequestsOpen(true)}>
         Pending Requests{pendingCount > 0 && ` (${pendingCount})`}

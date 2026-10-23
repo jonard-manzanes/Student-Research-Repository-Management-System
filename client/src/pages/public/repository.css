@@ -109,7 +109,7 @@
 .public-field :is(input, select) { width: 100%; min-width: 0; min-height: 40px; border: 1px solid var(--border-control); border-radius: 4px; padding: 0 10px; color: var(--text); background: var(--surface); font: inherit; font-size: 14px; }
 .public-shell :is(input, select):focus { border-color: var(--focus); box-shadow: 0 0 0 2px var(--focus-halo); outline: none; }
 .public-field-help { margin: 0; color: var(--text-muted); font-size: 13px; }
-.public-toolbar { display: grid; grid-template-columns: minmax(0, 2.2fr) repeat(3, minmax(0, 1fr)); gap: 12px; border: 1px solid var(--border); border-radius: 4px; padding: 14px 16px; background: var(--surface); }
+.public-toolbar { display: grid; grid-template-columns: minmax(0, 2.2fr) repeat(3, minmax(0, 1fr)); gap: 12px; }
 .public-results-bar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: -8px; scroll-margin-top: 80px; }
 .public-results-bar p { margin: 0; color: var(--text-muted); font-size: 13.5px; }
 .public-shell .public-results-heading { font-size: 18px; }
@@ -117,7 +117,7 @@
 .public-empty :is(h2, h3) { margin: 0 0 4px; font-size: 16px; }
 .public-empty p { margin: 0; color: var(--text-muted); font-size: 14px; }
 
-.public-advanced-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; border: 1px solid var(--border); border-radius: 4px; padding: 18px 20px; background: var(--surface); }
+.public-advanced-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; }
 .public-year-range { margin: 0; border: 0; padding: 0; }
 .public-year-range legend { margin-bottom: 4px; padding: 0; }
 .public-year-range > div { display: flex; align-items: center; gap: 8px; }
@@ -227,7 +227,7 @@
   .public-stats dd { font-size: 20px; }
   .public-collections { grid-template-columns: minmax(0, 1fr); }
   .public-collections li + li { border-top: 1px solid var(--border); border-left: 0; }
-  .public-toolbar, .public-advanced-form { grid-template-columns: minmax(0, 1fr); padding: 14px; }
+  .public-toolbar, .public-advanced-form { grid-template-columns: minmax(0, 1fr); }
   .public-form-actions { justify-content: stretch; }
   .public-form-actions .public-button { flex: 1; }
   .public-result-list { padding: 0 14px; }

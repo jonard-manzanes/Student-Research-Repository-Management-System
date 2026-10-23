@@ -22,8 +22,8 @@ export function HeadContentState<T>({ resource, unavailable, children }: {
   return <>{children}</>;
 }
 
-export function HeadSummary({ items }: { items: { label: string; value?: number | string; helper?: string }[] }) {
-  return <div className="student-summary-grid head-summary-grid">{items.map(item => <Card key={item.label} className="head-summary-card">
+export function HeadSummary({ items }: { items: { label: string; value?: number | string; helper?: string; attention?: boolean }[] }) {
+  return <div className="student-summary-grid head-summary-grid">{items.map(item => <Card key={item.label} className={"head-summary-card" + (item.attention ? " staff-summary-attention" : "")}>
     <p className="student-summary-label">{item.label}</p>
     <strong className={"student-summary-value head-summary-value" + (item.value === undefined ? " head-summary-unavailable" : "")}>{item.value ?? "Unavailable"}</strong>
     {item.helper && <p className="student-summary-helper">{item.helper}</p>}

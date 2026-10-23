@@ -14,7 +14,7 @@ export function StudentResearchCard({ record, actionLabel, detailsTo, accessLabe
       <Card className="student-research-card">
         <div className="student-record-heading">
           <div>
-            <h2>{record.title}</h2>
+            <h2 title={record.title}>{record.title}</h2>
             {!compact && summary.length > 0 && <p>{summary.join(" · ")}</p>}
           </div>
           {!compact && <StudentStatus status={accessLabel ?? studentResearchAccess(record)} />}

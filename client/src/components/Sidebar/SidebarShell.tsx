@@ -1,5 +1,5 @@
 import { NotificationMessage } from "../../components/Notifications";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { Button, Modal } from "../ui";
@@ -15,6 +15,7 @@ export default function SidebarShell({
   showSignOut?: boolean;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
   const [signOutError, setSignOutError] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const { signOut } = useAuth();
@@ -30,18 +31,24 @@ export default function SidebarShell({
   }
 
   return (
-    <div className={`sidebar-shell${menuOpen ? " menu-open" : ""}`}>
+    <div className={`sidebar-shell${menuOpen ? " menu-open" : ""}`} onKeyDown={event => {
+      if (event.key === "Escape" && menuOpen) {
+        setMenuOpen(false);
+        menuToggleRef.current?.focus();
+      }
+    }}>
       <div className="sidebar-topline">
         <div className="sidebar-brand">
           <img className="sidebar-repository-logo" src={repositoryLogo} alt="EVSU Research Repository logo" width={36} height={36} />
-          <span>Research Repository</span>
+          <span className="sidebar-brand-copy"><span className="sidebar-university">EVSU</span><span>Research Repository</span></span>
         </div>
         <button
           className="sidebar-menu-toggle"
+          ref={menuToggleRef}
           type="button"
           aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
           aria-expanded={menuOpen}
-          aria-controls="workspace-navigation"
+          aria-controls="workspace-navigation-panel"
           onClick={() => setMenuOpen((isOpen) => !isOpen)}
         >
           <span />
@@ -49,6 +56,7 @@ export default function SidebarShell({
           <span />
         </button>
       </div>
+      <div className="sidebar-body" id="workspace-navigation-panel">
       <nav
         className="sidebar-nav"
         id="workspace-navigation"
@@ -56,13 +64,16 @@ export default function SidebarShell({
         onClick={() => setMenuOpen(false)}
       >
         {children}
+      </nav>
+      <div className="sidebar-footer">
         {showSignOut && signOutError && <NotificationMessage kind="error" message={signOutError} onDismiss={() => setSignOutError("")} />}
         {showSignOut && (
           <button className="sidebar-signout" type="button" aria-haspopup="dialog" onClick={() => setConfirmOpen(true)}>
             Sign out
           </button>
         )}
-      </nav>
+      </div>
+      </div>
       {/* Portal: the sticky mobile sidebar creates a stacking context that would trap the overlay. */}
       {confirmOpen && createPortal(
         <Modal title="Sign out?" open onClose={() => setConfirmOpen(false)}

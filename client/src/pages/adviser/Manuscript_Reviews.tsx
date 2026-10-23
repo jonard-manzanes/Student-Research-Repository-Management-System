@@ -108,6 +108,7 @@ export default function Manuscript_Reviews() {
           />
         ) : (
           <DataTable
+            mobileLabels
             columns={columns}
             rows={manuscripts}
             caption="Manuscripts assigned to you that are waiting for adviser review"

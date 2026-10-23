@@ -47,7 +47,7 @@
   padding: 32px max(80px, 6vw) 28px clamp(28px, 4vw, 64px);
   color: #FFFFFF;
   z-index: 2;
-  background: rgba(128, 0, 0, 0.88);
+  background: linear-gradient(180deg, rgb(112 0 0 / 96%), rgb(66 0 0 / 92%));
   border: 0;
 }
 .login-page.login-campus::before {

@@ -14,6 +14,7 @@ import {
 import type { DuplicateSubmissionFeedback, SubmissionOptions } from "../../types/manuscript";
 import { useAdviserAssignment } from '../../hooks/useAdviserAssignment';
 import { StudentAdviserPanel } from '../../components/student/StudentAdviser';
+import { StudentPage } from "../../components/student/StudentUI";
 import "./submit-manuscript.css";
 import { KeywordSuggestions } from '../../components/student/KeywordSuggestions';
 import { DuplicateManuscriptModal } from '../../components/student/DuplicateManuscriptModal';
@@ -378,6 +379,7 @@ export default function Submit_Manuscript() {
 
   return (
     <div className="submit-page">
+      <StudentPage title="Submit Manuscript" description="Upload your PDF, review your research details, and submit for adviser review.">
       {notice && <NotificationMessage kind={notice.kind} message={notice.message} onDismiss={() => { setNotice(null); setSubmitted(false); }} />}
 
       {(optionsError || !token) && <ErrorState title="Submission unavailable" description={optionsError || "Your session is no longer active. Please sign in again."} />}
@@ -386,9 +388,9 @@ export default function Submit_Manuscript() {
         <fieldset className="submit-form" aria-label="Manuscript submission" aria-busy={isLoadingOptions || isSaving || isSubmitting} disabled={isLoadingOptions || Boolean(optionsError) || !token}>
         {isLoadingOptions && <p className="submit-loading" role="status">Loading your draft and academic information…</p>}
         <Card className="submit-form-panel">
+        <p className="submit-required-note">Fields marked <span className="required-mark">*</span> are required for submission.</p>
         <section className="submit-form-section" aria-labelledby="submit-pdf-heading">
-          <div className="submit-section-heading">
-            <span className="submit-section-number" aria-hidden="true">01</span>
+          <div className="student-section-heading submit-section-heading">
             <div><h2 id="submit-pdf-heading">Upload manuscript <span className="required-mark">*</span></h2>
             <p id="manuscript-pdf-hint">PDF only · Maximum 50 MB. We’ll try to fill in the title and abstract for you.</p></div>
           </div>
@@ -398,7 +400,7 @@ export default function Submit_Manuscript() {
             <div className="selected-file">
               <span className="selected-file-icon" aria-hidden="true">PDF</span>
               <div className="selected-file-details">
-                <strong>{file.name}</strong>
+                <strong title={file.name}>{file.name}</strong>
                 <span>{formatFileSize(file.size)} · PDF document</span>
               </div>
               <Button
@@ -482,8 +484,7 @@ export default function Submit_Manuscript() {
         </section>
 
         <section className="submit-form-section" aria-labelledby="submit-information-heading">
-          <div className="submit-section-heading">
-            <span className="submit-section-number" aria-hidden="true">02</span>
+          <div className="student-section-heading submit-section-heading">
             <div><h2 id="submit-information-heading">Research details</h2>
             <p>Review extracted text for accuracy. You can edit these fields before saving.</p></div>
           </div>
@@ -522,8 +523,7 @@ export default function Submit_Manuscript() {
           </div>
         </section>
         <section className="submit-form-section" aria-labelledby="submit-authors-heading">
-          <div className="submit-section-heading">
-            <span className="submit-section-number" aria-hidden="true">03</span>
+          <div className="student-section-heading submit-section-heading">
             <div><h2 id="submit-authors-heading">Authors &amp; academic information</h2>
             <p>Add co-authors and check your assigned adviser and program.</p></div>
           </div>
@@ -630,8 +630,7 @@ export default function Submit_Manuscript() {
         </section>
 
         <section className="submit-form-section" aria-labelledby="submit-research-heading">
-          <div className="submit-section-heading">
-            <span className="submit-section-number" aria-hidden="true">04</span>
+          <div className="student-section-heading submit-section-heading">
             <div><h2 id="submit-research-heading">Discovery &amp; classification</h2>
             <p>Add at least one keyword to help readers find your research.</p></div>
           </div>
@@ -687,11 +686,11 @@ export default function Submit_Manuscript() {
             </div>
 
             <div className="submit-field">
-              <label htmlFor="academic-year">Academic year</label>
+              <label htmlFor="research-year">Research year</label>
               <input
-                id="academic-year"
-                type="text"
-                value="2026-2027"
+                id="research-year"
+                type="number"
+                value={new Date().getFullYear()}
                 readOnly
               />
             </div>
@@ -724,6 +723,7 @@ export default function Submit_Manuscript() {
         </fieldset>
       </form>
 
+      </StudentPage>
       <Modal title="Join Research Adviser" open={joinOpen} onClose={() => setJoinOpen(false)}
         footer={<Button type="button" variant="quiet" onClick={() => setJoinOpen(false)}>Close</Button>}>
         <StudentAdviserPanel compact />

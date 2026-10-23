@@ -9,9 +9,9 @@ export function Breadcrumbs({ items }: { items: BreadcrumbItem[] }) {
         {items.map((item, index) => (
           <li key={`${item.label}-${index}`}>
             {item.to && index < items.length - 1 ? (
-              <Link to={item.to}>{item.label}</Link>
+              <Link to={item.to} title={item.label}>{item.label}</Link>
             ) : (
-              <span aria-current="page">{item.label}</span>
+              <span aria-current="page" title={item.label}>{item.label}</span>
             )}
           </li>
         ))}

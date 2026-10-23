@@ -45,7 +45,6 @@ export default function HeadNotifications({ resource: supplied }: { resource?: H
       <div className="notification-center-header">
         {!resource.isLoading && !resource.error && resource.data && <p className="notification-result-count" role="status">{resource.data.pagination.total} {resource.data.pagination.total === 1 ? "notification" : "notifications"}</p>}
         <NotificationFilters value={filter} disabled={busy} onChange={value => update("state", value)} />
-        {resource.data && resource.data.unreadCount > 0 && <Button disabled={busy || resource.isLoading || resource.data.unreadCount === 0} onClick={() => void mark()}>Mark all as read</Button>}
       </div>
       {actionError && <NotificationMessage kind="error" message={actionError} onDismiss={() => setActionError("")} />}
       <HeadContentState resource={resource} unavailable="Department notifications are unavailable.">

@@ -72,7 +72,7 @@ test('all existing head routes and the private research details route retain nav
     const markup=render(AppRoutes,{},path);
     if (heading) assert(new RegExp('<h1[^>]*>' + heading + '</h1>').test(markup),path);
     else assert(!markup.includes('Department head dashboard'),path);
-    assert(markup.includes('Department Head workspace'),path);
+    assert(markup.includes('class="workspace-role">Department Head</span>'),path);
     for(const destination of ['/head/manuscripts','/head/advisers','/head/repository','/head/analytics','/head/reports','/head/notifications','/head/profile'])assert(markup.includes('href="' + destination + '"'),path);
     assert(!markup.includes('Institutional impact and community health systems'));
     assert(!markup.includes('Jane Student'));

@@ -87,6 +87,12 @@ export default function Manuscript_Detail() {
           {deadlineExpired && <p className="manuscript-revision-error" role="status">{REVISION_DEADLINE_PASSED}</p>}
           {submissionMessage && submissionMessage.id === data?.id && <NotificationMessage kind="success" message={submissionMessage.text} onDismiss={() => setSubmissionMessage(null)} />}
           {showLoading ? <Card><LoadingState label="Loading manuscript details" /></Card> : error ? <Card><ErrorState title="Could not load manuscript details" description={error} /><Button onClick={refresh}>Try again</Button></Card> : data ? <>
+              {needsRevision && <div className="manuscript-revision-notice">
+                <div><p>Review the requested changes before uploading your revised manuscript.</p>
+                  {deadline ? <p className={"manuscript-detail-note manuscript-deadline-" + deadline.tone}><time dateTime={deadline.date}>{deadline.label}</time> · {deadline.remaining}</p> : needsRevision && <p className="manuscript-detail-note">No deadline recorded.</p>}
+                </div>
+                {canResubmit && <Button onClick={() => navigate({ pathname: location.pathname, search: location.search, hash: "#resubmit-manuscript" })}>Resubmit Manuscript</Button>}
+              </div>}
             <div className="manuscript-tabs" role="tablist" aria-label="Manuscript details">
               {manuscriptDetailTabs.map((tab, index) => <button key={tab.key} type="button" role="tab"
                 id={"manuscript-tab-" + tab.key} aria-controls={tab.panelId} aria-selected={activeTab === tab.key}
@@ -95,12 +101,7 @@ export default function Manuscript_Detail() {
             </div>
             <section id="manuscript-overview" role="tabpanel" aria-labelledby="manuscript-tab-overview" tabIndex={0}
               hidden={activeTab !== "overview"} className="manuscript-tab-panel manuscript-overview-compact">
-              {needsRevision && <div className="manuscript-revision-notice">
-                <div><p>Review the requested changes before uploading your revised manuscript.</p>
-                  {deadline ? <p className={"manuscript-detail-note manuscript-deadline-" + deadline.tone}><time dateTime={deadline.date}>{deadline.label}</time> · {deadline.remaining}</p> : needsRevision && <p className="manuscript-detail-note">No deadline recorded.</p>}
-                </div>
-                {canResubmit && <Button onClick={() => navigate({ pathname: location.pathname, search: location.search, hash: "#resubmit-manuscript" })}>Resubmit Manuscript</Button>}
-              </div>}
+
               <StudentSection title="Review progress" className="manuscript-progress-section">
                 {data.status === "draft" && <p className="manuscript-detail-note">This draft has not been submitted for review.</p>}
                 {data.status === "rejected" && <p className="manuscript-detail-note">Review closed: this manuscript was rejected.</p>}

@@ -33,7 +33,7 @@ export default function AdminDashboard() {
       { label: "Total users", value: stats.totalUsers, helper: `${stats.activeUsers} active accounts` },
       { label: "Total manuscripts", value: stats.totalManuscripts, helper: `${stats.inWorkflow} in the approval workflow` },
       { label: "Approved manuscripts", value: stats.approved, helper: `${approvedShare}% of all manuscripts, including archived` },
-      { label: "Pending administrative issues", value: stats.pendingIssues, helper: "Approved student manuscripts missing a current QR code" },
+      { label: "Pending administrative issues", value: stats.pendingIssues, helper: "Approved student manuscripts missing a current QR code", attention: stats.pendingIssues > 0 },
     ]} />
 
     <div className="admin-grid-3">
@@ -67,6 +67,7 @@ export default function AdminDashboard() {
       </StudentSection>
       <StudentSection title="System alerts" action={<AdminBadge status={stats.pendingIssues ? "Warning" : "Success"} label={`${stats.pendingIssues} open`} />}>
         <p className="head-note">{stats.pendingIssues ? `${stats.pendingIssues} approved student manuscript(s) are missing a QR code for their current version.` : "No missing QR codes were found for approved student manuscripts."}</p>
+        {stats.pendingIssues > 0 && <Link className="student-text-link" to="/admin/qr-verification">Review QR verification records</Link>}
       </StudentSection>
     </div>
   </AdminPage>;

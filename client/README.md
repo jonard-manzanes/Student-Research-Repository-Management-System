@@ -176,3 +176,19 @@ Repository access labels use Institutional for signed-in PDF access. The Departm
 The web Department Head Advisers page uses a responsive table with photo/initials, name, online status, pending reviews, revision requests and Remove. Clicking a row or adviser name opens the same details dialog.
 
 On small screens, the web login uses a compact 48px brand header, 26px logo and smaller sign-in heading. An accessible back arrow on the opposite side of the brand header returns directly to the public homepage.
+
+Public Browse Research and Advanced Search fields sit directly on the page without an enclosing card border, background, or padding. Their responsive field grids and search behavior are preserved.
+
+Student Submit Manuscript displays Research year as the current single calendar year instead of a fixed academic-year range. This display remains read-only.
+
+Student Submit Manuscript reuses the shared StudentPage header, EVSU controls and compact divided form panel. Page-scoped styles align upload, author and academic fields, keyword controls and responsive actions with the Student interface; submission APIs and validation remain unchanged.
+
+All signed-in web roles share DashboardLayout and RoleSidebar. Role navigation configuration supplies optional Workspace, Insights and Account group labels without changing destinations. The shared shell uses a subtle campus backdrop, cream active navigation, an independently scrolling menu with a separate sign-out footer, and a route-aware header with a profile link. Desktop navigation stays visible; tablet navigation retains its menu toggle and supports Escape to close. Shared refinements live in layouts/dashboard-layout.css and do not affect the Expo application.
+
+The shared sidebar uses spacing variables for its outer gutter, navigation text inset, section-label inset and item gap. Navigation links and Sign out share the same sizing, border and padding rules, including active states, while branding and group labels use their own alignment rail.
+
+The shared web header is 68px across roles and uses the same horizontal gutter as page content. Existing Breadcrumbs provides compact route context, clickable parents and descriptive detail labels; repeated shared breadcrumbs in page content are visually suppressed within the dashboard shell. Profile identity truncates within its available width with full values available on hover; narrow screens use the existing avatar profile link.
+
+Student content refinements are scoped through StudentLayout's student-interface class and components/student/student-refinements.css. Dashboard actions prioritize revisions and earlier recorded deadlines without changing API data; deadlines appear beside each action. Manuscript cards expose draft/revision guidance, and revision notices remain available across detail tabs. Student-only styles refine mobile filters, repository title truncation, profile information groups, submission feedback, and unread notifications without altering other roles or the mobile application.
+
+Adviser, Department Head and Administrator content share components/workspace/staff-refinements.css through staff-interface layout classes. The styles align dashboard summaries, tables, mobile filters, review forms, repository cards, profiles and unread notifications with Student presentation. Pending reviews and administrative issues use data-driven attention styling; Admin dashboard alerts link to the existing QR verification route. Adviser review tables opt into DataTable's mobileLabels prop for labelled mobile rows. Existing role navigation, APIs and permission checks are preserved.

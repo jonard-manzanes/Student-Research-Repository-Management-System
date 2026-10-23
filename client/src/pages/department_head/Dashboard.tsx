@@ -23,10 +23,10 @@ export default function HeadDashboard({ resource: supplied }: { resource?: HeadR
   const load = useCallback((signal: AbortSignal) => getHeadDashboard(token, signal), [token]);
   const resource = useHeadResource(load, supplied);
   const data = !resource.isLoading && !resource.error ? resource.data : undefined;
-  return <HeadPage>
+  return <HeadPage title="Dashboard" description="Track department research and the manuscripts that need your attention.">
     <HeadSummary items={[
       { label: "Active Manuscripts", value: data?.summary.activeManuscripts },
-      { label: "Pending Final Reviews", value: data?.summary.pendingFinalReviews },
+      { label: "Pending Final Reviews", value: data?.summary.pendingFinalReviews, attention: Boolean(data?.summary.pendingFinalReviews) },
       { label: "Approved Manuscripts", value: data?.summary.approvedManuscripts },
     ]} />
     <DashboardBlock title="Requires Attention" className="head-attention-section" action={<Link className="student-text-link" to="/head/manuscripts">All manuscripts</Link>}>

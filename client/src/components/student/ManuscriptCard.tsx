@@ -62,6 +62,10 @@ export function ManuscriptCard({ manuscript }: { manuscript: StudentManuscript }
         <div><dt>Submitted</dt><dd>{formatManuscriptDate(manuscript.submitted_at)}</dd></div>
         <div><dt>Adviser</dt><dd>{manuscript.adviser_name || "Not assigned"}</dd></div>
       </dl>
+      {(needsRevision || manuscript.permissions.canEditDraft) && <p className="manuscript-next-step">
+        {manuscript.permissions.canEditDraft ? 'Continue your saved draft' : 'Open feedback to review the requested changes'}
+        <span aria-hidden="true">&rarr;</span>
+      </p>}
     </Card>
   );
 }

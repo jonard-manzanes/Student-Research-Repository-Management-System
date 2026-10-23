@@ -1,0 +1,114 @@
+/* Student web content only: shared pages also used by other roles retain their styles. */
+.student-interface .student-page { gap: 16px; }
+.student-interface .student-page-header { align-items: flex-start; gap: 12px 20px; }
+.student-interface .student-page-header h1 { margin: 0; font-size: clamp(22px, 2.5vw, 26px); line-height: 1.4; }
+.student-interface .student-page-header p { max-width: 65ch; }
+.student-interface .student-section-heading { align-items: center; gap: 8px 16px; }
+.student-interface .student-section-heading h2 { font-size: 15px; line-height: 1.5; }
+.student-interface .student-section-heading p { line-height: 1.6; }
+.student-interface .student-page :is(button, input, select, textarea, .student-action-row):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.student-interface .student-page .state-panel { padding: 24px 16px; }
+.student-interface .student-page .state-panel p { max-width: 55ch; margin-inline: auto; line-height: 1.6; }
+
+/* Dashboard: deadlines belong to the manuscript they describe. */
+.student-interface .student-summary-grid > .surface-card { padding: 14px 16px; }
+.student-interface .student-summary-value { font-size: 24px; line-height: 1.3; font-variant-numeric: tabular-nums; margin-top: 6px; }
+.student-interface .student-summary-attention { border-color: var(--warning-border); background: var(--warning-soft); }
+.student-interface .student-summary-attention .student-summary-value { color: var(--warning); }
+.student-interface .student-dashboard-grid { align-items: start; }
+.student-interface .student-dashboard-grid .student-action-row { margin: 0; padding: 12px 8px; }
+.student-interface .student-dashboard-grid .student-action-row strong { display: block; line-height: 1.5; }
+.student-interface .student-action-context { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; color: var(--muted); font-size: 12px; }
+.student-interface .student-action-deadline { font-weight: 600; }
+.student-interface .deadline-warning { color: var(--warning); }
+.student-interface .deadline-danger { color: var(--danger); }
+.student-interface .student-action-next { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; color: var(--primary); font-size: 12px; font-weight: 600; }
+.student-interface .student-action-row > p { margin: 6px 0 0; color: var(--text-secondary); }
+.student-interface .student-list-row .student-update-date { color: var(--muted); font-size: 12px; }
+
+/* Manuscripts: predictable title, status, metadata and next-action positions. */
+.student-interface .student-page .manuscript-card { padding: 16px; }
+.student-interface .manuscript-card .student-record-heading { gap: 8px 16px; }
+.student-interface .manuscript-card .manuscript-metadata { margin-top: 12px; gap: 10px 16px; }
+.student-interface .manuscript-card .manuscript-card-status { gap: 6px; }
+.student-interface .manuscript-card .manuscript-deadline-warning { padding: 2px 6px; border-radius: 4px; background: var(--warning-soft); }
+.student-interface .manuscript-card .manuscript-deadline-danger { padding: 2px 6px; border-radius: 4px; background: var(--error-soft); }
+.student-interface .manuscript-next-step { display: flex; justify-content: space-between; gap: 12px; margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); color: var(--primary); font-size: 12px; font-weight: 600; line-height: 1.5; }
+.student-interface .manuscript-status-filters { gap: 6px; }
+.student-interface .manuscript-status-filters .student-filter-button { min-height: 36px; padding: 6px 10px; font-size: 12px; }
+
+/* Details: keep the revision action visible whichever details tab is selected. */
+.student-interface .manuscript-details-page .student-page { gap: 12px; }
+.student-interface .manuscript-revision-notice { padding: 12px 16px; border: 1px solid var(--warning-border); border-radius: 5px; background: var(--warning-soft); }
+.student-interface .manuscript-revision-notice p { margin: 0; line-height: 1.6; }
+.student-interface .manuscript-revision-notice .manuscript-detail-note { margin-top: 4px; }
+.student-interface .manuscript-progress .progress-active { border-color: var(--primary); }
+.student-interface .manuscript-progress li { padding: 10px; }
+.student-interface .manuscript-tabs { gap: 4px; overflow-x: auto; }
+.student-interface .manuscript-tabs button { min-height: 40px; white-space: nowrap; }
+.student-interface .manuscript-detail-grid { row-gap: 16px; }
+
+/* Submission: retain inline validation and make existing busy/saved feedback clearer. */
+.student-interface .submit-page .submit-field-error { padding: 4px 0 4px 8px; border-left: 2px solid var(--error); color: var(--error); }
+.student-interface .submit-page .submit-field [aria-invalid="true"] { border-color: var(--error); background: var(--error-soft); }
+.student-interface .submit-page .submit-loading { padding: 10px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-subtle); }
+.student-interface .submit-page .upload-progress { padding-top: 8px; border-top: 1px solid var(--line); }
+.student-interface .submit-page .upload-progress-label { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.student-interface .submit-page .submit-form-section > .submit-field-hint { padding: 6px 8px; border-radius: 4px; background: var(--surface-subtle); }
+
+/* Repository: consistent title height and readable metadata; full title remains accessible. */
+.student-interface .student-research-card .student-record-heading h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.5; }
+.student-interface .student-research-card .student-record-heading > div:first-child { flex: 1; }
+.student-interface .student-research-card { gap: 8px; padding: 16px; }
+.student-interface .student-research-card .student-research-program { color: var(--muted); }
+.student-interface .student-research-filters { gap: 12px; margin-top: 8px; }
+.student-interface .student-research-search-summary { margin-top: 8px; }
+
+/* Profile: separate the existing account and academic groups with clear label/value rhythm. */
+.student-interface .student-profile-overview .student-profile-details { gap: 0 24px; margin-bottom: 0; }
+.student-interface .student-profile-details > div { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.student-interface .student-profile-details dt { font-size: 12px; line-height: 1.5; color: var(--muted); }
+.student-interface .student-profile-details dd { margin-top: 4px; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.student-interface .student-profile-summary-row { gap: 12px 20px; }
+
+/* Notifications: unread state uses both a visible marker and a restrained surface. */
+.student-interface .student-notification-center .notification-center-header { padding-bottom: 12px; margin-bottom: 4px; border-bottom: 1px solid var(--line); gap: 8px 12px; }
+.student-interface .student-notification-center .student-notification-item { padding: 12px; border-left: 3px solid transparent; }
+.student-interface .student-notification-center .student-notification-list > li > .student-notification-item { padding-block: 12px; }
+.student-interface .student-notification-center .notification-unread { border-left-color: var(--primary); background: var(--primary-soft); }
+.student-interface .student-notification-center .student-notification-item h3 { line-height: 1.5; }
+.student-interface .student-notification-center .notification-description { line-height: 1.6; }
+.student-interface .student-notification-center .notification-metadata { gap: 6px; }
+.student-interface .student-notification-center .notification-metadata .button { min-height: 32px; padding: 4px 6px; font-size: 12px; }
+.student-interface .student-notification-center .notification-filters .student-filter-button,
+.student-interface .student-notification-center .notification-center-header .button { min-height: 36px; padding: 6px 10px; font-size: 12px; }
+
+@media (max-width: 767px) {
+  .student-interface .student-page-header > .student-page-actions { width: 100%; }
+  .student-interface .student-page-header > .student-page-actions > :is(.button, a.button) { flex: 1 1 160px; }
+  .student-interface .student-page .manuscript-search-controls :is(input, select, .manuscript-filter-toggle) { min-height: 44px; height: auto; }
+  .student-interface .manuscript-status-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .student-interface .manuscript-status-filters:not(.manuscript-filters-open) { display: none; }
+  .student-interface .manuscript-status-filters .student-filter-button { min-height: 44px; white-space: normal; }
+  .student-interface .student-repository-header-search { width: 100%; }
+  .student-interface .manuscript-tabs button { min-height: 44px; }
+}
+@media (max-width: 600px) {
+  .student-interface .student-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .student-interface .student-summary-grid > .surface-card { padding: 12px; }
+  .student-interface .student-summary-helper { line-height: 1.5; }
+  .student-interface .manuscript-revision-notice { align-items: stretch; flex-direction: column; }
+  .student-interface .manuscript-revision-notice .button { width: 100%; }
+  .student-interface .student-profile-summary-row { flex-wrap: wrap; }
+  .student-interface .student-profile-summary-row > .profile-account-actions { margin-left: 0; width: 100%; justify-items: stretch; }
+  .student-interface .student-profile-summary-row .profile-account-buttons .button { flex: 1; }
+  .student-interface .student-notification-center .student-notification-item { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .student-interface .student-notification-center .notification-metadata { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; max-width: none; }
+  .student-interface .student-notification-center .notification-metadata .button,
+  .student-interface .student-notification-center .notification-filters .student-filter-button,
+  .student-interface .student-notification-center .notification-center-header .button { min-height: 44px; }
+  .student-interface .notification-filters { margin-left: 0; }
+}
+@media (max-width: 360px) {
+  .student-interface .student-summary-grid { grid-template-columns: minmax(0, 1fr); }
+}

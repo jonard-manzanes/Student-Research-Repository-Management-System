@@ -1,139 +1,124 @@
 @import '../../components/student/keyword-suggestions.css';
-/* Submit Manuscript: one form panel with divided sections (overrides the shared submit styles in index.css). */
-.submit-page .submit-form { gap: 0; }
-.submit-page .submit-form-panel { padding: 0; }
-.submit-page .submit-form-section { padding: 16px 20px; }
+
+/* Local refinements reuse the Student page header, shared controls and EVSU tokens. */
+.submit-page .submit-form {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  gap: 12px;
+}
+.submit-page .submit-form-panel { min-width: 0; padding: 0; overflow: hidden; }
+.submit-page .submit-required-note { margin: 0; padding: 12px 16px 0; color: var(--muted); font-size: 12px; }
+.submit-page .submit-form-section { padding: 16px; }
 .submit-page .submit-form-section + .submit-form-section { border-top: 1px solid var(--line); }
-
-.submit-page .submit-section-heading { display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.submit-page .submit-section-heading { margin-bottom: 12px; }
 .submit-page .submit-section-heading > div { display: block; min-width: 0; }
-.submit-page .submit-section-heading h2 { margin: 0; color: var(--ink); font-size: 16px; font-weight: 650; line-height: 1.2; }
-.submit-page .submit-section-heading p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.25; margin-top: -2px; }
-.submit-page .submit-section-number { display: grid; place-items: center; flex: 0 0 30px; height: 30px; border-radius: 7px; background: var(--primary-soft); color: var(--primary); font-size: 12px; font-weight: 700; }
-.submit-page .submit-loading { margin: 0 0 12px; color: var(--text-secondary); font-size: 13px; }
-.submit-page .submit-form { border: 0; padding: 0; margin: 0; min-width: 0; }
-.submit-page .submit-form-panel { min-width: 0; overflow: hidden; border-radius: 10px; }
+.submit-page .submit-section-heading h2 { font-size: 16px; line-height: 1.5; }
+.submit-page .submit-section-heading p { margin: 4px 0 0; font-size: 12px; line-height: 1.6; }
+.submit-page .submit-loading { margin: 0; color: var(--muted); font-size: 13px; }
+.submit-page .submit-fields-grid { gap: 14px 16px; }
+.submit-page .submit-field { gap: 6px; }
+.submit-page :is(.submit-field input, .submit-field select, .author-row input, .author-row select, .keyword-entry input) { min-height: 40px; line-height: 1.5; }
+.submit-page .submit-field textarea { min-height: 128px; font-size: 13px; line-height: 1.6; }
+.submit-page .submit-field-hint { margin: 0; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.submit-page .submit-field-error { margin: 0; font-size: 12px; line-height: 1.6; }
+.submit-page .submit-field [readonly] { color: var(--text-secondary); background: var(--surface-subtle); }
+.submit-page #research-year { border-color: transparent; }
+.submit-page :is(button, input, select, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.submit-page :is(input, select, textarea):hover:not(:disabled):not([readonly]):not(:focus):not([aria-invalid="true"]) { border-color: var(--border-hover); }
+.submit-page :is(input, select, textarea):disabled { color: var(--disabled-text); background: var(--disabled-background); border-color: var(--disabled-border); }
 
-.submit-page .submit-fields-grid { gap: 14px 18px; }
-.submit-page .submit-field { gap: 7px; }
-.submit-page .submit-field input,
-.submit-page .submit-field select,
-.submit-page .author-row :is(input, select),
-.submit-page .keyword-entry input { min-height: 44px; border-radius: 6px; font-size: 14px; line-height: 1.5; }
-.submit-page .submit-field textarea { min-height: 132px; font-size: 14px; line-height: 1.6; }
-.submit-page .submit-field > label,
-.submit-page .submit-academic-label,
-.submit-page .submit-label-row label { font-size: 13px; }
-.submit-page .submit-field-hint { font-size: 12px; line-height: 1.5; }
-.submit-page .submit-field-error { margin: 0; font-size: 13px; line-height: 1.5; }
-.submit-page .submit-field [readonly] { background: var(--surface-subtle); color: var(--text-secondary); }
-.submit-page :is(button, input, select, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+/* Compact upload surface with a clear keyboard-accessible browse action. */
+.submit-page .pdf-dropzone {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  min-height: 80px;
+  align-items: center;
+  justify-content: normal;
+  gap: 2px 16px;
+  padding: 12px 16px;
+  text-align: left;
+}
+.submit-page .pdf-dropzone strong { grid-column: 1; align-self: end; line-height: 1.5; }
+.submit-page .pdf-dropzone p { grid-column: 1; align-self: start; line-height: 1.6; }
+.submit-page .pdf-dropzone .button { grid-column: 2; grid-row: 1 / span 2; }
+.submit-page .pdf-dropzone:hover { border-color: var(--primary); }
+.submit-page .pdf-dropzone:focus-within,
+.submit-page .pdf-dropzone-active { border-color: var(--primary); background: var(--primary-soft); }
+.submit-page .pdf-dropzone-error { border-color: var(--error); background: var(--error-soft); }
+.submit-page .selected-file { padding: 12px; }
+.submit-page .selected-file-details strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.submit-page .upload-progress-value { background: var(--primary); }
+.submit-page .submit-form-section > .submit-field-hint { margin-top: 8px; }
 
-/* PDF upload */
+/* Author controls stay aligned; academic metadata follows the detail-page grid. */
+.submit-page .author-list { gap: 8px; }
+.submit-page .author-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) 40px; align-items: center; gap: 8px; }
+.submit-page .author-role { color: var(--muted); font-size: 12px; font-weight: 500; }
+.submit-page .author-row:first-child { grid-template-columns: 64px minmax(0, 1fr); }
+.submit-page .author-row:first-child .remove-author-button { display: none; }
+.submit-page .remove-author-button { min-width: 40px; padding: 0; }
+.submit-page .add-author-button { width: auto; margin-left: 72px; }
+.submit-page .submit-academic-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 20px; padding-top: 14px; border-top: 1px solid var(--line); }
+.submit-page .submit-academic-row > .submit-field:nth-child(2) { grid-column: auto; }
+.submit-page .submit-academic-value { min-height: 0; line-height: 1.6; }
+.submit-page .submit-adviser-control { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.submit-page .submit-adviser-control input { flex: 1 1 160px; min-height: 0; border: 0; padding: 0; background: transparent; font-size: 13px; line-height: 1.6; box-shadow: none; }
+.submit-page .submit-adviser-control input[aria-invalid="true"] { color: var(--error); }
+.submit-page .submit-keyword-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(140px, 180px); align-items: start; gap: 14px 16px; }
+.submit-page .submit-keyword-row > .submit-field > label { display: flex; align-items: center; min-height: 40px; }
+.submit-page .ai-suggestion-label-row { align-items: center; gap: 8px; min-height: 40px; }
+.submit-page .ai-suggestion-button { flex-shrink: 0; }
+.submit-page .keyword-entry { align-items: stretch; }
+.submit-page .keyword-entry .button { flex-shrink: 0; white-space: nowrap; }
+.submit-page .keyword-chip { max-width: 100%; border-radius: 4px; padding: 4px 8px; overflow-wrap: anywhere; }
+.submit-page .keyword-chip button { cursor: pointer; min-width: 24px; min-height: 24px; }
+.submit-page .keyword-chip button:hover { color: var(--primary); }
+
+.submit-page .submit-actions { justify-content: space-between; gap: 12px 20px; border-top: 1px solid var(--line); padding: 16px; background: var(--surface-subtle); }
+.submit-page .submit-actions > .submit-action-guidance { display: block; flex: 1 1 240px; min-width: 0; }
+.submit-page .submit-action-guidance strong { font-size: 13px; }
+.submit-page .submit-action-guidance p { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.submit-page .submit-actions > div:last-child { flex-wrap: wrap; gap: 8px; }
+@media (max-width: 1000px) {
+  .submit-page .submit-actions { flex-wrap: wrap; }
+  .submit-page .submit-actions > div:last-child { margin-left: auto; }
+  .submit-page .submit-academic-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .submit-page .submit-academic-row > .submit-field:first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 767px) {
+  .submit-page .submit-keyword-row { grid-template-columns: minmax(0, 1fr); }
+  .submit-page .submit-keyword-row > .submit-field > label { min-height: 0; }
+}
+@media (max-width: 600px) {
+  .submit-page .submit-form-section, .submit-page .submit-actions { padding: 12px; }
+  .submit-page .submit-required-note { padding: 12px 12px 0; }
+  .submit-page .submit-academic-row { grid-template-columns: minmax(0, 1fr); }
+  .submit-page .submit-actions > div:last-child { width: 100%; margin-left: 0; }
+  .submit-page .submit-actions .button { flex: 1 1 150px; }
+  .submit-page .button { min-height: 44px; }
+  .submit-page .submit-field :is(input, select, textarea) { min-height: 44px; font-size: 16px; }
+  .submit-page .submit-adviser-control input { font-size: 13px; min-height: 0; }
+  .submit-page .author-row, .submit-page .author-row:first-child { grid-template-columns: minmax(0, 1fr) 44px; gap: 4px 8px; }
+  .submit-page .author-row:first-child { grid-template-columns: minmax(0, 1fr); }
+  .submit-page .author-role { grid-column: 1 / -1; }
+  .submit-page .remove-author-button { min-width: 44px; }
+  .submit-page .add-author-button { margin-left: 0; }
+  .submit-page .pdf-dropzone { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 12px; }
+  .submit-page .pdf-dropzone .button { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 4px; }
+  .submit-page .ai-suggestion-label-row, .submit-page .keyword-entry { flex-wrap: wrap; }
+  .submit-page .keyword-entry input { flex-basis: 160px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .submit-page .upload-progress-value { transition: none; }
+}
+
+/* Preserve styles used by the existing abstract assistance component. */
 .abstract-summary-assistance { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.submit-page .ai-suggestion-label-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap; gap: 8px; min-width: 0; margin: 0; }
-.submit-page .ai-suggestion-label-row label { min-width: 0; white-space: nowrap; }
-.submit-page .ai-suggestion-button { flex-shrink: 0; height: 30px; min-height: 30px; padding: 5px 9px; margin: 0; white-space: nowrap; border-color: var(--line); color: var(--text-secondary); background: transparent; }
-.submit-page .ai-suggestion-button:hover:not(:disabled) { border-color: var(--border-control); color: var(--text-secondary); background: var(--surface-subtle); }
 .abstract-summary-preview { min-width: 0; padding: 8px 10px; border-left: 2px solid var(--line); background: var(--surface-subtle); }
 .abstract-summary-preview p { margin: 0 0 6px; }
 .abstract-summary-text { color: var(--text-secondary); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
 .abstract-summary-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .abstract-summary-confirmation { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
-/* Compact single-row dropzone: prompt text on the left, Choose PDF on the right. */
-.submit-page .pdf-dropzone {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: center;
-  min-height: 0; gap: 0 12px; padding: 10px 14px; border-radius: 8px; background: var(--surface-subtle); text-align: left;
-}
-.submit-page .pdf-dropzone strong { grid-column: 1; line-height: 1.4; }
-.submit-page .pdf-dropzone p { grid-column: 1; margin: 0; font-size: 12px; line-height: 1.4; }
-.submit-page .pdf-dropzone .button { grid-column: 2; grid-row: 1 / span 2; min-height: 34px; padding-inline: 14px; }
-.submit-page .pdf-dropzone:focus-within { border-color: var(--focus); }
-.submit-page .selected-file { min-width: 0; border-radius: 8px; }
-.submit-page .selected-file-details { min-width: 0; }
-.submit-page .selected-file-details strong { overflow-wrap: anywhere; }
-.submit-page .upload-progress-value { background: var(--primary); }
-
-/* Authors: role label, field and remove button share one column grid. */
-.submit-page .author-list { gap: 8px; }
-.submit-page .author-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) 44px; align-items: center; gap: 6px; }
-.submit-page .author-role { color: var(--text-secondary); font-size: 12px; font-weight: 500; }
-.submit-page .author-row:first-child { grid-template-columns: 64px minmax(0, 1fr); gap: 6px; }
-.submit-page .author-row:first-child .author-role { grid-column: 1; }
-.submit-page .author-row:first-child input { grid-column: 2; }
-.submit-page .author-row:first-child .remove-author-button { display: none; }
-.submit-page .author-row:first-child input { color: var(--text-secondary); background: var(--surface-subtle); }
-.submit-page .remove-author-button { min-width: 44px; min-height: 44px; padding: 0; }
-.submit-page .add-author-button { margin-top: 2px; margin-left: 70px; }
-
-/* Read-only academic information */
-.submit-page .submit-academic-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 20px;
-  border-radius: 4px; padding: 10px 14px; background: var(--surface-subtle);
-}
-.submit-page .submit-academic-row > .submit-field { grid-column: auto; min-width: 0; }
-.submit-page .submit-academic-row > .submit-field:nth-child(2) { grid-column: auto; }
-.submit-page .submit-academic-row .submit-field { gap: 6px; }
-/* Keywords and academic year share one row; the year stays compact beside the wider keyword field. */
-.submit-page .submit-keyword-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: 14px 16px; align-items: start; }
-.submit-page .submit-keyword-row > .submit-field { min-width: 0; gap: 6px; }
-/* Match the 30px Keywords label row (label + Suggest button) so both inputs share one baseline. */
-.submit-page .submit-keyword-row > .submit-field > label { display: flex; align-items: center; min-height: 30px; }
-@media (max-width: 767px) { .submit-page .submit-keyword-row { grid-template-columns: minmax(0, 1fr); } }
-.submit-page .submit-academic-value { min-height: 0; color: var(--text); font-size: 13px; line-height: 1.5; }
-/* Adviser value reads like the Program/Department text so all three line up on one row. */
-.submit-page .submit-adviser-control input {
-  height: auto; min-height: 0; border: 0; padding: 0; background: transparent; box-shadow: none; color: var(--text); font-size: 13px; line-height: 1.5;
-}
-.submit-page .submit-adviser-control { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.submit-page .submit-adviser-control input { flex: 1 1 140px; min-width: 0; }
-.submit-page .submit-adviser-control input[aria-invalid="true"] { color: var(--error); }
-.submit-page .submit-adviser-control > button { min-height: 0; padding-block: 2px; line-height: 1.5; }
-
-/* Actions */
-.submit-page .submit-actions { gap: 18px; border-top: 1px solid var(--line); padding: 18px 24px; background: var(--surface-subtle); }
-.submit-page .submit-actions > .submit-action-guidance { display: block; flex: 1; min-width: 0; }
-.submit-page .submit-action-guidance strong { font-size: 13px; color: var(--text); }
-.submit-page .submit-action-guidance p { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
-.submit-page .submit-actions .button { min-height: 44px; }
-.submit-page .keyword-entry { align-items: stretch; }
-.submit-page .keyword-entry .button { flex-shrink: 0; white-space: nowrap; }
-/* Selected keyword chips match the AI suggestion chips (keyword-suggestions.css). */
-.submit-page .keyword-chip { max-width: 100%; gap: 6px; padding: 4px 8px; border-color: var(--line); border-radius: 4px; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
-.submit-page .keyword-chip button { min-width: 0; min-height: 0; padding: 0 2px; font-size: 14px; line-height: 1; cursor: pointer; }
-@media (max-width: 1000px) {
-  .submit-page .submit-actions { flex-wrap: wrap; }
-  .submit-page .submit-actions > .submit-action-guidance { flex-basis: 100%; }
-}
-
-@media (max-width: 767px) {
-  .submit-page .submit-academic-row { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 600px) {
-  .submit-page .submit-form-section { padding: 14px; }
-  .submit-page .submit-actions { align-items: stretch; flex-direction: column; padding: 12px 14px; }
-  .submit-page .submit-actions > div { width: 100%; flex-wrap: wrap; }
-  .submit-page .submit-actions .button { flex: 1; }
-  .submit-page .submit-field :is(input, select, textarea) { font-size: 16px; }
-  .submit-page .ai-suggestion-label-row { flex-wrap: wrap; }
-  .submit-page .ai-suggestion-button { height: auto; min-height: 44px; }
-  .submit-page .submit-keyword-row { grid-template-columns: minmax(0, 1fr); }
-}
-
-/* Add buttons match the 38px field height. */
-.submit-page .keyword-entry > .button,
-.submit-page .add-author-button { min-height: 44px; padding: 8px 16px; font-size: 13px; }
-.submit-page .keyword-entry > .button { min-width: 80px; }
-
-/* Stack Authors labels only on mobile; keep each co-author control beside its remove button. */
-@media (max-width: 639px) {
-  .submit-page .submit-authors-field > .submit-label-row { flex-direction: column; align-items: flex-start; gap: 4px; }
-  .submit-page .submit-authors-field .author-list { min-width: 0; gap: 12px; margin-top: 7px; }
-  .submit-page .submit-authors-field .author-row { grid-template-columns: minmax(0, 1fr) 44px; grid-template-rows: auto auto; gap: 5px 8px; min-width: 0; }
-  .submit-page .submit-authors-field .author-row:first-child { grid-template-columns: minmax(0, 1fr); }
-  .submit-page .submit-authors-field .author-row .author-role { grid-column: 1 / -1; grid-row: 1; }
-  .submit-page .submit-authors-field .author-row :is(input, select) { grid-column: 1; grid-row: 2; width: 100%; min-width: 0; }
-  .submit-page .submit-authors-field .remove-author-button { grid-column: 2; grid-row: 2; align-self: center; width: 44px; height: 44px; padding: 0; }
-  .submit-page .submit-authors-field .add-author-button { align-self: flex-start; min-height: 44px; padding: 8px 12px; margin: 0; font-size: 13px; }
-}

@@ -101,10 +101,12 @@ export function DataTable<T extends { id: string | number }>({
   columns,
   rows,
   caption,
+  mobileLabels = false,
 }: {
   columns: TableColumn<T>[];
   rows: T[];
   caption: string;
+  mobileLabels?: boolean;
 }) {
   return (
     <div className="table-scroll">
@@ -123,7 +125,7 @@ export function DataTable<T extends { id: string | number }>({
           {rows.map((row) => (
             <tr key={row.id}>
               {columns.map((column) => (
-                <td key={column.key}>{column.render(row)}</td>
+                <td key={column.key} data-label={mobileLabels ? column.header : undefined}>{column.render(row)}</td>
               ))}
             </tr>
           ))}
