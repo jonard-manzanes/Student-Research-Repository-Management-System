@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { EVSU_EMAIL_ERROR, isEvsuEmail } from '../auth/emailValidation';
+import { EMAIL_ERROR, isValidEmail } from '../auth/emailValidation';
 import AccountRecoveryLayout from '../components/AccountRecoveryLayout';
 import { requestPasswordReset } from '../services/authService';
 
@@ -11,7 +11,7 @@ export default function ForgotPasswordPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!isEvsuEmail(email)) { setError(EVSU_EMAIL_ERROR); return; }
+    if (!isValidEmail(email)) { setError(EMAIL_ERROR); return; }
     setError('');
     setIsSubmitting(true);
     try {
@@ -26,7 +26,7 @@ export default function ForgotPasswordPage() {
 
   return <AccountRecoveryLayout
     title={sentTo ? 'Check your email' : 'Forgot your password?'}
-    subtitle={sentTo ? 'Follow the link we sent to choose a new password.' : 'Enter your university email and we will send you a reset link.'}>
+    subtitle={sentTo ? 'Follow the link we sent to choose a new password.' : 'Enter your email address and we will send you a reset link.'}>
     {sentTo ? <div className="forgot-password-guidance" role="status" aria-live="polite">
       <p>If an account exists for this email, a password reset link has been sent to:</p>
       <p className="forgot-password-email">{sentTo}</p>
@@ -34,7 +34,7 @@ export default function ForgotPasswordPage() {
       <button type="button" className="forgot-password-link" onClick={() => setSentTo('')}>Use a different email</button>
     </div> : <form className="login-form" onSubmit={handleSubmit}>
       <label htmlFor="recovery-email">Email address</label>
-      <input id="recovery-email" type="email" autoComplete="email" placeholder="you@evsu.edu.ph" maxLength={254} required
+      <input id="recovery-email" type="email" autoComplete="email" placeholder="you@example.com" maxLength={254} required
         value={email} aria-invalid={Boolean(error)} aria-describedby={error ? 'recovery-email-error' : undefined}
         onChange={event => { setEmail(event.target.value); setError(''); }} />
       {error && <p id="recovery-email-error" className="forgot-password-error" role="alert">{error}</p>}

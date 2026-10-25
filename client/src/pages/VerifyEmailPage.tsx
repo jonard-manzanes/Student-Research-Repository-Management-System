@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { EVSU_EMAIL_ERROR, isEvsuEmail } from '../auth/emailValidation';
+import { EMAIL_ERROR, isValidEmail } from '../auth/emailValidation';
 import AccountRecoveryLayout from '../components/AccountRecoveryLayout';
 import { resendVerification, verifyEmail } from '../services/authService';
 
@@ -38,7 +38,7 @@ export default function VerifyEmailPage() {
 
   async function handleResend(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!isEvsuEmail(email)) { setResendError(EVSU_EMAIL_ERROR); return; }
+    if (!isValidEmail(email)) { setResendError(EMAIL_ERROR); return; }
     setResendError('');
     setIsSending(true);
     try {
@@ -71,7 +71,7 @@ export default function VerifyEmailPage() {
     {resendMessage ? <p className="forgot-password-guidance" role="status" aria-live="polite">{resendMessage}</p>
       : <form className="login-form" onSubmit={handleResend}>
         <label htmlFor="verify-email">Email address</label>
-        <input id="verify-email" type="email" autoComplete="email" placeholder="you@evsu.edu.ph" maxLength={254} required
+        <input id="verify-email" type="email" autoComplete="email" placeholder="you@example.com" maxLength={254} required
           value={email} aria-invalid={Boolean(resendError)} aria-describedby={resendError ? 'verify-email-error' : undefined}
           onChange={event => { setEmail(event.target.value); setResendError(''); }} />
         {resendError && <p id="verify-email-error" className="forgot-password-error" role="alert">{resendError}</p>}

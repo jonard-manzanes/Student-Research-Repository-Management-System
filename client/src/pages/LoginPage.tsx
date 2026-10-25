@@ -1,3 +1,4 @@
+import AccountRecoveryLayout from "../components/AccountRecoveryLayout";
 import { NotificationMessage } from "../components/Notifications";
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
@@ -6,7 +7,7 @@ import { AuthRequestError, login as submitLogin, requestLoginCode, verifyLoginCo
 import { SEND_SIGN_IN_VERIFICATION } from "../config/auth";
 import { getRoleHomePath, getUserRole } from "../auth/roles";
 import { useAuth } from "../hooks/useAuth";
-import { EVSU_EMAIL_ERROR, isEvsuEmail } from "../auth/emailValidation";
+import { EMAIL_ERROR, isValidEmail } from "../auth/emailValidation";
 import evsuLogo from '../assets/main_logo.png';
 import evsuBuilding from '../assets/EVSU-Building-2048x1150.jpg';
 import './login-page.css';
@@ -50,11 +51,11 @@ function LoginPage() {
   }
 
   async function handleResend() {
+    if (isSubmitting || isResending) return;
     setIsResending(true);
     setError("");
     try {
       const result = await resendVerification(unverifiedEmail);
-      setUnverifiedEmail("");
       setSuccess(result.message);
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to resend the verification email.");
@@ -65,12 +66,12 @@ function LoginPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setUnverifiedEmail("");
     if (isSubmitting || isResending) return;
     setError("");
     setSuccess("");
-    setUnverifiedEmail("");
-    if (!isEvsuEmail(email)) {
-      setError(EVSU_EMAIL_ERROR);
+    if (!isValidEmail(email)) {
+      setError(EMAIL_ERROR);
       return;
     }
     setIsSubmitting(true);
@@ -102,12 +103,38 @@ function LoginPage() {
       signIn(token, user);
       navigate(getRoleHomePath(user.role), { replace: true });
     } catch (requestError) {
-      if (requestError instanceof AuthRequestError && requestError.code === "EMAIL_NOT_VERIFIED") setUnverifiedEmail(email.trim());
+      if (requestError instanceof AuthRequestError && requestError.code === "EMAIL_NOT_VERIFIED") {
+        setUnverifiedEmail(email.trim());
+        setError("");
+        return;
+      }
       setError(requestError instanceof Error ? requestError.message : "Unable to sign in.");
     } finally {
       setIsSubmitting(false);
     }
   }
+
+  if (unverifiedEmail) return (
+    <AccountRecoveryLayout title="Verify your email" kicker="EMAIL VERIFICATION" hideBackLink
+      subtitle="Verify your email address before signing in to your account.">
+      <div className="login-form">
+        <p className="forgot-password-email" style={{ textAlign: "center" }}>{unverifiedEmail}</p>
+        <p>Open the verification link in your inbox, then return here to sign in. Check your spam folder if you cannot find the email.</p>
+        {error && <NotificationMessage kind="error" message={error} onDismiss={() => setError("")} />}
+        {success && <NotificationMessage kind="success" message={success} />}
+        <button type="button" className="login-submit" disabled={isResending || Boolean(success)}
+          aria-busy={isResending} onClick={handleResend}>
+          <span role="status" aria-live="polite">{isResending ? "Sending verification email..." : success ? "Verification email requested" : "Resend verification email"}</span>
+          {isResending && <span className="login-spinner" aria-hidden="true" />}
+          {!isResending && !success && <span aria-hidden="true">→</span>}
+        </button>
+        <button type="button" className="forgot-password-link" disabled={isResending}
+          onClick={() => { setUnverifiedEmail(""); setError(""); setSuccess(""); setChallenge(null); setCode(""); }}>
+          Back to sign in
+        </button>
+      </div>
+    </AccountRecoveryLayout>
+  );
 
   return (
     <main className="login-page login-campus login-sign-in">
@@ -143,12 +170,12 @@ function LoginPage() {
 
           <form className="login-form" onSubmit={handleSubmit}>
             {challenge ? <>
-              <label htmlFor="login-code">Sign-in code</label>
+              <label htmlFor="login-code" style={{ textAlign: "center" }}>Sign-in code</label>
               <input id="login-code" inputMode="numeric" autoComplete="one-time-code"
                 pattern="[0-9]{6}" maxLength={6} value={code} autoFocus required
                 onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                placeholder="123456" disabled={isSubmitting || isResending} />
-              <div className="login-password-recovery">
+                placeholder="123456" style={{ textAlign: "center" }} disabled={isSubmitting || isResending} />
+              <div className="login-password-recovery login-code-links">
                 <button type="button" className="forgot-password-link" onClick={resendCode} disabled={isSubmitting || isResending}>
                   {isResending ? "Sending code..." : "Resend code"}
                 </button>
@@ -163,7 +190,7 @@ function LoginPage() {
               id="login-email"
               type="email"
               autoComplete="email"
-              placeholder="you@evsu.edu.ph"
+              placeholder="you@example.com"
               maxLength={254}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
@@ -197,11 +224,6 @@ function LoginPage() {
             </>}
 
             {error && <NotificationMessage kind="error" message={error} onDismiss={() => setError("")} />}
-            {unverifiedEmail && <div className="login-password-recovery">
-              <button type="button" className="forgot-password-link" onClick={handleResend} disabled={isResending}>
-                {isResending ? "Sending verification email..." : "Resend verification email"}
-              </button>
-            </div>}
             {success && <NotificationMessage kind="success" message={success} onDismiss={() => setSuccess("")} />}
 
             <button className="login-submit" type="submit" disabled={isSubmitting || isResending} aria-busy={isSubmitting}>

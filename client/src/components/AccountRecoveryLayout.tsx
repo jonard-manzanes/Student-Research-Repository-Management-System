@@ -5,7 +5,7 @@ import evsuBuilding from '../assets/EVSU-Building-2048x1150.jpg';
 import '../pages/login-page.css';
 
 // Shared campus shell for the forgot-password, reset-password and verify-email pages.
-export default function AccountRecoveryLayout({ title, subtitle, kicker = 'ACCOUNT RECOVERY', children }: { title: string; subtitle: string; kicker?: string; children: ReactNode }) {
+export default function AccountRecoveryLayout({ title, subtitle, kicker = 'ACCOUNT RECOVERY', hideBackLink = false, children }: { title: string; subtitle: string; kicker?: string; hideBackLink?: boolean; children: ReactNode }) {
   return <main className="login-page login-campus forgot-password-page">
     <img className="login-scene-photo" src={evsuBuilding} alt="" aria-hidden="true" />
     <img className="login-scene-watermark" src={evsuLogo} alt="" aria-hidden="true" />
@@ -29,7 +29,7 @@ export default function AccountRecoveryLayout({ title, subtitle, kicker = 'ACCOU
           <p>{subtitle}</p>
         </div>
         {children}
-        <p className="auth-switch"><Link to="/login">Back to sign in</Link></p>
+        {!hideBackLink && <p className="auth-switch"><Link to="/login">Back to sign in</Link></p>}
       </div>
       <footer className="login-panel-footer">© 2026 EVSU Ormoc Campus</footer>
     </section>

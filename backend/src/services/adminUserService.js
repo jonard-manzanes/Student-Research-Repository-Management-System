@@ -1,3 +1,4 @@
+const { validateEmail } = require("../utils/emailValidation");
 const db = require('../db/database');
 const bcrypt = require('bcryptjs');
 const { capitalizePersonName } = require('../utils/personName');
@@ -23,7 +24,8 @@ async function list(adminId) {
 function validate(input, creating) {
   if (!input || typeof input !== 'object') fail('User information is required.');
   for (const key of ['firstName','lastName']) if (typeof input[key] !== 'string' || !input[key].trim() || input[key].trim().length > 100) fail('First and last names must contain 1–100 characters.');
-  if (typeof input.email !== 'string' || input.email.length > 254 || !/^[^\s@]+@evsu\.edu\.ph$/i.test(input.email.trim())) fail('Use an EVSU email ending in @evsu.edu.ph.');
+  const emailError = validateEmail(input.email);
+  if (emailError) fail(emailError);
   if (!['student','adviser','department_head','administrator'].includes(input.role)) fail('Select a valid role.');
   if (!['Active','Inactive'].includes(input.status)) fail('Select a valid account status.');
   if (creating || input.password) {

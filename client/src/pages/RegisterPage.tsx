@@ -2,7 +2,7 @@ import { NotificationMessage } from "../components/Notifications";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { getAcademicOptions, type AcademicOptions, register } from "../services/authService";
-import { EVSU_EMAIL_ERROR, isEvsuEmail } from "../auth/emailValidation";
+import { EMAIL_ERROR, isValidEmail } from "../auth/emailValidation";
 
 import { AcademicFields } from "../components/AcademicFields";
 import evsuLogo from '../assets/main_logo.png';
@@ -36,8 +36,8 @@ function RegisterPage() {
     event.preventDefault();
     setError("");
 
-    if (!isEvsuEmail(email)) {
-      setError(EVSU_EMAIL_ERROR);
+    if (!isValidEmail(email)) {
+      setError(EMAIL_ERROR);
       return;
     }
 
@@ -133,7 +133,7 @@ function RegisterPage() {
               id="register-email"
               type="email"
               autoComplete="email"
-              placeholder="you@evsu.edu.ph"
+              placeholder="you@example.com"
               maxLength={254}
               value={email}
               onChange={(event) => setEmail(event.target.value)}

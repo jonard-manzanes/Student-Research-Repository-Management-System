@@ -131,8 +131,9 @@
 .login-page.login-campus .login-submit:hover:not(:disabled) { background: #5C0000; border-color: #5C0000; }
 .login-page.login-campus .login-submit:active:not(:disabled) { background: #9B0000; }
 .login-page.register-page .login-panel-footer { position: static; margin-top: 20px; }
-.login-page .auth-links { display: grid; gap: 6px; margin-top: 18px; }
-.login-page .auth-links .auth-switch { margin: 0; }
+.login-page .auth-links { display: grid; gap: 6px; margin-top: 8px; }
+.login-page.login-campus .auth-switch { margin-top: 8px; }
+.login-page.login-campus .auth-links .auth-switch { margin: 0; }
 .login-page .auth-switch-split { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 16px; }
 .login-page .auth-links + .auth-note { margin-top: 16px; padding-top: 12px; border-top: 1px solid #eee7e3; }
 .login-page.register-page .academic-fields { margin-bottom: 0; }
@@ -143,6 +144,7 @@
 .forgot-password-email { color: #800000; font-weight: 600; overflow-wrap: anywhere; }
 .forgot-password-error { margin: 6px 0 0; color: #9B0000; font-size: 12px; }
 .login-password-recovery { margin-top: 6px; text-align: right; }
+.login-code-links { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; text-align: left; }
 .login-page.login-campus .login-password-recovery + .login-submit { margin-top: 8px; }
 .forgot-password-page .forgot-password-link:focus-visible { outline: 2px solid #F2B705; outline-offset: 3px; }
 .forgot-password-page .reset-password-action { justify-content: center; text-decoration: none; }

@@ -1,4 +1,21 @@
 # Research Repository Backend
+## Verification email domain
+
+Email verification and password-reset links use `PUBLIC_APP_ORIGIN` from the backend environment. For this deployment set `PUBLIC_APP_ORIGIN=https://j-techautomation.online` and restart the backend process (also update any service-level environment override). The public domain must serve the web frontend and support direct navigation to `/verify-email` and `/reset-password` through its SPA fallback. The API domain `api.j-techautomation.online` is separate. Request a new verification email after restarting; previously sent links retain their original hostname. Local development can use `http://localhost:5173`.
+
+
+## Email domain switch
+
+Set `REQUIRE_EVSU_EMAIL=false` in `backend/.env` to accept any valid email address,
+or `REQUIRE_EVSU_EMAIL=true` to require `@evsu.edu.ph` (the default). Restart the
+backend after changing it. The code default is in `backend/src/config/auth.js`.
+This single policy covers web and mobile registration, sign-in, password recovery,
+verification resend, and administrator user creation/editing. Clients check email
+format locally; the backend enforces the domain and returns its validation message.
+Rebuild updated clients once to remove the old hardcoded EVSU checks; later policy
+changes only require a backend restart. Existing non-EVSU accounts cannot sign in
+or request recovery while EVSU-only mode is enabled.
+
 
 ## Edit account information
 

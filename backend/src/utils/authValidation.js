@@ -1,4 +1,4 @@
-const EMAIL_PATTERN = /^[^\s@]+@evsu\.edu\.ph$/i;
+const { validateEmail } = require("./emailValidation");
 
 const { TOKEN_PATTERN } = require("./authTokens");
 
@@ -22,9 +22,8 @@ function validateRegistration(input) {
     return "First and last names must be 100 characters or fewer";
   }
 
-  if (email.trim().length > 254 || !EMAIL_PATTERN.test(email.trim())) {
-    return "Use a valid EVSU email address ending in @evsu.edu.ph";
-  }
+  const emailError = validateEmail(email);
+  if (emailError) return emailError;
 
   const passwordBytes = Buffer.byteLength(password, "utf8");
   if (passwordBytes < 8 || passwordBytes > 72) {
@@ -51,9 +50,8 @@ function validateLogin(input) {
     return "email and password are required";
   }
 
-  if (email.trim().length > 254 || !EMAIL_PATTERN.test(email.trim())) {
-    return "Use a valid EVSU email address ending in @evsu.edu.ph";
-  }
+  const emailError = validateEmail(email);
+  if (emailError) return emailError;
 
   return null;
 }
@@ -61,9 +59,8 @@ function validateLogin(input) {
 function validateForgotPassword(input) {
   const { email } = input;
   if (typeof email !== "string" || !email.trim()) return "email is required";
-  if (email.trim().length > 254 || !EMAIL_PATTERN.test(email.trim())) {
-    return "Use a valid EVSU email address ending in @evsu.edu.ph";
-  }
+  const emailError = validateEmail(email);
+  if (emailError) return emailError;
   return null;
 }
 

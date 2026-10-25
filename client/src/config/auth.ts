@@ -1,6 +1,6 @@
 // true: email a sign-in code; false: sign in with email and password only.
 // Restart the dev server or rebuild the deployed web app after changing this.
-export const SEND_SIGN_IN_VERIFICATION = false;
+export const SEND_SIGN_IN_VERIFICATION = true;
 
 // true: expire new sessions after one hour; false: stay signed in until logout.
 // Restart/rebuild after changing this. Sign in again to apply it to your session.

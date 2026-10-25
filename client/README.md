@@ -1,5 +1,26 @@
 # Research Repository Frontend
 
+## Login screen
+
+When sign-in returns EMAIL_NOT_VERIFIED, a dedicated Verify your email screen
+shows the account email, resend action, delivery feedback, spam-folder guidance,
+and Back to sign in. Resend errors allow retry; a successful request remains visible
+until returning to sign in. Optional sign-in codes keep their own Resend code action.
+
+
+## Email domain switch
+
+Set `REQUIRE_EVSU_EMAIL=false` in `backend/.env` to accept any valid email address,
+or `REQUIRE_EVSU_EMAIL=true` to require `@evsu.edu.ph` (the default). Restart the
+backend after changing it. The code default is in `backend/src/config/auth.js`.
+This single policy covers web and mobile registration, sign-in, password recovery,
+verification resend, and administrator user creation/editing. Clients check email
+format locally; the backend enforces the domain and returns its validation message.
+Rebuild updated clients once to remove the old hardcoded EVSU checks; later policy
+changes only require a backend restart. Existing non-EVSU accounts cannot sign in
+or request recovery while EVSU-only mode is enabled.
+
+
 ## Submit Manuscript form
 
 The student submission form uses four numbered sections: PDF upload, research
@@ -161,7 +182,7 @@ The Department Head's Pending adviser accounts dialog uses the header Close butt
 
 Registration verification for web and mobile is controlled by `backend/src/config/auth.js` (`SEND_REGISTRATION_VERIFICATION`, currently `false`), or the backend environment variable `SEND_REGISTRATION_VERIFICATION=true/false`. Restart the backend after changing it. When off, no registration link is sent; students can sign in and adviser requests proceed directly to Department Head approval. Existing unverified accounts can sign in while it is off.
 
-Web and mobile each use `src/config/auth.ts` with `SEND_SIGN_IN_VERIFICATION=false` to skip sending sign-in codes and use email/password. Set it to `true` to restore emailed sign-in codes, then restart/rebuild the app. Password recovery still requires its reset link/code. Adviser account approval remains required.
+Web and mobile each use `src/config/auth.ts` with `SEND_SIGN_IN_VERIFICATION=true` to email a six-digit sign-in code after password validation. Restart/rebuild the app after changing this setting. Password recovery still requires its reset link/code. Adviser account approval remains required.
 
 ### Automatic logout switch
 

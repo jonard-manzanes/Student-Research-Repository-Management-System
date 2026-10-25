@@ -107,7 +107,7 @@ async function register(req, res) {
     return res.status(201).json({
       success: true,
       message: authConfig.sendRegistrationVerification
-        ? "Account created. Check your EVSU email for a link to verify your account before signing in."
+        ? "Account created. Check your email for a link to verify your account before signing in."
         : user.role === "adviser"
           ? "Account created. Your adviser account is awaiting Department Head approval."
           : "Account created. You can now sign in.",
