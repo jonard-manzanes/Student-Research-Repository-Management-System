@@ -213,3 +213,9 @@ The shared web header is 68px across roles and uses the same horizontal gutter a
 Student content refinements are scoped through StudentLayout's student-interface class and components/student/student-refinements.css. Dashboard actions prioritize revisions and earlier recorded deadlines without changing API data; deadlines appear beside each action. Manuscript cards expose draft/revision guidance, and revision notices remain available across detail tabs. Student-only styles refine mobile filters, repository title truncation, profile information groups, submission feedback, and unread notifications without altering other roles or the mobile application.
 
 Adviser, Department Head and Administrator content share components/workspace/staff-refinements.css through staff-interface layout classes. The styles align dashboard summaries, tables, mobile filters, review forms, repository cards, profiles and unread notifications with Student presentation. Pending reviews and administrative issues use data-driven attention styling; Admin dashboard alerts link to the existing QR verification route. Adviser review tables opt into DataTable's mobileLabels prop for labelled mobile rows. Existing role navigation, APIs and permission checks are preserved.
+
+Adviser join codes contain six uppercase letters and digits (for example, `A1B2C3`). Existing longer codes remain accepted; advisers can regenerate to get the shorter format.
+
+Students who enter a valid active adviser join code are assigned immediately, without adviser approval. Same-department and active-account checks still apply. Existing pending requests can be completed by entering a valid code again; legacy request review remains available.
+
+Adviser join-request approval controls have been removed. Advisers manage their join code and view students who join immediately.

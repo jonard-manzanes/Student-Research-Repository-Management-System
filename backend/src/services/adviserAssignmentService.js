@@ -20,16 +20,16 @@ async function join(studentId, body = {}) {
     const student = await model.user(studentId, 'student', connection, true);
     if (await model.active(studentId, connection, true)) fail('You already have an adviser assignment. Contact your Department Head to change it.', 409);
     const request = await model.latestRequest(studentId, connection);
-    if (request?.status === 'pending') fail('Your request is already awaiting adviser approval.', 409);
     const [codeRows] = await connection.execute(`SELECT adviser_id FROM adviser_join_codes WHERE code_hash=?
       AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>UTC_TIMESTAMP()) FOR UPDATE`, [codes.hash(code)]);
     if (!codeRows.length) fail('This join code is invalid, expired or revoked.');
     const adviser = await model.user(codeRows[0].adviser_id, 'adviser', connection, true);
     sameDepartment(student, adviser);
-    await connection.execute('INSERT INTO adviser_join_requests(student_id,adviser_id) VALUES (?,?)', [studentId, adviser.id]);
-    await model.notify(connection, studentId, 'Adviser request submitted', 'Your request to ' + adviser.first_name + ' ' + adviser.last_name + ' is awaiting approval.');
-    await model.notify(connection, adviser.id, 'New adviser join request', student.first_name + ' ' + student.last_name + ' requested an adviser assignment.');
-    await model.log(connection, studentId, 'adviser_join_requested', `Student ${studentId} requested adviser ${adviser.id}.`);
+    if (request?.status === 'pending') await connection.execute("UPDATE adviser_join_requests SET status='cancelled',reviewed_at=UTC_TIMESTAMP(),reviewed_by=? WHERE id=?", [studentId, request.id]);
+    const [created] = await connection.execute('INSERT INTO student_adviser_assignments(student_id,adviser_id,assigned_by) VALUES (?,?,?)', [studentId, adviser.id, studentId]);
+    await model.notifyAssigned(connection, studentId, created.insertId, 'Adviser joined', 'You are now assigned to ' + adviser.first_name + ' ' + adviser.last_name + '.');
+    await model.notify(connection, adviser.id, 'Student joined', student.first_name + ' ' + student.last_name + ' joined using your adviser code.');
+    await model.log(connection, studentId, 'adviser_joined', `Student ${studentId} joined adviser ${adviser.id} by code.`);
     return model.studentStatus(studentId, connection);
   });
 }

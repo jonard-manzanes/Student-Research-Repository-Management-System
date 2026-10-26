@@ -18,22 +18,22 @@ export function AdviserJoinForm({ onJoined }: { onJoined?: (status: StudentAdvis
   const guard = useRef(false);
   async function join() {
     if (guard.current || submitted) return;
-    if (!/^ADV-[A-F0-9]{16}$/.test(code.trim().toUpperCase())) { setError('Enter the complete join code provided by your adviser.'); return; }
+    if (!/^(?:[A-Z0-9]{6}|ADV-[A-F0-9]{16})$/.test(code.trim().toUpperCase())) { setError('Enter the complete join code provided by your adviser.'); return; }
     guard.current = true; setBusy(true); setError('');
     try {
       const status = await requestAdviser(token, code);
       setSubmitted(true);
-      showNotification('success', 'Your request is awaiting adviser approval.', undefined, 3000);
+      showNotification('success', 'You have joined your adviser.', undefined, 3000);
       onJoined?.(status);
     } catch (failure) {
       const message = failure instanceof Error ? failure.message : 'Unable to request an adviser.';
       setError(message); showNotification('error', message, undefined, 3000);
     } finally { guard.current = false; setBusy(false); }
   }
-  return submitted ? <p className="submit-field-hint" role="status">Request submitted. Awaiting adviser approval.</p> : <div>
+  return submitted ? <p className="submit-field-hint" role="status">You have joined your adviser.</p> : <div>
     <div className="assignment-join-form">
       <div className="submit-field"><label htmlFor="adviser-join-code">Adviser Join Code</label>
-        <input id="adviser-join-code" value={code} maxLength={40} autoComplete="off" placeholder="ADV-…" disabled={busy}
+        <input id="adviser-join-code" value={code} maxLength={40} autoComplete="off" placeholder="A1B2C3" disabled={busy}
           aria-invalid={Boolean(error)} onChange={event => setCode(event.target.value)} onKeyDown={event => {
             if (event.key === 'Enter') { event.preventDefault(); void join(); }
           }} /></div>
@@ -62,7 +62,7 @@ export function StudentAdviserDetails({ data, onJoined }: { data: StudentAdviser
   if (data.status === 'pending' && data.request) return <>
     <p><strong>{data.request.adviser_name}</strong> <span className="status-badge status-in-review">Pending Approval</span></p>
     <p className="submit-field-hint">{data.request.department_name} · Requested {formatManuscriptDate(data.request.created_at)}</p>
-    <p className="submit-field-hint">Your request is awaiting adviser approval.</p>
+    <p className="submit-field-hint">Enter your adviser code to complete the assignment immediately.</p><AdviserJoinForm onJoined={onJoined} />
   </>;
   return <>
     {data.status === 'rejected' && <p className="submit-field-hint">Your previous request was rejected. You may request another adviser.</p>}
@@ -79,7 +79,7 @@ export function StudentAdviserPanel({ compact = false }: { compact?: boolean }) 
 }
 const adviserActionLabels: Record<StudentAdviserStatus['status'], { button: string; title: string }> = {
   assigned: { button: 'View Adviser', title: 'Adviser' },
-  pending: { button: 'Pending Approval', title: 'Adviser Request' },
+  pending: { button: 'Join Adviser', title: 'Join Adviser' },
   rejected: { button: 'Join Adviser', title: 'Join Adviser' },
   unassigned: { button: 'Join Adviser', title: 'Join Adviser' },
 };

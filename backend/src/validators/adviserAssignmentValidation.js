@@ -6,7 +6,7 @@ function id(value) {
 function joinCode(value) {
   if (typeof value !== 'string' || value.length > 40) fail('Enter a valid adviser join code.');
   const code = value.trim().toUpperCase();
-  if (!/^ADV-[A-F0-9]{16}$/.test(code)) fail('Enter a valid adviser join code.');
+  if (!/^(?:[A-Z0-9]{6}|ADV-[A-F0-9]{16})$/.test(code)) fail('Enter a valid adviser join code.');
   return code;
 }
 function expiration(value) {

@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mobile Department Head Manual</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="phone.css">
+<style>
+.bars{display:flex;align-items:flex-end;gap:5px;height:70px;padding:4px 2px 0;border-bottom:1px solid var(--border)}
+.bars i{flex:1;background:var(--primary);border-radius:3px 3px 0 0;opacity:.85}
+.bars i.g{background:var(--accent)}
+.hbar{display:flex;align-items:center;gap:5px;font-size:9.5px;margin-top:3px}
+.hbar span{width:62px;color:var(--textm);white-space:nowrap;overflow:hidden}
+.hbar i{height:9px;background:var(--primary);border-radius:3px;opacity:.85}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.kpi .card{padding:6px 8px}
+.kpi b{font-size:15px;display:block}
+.kpi span{font-size:9px;color:var(--textm)}
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<section class="page cover" id="p00">
+  <div class="kick">EVSU ORMOC CAMPUS · STUDENT RESEARCH REPOSITORY</div>
+  <h1>Mobile App<br><em>Department Head Manual</em></h1>
+  <p class="sub">How Department Heads use the EVSU Research Repository app to approve adviser accounts, oversee adviser workload, give final approval to manuscripts and follow department analytics.</p>
+  <div class="flow">
+    <div>Approve Advisers<small>New accounts</small></div><span>→</span>
+    <div>Adviser Review<small>Students revise</small></div><span>→</span>
+    <div>Forwarded<small>To you</small></div><span>→</span>
+    <div>Final Review<small>Approve or revise</small></div><span>→</span>
+    <div>Published<small>In repository</small></div><span>→</span>
+    <div>Analytics<small>Track output</small></div>
+  </div>
+  <div class="toc">
+    <h2>Contents</h2>
+    <ol>
+      <li><b>1</b>Signing In</li>
+      <li><b>2</b>Home Screen and Navigation</li>
+      <li><b>3</b>Approving Adviser Accounts</li>
+      <li><b>4</b>Advisers and Workload</li>
+      <li><b>5</b>Reviews List</li>
+      <li><b>6</b>Reading a Forwarded Manuscript</li>
+      <li><b>7</b>Final Approval or Revision</li>
+      <li><b>8</b>Deadlines and Resubmissions</li>
+      <li><b>9</b>Department Analytics</li>
+      <li><b>10</b>Repository Usage Analytics</li>
+      <li><b>11</b>Notifications and Profile</li>
+      <li><b>12</b>Quick Reference and Troubleshooting</li>
+    </ol>
+  </div>
+  <div class="prep">
+    <div><h3>Before you begin</h3><ul>
+      <li>The <strong>EVSU Research Repository</strong> app installed on your phone</li>
+      <li>Your Department Head account, <strong>created by the system administrator</strong></li>
+      <li>Access to your <strong>university email</strong> for sign-in codes</li>
+      <li>An internet connection to open PDFs and analytics</li></ul></div>
+    <div><h3>How to read this manual</h3>
+      <p class="key"><span class="kb">1</span>Numbered markers on each phone screen match the numbered steps beside it.</p>
+      <p class="key"><span class="ks" style="background:var(--accent-soft);border-color:var(--accent)"></span>Yellow boxes give helpful tips.</p>
+      <p class="key"><span class="ks" style="background:var(--primary-soft);border-color:var(--primary)"></span>Red boxes explain errors and warnings.</p>
+      <p class="key small" style="opacity:.8">Screens are illustrations; names and data are examples.</p></div>
+  </div>
+  <div class="pf"><span>Student Research Repository Management System</span><span>Mobile App Department Head Manual</span></div>
+</section>
+
+<!-- ============ 1 SIGN IN ============ -->
+<section class="page" id="p01">
+  <div class="ph"><div class="num">1</div><div><small>Getting started</small><h1>Signing In</h1></div></div>
+  <p class="lead short">Department Head accounts are created by the <strong>system administrator</strong>; there is no self-registration. Use the email and password the administrator gave you.</p>
+  <div class="duo">
+    <div class="phone"><div class="scr">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="auth">
+        <p class="small" style="color:var(--primary)">‹ Back</p>
+        <h2>Sign in to your account</h2><p class="small muted">Pick up where your research left off.</p>
+        <div class="m r" data-n="1"><div class="lbl">Email address</div><div class="inp" style="color:var(--text)">elena.cruz@evsu.edu.ph</div><div class="lbl">Password</div><div class="inp">••••••••••</div></div>
+        <p class="small" style="text-align:right;color:var(--primary);font-weight:600;margin-top:4px">Forgot password?</p>
+        <div class="btn p full m r" data-n="2">Sign In</div>
+      </div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">1</b><div>Open the app, tap <strong>Sign In</strong> in the top bar, and enter your <strong>email</strong> and <strong>password</strong>.</div></li>
+      <li><b class="n">2</b><div>Tap <strong>Sign In</strong>. A 6-digit code is emailed to you.</div></li>
+    </ol>
+    <div class="tip"><b>First sign-in</b>If the administrator gave you a starting password, change it from <strong>Profile › Account settings › Change password</strong>.</div></div>
+  </div>
+  <div class="duo">
+    <div class="phone"><div class="scr">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="auth">
+        <p class="small" style="color:var(--primary)">‹ Back to sign in</p>
+        <h2>Enter your sign-in code</h2><p class="small muted">For your security, confirm it’s you with the code we emailed.</p>
+        <div class="m r" data-n="3"><div class="lbl">Sign-in code</div><div class="inp" style="letter-spacing:.5em;font-size:15px;text-align:center;color:var(--text)">482917</div></div>
+        <div class="btn p full m r" data-n="4">Verify Code</div>
+        <p class="small m r" data-n="5" style="text-align:center;color:var(--primary);font-weight:600;margin-top:8px">Resend code</p>
+      </div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">3</b><div>Type the <strong>6-digit code</strong> from your email.</div></li>
+      <li><b class="n">4</b><div>Tap <strong>Verify Code</strong>. Your Department Head workspace opens.</div></li>
+      <li><b class="n">5</b><div>No code? Check spam, then tap <strong>Resend code</strong>. Only the newest code works.</div></li>
+    </ol>
+    <div class="tip"><b>Forgot your password?</b>Tap <strong>Forgot password?</strong> › <strong>Send Reset Code</strong>, then enter the 6-digit reset code and a new password.</div>
+    <div class="tip note"><b>Account inactive?</b>Contact the system administrator.</div></div>
+  </div>
+  <div class="pf"><span>Mobile App Department Head Manual</span><span>Page 1</span></div>
+</section>
+
+<!-- ============ 2 HOME ============ -->
+<section class="page" id="p02">
+  <div class="ph"><div class="num">2</div><div><small>Your workspace</small><h1>Home Screen and Navigation</h1></div></div>
+  <p class="lead short">The <strong>Home</strong> tab shows your department’s final-review queue and recent research activity.</p>
+  <div class="duo big">
+    <div class="phone"><div class="scr" style="height:540px">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="ah"><span class="lg">EV</span><span class="nm"><b>RESEARCH REPOSITORY</b><span>Eastern Visayas State University</span></span><span class="bell m r" data-n="1">🔔<em>4</em></span></div>
+      <div class="pb">
+        <h2>Welcome, Elena</h2><p class="d">Computer Studies Department</p>
+        <div class="stat3 m r" data-n="2"><div class="card"><b>3</b><span>Awaiting final approval</span></div><div class="card"><b>12</b><span>Approved</span></div><div class="card"><b>2</b><span>Returned for revision</span></div></div>
+        <b style="font-size:12px">Pending final reviews</b>
+        <div class="card m r" data-n="3"><div class="row" style="justify-content:space-between;align-items:flex-start"><b>Mobile-Based Attendance Monitoring System</b><span class="badge b-rev">Pending</span></div><p class="small muted">Juan Dela Cruz · Adviser: Prof. Ana Reyes</p></div>
+        <p class="small" style="text-align:center;color:var(--primary);font-weight:600">Go to pending reviews</p>
+        <b style="font-size:12px">Recent department research activity</b>
+        <div class="card m r" data-n="4"><p class="small"><b>Prof. Ana Reyes</b> approved and forwarded a manuscript</p><p class="small muted">Oct 29, 2026</p></div>
+      </div>
+      <div class="tb m r" data-n="5"><div class="on"><i>⌂</i>Home</div><div><i>✓</i>Reviews</div><div><i>⚇</i>Advisers</div><div><i>▦</i>Analytics</div><div><i>◉</i>Profile</div></div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">1</b><div>The <strong>bell</strong> opens Notifications; the number is your unread count.</div></li>
+      <li><b class="n">2</b><div><strong>Summary:</strong> manuscripts awaiting your final approval, approved, and returned for revision.</div></li>
+      <li><b class="n">3</b><div><strong>Pending final reviews:</strong> manuscripts advisers have forwarded to you. Tap one to open it, or <strong>Go to pending reviews</strong>. If empty, you’ll see <em>“All caught up.”</em></div></li>
+      <li><b class="n">4</b><div><strong>Recent department research activity:</strong> the latest submissions and decisions in your department.</div></li>
+      <li><b class="n">5</b><div><strong>Bottom tabs:</strong> Home, Reviews, Advisers, Analytics and Profile.</div></li>
+    </ol>
+    <div class="tip"><b>Push notifications</b>Allow notifications when asked. You’ll be alerted when an adviser forwards a manuscript and when an adviser account needs your approval.</div></div>
+  </div>
+  <div class="pf"><span>Mobile App Department Head Manual</span><span>Page 2</span></div>
+</section>
+
+<!-- ============ 3 ADVISER ACCOUNTS ============ -->
+<section class="page" id="p03">
+  <div class="ph"><div class="num">3</div><div><small>Managing advisers</small><h1>Approving Adviser Accounts</h1></div></div>
+  <p class="lead short">Advisers who register under your department can’t sign in until you approve them. You’ll get a notification: <em>“Adviser account approval requested.”</em></p>
+  <div class="duo big">
+    <div class="phone"><div class="scr" style="height:540px">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="ah"><span class="lg">EV</span><span class="nm"><b>RESEARCH REPOSITORY</b><span>Eastern Visayas State University</span></span><span class="bell">🔔<em>1</em></span></div>
+      <div class="pb">
+        <h2>Advisers</h2><p class="d">Computer Studies Department</p>
+        <div class="card row m r ring" data-n="1" style="justify-content:space-between"><div><b>Pending adviser accounts</b><p class="small muted">Tap to review and approve</p></div><span style="font-size:18px;color:var(--textm)">›</span></div>
+      </div>
+      <div class="tb"><div><i>⌂</i>Home</div><div><i>✓</i>Reviews</div><div class="on"><i>⚇</i>Advisers</div><div><i>▦</i>Analytics</div><div><i>◉</i>Profile</div></div>
+      <div class="dlg"><div class="bd">
+        <h3>Pending Adviser Accounts</h3>
+        <p class="small muted">Advisers who registered under Computer Studies Department. Approve them so they can sign in.</p>
+        <div class="m r" data-n="2" style="border-bottom:1px solid var(--border);padding:7px 0"><b>Mark Villanueva</b><p class="small muted">mark.villanueva@evsu.edu.ph · Oct 27, 2026</p>
+          <div class="row" style="justify-content:flex-end;gap:5px;margin-top:4px"><span class="btn s">Reject</span><span class="btn p">Approve</span></div></div>
+        <div class="m r" data-n="3" style="padding:7px 0"><b>Rosa Lim</b><p class="small muted">rosa.lim@evsu.edu.ph · Oct 26, 2026</p>
+          <div class="inp" style="margin-top:4px">Reason (optional)</div>
+          <div class="row" style="justify-content:flex-end;gap:5px;margin-top:4px"><span class="btn">Back</span><span class="btn p">Confirm Reject</span></div></div>
+        <div class="btn full" style="margin-top:4px">Close</div>
+      </div></div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">1</b><div>Open the <strong>Advisers</strong> tab and tap <strong>Pending adviser accounts</strong>.</div></li>
+      <li><b class="n">2</b><div>Check each person’s <strong>name</strong>, <strong>email</strong> and request date. Tap <strong>Approve</strong> if they are a faculty adviser in your department. They can then sign in.</div></li>
+      <li><b class="n">3</b><div>To decline, tap <strong>Reject</strong>, optionally type a <strong>reason</strong>, then tap <strong>Confirm Reject</strong>. Tap <strong>Back</strong> to cancel.</div></li>
+    </ol>
+    <div class="tip"><b>The adviser is emailed</b>You’ll see a confirmation such as <em>“Mark Villanueva’s adviser account was approved.”</em> and the adviser receives an email.</div>
+    <div class="tip note"><b>Email not delivered?</b><em>“Decision saved, but the email could not be delivered.”</em> The decision still counts; tell the adviser directly.</div></div>
+  </div>
+  <div class="pf"><span>Mobile App Department Head Manual</span><span>Page 3</span></div>
+</section>
+
+<!-- ============ 4 ADVISERS ============ -->
+<section class="page" id="p04">
+  <div class="ph"><div class="num">4</div><div><small>Managing advisers</small><h1>Advisers and Workload</h1></div></div>
+  <p class="lead short">Below the pending requests, <strong>Adviser workload</strong> lists every active adviser in your department and how much they are reviewing.</p>
+  <div class="duo big">
+    <div class="phone"><div class="scr" style="height:540px">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="ah"><span class="lg">EV</span><span class="nm"><b>RESEARCH REPOSITORY</b><span>Eastern Visayas State University</span></span><span class="bell">🔔</span></div>
+      <div class="pb">
+        <h2>Advisers</h2><p class="d">Computer Studies Department</p>
+        <div class="card row" style="justify-content:space-between"><div><b>Pending adviser accounts</b><p class="small muted">Tap to review and approve</p></div><span style="font-size:18px;color:var(--textm)">›</span></div>
+        <b style="font-size:12px">Adviser workload</b>
+        <div class="card row m l" data-n="1" style="gap:8px"><b style="width:32px;height:32px;border-radius:50%;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;flex:none;font-size:11px">AR</b><div style="flex:1"><b>Ana Reyes</b> <span class="small" style="color:var(--success)">(Online)</span><p class="small muted">2 pending reviews · 1 revision requests</p></div><span class="btn s m r" data-n="2">Remove</span></div>
+        <div class="card row" style="gap:8px"><b style="width:32px;height:32px;border-radius:50%;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;flex:none;font-size:11px">LS</b><div style="flex:1"><b>Luis Santos</b> <span class="small muted">(Offline)</span><p class="small muted">0 pending reviews · 0 revision requests</p></div><span class="btn s">Remove</span></div>
+      </div>
+      <div class="tb"><div><i>⌂</i>Home</div><div><i>✓</i>Reviews</div><div class="on"><i>⚇</i>Advisers</div><div><i>▦</i>Analytics</div><div><i>◉</i>Profile</div></div>
+      <div class="dlg" style="align-items:end;padding-bottom:64px"><div class="bd m r" data-n="3"><h3>Remove Adviser</h3><p class="small">Remove <b>Luis Santos</b> from Computer Studies Department?</p><p class="small muted" style="margin-top:4px">They will no longer be able to sign in as an adviser. Reassign their students first; existing reviews and history are kept.</p><div class="btn p full" style="margin-top:8px">Remove Adviser</div><div class="btn full" style="margin-top:5px">Cancel</div></div></div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">1</b><div>Each adviser shows their <strong>Online</strong>/<strong>Offline</strong> status and workload: <strong>pending reviews</strong> and <strong>revision requests</strong>. Use this to spot advisers who are overloaded or falling behind.</div></li>
+      <li><b class="n">2</b><div>To deactivate an adviser (for example, one who has left), tap <strong>Remove</strong>.</div></li>
+      <li><b class="n">3</b><div>Read the warning, then tap <strong>Remove Adviser</strong> to confirm, or <strong>Cancel</strong>.</div></li>
+    </ol>
+    <div class="tip note"><b>Reassign students first</b>A removed adviser can no longer sign in. Move their advisees to another adviser before removing them. Use the website’s adviser assignment page. Past reviews and history are kept.</div>
+    <div class="tip"><b>Tip</b>Workload numbers also appear as a chart in <strong>Analytics</strong> (page 9).</div></div>
+  </div>
+  <div class="pf"><span>Mobile App Department Head Manual</span><span>Page 4</span></div>
+</section>
+
+<!-- ============ 5 REVIEWS LIST ============ -->
+<section class="page" id="p05">
+  <div class="ph"><div class="num">5</div><div><small>Final review</small><h1>Reviews List</h1></div></div>
+  <p class="lead short">The <strong>Reviews</strong> tab lists manuscripts that advisers have approved and <strong>forwarded to you for final approval</strong>.</p>
+  <div class="duo big">
+    <div class="phone"><div class="scr" style="height:540px">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="ah"><span class="lg">EV</span><span class="nm"><b>RESEARCH REPOSITORY</b><span>Eastern Visayas State University</span></span><span class="bell">🔔<em>4</em></span></div>
+      <div class="pb">
+        <h2>Reviews</h2><p class="d">Manuscripts forwarded by advisers for final approval.</p>
+        <div class="inp m r" data-n="1">🔍 Search title, author, or adviser</div>
+        <div class="m r" data-n="2"><div class="lbl">Status</div><div style="display:flex;gap:4px;flex-wrap:wrap"><span class="chip">All</span><span class="chip" style="background:var(--primary);color:#fff">Pending</span><span class="chip">Needs Revision</span><span class="chip">Approved</span></div></div>
+        <div class="card m r" data-n="3"><div class="row" style="justify-content:space-between;align-items:flex-start"><b>Mobile-Based Attendance Monitoring System</b><span class="badge b-rev">Pending</span></div><p class="small muted">Juan Dela Cruz · Adviser: Prof. Ana Reyes</p><p class="small muted">Forwarded Oct 29, 2026 · Version 2</p></div>
+        <div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start"><b>Campus Navigation App with AR</b><span class="badge b-rev">Pending</span></div><p class="small muted">Carlo Mendoza · Adviser: Prof. Luis Santos</p></div>
+      </div>
+      <div class="tb"><div><i>⌂</i>Home</div><div class="on"><i>✓</i>Reviews</div><div><i>⚇</i>Advisers</div><div><i>▦</i>Analytics</div><div><i>◉</i>Profile</div></div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">1</b><div><strong>Search</strong> by title, author or <strong>adviser</strong> name.</div></li>
+      <li><b class="n">2</b><div>Filter by <strong>Status</strong>:<br>• <strong>Pending</strong>: waiting for your final decision<br>• <strong>Needs Revision</strong>: you returned it to the students<br>• <strong>Approved</strong>: final-approved and published (including archived)</div></li>
+      <li><b class="n">3</b><div>Each card shows the students, their <strong>adviser</strong> and the version. Tap to open it (page 6).</div></li>
+    </ol>
+    <div class="tip"><b>Only forwarded work appears</b>Manuscripts still with the adviser don’t appear here. They reach you only after the adviser taps <strong>Approve and Forward</strong>.</div></div>
+  </div>
+  <div class="pf"><span>Mobile App Department Head Manual</span><span>Page 5</span></div>
+</section>
+
+<!-- ============ 6 READING ============ -->
+<section class="page" id="p06">
+  <div class="ph"><div class="num">6</div><div><small>Final review</small><h1>Reading a Forwarded Manuscript</h1></div></div>
+  <p class="lead short">The manuscript screen shows the paper, the adviser’s earlier decisions and automatic checks. Scroll down to see each section.</p>
+  <div class="duo">
+    <div class="phone"><div class="scr">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="ah"><span class="lg">EV</span><span class="nm"><b>RESEARCH REPOSITORY</b><span>Eastern Visayas State University</span></span><span style="font-size:11px;color:#fff">‹ Back</span></div>
+      <div class="pb">
+        <div class="row" style="justify-content:space-between;align-items:flex-start"><h2 style="font-size:15px">Mobile-Based Attendance Monitoring System</h2><span class="badge b-rev">Pending</span></div>
+        <div class="card m r" data-n="1"><b>Manuscript information</b><p class="small muted">Authors · Program · Department · Adviser · Submitted</p></div>
+        <div class="card m r" data-n="2"><b>PDF manuscript</b><p class="small muted">Attendance_v2.pdf · Latest version</p><div class="row" style="gap:5px;margin-top:4px"><span class="btn s">Preview PDF</span><span class="btn">Download PDF</span></div></div>
+        <div class="card m r" data-n="3"><b>Review actions</b><div class="row" style="gap:5px;margin-top:4px"><span class="btn p">Approve</span><span class="btn s">Request Revision</span></div></div>
+        <div class="card"><b>Abstract</b><div class="line"></div><div class="line" style="width:75%"></div></div>
+      </div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">1</b><div><strong>Manuscript information:</strong> authors, program, department, the <strong>adviser</strong> and submission date.</div></li>
+      <li><b class="n">2</b><div>Tap <strong>Preview PDF</strong> to read the latest version, or <strong>Download PDF</strong>.</div></li>
+      <li><b class="n">3</b><div><strong>Review actions:</strong> as Department Head your options are <strong>Approve</strong> (final) or <strong>Request Revision</strong> (page 7).</div></li>
+    </ol></div>
+  </div>
+  <div class="duo">
+    <div class="phone"><div class="scr">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="pb" style="border-radius:0 0 31px 31px">
+        <div class="card m r" data-n="4"><b>AI insights</b><p class="small"><b>Abstract summary</b><br>Develops a QR-based mobile app to record attendance and produce real-time reports.</p><p class="small"><b>Research themes</b> <span class="chip">attendance</span><span class="chip">mobile</span></p></div>
+        <div class="card m r" data-n="5"><b>Internal similarity</b><p class="small"><b style="font-size:16px">8%</b> similarity with eligible internal research</p></div>
+        <div class="card"><b>Grammar checker</b><span class="btn s" style="margin-top:4px;display:inline-block">Check grammar</span></div>
+        <div class="card m r" data-n="6"><b>Previous reviews</b><p class="small"><b>Adviser</b> · Approved and forwarded · Oct 29<br><span class="muted">“Ready for department review.”</span></p><p class="small"><b>Adviser</b> · Revision requested · Oct 22</p></div>
+        <div class="card"><b>Version history</b><p class="small muted">Version 2 · Latest · Version 1</p></div>
+      </div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">4</b><div><strong>AI insights:</strong> abstract summary, research themes and suggested keywords for a quick overview.</div></li>
+      <li><b class="n">5</b><div><strong>Similarity</strong> against research already in the repository, plus a <strong>grammar checker</strong>. Similarity is not proof of plagiarism.</div></li>
+      <li><b class="n">6</b><div><strong>Previous reviews:</strong> the adviser’s decisions and remarks, so you can see what was already fixed.</div></li>
+    </ol>
+    <div class="tip"><b>Before approving</b>Final approval publishes the manuscript to the repository. Check the PDF, the similarity result and the adviser’s remarks.</div></div>
+  </div>
+  <div class="pf"><span>Mobile App Department Head Manual</span><span>Page 6</span></div>
+</section>
+
+<!-- ============ 7 DECIDE ============ -->
+<section class="page" id="p07">
+  <div class="ph"><div class="num">7</div><div><small>Final review</small><h1>Final Approval or Revision</h1></div></div>
+  <p class="lead short">Your decision is the last step. The students and the adviser are notified.</p>
+  <div class="duo">
+    <div class="phone"><div class="scr">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="ah"><span class="lg">EV</span><span class="nm"><b>RESEARCH REPOSITORY</b><span>Eastern Visayas State University</span></span><span style="font-size:11px;color:#fff">‹ Back</span></div>
+      <div class="pb">
+        <h2>Approve Manuscript</h2>
+        <p class="small muted">Mobile-Based Attendance Monitoring System</p>
+        <div class="m r" data-n="1"><div class="lbl">Remarks (optional)</div><div class="inp" style="height:62px">Add a note for the record</div><p class="small muted" style="margin-top:3px">Remarks are saved with your review and visible to the student and adviser.</p></div>
+        <div class="btn p full m r" data-n="2">Approve</div>
+      </div>
+      <div class="dlg" style="align-items:end;padding-bottom:30px"><div class="bd m r" data-n="3"><h3>Approve this manuscript?</h3><p class="small">This is the final review. The manuscript will be approved, archived in the department repository and given a verification QR code. This cannot be undone.</p><div class="row" style="justify-content:flex-end;margin-top:8px"><span class="btn">Cancel</span><span class="btn p">Approve</span></div></div></div>
+    </div></div>
+    <div><h3 class="sec" style="margin-top:0">A. Give final approval</h3><ol class="steps">
+      <li><b class="n">1</b><div>Tap <strong>Approve</strong>. Optionally add <strong>remarks</strong>; the student and adviser can see them.</div></li>
+      <li><b class="n">2</b><div>Tap <strong>Approve</strong> on the form.</div></li>
+      <li><b class="n">3</b><div>Confirm. You’ll see <em>“Manuscript approved.”</em> It becomes <strong>Approved</strong>, appears in the repository and receives its <strong>verification QR code</strong>. <strong>This cannot be undone.</strong></div></li>
+    </ol></div>
+  </div>
+  <div class="duo">
+    <div class="phone"><div class="scr">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="ah"><span class="lg">EV</span><span class="nm"><b>RESEARCH REPOSITORY</b><span>Eastern Visayas State University</span></span><span style="font-size:11px;color:#fff">‹ Back</span></div>
+      <div class="pb">
+        <h2>Request Revision</h2>
+        <p class="small muted">Mobile-Based Attendance Monitoring System</p>
+        <div class="m r" data-n="4"><div class="lbl">Feedback for the authors</div><div class="inp" style="height:76px;color:var(--text)">Follow the department thesis format for Chapter 3 and update the references to APA 7.</div></div>
+        <div class="m r" data-n="5"><div class="lbl">Revision deadline</div><div class="inp" style="color:var(--text)">2026-11-12</div></div>
+        <div class="btn p full m r" data-n="6">Send Revision Request</div>
+      </div>
+    </div></div>
+    <div><h3 class="sec" style="margin-top:0">B. Return for changes</h3><ol class="steps">
+      <li><b class="n">4</b><div>Tap <strong>Request Revision</strong> and write the required changes in <strong>Feedback for the authors</strong>.</div></li>
+      <li><b class="n">5</b><div>Enter a future <strong>Revision deadline</strong> as <strong>YYYY-MM-DD</strong>.</div></li>
+      <li><b class="n">6</b><div>Tap <strong>Send Revision Request</strong> and confirm. The students revise and resubmit <strong>directly to you</strong>.</div></li>
+    </ol>
+    <div class="tip note"><b>Errors you may see</b><ul><li><em>“Enter feedback for the authors.”</em></li><li><em>“The revision deadline must be a future date.”</em></li></ul></div></div>
+  </div>
+  <div class="pf"><span>Mobile App Department Head Manual</span><span>Page 7</span></div>
+</section>
+
+<!-- ============ 8 DEADLINES ============ -->
+<section class="page" id="p08">
+  <div class="ph"><div class="num">8</div><div><small>After your decision</small><h1>Deadlines and Resubmissions</h1></div></div>
+  <p class="lead short">For revisions you requested, you can extend the deadline. When students resubmit, the manuscript returns to your <strong>Pending</strong> list.</p>
+  <div class="duo big">
+    <div class="phone"><div class="scr" style="height:540px">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="ah"><span class="lg">EV</span><span class="nm"><b>RESEARCH REPOSITORY</b><span>Eastern Visayas State University</span></span><span style="font-size:11px;color:#fff">‹ Back</span></div>
+      <div class="pb">
+        <div class="row" style="justify-content:space-between;align-items:flex-start"><h2 style="font-size:15px">Mobile-Based Attendance Monitoring System</h2><span class="badge b-warn">Needs Revision</span></div>
+        <div class="card m r" data-n="1" style="background:var(--warning-soft);border-color:#e8caaa"><b>Revision deadline</b><p class="small" style="color:var(--warning);font-weight:700">Due Nov 12, 2026</p><span class="btn s" style="margin-top:4px;display:inline-block">Extend Deadline</span></div>
+        <div class="card m r" data-n="2"><div class="lbl">New revision deadline</div><div class="inp" style="color:var(--text)">2026-11-19</div><div class="row" style="gap:5px;margin-top:6px"><span class="btn p">Save Deadline</span><span class="btn">Cancel extension</span></div></div>
+        <div class="toast m r" data-n="3" style="font-size:10.5px">✓ Deadline extended. The student has been notified.</div>
+        <div class="card m r" data-n="4"><b>Version history</b><p class="small"><b>Version 3</b> <span class="badge b-ok">Latest version</span><br><span class="muted">Resubmitted Nov 8, 2026</span></p></div>
+      </div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">1</b><div>Open the manuscript. The <strong>Revision deadline</strong> card shows the due date. Tap <strong>Extend Deadline</strong>.</div></li>
+      <li><b class="n">2</b><div>Enter a <strong>New revision deadline</strong> later than the current one and tap <strong>Save Deadline</strong>.</div></li>
+      <li><b class="n">3</b><div>The students are notified automatically.</div></li>
+      <li><b class="n">4</b><div>After resubmission you’ll get <em>“Manuscript revision submitted”</em>. The new version is back in <strong>Pending</strong>; review and decide again (page 7).</div></li>
+    </ol>
+    <div class="tip note"><b>Missed deadline</b>Students can’t resubmit after the deadline passes. Extend it if the delay is justified.</div></div>
+  </div>
+  <div class="pf"><span>Mobile App Department Head Manual</span><span>Page 8</span></div>
+</section>
+
+<!-- ============ 9 ANALYTICS ============ -->
+<section class="page" id="p09">
+  <div class="ph"><div class="num">9</div><div><small>Monitoring</small><h1>Department Analytics</h1></div></div>
+  <p class="lead short">The <strong>Analytics</strong> tab shows research output, review workload and repository usage for your department.</p>
+  <div class="duo big">
+    <div class="phone"><div class="scr" style="height:540px">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="ah"><span class="lg">EV</span><span class="nm"><b>RESEARCH REPOSITORY</b><span>Eastern Visayas State University</span></span><span class="bell">🔔</span></div>
+      <div class="pb">
+        <h2>Department analytics</h2><p class="d">Research output, review workload and repository usage.</p>
+        <div class="card m r" data-n="1"><div class="grid2" style="gap:4px"><div class="inp">All programs ▾</div><div class="inp">All years ▾</div><div class="inp">From date</div><div class="inp">To date</div></div><div class="row" style="gap:5px;margin-top:5px"><span class="btn p">Apply filters</span><span class="btn">Reset</span></div></div>
+        <div class="kpi m r" data-n="2"><div class="card"><b>48</b><span>Total manuscripts</span></div><div class="card"><b>72%</b><span>Approval rate</span></div><div class="card"><b>31%</b><span>Revision rate</span></div><div class="card"><b>6.4 days</b><span>Avg. review time</span></div></div>
+        <div class="card m r" data-n="3"><b>Manuscript status distribution</b>
+          <div class="hbar"><span>Approved</span><i style="width:70%"></i></div><div class="hbar"><span>Pending adviser</span><i style="width:30%"></i></div><div class="hbar"><span>Pending head</span><i style="width:18%"></i></div><div class="hbar"><span>Revision</span><i style="width:24%"></i></div></div>
+      </div>
+      <div class="tb"><div><i>⌂</i>Home</div><div><i>✓</i>Reviews</div><div><i>⚇</i>Advisers</div><div class="on"><i>▦</i>Analytics</div><div><i>◉</i>Profile</div></div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">1</b><div><strong>Filters:</strong> choose a <strong>Program</strong>, <strong>Academic year</strong>, and optional <strong>From</strong>/<strong>To</strong> dates (YYYY-MM-DD), then tap <strong>Apply filters</strong>. Use reset to clear them.</div></li>
+      <li><b class="n">2</b><div><strong>Overview:</strong> total manuscripts, approval rate, revision rate and average review time.</div></li>
+      <li><b class="n">3</b><div><strong>Charts</strong> (scroll down):<br>• Manuscript status distribution<br>• Research output by program<br>• Research output trends<br>• Research domain distribution<br>• Adviser workload</div></li>
+    </ol>
+    <div class="tip"><b>Reading charts</b><em>“Tap a column to see its values.”</em> Tap any bar to show its exact number.</div>
+    <div class="tip note"><b>Date error</b><em>“Use valid YYYY-MM-DD dates, with the start date before the end date.”</em></div></div>
+  </div>
+  <div class="pf"><span>Mobile App Department Head Manual</span><span>Page 9</span></div>
+</section>
+
+<!-- ============ 10 USAGE ============ -->
+<section class="page" id="p10">
+  <div class="ph"><div class="num">10</div><div><small>Monitoring</small><h1>Repository Usage Analytics</h1></div></div>
+  <p class="lead short">Further down the Analytics tab, <strong>Repository usage</strong> shows how often your department’s published research is viewed and downloaded.</p>
+  <div class="duo big">
+    <div class="phone"><div class="scr" style="height:540px">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="pb" style="border-radius:0 0 31px 31px">
+        <div class="card m r" data-n="1"><b>Adviser workload</b>
+          <div class="hbar"><span>A. Reyes</span><i style="width:60%"></i></div><div class="hbar"><span>L. Santos</span><i style="width:25%"></i></div><div class="hbar"><span>M. Villanueva</span><i style="width:40%"></i></div></div>
+        <b style="font-size:12px">Repository usage</b>
+        <div class="kpi m r" data-n="2"><div class="card"><b>1,284</b><span>Total views</span></div><div class="card"><b>356</b><span>Total downloads</span></div></div>
+        <div class="card m r" data-n="3"><b>Views and downloads by month</b><div class="bars"><i style="height:40%"></i><i class="g" style="height:15%"></i><i style="height:55%"></i><i class="g" style="height:22%"></i><i style="height:70%"></i><i class="g" style="height:30%"></i><i style="height:90%"></i><i class="g" style="height:38%"></i></div><p class="small muted">Tap a column to see its values.</p></div>
+        <div class="card m r" data-n="4"><b>Most viewed manuscripts</b><p class="small">1. Web-Based Inventory System… · 214</p><p class="small">2. E-Voting Platform… · 187</p><b style="display:block;margin-top:4px">Most downloaded manuscripts</b><p class="small">1. E-Voting Platform… · 64</p></div>
+      </div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">1</b><div><strong>Adviser workload</strong> compares how many manuscripts each adviser is handling, the same data as on the Advisers tab.</div></li>
+      <li><b class="n">2</b><div><strong>Total views</strong> and <strong>total downloads</strong> of published research for the selected filters.</div></li>
+      <li><b class="n">3</b><div><strong>Views and downloads by month</strong> shows usage trends. Tap a column for exact numbers.</div></li>
+      <li><b class="n">4</b><div><strong>Most viewed</strong> and <strong>most downloaded</strong> manuscripts show your department’s most-read research.</div></li>
+    </ol>
+    <div class="tip"><b>Up-to-date numbers</b>Tap <strong>Refresh analytics</strong> to reload the latest figures. If a chart says <em>“No records for the selected filters,”</em> widen the filters.</div>
+    <div class="tip"><b>Reports</b>For printable reports, use the <strong>Reports</strong> page on the website.</div></div>
+  </div>
+  <div class="pf"><span>Mobile App Department Head Manual</span><span>Page 10</span></div>
+</section>
+
+<!-- ============ 11 NOTIFS + PROFILE ============ -->
+<section class="page" id="p11">
+  <div class="ph"><div class="num">11</div><div><small>Your account</small><h1>Notifications and Profile</h1></div></div>
+  <div class="duo">
+    <div class="phone"><div class="scr">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="ah"><span class="lg">EV</span><span class="nm"><b>RESEARCH REPOSITORY</b><span>Eastern Visayas State University</span></span><span style="font-size:11px;color:#fff">‹ Back</span></div>
+      <div class="pb">
+        <h2>Notifications</h2><p class="d m r" data-n="1">3 unread · Department Head workspace</p>
+        <div class="card m r" data-n="2" style="border-left:4px solid var(--primary);background:var(--primary-soft)"><b>Manuscript awaiting department review</b><p class="small">The manuscript “Mobile-Based Attendance…” was approved by its adviser.</p></div>
+        <div class="card" style="border-left:4px solid var(--primary);background:var(--primary-soft)"><b>Adviser account approval requested</b><p class="small">Mark Villanueva has verified their email and is awaiting your approval.</p></div>
+        <div class="card" style="border-left:4px solid var(--primary);background:var(--primary-soft)"><b>Manuscript revision submitted</b><p class="small">A revised version of “Campus Navigation…” is ready for review.</p></div>
+      </div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">1</b><div>Tap the <strong>bell</strong> 🔔 or <strong>Profile › Notifications</strong>. The top line shows your unread count.</div></li>
+      <li><b class="n">2</b><div>Unread notices are highlighted. Tap one to open the related manuscript.</div></li>
+    </ol>
+    <div class="tip"><b>You’re notified when</b><ul><li>an adviser forwards a manuscript for final review</li><li>a new adviser account needs approval</li><li>students resubmit a revision you requested</li></ul></div></div>
+  </div>
+  <div class="duo">
+    <div class="phone"><div class="scr">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="ah"><span class="lg">EV</span><span class="nm"><b>RESEARCH REPOSITORY</b><span>Eastern Visayas State University</span></span><span class="bell">🔔</span></div>
+      <div class="pb">
+        <h2>My Profile</h2>
+        <div class="card row m r" data-n="3"><b style="width:38px;height:38px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;flex:none">EC</b><div><b>Dr. Elena Cruz</b><p class="small muted">elena.cruz@evsu.edu.ph</p></div></div>
+        <div class="card m r" data-n="4"><div class="row" style="justify-content:space-between"><b>Account information</b><span style="color:var(--primary)">✎</span></div><p class="small muted">Full name · Email · Account role · Department</p></div>
+        <div class="card m r" data-n="5"><b>Account settings</b><p class="small" style="border-bottom:1px solid var(--border);padding:4px 0">Change password <span style="float:right">›</span></p><p class="small" style="padding-top:4px">Notifications <span style="float:right">›</span></p></div>
+        <div class="btn s full m r" data-n="6">Sign Out</div>
+      </div>
+      <div class="tb"><div><i>⌂</i>Home</div><div><i>✓</i>Reviews</div><div><i>⚇</i>Advisers</div><div><i>▦</i>Analytics</div><div class="on"><i>◉</i>Profile</div></div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">3</b><div>Tap your <strong>photo</strong> to upload or change your profile picture.</div></li>
+      <li><b class="n">4</b><div>Tap ✎ to <strong>edit your account information</strong>.</div></li>
+      <li><b class="n">5</b><div><strong>Account settings:</strong> <strong>Change password</strong> or open <strong>Notifications</strong>.</div></li>
+      <li><b class="n">6</b><div>Tap <strong>Sign Out</strong> and confirm. Always sign out on shared phones.</div></li>
+    </ol></div>
+  </div>
+  <div class="pf"><span>Mobile App Department Head Manual</span><span>Page 11</span></div>
+</section>
+
+<!-- ============ 12 QUICK REF ============ -->
+<section class="page" id="p12">
+  <div class="ph"><div class="num">12</div><div><small>Reference</small><h1>Quick Reference and Troubleshooting</h1></div></div>
+  <h3 class="sec" style="margin-top:0">Review statuses (Department Head view)</h3>
+  <table class="ref">
+    <tr><th style="width:22%">Filter</th><th>What it means</th><th style="width:34%">Your next step</th></tr>
+    <tr><td><span class="badge b-rev">Pending</span></td><td>Forwarded by the adviser (or resubmitted to you) and waiting for your final decision.</td><td>Review, then <strong>Approve</strong> or <strong>Request Revision</strong>.</td></tr>
+    <tr><td><span class="badge b-warn">Needs Revision</span></td><td>You returned it; students are revising before the deadline.</td><td>Wait, or <strong>Extend Deadline</strong>.</td></tr>
+    <tr><td><span class="badge b-ok">Approved</span></td><td>Final-approved and published (includes archived research).</td><td>Nothing; it’s in the repository with a QR code.</td></tr>
+  </table>
+  <h3 class="sec">Department workflow</h3>
+  <div class="flow" style="margin-top:6px">
+    <div style="background:var(--primary-soft);border-color:var(--primary-border);color:var(--text)">Student submits<small style="color:var(--textm)">To adviser</small></div><span style="color:var(--primary)">→</span>
+    <div style="background:var(--primary-soft);border-color:var(--primary-border);color:var(--text)">Adviser forwards<small style="color:var(--textm)">To you</small></div><span style="color:var(--primary)">→</span>
+    <div style="background:var(--warning-soft);border-color:#e8caaa;color:var(--text)">Revision?<small style="color:var(--textm)">Back to you</small></div><span style="color:var(--primary)">→</span>
+    <div style="background:var(--success-soft);border-color:#c4ddcb;color:var(--text)">You approve<small style="color:var(--textm)">Published + QR</small></div>
+  </div>
+  <h3 class="sec">Troubleshooting</h3>
+  <table class="ref">
+    <tr><th style="width:38%">Problem</th><th>Solution</th></tr>
+    <tr><td>An adviser says they can’t sign in.</td><td>Check <strong>Advisers › Pending adviser accounts</strong>. They must verify their email and be approved by you.</td></tr>
+    <tr><td>A manuscript isn’t in my Reviews list.</td><td>It hasn’t been forwarded yet; it is still with the adviser.</td></tr>
+    <tr><td>I need to remove an adviser who still has students.</td><td>Reassign their students on the website first, then <strong>Remove</strong> the adviser.</td></tr>
+    <tr><td>Analytics show <em>“No records for the selected filters.”</em></td><td>Reset the filters or widen the date range.</td></tr>
+    <tr><td><em>“The revision deadline must be a future date.”</em></td><td>Enter a date after today as YYYY-MM-DD.</td></tr>
+    <tr><td>PDF won’t open.</td><td>Check your connection and tap <strong>Preview PDF</strong> again, or use <strong>Download PDF</strong>.</td></tr>
+  </table>
+  <div class="tip" style="margin-top:18px"><b>Need more help?</b>For account issues, contact the <strong>system administrator</strong>. Adviser assignment changes and printable reports are available on the website.</div>
+  <div class="pf"><span>Mobile App Department Head Manual</span><span>Page 12</span></div>
+</section>
+
+</body>
+</html>

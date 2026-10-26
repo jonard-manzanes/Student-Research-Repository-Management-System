@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Student User Manual</title>
+<style>
+:root{
+  --primary:#900303;--primary-soft:#fbefef;--primary-border:#e2bcbc;
+  --accent:#f6c500;--accent-soft:#fff8db;--accent-border:#dac575;
+  --bg:#f6f6f7;--surface:#fff;--subtle:#faf9fa;--muted:#f0eef1;
+  --text:#29262e;--text2:#45414b;--textm:#68616e;--border:#dedbe1;
+  --success:#25603d;--success-soft:#eef7f0;--warning:#8a4b16;--warning-soft:#fff4e5;
+  --error:#a12622;--error-soft:#fff0ee;--info:#315a79;--info-soft:#eaf1f7;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#fff}
+body{font-family:"Segoe UI",Arial,sans-serif;color:var(--text);font-size:15px;line-height:1.45}
+body:has(.page:target) .page:not(:target){display:none}
+.page{width:1000px;height:1414px;padding:46px 54px 0;position:relative;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.page + .page{margin-top:20px}
+@page{size:1000px 1414px;margin:0}
+@media print{.page + .page{margin-top:0}.page{break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+/* page header and footer */
+.ph{display:flex;align-items:center;gap:18px;border-bottom:3px solid var(--primary);padding-bottom:16px;margin-bottom:18px}
+.ph .num{width:62px;height:62px;border-radius:14px;background:var(--primary);color:#fff;font:700 30px Georgia,serif;display:grid;place-items:center;flex:none}
+.ph small{display:block;font-size:12px;letter-spacing:.14em;color:var(--primary);font-weight:700;text-transform:uppercase}
+.ph h1{font:700 32px Georgia,serif;line-height:1.15}
+.lead{font-size:17px;color:var(--text2);margin-bottom:20px}
+.pf{position:absolute;left:54px;right:54px;bottom:26px;display:flex;justify-content:space-between;font-size:12px;color:var(--textm);border-top:1px solid var(--border);padding-top:10px}
+
+/* browser frame */
+.browser{border:1px solid #cfcbd4;border-radius:12px;overflow:hidden;box-shadow:0 8px 24px rgb(41 38 46 / 12%);background:var(--bg)}
+.browser .bar{height:32px;background:#ebe9ee;display:flex;align-items:center;gap:7px;padding:0 12px;border-bottom:1px solid #d9d6dd}
+.browser .bar i{width:11px;height:11px;border-radius:50%;background:#d0ccd5}
+.browser .bar span{margin-left:14px;flex:1;background:#fff;border-radius:6px;height:20px;font-size:11px;color:var(--textm);padding:2px 10px}
+.app{display:grid;grid-template-columns:168px 1fr;min-height:100%}
+.side{background:var(--primary);color:#fff;padding:14px 10px;font-size:12.5px}
+.side .logo{display:flex;align-items:center;gap:7px;font-weight:700;font-size:13px;margin-bottom:16px}
+.side .logo b{width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--primary);display:grid;place-items:center;font-size:11px}
+.side .grp{font-size:10px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;margin:10px 6px 4px}
+.side .it{padding:6px 8px;border-radius:6px;margin-bottom:2px}
+.side .it.on{background:#fff;color:var(--primary);font-weight:700}
+.main{padding:16px 18px;font-size:12.5px;min-width:0}
+.main h2{font:700 19px Georgia,serif}
+.main .desc{color:var(--textm);font-size:11.5px;margin-bottom:12px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+
+/* ui atoms */
+.card{background:#fff;border:1px solid var(--border);border-radius:9px;padding:11px 12px}
+.btn{display:inline-block;border-radius:7px;padding:6px 12px;font-size:11.5px;font-weight:600;border:1px solid var(--border);background:#fff;color:var(--text);white-space:nowrap}
+.btn.p{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.s{background:#fff;border-color:var(--primary-border);color:var(--primary)}
+.btn.q{border-color:transparent;background:transparent;color:var(--primary);padding-left:4px;padding-right:4px}
+.inp{border:1px solid #8c8492;border-radius:7px;padding:6px 9px;background:#fff;color:var(--textm);font-size:11.5px}
+.lbl{font-size:11px;font-weight:600;margin:7px 0 3px;color:var(--text2)}
+.badge{display:inline-block;white-space:nowrap;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid}
+.b-ok{color:var(--success);background:var(--success-soft);border-color:#c4ddcb}
+.b-rev{color:var(--info);background:var(--info-soft);border-color:#c3d4e3}
+.b-warn{color:var(--warning);background:var(--warning-soft);border-color:#e8caaa}
+.b-err{color:var(--error);background:var(--error-soft);border-color:#e7c3bf}
+.b-draft{color:var(--text2);background:var(--muted);border-color:var(--border)}
+.b-arch{color:#5b4a00;background:var(--accent-soft);border-color:var(--accent-border)}
+.chip{display:inline-block;font-size:10.5px;padding:2px 8px;border-radius:999px;background:var(--muted);margin:2px 3px 0 0}
+.row{display:flex;gap:8px;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.muted{color:var(--textm)}
+.small{font-size:10.5px}
+.line{height:7px;border-radius:4px;background:var(--muted);margin:5px 0}
+.modal-wrap{background:rgb(41 38 46 / 45%);padding:22px;display:grid;place-items:center}
+.modal{background:#fff;border-radius:10px;width:100%;max-width:440px;padding:14px 16px;box-shadow:0 10px 30px rgb(0 0 0 / 25%)}
+.modal h3{font:700 16px Georgia,serif;margin-bottom:8px;display:flex;justify-content:space-between}
+.modal h3 span{font:400 16px "Segoe UI";color:var(--textm)}
+.tabs{display:flex;gap:16px;border-bottom:1px solid var(--border);margin:8px 0 10px;font-size:12px}
+.tabs span{padding:5px 0}
+.tabs .on{border-bottom:2px solid var(--primary);color:var(--primary);font-weight:700}
+.prog{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}
+.prog div{border-top:4px solid var(--border);padding-top:5px;font-size:11px}
+.prog .done{border-color:var(--success)} .prog .act{border-color:var(--accent)}
+.prog strong{display:block;font-size:11px}
+.toast{background:var(--success-soft);border:1px solid #c4ddcb;color:var(--success);border-radius:8px;padding:7px 10px;font-size:11.5px;font-weight:600}
+.drop{border:2px dashed var(--primary-border);border-radius:9px;background:var(--primary-soft);padding:16px;text-align:center;font-size:12px}
+
+/* numbered callouts */
+.m{position:relative}
+.m::after{content:attr(data-n);position:absolute;top:-11px;right:-11px;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--text);border:2px solid #fff;box-shadow:0 0 0 2px var(--primary);font:800 12px/20px "Segoe UI";text-align:center;z-index:5}
+.m.l::after{right:auto;left:-11px}
+.m.up::after{top:-29px;right:calc(50% - 12px)}
+.m.r::after{top:calc(50% - 12px);right:-34px}
+.m.lo::after{top:calc(50% - 12px);right:auto;left:-32px}
+.m.in::after{top:auto;bottom:12px;right:12px}
+.browser > :not(.bar){zoom:1.22}
+.ring{outline:2.5px dashed var(--primary);outline-offset:3px;border-radius:7px}
+
+/* steps */
+.steps{list-style:none;display:grid;gap:12px;margin-top:24px}
+.steps.two{grid-template-columns:1fr 1fr;column-gap:22px}
+.steps li{display:flex;gap:11px;align-items:flex-start}
+.steps li b.n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--primary);font:800 13px/26px "Segoe UI";text-align:center;margin-top:1px}
+.steps li div{font-size:16.5px}
+.steps li strong{color:var(--primary)}
+.tip{margin-top:20px;border-left:5px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:13px 17px;font-size:15px}
+.tip.note{border-color:var(--primary);background:var(--primary-soft)}
+.tip b{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:3px;color:var(--primary)}
+.tip ul{padding-left:18px}
+.cap{font-size:12px;color:var(--textm);margin:7px 0 0;text-align:center;font-style:italic}
+
+/* cover */
+.cover{background:linear-gradient(160deg,#900303 0%,#630303 60%,#3f0202 100%);color:#fff;padding:70px 70px 0}
+.cover .kick{font-size:13px;letter-spacing:.2em;font-weight:700;color:var(--accent)}
+.cover h1{font:700 64px/1.05 Georgia,serif;margin:18px 0 14px}
+.cover h1 em{color:var(--accent)}
+.cover .sub{font-size:18px;color:#f2dfdf;max-width:640px}
+.toc{margin-top:40px;background:#fff;color:var(--text);border-radius:16px;padding:26px 30px}
+.toc h2{font:700 20px Georgia,serif;margin-bottom:12px;color:var(--primary)}
+.toc ol{columns:2;column-gap:36px;list-style:none;font-size:15px}
+.toc li{display:flex;gap:10px;padding:6px 0;border-bottom:1px dotted var(--border);break-inside:avoid}
+.toc li b{color:var(--primary);width:22px}
+.flow{display:flex;align-items:center;gap:6px;margin-top:30px;flex-wrap:nowrap}
+.flow div{flex:1;background:rgb(255 255 255 / 10%);border:1px solid rgb(255 255 255 / 30%);border-radius:10px;padding:10px 6px;text-align:center;font-size:12.5px;font-weight:600}
+.flow div small{display:block;font-weight:400;color:#f2dfdf;font-size:11px}
+.flow span{color:var(--accent);font-weight:800}
+.prep{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:22px}
+.prep > div{background:rgb(255 255 255 / 8%);border:1px solid rgb(255 255 255 / 25%);border-radius:16px;padding:20px 24px;font-size:15px}
+.prep h3{font:700 19px Georgia,serif;color:var(--accent);margin-bottom:10px}
+.prep ul{padding-left:18px;display:grid;gap:7px}
+.prep .key{display:flex;gap:10px;align-items:center;margin-bottom:9px}
+.prep .kb{flex:none;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--text);box-shadow:0 0 0 2px #fff;font:800 12px/24px "Segoe UI";text-align:center}
+.prep .ks{flex:none;width:24px;height:18px;border-left:5px solid;border-radius:0 4px 4px 0}
+.cover .pf{color:#f2dfdf;border-color:rgb(255 255 255 / 25%)}
+
+table.ref{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+table.ref th{text-align:left;background:var(--primary);color:#fff;padding:8px 10px;font-size:13px}
+table.ref td{border-bottom:1px solid var(--border);padding:8px 10px;vertical-align:top}
+table.ref tr:nth-child(even) td{background:var(--subtle)}
+h3.sec{font:700 20px Georgia,serif;color:var(--primary);margin:20px 0 6px}
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<section class="page cover" id="p00">
+  <div class="kick">EVSU ORMOC CAMPUS · STUDENT RESEARCH REPOSITORY</div>
+  <h1>Student<br><em>User Manual</em></h1>
+  <p class="sub">A step-by-step guide for creating your account, joining your adviser, submitting your manuscript and following it through review until it is published in the research repository.</p>
+  <div class="flow">
+    <div>Register<small>Create account</small></div><span>→</span>
+    <div>Join Adviser<small>Enter join code</small></div><span>→</span>
+    <div>Submit<small>Upload PDF</small></div><span>→</span>
+    <div>Adviser Review<small>Revise if asked</small></div><span>→</span>
+    <div>Dept. Head Review<small>Revise if asked</small></div><span>→</span>
+    <div>Approved<small>In repository</small></div>
+  </div>
+  <div class="toc">
+    <h2>Contents</h2>
+    <ol>
+      <li><b>1</b>Creating Your Account</li>
+      <li><b>2</b>Signing In</li>
+      <li><b>3</b>Dashboard and Navigation</li>
+      <li><b>4</b>Joining Your Research Adviser</li>
+      <li><b>5</b>Submitting a Manuscript: Upload</li>
+      <li><b>6</b>Submitting a Manuscript: Details</li>
+      <li><b>7</b>My Manuscripts</li>
+      <li><b>8</b>Manuscript Details</li>
+      <li><b>9</b>Revisions and Version History</li>
+      <li><b>10</b>Research Repository</li>
+      <li><b>11</b>Notifications and My Profile</li>
+      <li><b>12</b>Quick Reference and Troubleshooting</li>
+    </ol>
+  </div>
+  <div class="prep">
+    <div><h3>Before you begin</h3><ul>
+      <li>An active <strong>email account</strong> (your EVSU email if required)</li>
+      <li>Your manuscript saved as a <strong>PDF</strong> (50 MB max)</li>
+      <li>The <strong>Adviser Join Code</strong> from your research adviser</li>
+      <li>Your co-authors’ accounts already registered</li></ul></div>
+    <div><h3>How to read this manual</h3>
+      <p class="key"><span class="kb">1</span>Numbered markers on each screen match the numbered steps below it.</p>
+      <p class="key"><span class="ks" style="background:var(--accent-soft);border-color:var(--accent)"></span>Yellow boxes give helpful tips.</p>
+      <p class="key"><span class="ks" style="background:var(--primary-soft);border-color:var(--primary)"></span>Red boxes explain errors and warnings.</p>
+      <p class="key small" style="opacity:.8">Screens are illustrations; names and data are examples.</p></div>
+  </div>
+  <div class="pf"><span>Student Research Repository Management System</span><span>Student User Manual</span></div>
+</section>
+
+<!-- ============ 1 REGISTER ============ -->
+<section class="page" id="p01">
+  <div class="ph"><div class="num">1</div><div><small>Getting started</small><h1>Creating Your Account</h1></div></div>
+  <p class="lead">Before you can submit research, create a student account. Open the repository website and choose <strong>Create an account</strong> on the sign-in page.</p>
+  <div class="browser"><div class="bar"><i></i><i></i><i></i><span>Research Repository / register</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1.15fr;min-height:560px">
+      <div style="background:linear-gradient(160deg,#900303,#4a0202);color:#fff;padding:26px">
+        <div class="row" style="font-weight:700"><b style="width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--primary);display:grid;place-items:center;font-size:12px">EV</b>Research Repository</div>
+        <p style="margin-top:110px;font-size:11px;letter-spacing:.14em;color:var(--accent);font-weight:700">STUDENT ACCESS</p>
+        <p style="font:700 30px/1.1 Georgia,serif;margin-top:8px">Manage your<br><em style="color:var(--accent)">research work.</em></p>
+        <p style="font-size:12px;margin-top:10px;color:#f2dfdf">Create a student account to submit manuscripts and follow their review progress.</p>
+      </div>
+      <div style="padding:24px 46px 24px 30px;background:#fff">
+        <p class="small" style="letter-spacing:.14em;color:var(--primary);font-weight:700">GET STARTED</p>
+        <p style="font:700 22px Georgia,serif">Create your account</p>
+        <div class="grid2 m r" data-n="1" style="margin-top:6px"><div><div class="lbl">First name</div><div class="inp">Maria</div></div><div><div class="lbl">Last name</div><div class="inp">Santos</div></div></div>
+        <div class="grid2 m r" data-n="2" style="margin-top:4px"><div><div class="lbl">Department</div><div class="inp">Computer Studies ▾</div></div><div><div class="lbl">Program</div><div class="inp">BS Information Technology ▾</div></div></div>
+        <div class="m r" data-n="3"><div class="lbl">Email address</div><div class="inp">maria.santos@evsu.edu.ph</div></div>
+        <div class="m r" data-n="4"><div class="lbl">Password <span class="muted" style="float:right;font-weight:400">At least 8 characters</span></div><div class="inp row" style="justify-content:space-between">••••••••••<b style="font-size:10px;color:var(--primary)">SHOW</b></div>
+        <div class="lbl">Confirm password</div><div class="inp">••••••••••</div></div>
+        <div class="btn p m r" data-n="5" style="display:block;text-align:center;margin-top:14px;padding:9px">Create account →</div>
+        <p class="small muted" style="margin-top:10px">Already have an account? <b style="color:var(--primary)">Sign in</b> <span style="float:right;color:var(--primary)">Are you an adviser?</span></p>
+      </div>
+    </div>
+  </div>
+  <ol class="steps two">
+    <li><b class="n">1</b><div>Enter your <strong>first name</strong> and <strong>last name</strong> as they appear in your school records.</div></li>
+    <li><b class="n">2</b><div>Select your <strong>Department</strong> first, then your <strong>Program</strong>. The program list depends on the department you pick.</div></li>
+    <li><b class="n">3</b><div>Type your <strong>email address</strong>. Use your official EVSU email if your campus requires it.</div></li>
+    <li><b class="n">4</b><div>Create a <strong>password</strong> of at least 8 characters and type it again to confirm. Click <strong>SHOW</strong> to check what you typed.</div></li>
+    <li><b class="n">5</b><div>Click <strong>Create account</strong>. You will return to the sign-in page with a confirmation message.</div></li>
+  </ol>
+  <div class="tip"><b>Verify your email</b>A verification link is sent to your inbox. Open it to activate your account; the page will say <em>“Email verified. Your account is now active.”</em> If you can’t find the email, check your spam folder.</div>
+  <div class="tip note"><b>Common errors</b><ul><li><em>“The passwords do not match.”</em> Type the same password in both fields.</li><li><em>“Select your department and program.”</em> Both lists are required.</li></ul></div>
+  <div class="pf"><span>Student User Manual</span><span>Page 1</span></div>
+</section>
+
+<!-- ============ 2 SIGN IN ============ -->
+<section class="page" id="p02">
+  <div class="ph"><div class="num">2</div><div><small>Getting started</small><h1>Signing In</h1></div></div>
+  <p class="lead">Signing in takes two steps: your email and password, then a 6-digit code sent to your email.</p>
+  <div class="grid2" style="gap:22px">
+    <div><div class="browser"><div class="bar"><i></i><i></i><i></i><span>Research Repository / login</span></div>
+      <div style="background:#fff;padding:22px 44px 22px 24px;min-height:430px">
+        <p class="small" style="letter-spacing:.14em;color:var(--primary);font-weight:700">WELCOME BACK</p>
+        <p style="font:700 21px Georgia,serif">Sign in to your account</p>
+        <p class="small muted">Pick up where your research left off.</p>
+        <div class="m r" data-n="1"><div class="lbl">Email address</div><div class="inp">maria.santos@evsu.edu.ph</div></div>
+        <div class="m r" data-n="2"><div class="lbl">Password <span style="float:right;color:var(--primary);font-weight:400">Forgot password?</span></div><div class="inp row" style="justify-content:space-between">••••••••••<b style="font-size:10px;color:var(--primary)">SHOW</b></div></div>
+        <div class="btn p m r" data-n="3" style="display:block;text-align:center;margin-top:16px;padding:9px">Sign in →</div>
+        <p class="small muted" style="margin-top:12px">New to the repository? <b style="color:var(--primary)">Create an account</b></p>
+      </div></div><p class="cap">Step A: enter your email and password</p></div>
+    <div><div class="browser"><div class="bar"><i></i><i></i><i></i><span>Research Repository / login</span></div>
+      <div style="background:#fff;padding:22px 44px 22px 24px;min-height:430px">
+        <p class="small" style="letter-spacing:.14em;color:var(--primary);font-weight:700">EMAIL VERIFICATION</p>
+        <p style="font:700 21px Georgia,serif">Enter your sign-in code</p>
+        <p class="small muted">Confirm it’s you with the code we emailed.</p>
+        <div class="m r" data-n="4"><div class="lbl">Sign-in code</div><div class="inp" style="letter-spacing:.5em;font-size:16px;color:var(--text);text-align:center">4 8 2 9 1 7</div>
+        <p class="small muted" style="margin-top:4px">Enter the 6-digit code from your email.</p></div>
+        <div class="btn p m r" data-n="5" style="display:block;text-align:center;margin-top:16px;padding:9px">Verify code</div>
+        <div class="btn q m r" data-n="6" style="display:block;text-align:center;margin-top:8px">Resend code</div>
+      </div></div><p class="cap">Step B: enter the code from your inbox</p></div>
+  </div>
+  <ol class="steps two">
+    <li><b class="n">1</b><div>Type the <strong>email address</strong> you registered with.</div></li>
+    <li><b class="n">2</b><div>Type your <strong>password</strong>.</div></li>
+    <li><b class="n">3</b><div>Click <strong>Sign in</strong>.</div></li>
+    <li><b class="n">4</b><div>Open your email and copy the <strong>6-digit sign-in code</strong>, then type it here.</div></li>
+    <li><b class="n">5</b><div>Click <strong>Verify code</strong>. You will land on your student <strong>Dashboard</strong>.</div></li>
+    <li><b class="n">6</b><div>Didn’t get the code? Wait a minute, check spam, then click <strong>Resend code</strong>.</div></li>
+  </ol>
+  <div class="tip"><b>Forgot your password?</b>Click <strong>Forgot password?</strong> on the sign-in page and enter your email. A reset link will be sent; it <strong>expires in 30 minutes</strong> and can only be used once.</div>
+  <div class="tip note"><b>Messages you may see</b><ul>
+    <li><em>“Verify your email address before signing in.”</em> Open the verification link from registration first, or click <strong>Resend verification email</strong>.</li>
+    <li><em>“This account is inactive.”</em> Contact your department administrator.</li></ul></div>
+  <div class="pf"><span>Student User Manual</span><span>Page 2</span></div>
+</section>
+
+<!-- ============ 3 DASHBOARD ============ -->
+<section class="page" id="p03">
+  <div class="ph"><div class="num">3</div><div><small>Your workspace</small><h1>Dashboard and Navigation</h1></div></div>
+  <p class="lead">After signing in you see the <strong>Dashboard</strong>. It summarizes your manuscripts and shows what you need to do next.</p>
+  <div class="browser"><div class="bar"><i></i><i></i><i></i><span>Research Repository / student</span></div>
+    <div class="app">
+      <div class="side m in" data-n="1">
+        <div class="logo"><b>EV</b>Research Repository</div>
+        <div class="grp">Workspace</div>
+        <div class="it on">Dashboard</div><div class="it">My Manuscripts</div><div class="it">Submit Manuscript</div><div class="it">Research Repository</div>
+        <div class="grp">Account</div>
+        <div class="it">Notifications</div><div class="it">My Profile</div>
+      </div>
+      <div class="main">
+        <h2>Dashboard</h2><p class="desc">Track your research progress and the actions that need your attention.</p>
+        <div class="grid4 m" data-n="2">
+          <div class="card"><p class="small muted">Total manuscripts</p><b style="font-size:22px">3</b><p class="small muted">2 submitted · 1 drafts</p></div>
+          <div class="card"><p class="small muted">Pending reviews</p><b style="font-size:22px">1</b><p class="small muted">Awaiting adviser or department review.</p></div>
+          <div class="card" style="border-color:var(--accent);background:var(--accent-soft)"><p class="small muted">Requiring revision</p><b style="font-size:22px">1</b><p class="small muted">Manuscripts with requested changes.</p></div>
+          <div class="card"><p class="small muted">Approved manuscripts</p><b style="font-size:22px">0</b><p class="small muted">0 archived manuscripts</p></div>
+        </div>
+        <div class="grid2" style="margin-top:12px">
+          <div class="card m" data-n="3"><b>Required actions</b><p class="small muted">Review the next steps for your manuscript.</p>
+            <div style="border:1px solid var(--border);border-radius:7px;padding:8px;margin-top:8px"><b>Mobile-Based Attendance Monitoring System</b>
+              <p class="small"><span class="muted">For revision</span> · <span style="color:var(--warning);font-weight:700">Due Nov 3, 2026 · 8 days left</span></p>
+              <p class="small" style="color:var(--primary);font-weight:600;margin-top:3px">Review requested changes →</p></div>
+            <div style="border:1px solid var(--border);border-radius:7px;padding:8px;margin-top:6px"><b>Smart Library Reservation App</b>
+              <p class="small muted">Draft</p><p class="small" style="color:var(--primary);font-weight:600;margin-top:3px">Continue your draft →</p></div>
+          </div>
+          <div class="card m" data-n="4"><b>Recent updates</b><p class="small muted">The latest updates from your manuscript workflow.</p>
+            <div style="margin-top:8px;border-bottom:1px solid var(--border);padding-bottom:6px"><b style="color:var(--primary)">Mobile-Based Attendance Monitoring…</b><p class="small">Your adviser requested revisions.</p><p class="small muted">Oct 26, 2026</p></div>
+            <div style="margin-top:6px"><b style="color:var(--primary)">Mobile-Based Attendance Monitoring…</b><p class="small">Manuscript submitted for adviser review.</p><p class="small muted">Oct 20, 2026</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <ol class="steps">
+    <li><b class="n">1</b><div><strong>Sidebar menu:</strong> moves between pages. <em>Workspace</em> holds Dashboard, My Manuscripts, Submit Manuscript and Research Repository. <em>Account</em> holds Notifications and My Profile.</div></li>
+    <li><b class="n">2</b><div><strong>Summary cards:</strong> totals for all, pending, revision-required and approved manuscripts. The <em>Requiring revision</em> card is highlighted when something needs your attention.</div></li>
+    <li><b class="n">3</b><div><strong>Required actions:</strong> drafts to finish and revisions to complete, with their <strong>deadline</strong> and the days remaining. Click a row to go straight to the task.</div></li>
+    <li><b class="n">4</b><div><strong>Recent updates:</strong> the three latest events, such as submissions and reviewer decisions. Click a title to open that manuscript.</div></li>
+  </ol>
+  <div class="tip"><b>Tip</b>When an adviser accepts you, a one-time pop-up appears on your Dashboard with your adviser’s name and department.</div>
+  <div class="pf"><span>Student User Manual</span><span>Page 3</span></div>
+</section>
+
+<!-- ============ 4 JOIN ADVISER ============ -->
+<section class="page" id="p04">
+  <div class="ph"><div class="num">4</div><div><small>Before submitting</small><h1>Joining Your Research Adviser</h1></div></div>
+  <p class="lead">You need an assigned adviser before you can submit a manuscript. Ask your adviser for their <strong>Adviser Join Code</strong>, a short code such as <strong>A1B2C3</strong>.</p>
+  <div class="browser"><div class="bar"><i></i><i></i><i></i><span>Research Repository / student / manuscripts</span></div>
+    <div class="app">
+      <div class="side"><div class="logo"><b>EV</b>Research Repository</div><div class="grp">Workspace</div><div class="it">Dashboard</div><div class="it on">My Manuscripts</div><div class="it">Submit Manuscript</div><div class="it">Research Repository</div><div class="grp">Account</div><div class="it">Notifications</div><div class="it">My Profile</div></div>
+      <div class="main" style="padding:0">
+        <div style="padding:32px 18px 10px" class="top"><div><h2>My Manuscripts</h2><p class="desc">Review your submissions, follow their status, and open the latest manuscript details.</p></div>
+          <div class="row"><span class="btn s m up ring" data-n="1">Join Adviser</span><span class="btn p">Submit a manuscript</span></div></div>
+        <div class="modal-wrap" style="min-height:300px">
+          <div class="modal"><h3>Join Adviser <span>✕</span></h3>
+            <div class="row" style="align-items:flex-end"><div style="flex:1" class="m" data-n="2"><div class="lbl">Adviser Join Code</div><div class="inp" style="color:var(--text);letter-spacing:.2em">A1B2C3</div></div><span class="btn p m up" data-n="3">Join Adviser</span></div>
+            <div class="toast m" data-n="4" style="margin-top:12px">✓ You have joined your adviser.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="grid2" style="margin-top:16px;gap:18px">
+    <div class="card" style="padding:12px 14px"><p class="small muted" style="margin-bottom:4px">After joining, the same button shows <b>View Adviser</b>:</p>
+      <div class="row" style="justify-content:space-between"><b style="font-size:14px">Prof. Ana Reyes</b><span class="badge b-ok">Assigned</span></div>
+      <p class="small"><span style="color:var(--success)">● Active</span> · Computer Studies Department</p></div>
+    <div class="card" style="padding:12px 14px"><p class="small muted" style="margin-bottom:4px">If your request is still waiting:</p>
+      <p><b style="font-size:14px">Prof. Ana Reyes</b> <span class="badge b-rev">Pending Approval</span></p>
+      <p class="small muted">Enter your adviser code to complete the assignment immediately.</p></div>
+  </div>
+  <ol class="steps">
+    <li><b class="n">1</b><div>Click <strong>Join Adviser</strong>. You’ll find it at the top of <em>My Manuscripts</em>, in the Adviser field of <em>Submit Manuscript</em>, and in <em>My Profile</em>.</div></li>
+    <li><b class="n">2</b><div>Type the <strong>Adviser Join Code</strong> exactly as your adviser gave it. Letters are not case-sensitive.</div></li>
+    <li><b class="n">3</b><div>Click <strong>Join Adviser</strong> or press <strong>Enter</strong>.</div></li>
+    <li><b class="n">4</b><div>A message confirms <em>“You have joined your adviser.”</em> Your adviser now appears on your profile and submission form.</div></li>
+  </ol>
+  <div class="tip note"><b>If something goes wrong</b><ul>
+    <li><em>“Enter the complete join code provided by your adviser.”</em> The code is incomplete or mistyped.</li>
+    <li><em>“Your previous request was rejected.”</em> You may request another adviser with a new code.</li>
+    <li><em>“This assignment is unavailable for submission.”</em> Contact your Department Head.</li></ul></div>
+  <div class="pf"><span>Student User Manual</span><span>Page 4</span></div>
+</section>
+
+<!-- ============ 5 SUBMIT 1 ============ -->
+<section class="page" id="p05">
+  <div class="ph"><div class="num">5</div><div><small>Submitting research · part 1 of 2</small><h1>Uploading Your Manuscript</h1></div></div>
+  <p class="lead">Open <strong>Submit Manuscript</strong> from the sidebar. Start by uploading your PDF; the system reads it to help fill in your title and abstract.</p>
+  <div class="browser"><div class="bar"><i></i><i></i><i></i><span>Research Repository / student / submit</span></div>
+    <div class="app">
+      <div class="side"><div class="logo"><b>EV</b>Research Repository</div><div class="grp">Workspace</div><div class="it">Dashboard</div><div class="it">My Manuscripts</div><div class="it on">Submit Manuscript</div><div class="it">Research Repository</div><div class="grp">Account</div><div class="it">Notifications</div><div class="it">My Profile</div></div>
+      <div class="main">
+        <h2>Submit Manuscript</h2><p class="desc">Upload your PDF, review your research details, and submit for adviser review.</p>
+        <div class="card">
+          <b>Upload manuscript <span style="color:var(--primary)">*</span></b>
+          <div class="drop m" data-n="1" style="margin-top:7px"><b style="font-size:20px;color:var(--primary)">⇪</b><br><b>Drag and drop a file here, or browse your device.</b><p class="small muted">PDF only · up to 50 MB</p></div>
+          <div class="row m" data-n="2" style="justify-content:space-between;border:1px solid var(--border);border-radius:7px;padding:7px 9px;margin-top:7px"><span>📄 <b>Attendance_System_Final.pdf</b> <span class="muted">· 4.2 MB</span></span><span class="btn q">Remove</span></div>
+          <p class="small muted" style="margin-top:8px">Review extracted text for accuracy. You can edit these fields before saving.</p>
+          <div class="m" data-n="3"><div class="lbl">Manuscript title <span style="color:var(--primary)">*</span></div><div class="inp" style="color:var(--text)">Mobile-Based Attendance Monitoring System for EVSU Ormoc Campus</div></div>
+          <div class="m" data-n="4"><div class="lbl">Abstract <span style="color:var(--primary)">*</span></div>
+            <div class="inp" style="height:62px;color:var(--text)">This study developed a mobile application that records student attendance using QR codes and generates real-time reports for instructors…</div>
+            <p class="small muted" style="margin-top:3px">Required for submission. Use the original abstract from your PDF and review it for accuracy.</p></div>
+          <div class="m" data-n="5" style="margin-top:8px;border:1px solid var(--accent-border);background:var(--accent-soft);border-radius:8px;padding:8px 10px">
+            <p class="small"><b>AI-Assisted Summary</b> · Suggested text; review for accuracy. <span class="badge b-draft" style="float:right">Optional</span></p>
+            <div class="line" style="width:95%;background:#efe3a8"></div><div class="line" style="width:80%;background:#efe3a8"></div>
+            <div class="row" style="margin-top:5px"><span class="btn s">Use Summary</span><span class="btn q">Dismiss</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <ol class="steps">
+    <li><b class="n">1</b><div><strong>Upload your PDF:</strong> drag the file onto the box or click to browse. Only <strong>PDF files up to 50 MB</strong> are accepted.</div></li>
+    <li><b class="n">2</b><div>The selected file appears with its size. Click <strong>Remove</strong> if you picked the wrong file.</div></li>
+    <li><b class="n">3</b><div>Check the <strong>Manuscript title</strong>. It may be filled in from your PDF; correct it if needed.</div></li>
+    <li><b class="n">4</b><div>Check the <strong>Abstract</strong>. Use the original abstract from your paper and fix any text the reader got wrong.</div></li>
+    <li><b class="n">5</b><div><em>Optional:</em> an <strong>AI-Assisted Summary</strong> may be suggested. Click <strong>Use Summary</strong> to replace your abstract (you will be asked to confirm), or <strong>Dismiss</strong> to keep yours.</div></li>
+  </ol>
+  <div class="tip"><b>Good to know</b>Fields marked with a red <strong>*</strong> are required. Always proofread automatically extracted or AI-suggested text before submitting.</div>
+  <div class="pf"><span>Student User Manual</span><span>Page 5</span></div>
+</section>
+
+<!-- ============ 6 SUBMIT 2 ============ -->
+<section class="page" id="p06">
+  <div class="ph"><div class="num">6</div><div><small>Submitting research · part 2 of 2</small><h1>Research Details and Submitting</h1></div></div>
+  <p class="lead">Further down the same page, add keywords and co-authors, confirm your adviser, then save a draft or submit.</p>
+  <div class="browser"><div class="bar"><i></i><i></i><i></i><span>Research Repository / student / submit</span></div>
+    <div style="padding:14px 18px;font-size:12.5px">
+      <div class="card">
+        <b>Research details</b><p class="small muted">Add co-authors and check your assigned adviser and program.</p>
+        <div class="grid2" style="margin-top:4px;gap:34px">
+          <div class="m" data-n="1"><div class="lbl">Keywords <span style="color:var(--primary)">*</span></div>
+            <div class="row"><div class="inp" style="flex:1">e.g. Digital preservation</div><span class="btn s">Add keyword</span></div>
+            <div style="margin-top:4px"><span class="chip">QR code ✕</span><span class="chip">attendance ✕</span><span class="chip">mobile app ✕</span></div>
+            <p class="small muted" style="margin-top:4px"><b>AI-Suggested Keywords</b> · Review before applying. <span style="color:var(--primary);font-weight:600">Apply all</span></p></div>
+          <div class="m" data-n="2"><div class="lbl">Authors <span style="color:var(--primary)">*</span></div>
+            <div class="inp" style="color:var(--text)">Maria Santos <span class="muted">· You are the primary author.</span></div>
+            <div class="row" style="margin-top:4px"><div class="inp" style="flex:1">Juan Dela Cruz ▾</div><span class="btn q">✕</span></div>
+            <span class="btn q" style="margin-top:3px">+ Add Author</span></div>
+        </div>
+        <div class="grid4 m" data-n="3" style="margin-top:6px"><div><div class="lbl">Adviser</div><div class="inp" style="color:var(--text)">Prof. Ana Reyes</div></div><div><div class="lbl">Department</div><div class="inp">Computer Studies</div></div><div><div class="lbl">Program</div><div class="inp">BS IT</div></div><div><div class="lbl">Research year</div><div class="inp">2026</div></div></div>
+        <div class="row" style="justify-content:space-between;margin-top:12px;border-top:1px solid var(--border);padding-top:10px">
+          <div><b>Ready for adviser review?</b><p class="small muted">Save a draft to continue later, or submit when your manuscript is ready.</p></div>
+          <div class="row"><span class="btn s m up" data-n="4">Save as Draft</span><span class="btn p m up" data-n="5">Submit Manuscript</span></div>
+        </div>
+      </div>
+      <div class="grid2" style="margin-top:12px">
+        <div class="modal-wrap" style="border-radius:9px;padding:14px"><div class="modal m" data-n="6"><h3>Submit Manuscript? <span>✕</span></h3><p class="small">Are you sure you want to submit this manuscript for Adviser review?</p><div class="row" style="justify-content:flex-end;margin-top:10px"><span class="btn">Cancel</span><span class="btn p">Submit</span></div></div></div>
+        <div class="modal-wrap" style="border-radius:9px;padding:14px"><div class="modal m" data-n="7"><h3>Possible duplicate <span>✕</span></h3><p class="small">A manuscript with a similar title or content already exists.</p><div class="row" style="justify-content:flex-end;margin-top:10px;flex-wrap:wrap"><span class="btn q">View existing manuscript</span><span class="btn">Close</span></div></div></div>
+      </div>
+    </div>
+  </div>
+  <ol class="steps">
+    <li><b class="n">1</b><div><strong>Keywords:</strong> type one keyword at a time and press <strong>Enter</strong> or click <strong>Add keyword</strong>. Click ✕ to remove one. AI-suggested keywords can be added one by one or with <strong>Apply all</strong>.</div></li>
+    <li><b class="n">2</b><div><strong>Authors:</strong> you are listed as the primary author. Click <strong>+ Add Author</strong> and choose each co-author from the list.</div></li>
+    <li><b class="n">3</b><div><strong>Adviser, department, program, year:</strong> filled in from your account. If no adviser is shown, click <strong>Join Adviser</strong> (see page 4).</div></li>
+    <li><b class="n">4</b><div><strong>Save as Draft</strong> keeps your work so you can finish later. Only a title is needed to save a draft.</div></li>
+    <li><b class="n">5</b><div><strong>Submit Manuscript</strong> sends it for review once every required field is complete.</div></li>
+    <li><b class="n">6</b><div>Confirm by clicking <strong>Submit</strong>. Your manuscript is now <em>pending Adviser review</em>.</div></li>
+    <li><b class="n">7</b><div>If a <strong>possible duplicate</strong> is found, view the existing manuscript first. Only continue if your work is genuinely different.</div></li>
+  </ol>
+  <div class="pf"><span>Student User Manual</span><span>Page 6</span></div>
+</section>
+
+<!-- ============ 7 MY MANUSCRIPTS ============ -->
+<section class="page" id="p07">
+  <div class="ph"><div class="num">7</div><div><small>Tracking your work</small><h1>My Manuscripts</h1></div></div>
+  <p class="lead">This page lists every manuscript you have saved or submitted. Use it to find a manuscript and see where it is in the review process.</p>
+  <div class="browser"><div class="bar"><i></i><i></i><i></i><span>Research Repository / student / manuscripts</span></div>
+    <div class="app">
+      <div class="side"><div class="logo"><b>EV</b>Research Repository</div><div class="grp">Workspace</div><div class="it">Dashboard</div><div class="it on">My Manuscripts</div><div class="it">Submit Manuscript</div><div class="it">Research Repository</div><div class="grp">Account</div><div class="it">Notifications</div><div class="it">My Profile</div></div>
+      <div class="main">
+        <div class="top"><div><h2>My Manuscripts</h2><p class="desc">Review your submissions, follow their status, and open the latest manuscript details.</p></div><div class="row"><span class="btn s">View Adviser</span><span class="btn p">Submit a manuscript</span></div></div>
+        <div class="row"><div class="inp m l" data-n="1" style="flex:1">🔍 Enter a manuscript title</div><div class="inp m up" data-n="2">Recently updated ▾</div><span class="btn m up" data-n="3">Filter (1)</span></div>
+        <div class="row" style="margin-top:7px;flex-wrap:wrap;gap:5px"><span class="btn">All</span><span class="btn">Drafts</span><span class="btn">In review</span><span class="btn p">For revision</span><span class="btn">Approved</span><span class="btn">Archived</span><span class="btn">Rejected</span></div>
+        <p class="small muted" style="margin:10px 0 6px">1 manuscript found</p>
+        <div class="card m" data-n="4">
+          <div class="row" style="justify-content:space-between"><b style="font-size:14px">Mobile-Based Attendance Monitoring System for EVSU Ormoc Campus</b><span class="badge b-warn">For revision</span></div>
+          <div class="grid4" style="margin-top:6px"><div><p class="small muted">Review stage</p><b>Adviser revisions</b></div><div><p class="small muted">Adviser</p><b>Prof. Ana Reyes</b></div><div><p class="small muted">Submitted</p><b>Oct 20, 2026</b></div><div><p class="small muted">&nbsp;</p><b style="color:var(--warning)">Revision due Nov 3, 2026</b></div></div>
+          <p class="small" style="text-align:right;color:var(--primary);font-weight:600;margin-top:4px">Open manuscript →</p>
+        </div>
+        <div class="row m" data-n="5" style="justify-content:center;margin-top:10px"><span class="btn">Previous</span><span class="small">Page 1 of 1</span><span class="btn">Next</span></div>
+      </div>
+    </div>
+  </div>
+  <ol class="steps">
+    <li><b class="n">1</b><div><strong>Search</strong> by manuscript title. Results update as you type.</div></li>
+    <li><b class="n">2</b><div><strong>Sort</strong> by Recently updated, Newest first, Oldest first or Title A–Z.</div></li>
+    <li><b class="n">3</b><div>Click <strong>Filter</strong> to show only one status: Drafts, In review, For revision, Approved, Archived or Rejected. Click <strong>All</strong> to clear it.</div></li>
+    <li><b class="n">4</b><div>Each <strong>manuscript card</strong> shows its status, review stage, adviser, submission date and any revision deadline. Click the card to open its details.</div></li>
+    <li><b class="n">5</b><div>Use <strong>Previous</strong> and <strong>Next</strong> when you have more than 10 manuscripts.</div></li>
+  </ol>
+  <div class="tip"><b>Tip</b>The status badge colors tell you at a glance where each manuscript stands. See the full list of statuses on page 12.</div>
+  <div class="pf"><span>Student User Manual</span><span>Page 7</span></div>
+</section>
+
+<!-- ============ 8 DETAILS ============ -->
+<section class="page" id="p08">
+  <div class="ph"><div class="num">8</div><div><small>Tracking your work</small><h1>Manuscript Details</h1></div></div>
+  <p class="lead">Opening a manuscript shows its full record. The page has three tabs: <strong>Overview</strong>, <strong>Revisions</strong> and <strong>Version History</strong>.</p>
+  <div class="browser"><div class="bar"><i></i><i></i><i></i><span>Research Repository / student / manuscripts / 12</span></div>
+    <div style="padding:14px 18px;font-size:12.5px">
+      <p class="small muted">My Manuscripts › Manuscript Details</p>
+      <div class="row" style="gap:10px;margin-top:3px"><h2 style="font:700 18px Georgia,serif">Mobile-Based Attendance Monitoring System</h2><span class="badge b-rev">In review</span></div>
+      <div class="tabs m r" data-n="1" style="width:max-content"><span class="on">Overview</span><span>Revisions</span><span>Version History</span></div>
+      <div class="card m" data-n="2"><b>Review progress</b>
+        <div class="prog"><div class="done"><strong>Submitted</strong><span class="muted">Completed</span></div><div class="done"><strong>Adviser Review</strong><span class="muted">Approved</span></div><div class="act"><strong>Department Head Review</strong><span class="muted">In progress</span></div><div><strong>Final Approval</strong><span class="muted">Not Reached</span></div></div></div>
+      <div class="grid2" style="margin-top:9px">
+        <div class="card m" data-n="3"><b>Manuscript information</b>
+          <div class="grid2" style="margin-top:5px;gap:5px"><div><p class="small muted">Authors</p>Maria Santos, Juan Dela Cruz</div><div><p class="small muted">Adviser</p>Prof. Ana Reyes</div><div><p class="small muted">Program</p>BS Information Technology</div><div><p class="small muted">Original submission</p>Oct 20, 2026</div></div></div>
+        <div class="card m" data-n="4"><b>Research information</b>
+          <p class="small" style="margin-top:4px">This study developed a mobile application that records student attendance…</p>
+          <div><span class="chip">QR code</span><span class="chip">attendance</span><span class="chip">mobile app</span></div>
+          <div class="row" style="margin-top:6px;gap:6px"><span class="card small" style="padding:5px 8px;flex:1"><b>Internal similarity</b> · 8%</span><span class="card small" style="padding:5px 8px;flex:1"><b>Grammar checker</b></span></div></div>
+      </div>
+      <div class="card m" data-n="5" style="margin-top:9px;display:flex;gap:12px;align-items:center;background:var(--success-soft);border-color:#c4ddcb">
+        <div style="width:58px;height:58px;flex:none;background:repeating-conic-gradient(#29262e 0 25%,#fff 0 50%) 0 0/14px 14px;border:4px solid #fff;outline:1px solid var(--border)"></div>
+        <div><b>QR Verification</b> <span class="badge b-ok">Approved manuscripts only</span><p class="small">Scan to confirm that the manuscript is genuine. <span style="color:var(--primary);font-weight:600">Open public verification</span></p></div>
+      </div>
+    </div>
+  </div>
+  <ol class="steps">
+    <li><b class="n">1</b><div><strong>Tabs:</strong> switch between Overview, Revisions (reviewer feedback) and Version History (uploaded PDFs).</div></li>
+    <li><b class="n">2</b><div><strong>Review progress:</strong> four stages, Submitted → Adviser Review → Department Head Review → Final Approval. Green means done, yellow means in progress.</div></li>
+    <li><b class="n">3</b><div><strong>Manuscript information:</strong> authors, adviser, program, department and the original submission date. For a draft, use <strong>Edit and submit draft</strong> here.</div></li>
+    <li><b class="n">4</b><div><strong>Research information:</strong> your abstract and keywords, plus an <strong>internal similarity</strong> check against the repository and a <strong>grammar checker</strong>.</div></li>
+    <li><b class="n">5</b><div><strong>QR Verification:</strong> once your manuscript is approved, a QR code appears. Anyone can scan it to verify your work.</div></li>
+  </ol>
+  <div class="tip"><b>About similarity</b>The similarity score only compares your paper with research already in this repository. It is not proof of plagiarism and does not decide approval.</div>
+  <div class="pf"><span>Student User Manual</span><span>Page 8</span></div>
+</section>
+
+<!-- ============ 9 REVISIONS ============ -->
+<section class="page" id="p09">
+  <div class="ph"><div class="num">9</div><div><small>Responding to reviewers</small><h1>Revisions and Version History</h1></div></div>
+  <p class="lead">When your adviser or Department Head asks for changes, the manuscript status becomes <span class="badge b-warn">For revision</span>. Upload a corrected PDF before the deadline.</p>
+  <div class="browser"><div class="bar"><i></i><i></i><i></i><span>Research Repository / student / manuscripts / 12 #revision-requests</span></div>
+    <div style="padding:14px 18px;font-size:12.5px">
+      <div class="row m" data-n="1" style="justify-content:space-between;background:var(--warning-soft);border:1px solid #e8caaa;border-radius:9px;padding:9px 12px">
+        <div><p>Review the requested changes before uploading your revised manuscript.</p><p class="small" style="color:var(--warning);font-weight:700">Due Nov 3, 2026 · 8 days left</p></div><span class="btn p">Resubmit Manuscript</span></div>
+      <div class="tabs" style="width:max-content"><span>Overview</span><span class="on">Revisions</span><span>Version History</span></div>
+      <div class="grid2">
+        <div class="card m" data-n="2"><b>Latest reviewer feedback</b><p class="small muted">Adviser · Prof. Ana Reyes</p>
+          <p class="small" style="margin-top:4px;background:var(--subtle);border-left:3px solid var(--primary);padding:6px 8px">Please expand the Review of Related Literature and add your survey questionnaire to the appendix.</p></div>
+        <div class="card m" data-n="3"><b>Resubmit Manuscript</b>
+          <div class="lbl">Revised manuscript PDF</div><div class="drop" style="padding:8px">Select one PDF, up to 50 MB.</div>
+          <div class="lbl">Response to reviewer <span class="muted" style="font-weight:400">(optional)</span></div><div class="inp" style="height:34px">Added 6 new studies to Chapter 2…</div>
+          <div class="btn p m r" data-n="4" style="margin-top:8px">Submit Revision</div></div>
+      </div>
+      <div class="card m" data-n="5" style="margin-top:10px"><b>Version History</b>
+        <div class="row" style="justify-content:space-between;border-bottom:1px solid var(--border);padding:6px 0"><div><b>Version 2</b> <span class="badge b-ok">Latest</span><p class="small muted">Attendance_System_v2.pdf · Uploaded Oct 28, 2026</p></div><div class="row"><span class="btn">Preview</span><span class="btn">Download</span></div></div>
+        <div style="padding:6px 0"><b>Version 1</b><p class="small muted">Attendance_System_Final.pdf · Submitted Oct 20, 2026 · Review outcome · Revision required</p></div>
+      </div>
+    </div>
+  </div>
+  <ol class="steps">
+    <li><b class="n">1</b><div>A <strong>revision notice</strong> shows the deadline and days left. Click <strong>Resubmit Manuscript</strong> to jump to the upload form.</div></li>
+    <li><b class="n">2</b><div>Read the <strong>reviewer feedback</strong> carefully. It shows who requested the changes (Adviser or Department Head).</div></li>
+    <li><b class="n">3</b><div>Upload your <strong>revised PDF</strong> (one file, up to 50 MB). Optionally explain what you changed in <strong>Response to reviewer</strong>.</div></li>
+    <li><b class="n">4</b><div>Click <strong>Submit Revision</strong>. You’ll see <em>“Revision submitted successfully. Your manuscript has returned to review.”</em></div></li>
+    <li><b class="n">5</b><div><strong>Version History</strong> lists every uploaded PDF. You can <strong>preview</strong> or <strong>download</strong> the latest version.</div></li>
+  </ol>
+  <div class="tip note"><b>Watch the deadline</b>Resubmission closes once the revision deadline passes. If you need more time, contact your adviser before the due date.</div>
+  <div class="pf"><span>Student User Manual</span><span>Page 9</span></div>
+</section>
+
+<!-- ============ 10 REPOSITORY ============ -->
+<section class="page" id="p10">
+  <div class="ph"><div class="num">10</div><div><small>Finding research</small><h1>Research Repository</h1></div></div>
+  <p class="lead">Browse approved and archived research from all departments. It’s useful for related literature and for checking that your topic hasn’t been done before.</p>
+  <div class="browser"><div class="bar"><i></i><i></i><i></i><span>Research Repository / student / repository</span></div>
+    <div class="app">
+      <div class="side"><div class="logo"><b>EV</b>Research Repository</div><div class="grp">Workspace</div><div class="it">Dashboard</div><div class="it">My Manuscripts</div><div class="it">Submit Manuscript</div><div class="it on">Research Repository</div><div class="grp">Account</div><div class="it">Notifications</div><div class="it">My Profile</div></div>
+      <div class="main">
+        <h2>Research Repository</h2><p class="desc">Explore approved and archived research across departments.</p>
+        <div class="row"><div class="inp m l" data-n="1" style="flex:1">🔍 Search by title, keyword, author, program, or department</div><span class="btn p m up" data-n="2">Filters (applied)</span></div>
+        <div class="grid4" style="margin-top:7px;grid-template-columns:repeat(3,1fr)"><div><div class="lbl">Program</div><div class="inp">BS Information Technology ▾</div></div><div><div class="lbl">Department</div><div class="inp">All departments ▾</div></div><div><div class="lbl">Research year</div><div class="inp">2025 ▾</div></div></div>
+        <p class="small muted" style="margin:9px 0 5px">2 research records found · <span style="color:var(--primary)">Clear search &amp; filters</span></p>
+        <div class="grid2">
+          <div class="card m" data-n="3"><b>Web-Based Inventory System for Campus Supply Office</b><p class="small muted">BS Information Technology · 2025</p><div><span class="chip">inventory</span><span class="chip">web</span></div></div>
+          <div class="card"><b>E-Voting Platform for Student Council Elections</b><p class="small muted">BS Information Technology · 2025</p><div><span class="chip">e-voting</span><span class="chip">security</span></div></div>
+        </div>
+        <div class="card m" data-n="4" style="margin-top:9px;background:var(--subtle)">
+          <div class="row" style="justify-content:space-between"><b>Cite this Research</b><span class="btn s">Copy APA</span></div>
+          <p class="small" style="margin-top:4px">Lopez, R., &amp; Garcia, M. (2025). <em>Web-based inventory system for campus supply office</em> [Undergraduate thesis]. EVSU Ormoc Campus.</p>
+          <div class="row" style="margin-top:6px"><span class="btn">Preview PDF</span><span class="btn m r" data-n="5">Download PDF</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <ol class="steps">
+    <li><b class="n">1</b><div><strong>Search</strong> by title, keyword, author, program or department.</div></li>
+    <li><b class="n">2</b><div>Click <strong>Filters</strong> to narrow results by <strong>Program</strong>, <strong>Department</strong> and <strong>Research year</strong>. Click <strong>Clear search &amp; filters</strong> to start over.</div></li>
+    <li><b class="n">3</b><div>Click a <strong>research card</strong> to open its details: authors, adviser, abstract and keywords.</div></li>
+    <li><b class="n">4</b><div>On the details page, click <strong>Copy APA</strong> to copy a ready-made APA 7 citation for your references.</div></li>
+    <li><b class="n">5</b><div>Signed-in students can <strong>preview</strong> or <strong>download</strong> the PDF when access allows. Restricted research shows details only.</div></li>
+  </ol>
+  <div class="tip"><b>Tip</b>Always double-check a copied citation. If details are missing, the citation is marked <em>“APA 7 draft · Verify incomplete citation details.”</em></div>
+  <div class="pf"><span>Student User Manual</span><span>Page 10</span></div>
+</section>
+
+<!-- ============ 11 NOTIFICATIONS + PROFILE ============ -->
+<section class="page" id="p11">
+  <div class="ph"><div class="num">11</div><div><small>Your account</small><h1>Notifications and My Profile</h1></div></div>
+  <p class="lead"><strong>Notifications</strong> keep you updated on feedback and decisions. <strong>My Profile</strong> shows your account, academic details and adviser.</p>
+  <div class="browser"><div class="bar"><i></i><i></i><i></i><span>Research Repository / student / notifications</span></div>
+    <div style="padding:14px 18px;font-size:12.5px">
+      <h2 style="font:700 18px Georgia,serif">Notifications</h2><p class="small muted">Follow manuscript feedback and recent updates in one place.</p>
+      <div class="card" style="margin-top:8px;padding-left:40px">
+        <div class="row" style="justify-content:space-between"><span class="small muted">3 notifications</span><div class="row m lo" data-n="1"><span class="btn p">All</span><span class="btn">Unread</span><span class="btn">Read</span></div></div>
+        <div class="row m lo" data-n="2" style="justify-content:space-between;border-left:4px solid var(--primary);background:var(--primary-soft);padding:7px 9px;margin-top:8px;border-radius:0 7px 7px 0"><div><b>Revision requested</b><p class="small">Mobile-Based Attendance Monitoring System · Oct 26, 2026</p></div><span class="btn q m lo" data-n="3">Mark as read</span></div>
+        <div style="padding:7px 9px;border-bottom:1px solid var(--border)"><b>Adviser assigned</b><p class="small muted">Prof. Ana Reyes · Oct 15, 2026</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="browser" style="margin-top:16px"><div class="bar"><i></i><i></i><i></i><span>Research Repository / student / profile</span></div>
+    <div style="padding:14px 18px;font-size:12.5px">
+      <h2 style="font:700 18px Georgia,serif">My Profile</h2>
+      <div class="card row" style="justify-content:space-between;margin-top:8px"><div class="row"><b style="width:40px;height:40px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center">MS</b><div><b>Maria Santos</b><p class="small muted">maria.santos@evsu.edu.ph</p></div></div><span class="btn s m lo" data-n="4">Change password</span></div>
+      <div class="grid2" style="margin-top:9px">
+        <div class="card"><div class="row" style="justify-content:space-between"><b>Account information</b><span class="btn q m lo" data-n="5">Edit information</span></div>
+          <p class="small muted" style="margin-top:4px">Full name</p>Maria Santos<p class="small muted">Account role</p>Student<p class="small muted">Student ID</p>2022-01234</div>
+        <div class="card m" data-n="6"><b>Academic information</b>
+          <p class="small muted" style="margin-top:4px">Program</p>BS Information Technology<p class="small muted">Department</p>Computer Studies<p class="small muted">Research Adviser</p>Prof. Ana Reyes <span style="color:var(--success)">● Active</span></div>
+      </div>
+    </div>
+  </div>
+  <ol class="steps two">
+    <li><b class="n">1</b><div>Filter notifications by <strong>All</strong>, <strong>Unread</strong> or <strong>Read</strong>.</div></li>
+    <li><b class="n">2</b><div>Unread items are highlighted. Click one to open the related manuscript.</div></li>
+    <li><b class="n">3</b><div>Click <strong>Mark as read</strong> once you have seen an update.</div></li>
+    <li><b class="n">4</b><div>Use <strong>Change password</strong> to set a new password.</div></li>
+    <li><b class="n">5</b><div>Click <strong>Edit information</strong> to update your account details, such as your Student ID.</div></li>
+    <li><b class="n">6</b><div><strong>Academic information</strong> shows your program, department, adviser and Department Head. Use <strong>Join Adviser</strong> here if you have none.</div></li>
+  </ol>
+  <div class="pf"><span>Student User Manual</span><span>Page 11</span></div>
+</section>
+
+<!-- ============ 12 QUICK REFERENCE ============ -->
+<section class="page" id="p12">
+  <div class="ph"><div class="num">12</div><div><small>Reference</small><h1>Quick Reference and Troubleshooting</h1></div></div>
+  <h3 class="sec" style="margin-top:0">Manuscript statuses</h3>
+  <table class="ref">
+    <tr><th style="width:22%">Status</th><th>What it means</th><th style="width:30%">What you should do</th></tr>
+    <tr><td><span class="badge b-draft">Draft</span></td><td>Saved but not yet submitted.</td><td>Finish the details and submit.</td></tr>
+    <tr><td><span class="badge b-rev">Submitted</span></td><td>Sent and waiting for the adviser to begin review.</td><td>Wait for feedback.</td></tr>
+    <tr><td><span class="badge b-rev">In review</span></td><td>Being reviewed by your adviser or the Department Head.</td><td>Watch your notifications.</td></tr>
+    <tr><td><span class="badge b-warn">For revision</span></td><td>A reviewer requested changes, with a deadline.</td><td>Read feedback, then resubmit a revised PDF before the due date.</td></tr>
+    <tr><td><span class="badge b-ok">Approved</span></td><td>Passed all reviews and is published in the repository.</td><td>View or share its QR code.</td></tr>
+    <tr><td><span class="badge b-arch">Archived</span></td><td>Approved research kept in the long-term archive.</td><td>Nothing; it stays searchable.</td></tr>
+    <tr><td><span class="badge b-err">Rejected</span></td><td>The review was closed without approval.</td><td>Talk to your adviser about next steps.</td></tr>
+  </table>
+  <h3 class="sec">Troubleshooting</h3>
+  <table class="ref">
+    <tr><th style="width:38%">Problem</th><th>Solution</th></tr>
+    <tr><td>I didn’t receive the verification email or sign-in code.</td><td>Check your spam folder, wait a few minutes, then use <strong>Resend verification email</strong> or <strong>Resend code</strong>.</td></tr>
+    <tr><td>I forgot my password.</td><td>Click <strong>Forgot password?</strong> on the sign-in page. The reset link expires in 30 minutes.</td></tr>
+    <tr><td>The <strong>Submit Manuscript</strong> button is disabled.</td><td>Make sure you have an assigned adviser (page 4) and that all required fields are filled in.</td></tr>
+    <tr><td><em>“The PDF must be 50 MB or smaller.”</em></td><td>Compress the PDF or reduce image quality, then upload again.</td></tr>
+    <tr><td><em>“Please choose a PDF file.”</em></td><td>Only PDF files are accepted. Export your Word document as PDF first.</td></tr>
+    <tr><td>I can’t resubmit my revision.</td><td>The deadline may have passed, or the revision request is no longer active. Contact your adviser.</td></tr>
+    <tr><td><em>“Your session is no longer active.”</em></td><td>Sign in again. Your saved drafts are kept.</td></tr>
+  </table>
+  <div class="tip" style="margin-top:20px"><b>Need more help?</b>For adviser assignment issues, contact your <strong>Department Head</strong>. For account problems, contact your <strong>department administrator</strong>.</div>
+  <div class="pf"><span>Student User Manual</span><span>Page 12</span></div>
+</section>
+
+</body>
+</html>

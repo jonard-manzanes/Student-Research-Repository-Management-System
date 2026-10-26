@@ -5,7 +5,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useStudentResource } from '../../hooks/useStudentResource';
 import { changeStudentAdviser, getHeadAssignments, getHeadAssignmentStudent } from '../../services/adviserAssignmentService';
 import { showNotification } from '../../services/notificationService';
-import { formatManuscriptDate, manuscriptStatusLabels } from '../../utils/studentManuscript';
+import { manuscriptStatusLabels } from '../../utils/studentManuscript';
 import type { HeadAssignmentDetail, HeadAssignmentStudent } from '../../types/adviserAssignment';
 import type { ManuscriptStatus } from '../../types/studentManuscript';
 import '../student/adviser-assignment.css';
@@ -72,13 +72,6 @@ export function HeadAdviserAssignments() {
           <div><strong>{student.name}</strong><p className="submit-field-hint">{student.program_name || 'Program not assigned'} · {student.adviser_name || 'Not Assigned'}</p></div>
           <Button type="button" variant="quiet" size="sm" onClick={() => void manage(student)}>Manage assignment</Button>
         </div>) : <p className="submit-field-hint">No matching students.</p>}
-        {resource.data.pendingRequests.length > 0 && <>
-          <h3>Pending join requests</h3>
-          {resource.data.pendingRequests.map(request => <div className="assignment-request" key={request.id}>
-            <div><strong>{request.student_name}</strong><p className="submit-field-hint">{request.program_name} · {request.adviser_name} · {formatManuscriptDate(request.created_at)}</p></div>
-            <span className="status-badge status-in-review">Pending Approval</span>
-          </div>)}
-        </>}
       </>}
     <Modal title={selected ? 'Adviser assignment · ' + selected.name : 'Adviser assignment'} open={Boolean(selected)} onClose={() => {
       if (busy) return; selectionRequest.current?.abort(); setSelected(null);

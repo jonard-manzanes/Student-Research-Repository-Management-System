@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mobile Student Manual</title>
+<link rel="stylesheet" href="base.css">
+<style>
+/* phone frame */
+.duo{display:grid;grid-template-columns:318px 1fr;gap:44px;align-items:center;margin-bottom:22px}
+.duo .steps{margin-top:0}
+.duo.big{grid-template-columns:398px 1fr;gap:50px}
+.duo.big .phone{zoom:1.25}
+.duo .tip{margin-top:14px}
+.phone{width:318px;border:9px solid #1f1c22;border-radius:40px;background:#1f1c22;box-shadow:0 12px 30px rgb(41 38 46 / 22%);position:relative}
+.scr{border-radius:31px;background:var(--bg);height:510px;display:flex;flex-direction:column;position:relative}
+.sbar{height:22px;background:#5a0000;color:#fff;font-size:10px;font-weight:600;display:flex;justify-content:space-between;align-items:center;padding:0 20px;border-radius:31px 31px 0 0}
+.ah{background:linear-gradient(90deg,#5a0000,#7a0202);color:#fff;display:flex;align-items:center;gap:8px;padding:6px 12px 9px;border-bottom:2px solid var(--accent)}
+.ah .lg{width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--primary);display:grid;place-items:center;font-size:10px;font-weight:800;flex:none}
+.ah .nm{flex:1;line-height:1.15}
+.ah .nm b{display:block;color:#f7dc94;font-size:10.5px;letter-spacing:.04em}
+.ah .nm span{font-size:8.5px;color:#f1ddda}
+.bell{position:relative;font-size:16px;color:#f7dc94}
+.bell em{position:absolute;top:-5px;right:-8px;background:var(--accent);color:var(--text);font:800 8.5px/14px "Segoe UI";min-width:14px;height:14px;border-radius:7px;text-align:center;font-style:normal}
+.ah .si{background:#fff;color:var(--primary);border-radius:7px;font-size:10px;font-weight:700;padding:4px 8px}
+.pb{flex:1;padding:11px 12px;font-size:11px;display:flex;flex-direction:column;gap:7px;min-height:0}
+.pb h2{font:700 17px Georgia,serif;line-height:1.15}
+.pb .d{color:var(--textm);font-size:10.5px;margin-top:-4px}
+.pb .card{padding:8px 10px;border-radius:10px}
+.pb .btn{font-size:10.5px;padding:6px 10px;border-radius:8px}
+.pb .btn.full{display:block;text-align:center;padding:8px}
+.pb .inp{font-size:10.5px;padding:6px 9px;border-radius:8px}
+.pb .lbl{font-size:10px;margin:4px 0 2px}
+.tb{display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-top:1px solid var(--border);border-radius:0 0 31px 31px;height:50px;font-size:8.5px;text-align:center;flex:none}
+.tb.four{grid-template-columns:repeat(4,1fr)}
+.tb div{padding-top:6px;border-top:2px solid transparent;color:var(--textm)}
+.tb .on{border-color:var(--primary);color:var(--primary);font-weight:700}
+.tb i{display:block;font-style:normal;font-size:14px;line-height:16px}
+.auth{flex:1;background:#fff;padding:14px 16px;font-size:11px;border-radius:0 0 31px 31px;display:flex;flex-direction:column;gap:3px}
+.auth .k{font-size:9.5px;letter-spacing:.14em;color:var(--primary);font-weight:700}
+.auth h2{font:700 18px Georgia,serif}
+.auth .inp{font-size:10.5px;padding:6px 9px;border-radius:8px}
+.auth .lbl{font-size:10px;margin:5px 0 2px}
+.auth .btn.full{display:block;text-align:center;padding:8px;margin-top:8px;font-size:11px;border-radius:8px}
+.sec-k{font-size:9px;letter-spacing:.14em;color:var(--textm);font-weight:700;margin-top:6px}
+.sheet{position:absolute;inset:0;background:rgb(41 38 46 / 50%);border-radius:31px;display:flex;align-items:flex-end}
+.sheet .bd{background:#fff;width:100%;border-radius:18px 18px 31px 31px;padding:14px 14px 18px;font-size:11px}
+.sheet .bd h3{font:700 15px Georgia,serif;margin-bottom:6px}
+.dlg{position:absolute;inset:0;background:rgb(41 38 46 / 50%);border-radius:31px;display:grid;place-items:center;padding:16px}
+.dlg .bd{background:#fff;border-radius:14px;padding:14px;font-size:11px;width:100%}
+.dlg .bd h3{font:700 15px Georgia,serif;margin-bottom:6px}
+.cam{height:170px;border-radius:12px;background:radial-gradient(circle at 50% 45%,#4b4650,#1f1c22);display:grid;place-items:center}
+.cam div{width:110px;height:110px;border:3px solid var(--accent);border-radius:14px;display:grid;place-items:center;color:#fff;font-size:9.5px}
+.stat3{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.stat3 .card{padding:7px;text-align:left}
+.stat3 b{font-size:18px;display:block}
+.stat3 span{font-size:9px;color:var(--textm);line-height:1.2;display:block}
+.lead.short{margin-bottom:16px}
+.sp{flex:1}
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<section class="page cover" id="p00">
+  <div class="kick">EVSU ORMOC CAMPUS · STUDENT RESEARCH REPOSITORY</div>
+  <h1>Mobile App<br><em>Student Manual</em></h1>
+  <p class="sub">How to use the EVSU Research Repository app on your phone: sign in, join your adviser, submit your manuscript and follow it through review.</p>
+  <div class="flow">
+    <div>Register<small>In the app</small></div><span>→</span>
+    <div>Join Adviser<small>Enter join code</small></div><span>→</span>
+    <div>Submit<small>Pick your PDF</small></div><span>→</span>
+    <div>Adviser Review<small>Revise if asked</small></div><span>→</span>
+    <div>Dept. Head Review<small>Revise if asked</small></div><span>→</span>
+    <div>Approved<small>In repository</small></div>
+  </div>
+  <div class="toc">
+    <h2>Contents</h2>
+    <ol>
+      <li><b>1</b>Using the App Before Signing In</li>
+      <li><b>2</b>Creating Your Account</li>
+      <li><b>3</b>Signing In and Password Reset</li>
+      <li><b>4</b>Home Screen and Navigation</li>
+      <li><b>5</b>Joining Your Research Adviser</li>
+      <li><b>6</b>Submitting: Your PDF</li>
+      <li><b>7</b>Submitting: Details and Sending</li>
+      <li><b>8</b>My Manuscripts</li>
+      <li><b>9</b>Manuscript Details</li>
+      <li><b>10</b>Revisions and Version History</li>
+      <li><b>11</b>Research Repository</li>
+      <li><b>12</b>Notifications and Profile</li>
+      <li><b>13</b>Quick Reference and Troubleshooting</li>
+    </ol>
+  </div>
+  <div class="prep">
+    <div><h3>Before you begin</h3><ul>
+      <li>The <strong>EVSU Research Repository</strong> app installed on your phone</li>
+      <li>An internet connection (Wi-Fi or mobile data)</li>
+      <li>Your manuscript <strong>PDF</strong> saved on your phone or Google Drive (50 MB max)</li>
+      <li>The <strong>Adviser Join Code</strong> from your research adviser</li></ul></div>
+    <div><h3>How to read this manual</h3>
+      <p class="key"><span class="kb">1</span>Numbered markers on each phone screen match the numbered steps beside it.</p>
+      <p class="key"><span class="ks" style="background:var(--accent-soft);border-color:var(--accent)"></span>Yellow boxes give helpful tips.</p>
+      <p class="key"><span class="ks" style="background:var(--primary-soft);border-color:var(--primary)"></span>Red boxes explain errors and warnings.</p>
+      <p class="key small" style="opacity:.8">Screens are illustrations; names and data are examples.</p></div>
+  </div>
+  <div class="pf"><span>Student Research Repository Management System</span><span>Mobile App Student Manual</span></div>
+</section>
+
+<!-- ============ 1 PUBLIC ============ -->
+<section class="page" id="p01">
+  <div class="ph"><div class="num">1</div><div><small>Getting started</small><h1>Using the App Before Signing In</h1></div></div>
+  <p class="lead short">Anyone can open the app to browse published research and verify printed manuscripts, even without an account.</p>
+  <div class="duo">
+    <div class="phone"><div class="scr">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="ah"><span class="lg">EV</span><span class="nm"><b>RESEARCH REPOSITORY</b><span>Eastern Visayas State University</span></span><span class="si m r" data-n="1">Sign In</span></div>
+      <div class="pb">
+        <h2>Research Repository</h2><p class="d">Discover research and scholarly work from the Eastern Visayas State University community.</p>
+        <div class="btn p full m r" data-n="2">Search Research</div>
+        <b style="font-size:12px;margin-top:4px">Recently Published Research</b>
+        <div class="card"><b>Web-Based Inventory System for Campus Supply Office</b><p class="small muted">BS Information Technology · 2025</p></div>
+        <div class="card"><b>E-Voting Platform for Student Council Elections</b><p class="small muted">BS Information Technology · 2025</p></div>
+        <p class="small" style="text-align:center;color:var(--primary);font-weight:600">View All Research</p>
+      </div>
+      <div class="tb four m r" data-n="3"><div class="on"><i>⌂</i>Home</div><div><i>⊙</i>Explore</div><div><i>⌗</i>Scan QR</div><div><i>ⓘ</i>About</div></div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">1</b><div>Tap <strong>Sign In</strong> in the top bar to log in or create an account.</div></li>
+      <li><b class="n">2</b><div><strong>Search Research</strong> opens the full collection of published research.</div></li>
+      <li><b class="n">3</b><div>The bottom tabs are <strong>Home</strong>, <strong>Explore</strong> (browse all research), <strong>Scan QR</strong> (verify a printed copy) and <strong>About</strong> (app information).</div></li>
+    </ol>
+    <div class="tip"><b>Note</b>Without signing in you can read titles, abstracts and keywords only. <strong>PDFs require a signed-in EVSU account.</strong></div></div>
+  </div>
+  <div class="duo">
+    <div class="phone"><div class="scr">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="ah"><span class="lg">EV</span><span class="nm"><b>RESEARCH REPOSITORY</b><span>Eastern Visayas State University</span></span><span class="si">Sign In</span></div>
+      <div class="pb">
+        <h2>Scan QR</h2><p class="d">Scan a manuscript QR code to check its approval or repository record.</p>
+        <div class="cam m r" data-n="4"><div>Point at QR code</div></div>
+        <div class="btn p full">Start Scanning</div>
+        <div class="m r" data-n="5"><div class="lbl">Enter verification ID</div><div class="row"><div class="inp" style="flex:1">e.g. 3f2b9c1e-…</div><span class="btn s">Verify</span></div></div>
+        <div class="toast m r" data-n="6" style="font-size:10.5px">✓ Verified approved manuscript</div>
+      </div>
+      <div class="tb four"><div><i>⌂</i>Home</div><div><i>⊙</i>Explore</div><div class="on"><i>⌗</i>Scan QR</div><div><i>ⓘ</i>About</div></div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">4</b><div>Open <strong>Scan QR</strong>, tap <strong>Start Scanning</strong> and point the camera at the QR code printed on a manuscript. Allow camera access when asked.</div></li>
+      <li><b class="n">5</b><div>No camera? Type the <strong>verification ID</strong> printed under the QR code and tap <strong>Verify</strong>.</div></li>
+      <li><b class="n">6</b><div>The result shows whether the paper is a <strong>Verified approved manuscript</strong>, with its title, authors and adviser.</div></li>
+    </ol>
+    <div class="tip note"><b>Camera blocked?</b>If you denied camera permission, enable it in your phone’s <em>Settings › Apps</em>, or use the verification ID instead.</div></div>
+  </div>
+  <div class="pf"><span>Mobile App Student Manual</span><span>Page 1</span></div>
+</section>
+
+<!-- ============ 2 REGISTER ============ -->
+<section class="page" id="p02">
+  <div class="ph"><div class="num">2</div><div><small>Getting started</small><h1>Creating Your Account</h1></div></div>
+  <p class="lead short">Tap <strong>Sign In</strong>, then <strong>Create account</strong>. The registration form has three parts; scroll down to fill in each one.</p>
+  <div class="duo big">
+    <div class="phone"><div class="scr" style="height:575px">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="auth">
+        <p class="small" style="color:var(--primary)">‹ Back</p>
+        <h2>Create your account</h2><p class="small muted">Your research journey starts here. Register as an EVSU student.</p>
+        <p class="sec-k">PERSONAL INFORMATION</p>
+        <div class="grid2 m r" data-n="1" style="gap:6px"><div><div class="lbl">First name</div><div class="inp">Juan</div></div><div><div class="lbl">Last name</div><div class="inp">Dela Cruz</div></div></div>
+        <div class="m r" data-n="2"><div class="lbl">University email</div><div class="inp">you@example.com</div></div>
+        <p class="sec-k">ACADEMIC INFORMATION</p>
+        <div class="m r" data-n="3"><div class="lbl">Department</div><div class="inp">Computer Studies ▾</div><div class="lbl">Program</div><div class="inp">BS Information Technology ▾</div></div>
+        <p class="sec-k">SECURE YOUR ACCOUNT</p>
+        <div class="m r" data-n="4"><div class="lbl">Password</div><div class="inp">At least 8 characters</div><div class="lbl">Confirm password</div><div class="inp">Re-enter your password</div></div>
+        <div class="btn p full m r" data-n="5">Create Account</div>
+      </div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">1</b><div>Under <strong>Personal information</strong>, enter your <strong>first</strong> and <strong>last name</strong>.</div></li>
+      <li><b class="n">2</b><div>Enter your <strong>university email</strong>. Codes and links will be sent here.</div></li>
+      <li><b class="n">3</b><div>Under <strong>Academic information</strong>, pick your <strong>Department</strong>, then your <strong>Program</strong>.</div></li>
+      <li><b class="n">4</b><div>Create a <strong>password</strong> of 8 to 72 characters and type it again.</div></li>
+      <li><b class="n">5</b><div>Tap <strong>Create Account</strong>.</div></li>
+    </ol>
+    <div class="tip"><b>Verify your email</b>You’ll see <em>“Account created. Check your email to verify it, then sign in.”</em> Open the link in your inbox before signing in.</div>
+    <div class="tip note"><b>Common errors</b><ul>
+      <li><em>“Passwords do not match.”</em></li>
+      <li><em>“Password must be between 8 and 72 characters.”</em></li>
+      <li><em>“Select your department and program.”</em></li></ul></div></div>
+  </div>
+  <div class="tip" style="margin-top:4px"><b>Tip</b>Already registered on the website? Use the same email and password. Your account works on both the web and the app.</div>
+  <div class="pf"><span>Mobile App Student Manual</span><span>Page 2</span></div>
+</section>
+
+<!-- ============ 3 SIGN IN ============ -->
+<section class="page" id="p03">
+  <div class="ph"><div class="num">3</div><div><small>Getting started</small><h1>Signing In and Password Reset</h1></div></div>
+  <div class="duo">
+    <div class="phone"><div class="scr">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="auth">
+        <p class="small" style="color:var(--primary)">‹ Back</p>
+        <h2>Sign in to your account</h2><p class="small muted">Pick up where your research left off.</p>
+        <div class="m r" data-n="1"><div class="lbl">Email address</div><div class="inp" style="color:var(--text)">juan.delacruz@evsu.edu.ph</div></div>
+        <div class="m r" data-n="2"><div class="lbl">Password</div><div class="inp">••••••••••</div></div>
+        <p class="small" style="text-align:right;color:var(--primary);font-weight:600;margin-top:4px">Forgot password?</p>
+        <div class="btn p full m r" data-n="3">Sign In</div>
+        <div class="sp"></div>
+        <p class="small muted" style="text-align:center">New to the repository? <b style="color:var(--primary)">Create account</b></p>
+      </div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">1</b><div>Enter your <strong>email address</strong>.</div></li>
+      <li><b class="n">2</b><div>Enter your <strong>password</strong>.</div></li>
+      <li><b class="n">3</b><div>Tap <strong>Sign In</strong>. A 6-digit code is sent to your email.</div></li>
+    </ol>
+    <div class="tip note"><b>“Verify your email”?</b>Your account isn’t verified yet. Open the link from your inbox, or tap <strong>Resend verification email</strong>.</div></div>
+  </div>
+  <div class="duo">
+    <div class="phone"><div class="scr">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="auth">
+        <p class="small" style="color:var(--primary)">‹ Back to sign in</p>
+        <h2>Enter your sign-in code</h2><p class="small muted">For your security, confirm it’s you with the code we emailed.</p>
+        <div class="m r" data-n="4"><div class="lbl">Sign-in code</div><div class="inp" style="letter-spacing:.5em;font-size:15px;text-align:center;color:var(--text)">482917</div><p class="small muted" style="margin-top:3px">Enter the 6-digit code from your email.</p></div>
+        <div class="btn p full m r" data-n="5">Verify Code</div>
+        <p class="small m r" data-n="6" style="text-align:center;color:var(--primary);font-weight:600;margin-top:8px">Resend code</p>
+        <p class="small" style="text-align:center;color:var(--textm);margin-top:4px">Use a different account</p>
+      </div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">4</b><div>Open your email and type the <strong>6-digit code</strong>.</div></li>
+      <li><b class="n">5</b><div>Tap <strong>Verify Code</strong>. You’re taken to your <strong>Home</strong> screen and stay signed in until you sign out.</div></li>
+      <li><b class="n">6</b><div>No code? Check spam, then tap <strong>Resend code</strong>. Only the newest code works.</div></li>
+    </ol>
+    <div class="tip"><b>Forgot your password?</b>Tap <strong>Forgot password?</strong>, enter your email and tap <strong>Send Reset Code</strong>. Type the 6-digit <strong>reset code</strong> from your email, choose a new password and tap <strong>Reset Password</strong>.</div></div>
+  </div>
+  <div class="pf"><span>Mobile App Student Manual</span><span>Page 3</span></div>
+</section>
+
+<!-- ============ 4 HOME ============ -->
+<section class="page" id="p04">
+  <div class="ph"><div class="num">4</div><div><small>Your workspace</small><h1>Home Screen and Navigation</h1></div></div>
+  <p class="lead short">After signing in, the <strong>Home</strong> tab shows a summary of your research and what has changed recently.</p>
+  <div class="duo big">
+    <div class="phone"><div class="scr">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="ah"><span class="lg">EV</span><span class="nm"><b>RESEARCH REPOSITORY</b><span>Eastern Visayas State University</span></span><span class="bell m r" data-n="1">🔔<em>2</em></span></div>
+      <div class="pb">
+        <h2>Welcome, Juan</h2>
+        <div class="card m r" data-n="2" style="border-color:var(--primary);background:var(--primary-soft)"><b>No research adviser yet</b><p class="small">You don't have a research adviser yet. Join your adviser to submit manuscripts. <b style="color:var(--primary)">Join Adviser</b></p></div>
+        <div class="stat3 m r" data-n="3"><div class="card"><b>2</b><span>Total manuscripts</span></div><div class="card"><b>1</b><span>Pending reviews</span></div><div class="card"><b>1</b><span>Revisions required</span></div></div>
+        <b style="font-size:12px">Recent manuscript activity</b>
+        <div class="card m r" data-n="4"><div class="row" style="justify-content:space-between"><b>Mobile-Based Attendance…</b><span class="badge b-warn">For revision</span></div><p class="small muted">Prof. Ana Reyes</p></div>
+        <b style="font-size:12px">Latest updates</b>
+        <div class="card m r" data-n="5"><b>Revision requested</b><p class="small muted">Your adviser requested revisions.</p></div>
+      </div>
+      <div class="tb m r" data-n="6"><div class="on"><i>⌂</i>Home</div><div><i>▤</i>Manuscripts</div><div><i>⇪</i>Submit</div><div><i>▥</i>Research</div><div><i>◉</i>Profile</div></div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">1</b><div>The <strong>bell</strong> opens Notifications. The number shows how many are unread.</div></li>
+      <li><b class="n">2</b><div>If you have no adviser, a red notice appears. Tap <strong>Join Adviser</strong> (see page 5). It disappears once you join.</div></li>
+      <li><b class="n">3</b><div><strong>Summary:</strong> total manuscripts, pending reviews and revisions required.</div></li>
+      <li><b class="n">4</b><div><strong>Recent manuscript activity:</strong> your three latest manuscripts. Tap one to open it, or tap <strong>View My Manuscripts</strong>.</div></li>
+      <li><b class="n">5</b><div><strong>Latest updates:</strong> review events such as submissions and revision requests. Tap to open the manuscript.</div></li>
+      <li><b class="n">6</b><div><strong>Bottom tabs:</strong> Home, Manuscripts, Submit, Research and Profile. Tap to switch screens.</div></li>
+    </ol></div>
+  </div>
+  <div class="tip"><b>Push notifications</b>Allow notifications when the app asks. You’ll then get an alert on your phone when your adviser or Department Head reviews your manuscript. Tapping the alert opens the manuscript directly.</div>
+  <div class="tip note"><b>Staying up to date</b>Screens refresh each time you open them. If something looks out of date, switch tabs and come back.</div>
+  <div class="pf"><span>Mobile App Student Manual</span><span>Page 4</span></div>
+</section>
+
+<!-- ============ 5 JOIN ADVISER ============ -->
+<section class="page" id="p05">
+  <div class="ph"><div class="num">5</div><div><small>Before submitting</small><h1>Joining Your Research Adviser</h1></div></div>
+  <p class="lead short">You need an assigned adviser before you can submit. Ask your adviser for their <strong>Adviser Join Code</strong>, a six-character code such as <strong>A1B2C3</strong>.</p>
+  <div class="duo big">
+    <div class="phone"><div class="scr">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="ah"><span class="lg">EV</span><span class="nm"><b>RESEARCH REPOSITORY</b><span>Eastern Visayas State University</span></span><span class="bell">🔔</span></div>
+      <div class="pb">
+        <h2>Welcome, Juan</h2>
+        <div class="card" style="border-color:var(--primary);background:var(--primary-soft)"><b>No research adviser yet</b><p class="small">Join your adviser to submit manuscripts. <b style="color:var(--primary)">Join Adviser</b></p></div>
+      </div>
+      <div class="tb"><div class="on"><i>⌂</i>Home</div><div><i>▤</i>Manuscripts</div><div><i>⇪</i>Submit</div><div><i>▥</i>Research</div><div><i>◉</i>Profile</div></div>
+      <div class="dlg"><div class="bd">
+        <h3>Join Adviser</h3>
+        <div class="m r" data-n="1"><div class="lbl">Adviser join code</div><div class="inp" style="letter-spacing:.25em;color:var(--text)">A1B2C3</div></div>
+        <div class="row" style="justify-content:flex-end;margin-top:10px"><span class="btn">Cancel</span><span class="btn p m r" data-n="2">Join Adviser</span></div>
+        <div class="toast m r" data-n="3" style="margin-top:10px;font-size:10.5px">✓ You have joined your adviser.</div>
+      </div></div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">1</b><div>Tap <strong>Join Adviser</strong> on the Home notice, the Submit screen or your Profile. Type the <strong>join code</strong> exactly as given.</div></li>
+      <li><b class="n">2</b><div>Tap <strong>Join Adviser</strong>.</div></li>
+      <li><b class="n">3</b><div>A message confirms <em>“You have joined your adviser.”</em> Your adviser’s name now shows on the Submit screen and in Profile.</div></li>
+    </ol>
+    <div class="tip note"><b>If it doesn’t work</b><ul>
+      <li><em>“Enter the complete join code provided by your adviser.”</em> Check for missing or mistyped characters.</li>
+      <li><em>Pending Approval</em> means your adviser hasn’t confirmed yet.</li>
+      <li>If your request was <em>rejected</em>, you can join another adviser with a new code.</li></ul></div></div>
+  </div>
+  <div class="card" style="padding:14px 16px;font-size:15px"><b style="color:var(--primary)">Where to check your adviser:</b> open <strong>Profile</strong>. Under <em>Academic information</em> you’ll see your <strong>Research Adviser</strong> with an <span style="color:var(--success);font-weight:700">● Online</span> / <span class="muted" style="font-weight:700">● Offline</span> status, your <strong>Adviser Assignment Status</strong> and your <strong>Department Head</strong>.</div>
+  <div class="pf"><span>Mobile App Student Manual</span><span>Page 5</span></div>
+</section>
+
+<!-- ============ 6 SUBMIT 1 ============ -->
+<section class="page" id="p06">
+  <div class="ph"><div class="num">6</div><div><small>Submitting research · part 1 of 2</small><h1>Submitting: Your PDF</h1></div></div>
+  <p class="lead short">Tap the <strong>Submit</strong> tab. Start by choosing your PDF; the app reads it and fills in the title and abstract for you.</p>
+  <div class="duo big">
+    <div class="phone"><div class="scr">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="ah"><span class="lg">EV</span><span class="nm"><b>RESEARCH REPOSITORY</b><span>Eastern Visayas State University</span></span><span class="bell">🔔</span></div>
+      <div class="pb">
+        <h2>Submit Manuscript</h2><p class="d">Upload your manuscript for adviser review.</p>
+        <b style="font-size:12px">Manuscript file</b>
+        <div class="drop m r" data-n="1" style="padding:10px"><b>⇪ Choose PDF</b><p class="small muted">PDF only, up to 50 MB.</p></div>
+        <div class="row m r" data-n="2" style="justify-content:space-between;background:#fff;border:1px solid var(--border);border-radius:8px;padding:6px 8px"><span>📄 <b>Attendance_Final.pdf</b></span><span style="color:var(--primary)">✕</span></div>
+        <p class="small" style="color:var(--success);font-weight:600">✓ Extracted successfully.</p>
+        <b style="font-size:12px">Manuscript details</b>
+        <div class="m r" data-n="3"><div class="lbl">Manuscript title *</div><div class="inp" style="color:var(--text)">Mobile-Based Attendance Monitoring System</div></div>
+        <div class="m r" data-n="4"><div class="lbl">Abstract</div><div class="inp" style="height:52px;color:var(--text)">This study developed a mobile application that records student attendance…</div></div>
+      </div>
+      <div class="tb"><div><i>⌂</i>Home</div><div><i>▤</i>Manuscripts</div><div class="on"><i>⇪</i>Submit</div><div><i>▥</i>Research</div><div><i>◉</i>Profile</div></div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">1</b><div>Under <strong>Manuscript file</strong>, tap <strong>Choose PDF</strong> and pick your file from your phone, Downloads or Google Drive. <strong>PDF only, up to 50 MB.</strong></div></li>
+      <li><b class="n">2</b><div>The chosen file appears. Tap <strong>✕</strong> to remove it, or <strong>Choose a Different PDF</strong>.</div></li>
+      <li><b class="n">3</b><div>The app extracts the <strong>title</strong> (<em>“PDF uploaded. Extracting title and original abstract…”</em>). Check it and correct it if needed.</div></li>
+      <li><b class="n">4</b><div>Check the extracted <strong>Abstract</strong>. Use the original abstract from your paper.</div></li>
+    </ol>
+    <div class="tip"><b>Extraction didn’t work?</b>If you see <em>“No title or abstract found. Enter them manually.”</em>, type them yourself, or tap <strong>Retry PDF extraction</strong>.</div>
+    <div class="tip note"><b>File errors</b><ul><li><em>“Only PDF files are allowed.”</em> Export Word files to PDF first.</li><li><em>“PDF file must be 50 MB or smaller.”</em> Compress the PDF.</li></ul></div></div>
+  </div>
+  <div class="tip" style="margin-top:2px"><b>Tip</b>Typing a long abstract on a phone is slow. If extraction fails, copy the abstract from your PDF viewer and paste it into the field.</div>
+  <div class="pf"><span>Mobile App Student Manual</span><span>Page 6</span></div>
+</section>
+
+<!-- ============ 7 SUBMIT 2 ============ -->
+<section class="page" id="p07">
+  <div class="ph"><div class="num">7</div><div><small>Submitting research · part 2 of 2</small><h1>Submitting: Details and Sending</h1></div></div>
+  <div class="duo">
+    <div class="phone"><div class="scr">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="ah"><span class="lg">EV</span><span class="nm"><b>RESEARCH REPOSITORY</b><span>Eastern Visayas State University</span></span><span class="bell">🔔</span></div>
+      <div class="pb">
+        <b style="font-size:12px">Research details</b>
+        <div class="m r" data-n="1"><div class="lbl">Keywords <span style="float:right;color:var(--primary);font-weight:400">Suggest Keywords</span></div><div class="row"><div class="inp" style="flex:1">Type a keyword</div><span class="btn s">Add</span></div>
+          <div><span class="chip">QR code ✕</span><span class="chip">attendance ✕</span><span class="chip">mobile app ✕</span></div></div>
+        <div class="m r" data-n="2"><div class="lbl">Authors</div><div class="inp" style="color:var(--text)">Juan Dela Cruz · Student</div><div class="inp" style="margin-top:4px">🔍 Search a student</div></div>
+        <div class="m r" data-n="3"><div class="grid2" style="gap:5px"><div><div class="lbl">Adviser</div><div class="inp" style="color:var(--text)">Prof. Ana Reyes</div></div><div><div class="lbl">Research year</div><div class="inp">2026</div></div></div></div>
+        <div class="btn p full m r" data-n="4">Submit Manuscript</div>
+        <div class="btn s full m r" data-n="5">Save as Draft</div>
+      </div>
+      <div class="tb"><div><i>⌂</i>Home</div><div><i>▤</i>Manuscripts</div><div class="on"><i>⇪</i>Submit</div><div><i>▥</i>Research</div><div><i>◉</i>Profile</div></div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">1</b><div><strong>Keywords:</strong> type one and tap <strong>Add</strong>. Tap <strong>Suggest Keywords</strong> for ideas from your PDF; add them one by one or tap <strong>Apply All</strong>. Tap ✕ to remove.</div></li>
+      <li><b class="n">2</b><div><strong>Authors:</strong> you’re already listed. Search a classmate’s name to add them as a co-author.</div></li>
+      <li><b class="n">3</b><div><strong>Adviser, department, program, year</strong> come from your account. No adviser? Tap <strong>Join Adviser</strong>.</div></li>
+      <li><b class="n">4</b><div>Tap <strong>Submit Manuscript</strong> when everything is ready.</div></li>
+      <li><b class="n">5</b><div>Not finished? Tap <strong>Save as Draft</strong> and continue later from <em>My Manuscripts</em> (<strong>Edit and Submit Draft</strong>).</div></li>
+    </ol></div>
+  </div>
+  <div class="duo">
+    <div class="phone"><div class="scr">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="ah"><span class="lg">EV</span><span class="nm"><b>RESEARCH REPOSITORY</b><span>Eastern Visayas State University</span></span><span class="bell">🔔</span></div>
+      <div class="pb"><h2>Submit Manuscript</h2><div class="line"></div><div class="line" style="width:70%"></div><div class="line"></div></div>
+      <div class="tb"><div><i>⌂</i>Home</div><div><i>▤</i>Manuscripts</div><div class="on"><i>⇪</i>Submit</div><div><i>▥</i>Research</div><div><i>◉</i>Profile</div></div>
+      <div class="dlg"><div class="bd">
+        <h3>Submit this manuscript?</h3>
+        <p class="small">It will be sent to your adviser for review. You can't edit it until the adviser responds.</p>
+        <div class="row m r" data-n="6" style="justify-content:flex-end;margin-top:10px"><span class="btn">Cancel</span><span class="btn p">Submit Manuscript</span></div>
+        <div class="toast m r" data-n="7" style="margin-top:12px;font-size:10px">✓ Manuscript submitted. It is now pending Adviser review.</div>
+      </div></div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">6</b><div>Confirm by tapping <strong>Submit Manuscript</strong>. After this you <strong>can’t edit</strong> until your adviser responds.</div></li>
+      <li><b class="n">7</b><div>A message confirms it is <strong>pending Adviser review</strong>. Follow it in <em>Manuscripts</em>.</div></li>
+    </ol>
+    <div class="tip note"><b>Possible duplicate manuscript</b>If the app finds a similar paper, it warns you. Only tap <strong>Submit Anyway</strong> if your work is genuinely different.</div>
+    <div class="tip"><b>Removing a draft</b>Open the draft and choose remove. <em>“The saved draft and its PDF will be permanently deleted. This can’t be undone.”</em></div></div>
+  </div>
+  <div class="pf"><span>Mobile App Student Manual</span><span>Page 7</span></div>
+</section>
+
+<!-- ============ 8 MY MANUSCRIPTS ============ -->
+<section class="page" id="p08">
+  <div class="ph"><div class="num">8</div><div><small>Tracking your work</small><h1>My Manuscripts</h1></div></div>
+  <p class="lead short">The <strong>Manuscripts</strong> tab lists every manuscript you have saved or submitted, with its current status.</p>
+  <div class="duo big">
+    <div class="phone"><div class="scr">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="ah"><span class="lg">EV</span><span class="nm"><b>RESEARCH REPOSITORY</b><span>Eastern Visayas State University</span></span><span class="bell">🔔<em>2</em></span></div>
+      <div class="pb">
+        <h2>My Manuscripts</h2><p class="d">Review your submissions, follow their status, and open the latest manuscript details.</p>
+        <div class="btn p full m r" data-n="1">Submit a Manuscript</div>
+        <div class="inp m r" data-n="2">🔍 Enter a manuscript title</div>
+        <div class="m r" data-n="3"><div class="lbl">Status</div><div style="display:flex;gap:4px;flex-wrap:wrap"><span class="chip" style="background:var(--primary);color:#fff">All</span><span class="chip">Drafts</span><span class="chip">In review</span><span class="chip">For revision</span><span class="chip">Approved</span></div>
+        <div class="lbl">Sort</div><div class="inp">Recently updated ▾</div></div>
+        <div class="card m r" data-n="4"><div class="row" style="justify-content:space-between;align-items:flex-start"><b>Mobile-Based Attendance Monitoring System</b><span class="badge b-warn">For revision</span></div><p class="small muted">Adviser · Prof. Ana Reyes</p><p class="small" style="color:var(--warning);font-weight:700">Revision due Nov 3, 2026</p></div>
+        <div class="card"><div class="row" style="justify-content:space-between"><b>Smart Library Reservation App</b><span class="badge b-draft">Draft</span></div><p class="small muted">Not yet submitted</p></div>
+      </div>
+      <div class="tb"><div><i>⌂</i>Home</div><div class="on"><i>▤</i>Manuscripts</div><div><i>⇪</i>Submit</div><div><i>▥</i>Research</div><div><i>◉</i>Profile</div></div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">1</b><div><strong>Submit a Manuscript</strong> jumps to the Submit tab.</div></li>
+      <li><b class="n">2</b><div><strong>Search</strong> by typing part of a manuscript title.</div></li>
+      <li><b class="n">3</b><div>Filter by <strong>Status</strong> (Drafts, In review, For revision, Approved, Archived, Rejected) and change the <strong>Sort</strong> order (Recently updated, Newest first, Oldest first, Title A–Z).</div></li>
+      <li><b class="n">4</b><div>Each card shows the <strong>status</strong>, adviser and any <strong>revision deadline</strong>. Tap a card to open its details.</div></li>
+    </ol>
+    <div class="tip"><b>Tip</b>Tap <strong>Clear filters</strong> if your list looks empty. A filter may be hiding your manuscripts.</div>
+    <div class="tip"><b>More than 10 manuscripts?</b>Use <strong>Previous</strong> and <strong>Next</strong> at the bottom of the list.</div></div>
+  </div>
+  <h3 class="sec">Status colors at a glance</h3>
+  <div class="row" style="flex-wrap:wrap;gap:10px;font-size:14px">
+    <span class="badge b-draft" style="font-size:13px">Draft</span><span class="badge b-rev" style="font-size:13px">In review</span><span class="badge b-warn" style="font-size:13px">For revision</span><span class="badge b-ok" style="font-size:13px">Approved</span><span class="badge b-arch" style="font-size:13px">Archived</span><span class="badge b-err" style="font-size:13px">Rejected</span>
+    <span class="muted">See page 13 for what each status means.</span>
+  </div>
+  <div class="pf"><span>Mobile App Student Manual</span><span>Page 8</span></div>
+</section>
+
+<!-- ============ 9 DETAILS ============ -->
+<section class="page" id="p09">
+  <div class="ph"><div class="num">9</div><div><small>Tracking your work</small><h1>Manuscript Details</h1></div></div>
+  <p class="lead short">Tap a manuscript to see its full record. Swipe between the <strong>Overview</strong>, <strong>Revisions</strong> and <strong>Version History</strong> tabs at the top.</p>
+  <div class="duo big">
+    <div class="phone"><div class="scr">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="ah"><span class="lg">EV</span><span class="nm"><b>RESEARCH REPOSITORY</b><span>Eastern Visayas State University</span></span><span style="font-size:11px;color:#fff">‹ Back</span></div>
+      <div class="pb">
+        <div class="row" style="justify-content:space-between;align-items:flex-start"><h2 style="font-size:15px">Mobile-Based Attendance Monitoring System</h2><span class="badge b-rev">In review</span></div>
+        <div class="tabs m r" data-n="1" style="margin:0;font-size:11px"><span class="on">Overview</span><span>Revisions</span><span>Version History</span></div>
+        <div class="card m r" data-n="2"><b>Review progress</b>
+          <p class="small" style="margin-top:3px"><span style="color:var(--success)">●</span> Submitted · Completed<br><span style="color:var(--success)">●</span> Adviser Review · Approved<br><span style="color:#c9a000">●</span> Department Head Review · In progress<br><span class="muted">○ Final Approval · Not Reached</span></p></div>
+        <div class="card m r" data-n="3"><b>Manuscript information</b><p class="small muted">Authors · Adviser · Program · Department · Original submission</p></div>
+        <div class="card m r" data-n="4"><b>Research information</b><p class="small">Abstract, keywords <span style="color:var(--primary)">Show more</span></p><div class="row" style="margin-top:4px;gap:5px"><span class="btn s">Run analysis</span><span class="btn s">Check grammar</span></div></div>
+        <div class="row m r" data-n="5" style="gap:6px"><span class="btn s">View QR</span><span class="btn">Open PDF</span></div>
+      </div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">1</b><div><strong>Tabs:</strong> Overview, Revisions (reviewer feedback) and Version History (uploaded PDFs).</div></li>
+      <li><b class="n">2</b><div><strong>Review progress:</strong> Submitted → Adviser Review → Department Head Review → Final Approval.</div></li>
+      <li><b class="n">3</b><div><strong>Manuscript information:</strong> authors, adviser, program, department and submission date. Drafts show <strong>Edit and Submit Draft</strong> here.</div></li>
+      <li><b class="n">4</b><div><strong>Research information:</strong> abstract and keywords. Tap <strong>Run analysis</strong> to compare your paper with research already in the repository, and <strong>Check grammar</strong> to find spelling and grammar issues.</div></li>
+      <li><b class="n">5</b><div>When approved, tap <strong>View QR</strong> to show your manuscript’s verification QR code.</div></li>
+    </ol>
+    <div class="tip"><b>About similarity</b>Analysis only compares with research inside this repository. It isn’t proof of plagiarism and doesn’t decide approval. Analysis may take a moment; it runs in the background.</div></div>
+  </div>
+  <div class="pf"><span>Mobile App Student Manual</span><span>Page 9</span></div>
+</section>
+
+<!-- ============ 10 REVISIONS ============ -->
+<section class="page" id="p10">
+  <div class="ph"><div class="num">10</div><div><small>Responding to reviewers</small><h1>Revisions and Version History</h1></div></div>
+  <p class="lead short">When a reviewer requests changes, the status becomes <span class="badge b-warn">For revision</span> and you’ll get a notification. Upload your revised PDF before the deadline.</p>
+  <div class="duo">
+    <div class="phone"><div class="scr">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="ah"><span class="lg">EV</span><span class="nm"><b>RESEARCH REPOSITORY</b><span>Eastern Visayas State University</span></span><span style="font-size:11px;color:#fff">‹ Back</span></div>
+      <div class="pb">
+        <div class="tabs" style="margin:0;font-size:11px"><span>Overview</span><span class="on">Revisions</span><span>Version History</span></div>
+        <div class="card m r" data-n="1" style="background:var(--warning-soft);border-color:#e8caaa"><p class="small" style="font-weight:700;color:var(--warning)">Action needed · Due Nov 3, 2026</p><b>Adviser revision request</b><p class="small" style="margin-top:3px">Please expand the Review of Related Literature and add your survey questionnaire.</p></div>
+        <div class="card"><b>Resubmit Manuscript</b>
+          <div class="drop m r" data-n="2" style="padding:8px;margin-top:5px">⇪ <b>Choose PDF</b><p class="small muted">Select one PDF, up to 50 MB.</p></div>
+          <div class="m r" data-n="3"><div class="lbl">Response to reviewer</div><div class="inp" style="height:40px">Describe what you changed</div></div>
+          <div class="btn p full m r" data-n="4" style="margin-top:6px">Submit Revision</div></div>
+      </div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">1</b><div>Open the <strong>Revisions</strong> tab. Read the <strong>latest revision request</strong>, who sent it (Adviser or Department head) and its <strong>due date</strong>.</div></li>
+      <li><b class="n">2</b><div>Under <strong>Resubmit Manuscript</strong>, tap <strong>Choose PDF</strong> and pick your corrected file.</div></li>
+      <li><b class="n">3</b><div>Optionally explain your changes in <strong>Response to reviewer</strong>.</div></li>
+      <li><b class="n">4</b><div>Tap <strong>Submit Revision</strong>. You’ll see <em>“Revision submitted successfully. Your manuscript has returned to review.”</em></div></li>
+    </ol>
+    <div class="tip note"><b>Watch the deadline</b>Resubmitting closes after the due date. Ask your adviser for help before it passes.</div></div>
+  </div>
+  <div class="duo">
+    <div class="phone"><div class="scr" style="height:330px">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="pb" style="border-radius:0 0 31px 31px">
+        <div class="tabs" style="margin:0;font-size:11px"><span>Overview</span><span>Revisions</span><span class="on">Version History</span></div>
+        <div class="card m r" data-n="5"><div class="row" style="justify-content:space-between"><b>Version 2</b><span class="badge b-ok">Latest</span></div><p class="small muted">Attendance_v2.pdf · Uploaded Oct 28, 2026</p><div class="btn s m r" data-n="6" style="margin-top:5px;display:inline-block">Open PDF</div></div>
+        <div class="card"><b>Version 1</b><p class="small muted">Attendance_Final.pdf · Submitted Oct 20, 2026</p><p class="small muted">Preview and download are unavailable for previous versions.</p></div>
+      </div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">5</b><div><strong>Version History</strong> lists every PDF you uploaded, newest first, with the review outcome.</div></li>
+      <li><b class="n">6</b><div>Tap <strong>Open PDF</strong> to view or download the <strong>latest</strong> version.</div></li>
+    </ol></div>
+  </div>
+  <div class="pf"><span>Mobile App Student Manual</span><span>Page 10</span></div>
+</section>
+
+<!-- ============ 11 RESEARCH ============ -->
+<section class="page" id="p11">
+  <div class="ph"><div class="num">11</div><div><small>Finding research</small><h1>Research Repository</h1></div></div>
+  <p class="lead short">The <strong>Research</strong> tab lets you browse approved and archived research from all departments and cite it.</p>
+  <div class="duo">
+    <div class="phone"><div class="scr">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="ah"><span class="lg">EV</span><span class="nm"><b>RESEARCH REPOSITORY</b><span>Eastern Visayas State University</span></span><span class="bell">🔔</span></div>
+      <div class="pb">
+        <h2>Research Repository</h2>
+        <div class="inp m r" data-n="1">🔍 Search title, keyword, author, program, or department</div>
+        <div class="m r" data-n="2"><div class="grid2" style="gap:5px;grid-template-columns:1fr 1fr 1fr"><div class="inp">All programs ▾</div><div class="inp">All depts ▾</div><div class="inp">All years ▾</div></div></div>
+        <div class="card m r" data-n="3"><b>Web-Based Inventory System for Campus Supply Office</b><p class="small muted">BS Information Technology · 2025</p><span class="chip">inventory</span><span class="chip">web</span></div>
+        <div class="card"><b>E-Voting Platform for Student Council Elections</b><p class="small muted">BS Information Technology · 2025</p></div>
+      </div>
+      <div class="tb"><div><i>⌂</i>Home</div><div><i>▤</i>Manuscripts</div><div><i>⇪</i>Submit</div><div class="on"><i>▥</i>Research</div><div><i>◉</i>Profile</div></div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">1</b><div><strong>Search</strong> by title, keyword, author, program or department.</div></li>
+      <li><b class="n">2</b><div>Narrow results by <strong>Program</strong>, <strong>Department</strong> and <strong>Research year</strong>. Tap <strong>Clear search &amp; filters</strong> to start over.</div></li>
+      <li><b class="n">3</b><div>Tap a research card to open its <strong>Research details</strong>.</div></li>
+    </ol></div>
+  </div>
+  <div class="duo">
+    <div class="phone"><div class="scr" style="height:400px">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="pb" style="border-radius:0 0 31px 31px">
+        <h2 style="font-size:15px">Web-Based Inventory System for Campus Supply Office</h2>
+        <p class="small"><b>Authors</b> · Lopez, R.; Garcia, M.<br><b>Adviser</b> · Prof. L. Santos · <b>Year</b> · 2025</p>
+        <div class="card"><b>Abstract and keywords</b><div class="line"></div><div class="line" style="width:80%"></div><p class="small" style="color:var(--primary)">Show More</p></div>
+        <div class="card m r" data-n="4"><div class="row" style="justify-content:space-between"><b>Cite this Research</b><span class="btn s">Copy APA</span></div><p class="small">Lopez, R., &amp; Garcia, M. (2025). <em>Web-based inventory system…</em></p></div>
+        <div class="row m r" data-n="5" style="gap:6px"><span class="btn">Preview PDF</span><span class="btn">Download PDF</span></div>
+      </div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">4</b><div>Tap <strong>Copy APA</strong> to copy the citation (<em>“APA citation copied.”</em>), then paste it into your references.</div></li>
+      <li><b class="n">5</b><div>Tap <strong>Preview PDF</strong> to read it in the app, or <strong>Download PDF</strong> to save it. <em>Restricted</em> research shows details only.</div></li>
+    </ol>
+    <div class="tip"><b>Tip</b>Always double-check a copied citation before using it in your paper.</div></div>
+  </div>
+  <div class="pf"><span>Mobile App Student Manual</span><span>Page 11</span></div>
+</section>
+
+<!-- ============ 12 NOTIFS + PROFILE ============ -->
+<section class="page" id="p12">
+  <div class="ph"><div class="num">12</div><div><small>Your account</small><h1>Notifications and Profile</h1></div></div>
+  <div class="duo">
+    <div class="phone"><div class="scr">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="ah"><span class="lg">EV</span><span class="nm"><b>RESEARCH REPOSITORY</b><span>Eastern Visayas State University</span></span><span style="font-size:11px;color:#fff">‹ Back</span></div>
+      <div class="pb">
+        <h2>Notifications</h2><p class="d m r" data-n="1">2 unread · Student workspace</p>
+        <div class="card m r" data-n="2" style="border-left:4px solid var(--primary);background:var(--primary-soft)"><b>Revision requested</b><p class="small">Mobile-Based Attendance Monitoring System</p><p class="small muted">Oct 26, 2026</p></div>
+        <div class="card" style="border-left:4px solid var(--primary);background:var(--primary-soft)"><b>Adviser assigned</b><p class="small">Prof. Ana Reyes</p><p class="small muted">Oct 15, 2026</p></div>
+        <div class="card"><b>Manuscript submitted</b><p class="small muted">Oct 20, 2026</p></div>
+      </div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">1</b><div>Tap the <strong>bell</strong> 🔔 in the top bar, or <strong>Profile › Notifications</strong>. The top line shows how many are unread.</div></li>
+      <li><b class="n">2</b><div>Unread notices are highlighted. Tap one to open the related manuscript.</div></li>
+    </ol>
+    <div class="tip"><b>Phone alerts</b>With notifications allowed, new reviews also appear on your lock screen, even when the app is closed.</div></div>
+  </div>
+  <div class="duo">
+    <div class="phone"><div class="scr">
+      <div class="sbar"><span>9:41</span><span>▂▄▆ ▮</span></div>
+      <div class="ah"><span class="lg">EV</span><span class="nm"><b>RESEARCH REPOSITORY</b><span>Eastern Visayas State University</span></span><span class="bell">🔔</span></div>
+      <div class="pb">
+        <h2>My Profile</h2>
+        <div class="card row m r" data-n="3"><b style="width:38px;height:38px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;flex:none">JD</b><div><b>Juan Dela Cruz</b><p class="small muted">juan.delacruz@evsu.edu.ph</p></div></div>
+        <div class="card m r" data-n="4"><div class="row" style="justify-content:space-between"><b>Account information</b><span style="color:var(--primary)">✎</span></div><p class="small muted">Full name · Email · Account role · Student ID</p></div>
+        <div class="card"><b>Academic information</b><p class="small muted">Program · Department · Research Adviser <span style="color:var(--success)">● Online</span> · Department Head</p></div>
+        <div class="card m r" data-n="5"><b>Account settings</b><p class="small" style="border-bottom:1px solid var(--border);padding:4px 0">Change password <span style="float:right">›</span></p><p class="small" style="padding-top:4px">Notifications <span style="float:right">›</span></p></div>
+        <div class="btn s full m r" data-n="6">Sign Out</div>
+      </div>
+      <div class="tb"><div><i>⌂</i>Home</div><div><i>▤</i>Manuscripts</div><div><i>⇪</i>Submit</div><div><i>▥</i>Research</div><div class="on"><i>◉</i>Profile</div></div>
+    </div></div>
+    <div><ol class="steps">
+      <li><b class="n">3</b><div>Tap your <strong>photo</strong> to upload or change your profile picture.</div></li>
+      <li><b class="n">4</b><div>Tap ✎ to <strong>edit account information</strong> such as your Student ID. Academic details are managed by the university.</div></li>
+      <li><b class="n">5</b><div><strong>Account settings:</strong> <strong>Change password</strong> or open <strong>Notifications</strong>.</div></li>
+      <li><b class="n">6</b><div>Tap <strong>Sign Out</strong> and confirm. You return to the public repository. Always sign out on shared phones.</div></li>
+    </ol></div>
+  </div>
+  <div class="pf"><span>Mobile App Student Manual</span><span>Page 12</span></div>
+</section>
+
+<!-- ============ 13 QUICK REF ============ -->
+<section class="page" id="p13">
+  <div class="ph"><div class="num">13</div><div><small>Reference</small><h1>Quick Reference and Troubleshooting</h1></div></div>
+  <h3 class="sec" style="margin-top:0">Manuscript statuses</h3>
+  <table class="ref">
+    <tr><th style="width:22%">Status</th><th>What it means</th><th style="width:32%">What you should do</th></tr>
+    <tr><td><span class="badge b-draft">Draft</span></td><td>Saved but not yet submitted.</td><td>Open it and tap <strong>Edit and Submit Draft</strong>.</td></tr>
+    <tr><td><span class="badge b-rev">In review</span></td><td>Being reviewed by your adviser or the Department Head.</td><td>Wait; watch your notifications.</td></tr>
+    <tr><td><span class="badge b-warn">For revision</span></td><td>A reviewer requested changes, with a deadline.</td><td>Read feedback in <em>Revisions</em>, then submit a revised PDF before the due date.</td></tr>
+    <tr><td><span class="badge b-ok">Approved</span></td><td>Passed all reviews and is published in the repository.</td><td>Tap <strong>View QR</strong> to share its verification code.</td></tr>
+    <tr><td><span class="badge b-arch">Archived</span></td><td>Approved research kept in the long-term archive.</td><td>Nothing; it stays searchable.</td></tr>
+    <tr><td><span class="badge b-err">Rejected</span></td><td>The review was closed without approval.</td><td>Talk to your adviser about next steps.</td></tr>
+  </table>
+  <h3 class="sec">Troubleshooting</h3>
+  <table class="ref">
+    <tr><th style="width:38%">Problem</th><th>Solution</th></tr>
+    <tr><td>No sign-in code, reset code or verification email.</td><td>Check spam, wait a minute, then tap <strong>Resend code</strong> or <strong>Resend verification email</strong>. Only the newest code works.</td></tr>
+    <tr><td>I forgot my password.</td><td>Tap <strong>Forgot password?</strong> › <strong>Send Reset Code</strong>, then enter the code and a new password.</td></tr>
+    <tr><td>I can’t submit.</td><td>You need an assigned adviser (page 5). <em>“Awaiting adviser approval”</em> means your join request is still pending.</td></tr>
+    <tr><td><em>“Your program and department are not set.”</em></td><td>Update them on the web portal, then reopen the app.</td></tr>
+    <tr><td>I can’t find my PDF when choosing a file.</td><td>Save the PDF to your phone’s Downloads or Google Drive first, then tap <strong>Choose PDF</strong> again.</td></tr>
+    <tr><td>QR scanner shows a black screen.</td><td>Allow camera access in phone Settings, or type the verification ID.</td></tr>
+    <tr><td>I don’t get phone notifications.</td><td>Allow notifications for the app in your phone’s Settings and keep the app signed in.</td></tr>
+    <tr><td>A screen shows “Try Again”.</td><td>Check your internet connection, then tap <strong>Try Again</strong>.</td></tr>
+  </table>
+  <div class="tip" style="margin-top:20px"><b>Need more help?</b>For adviser assignment issues, contact your <strong>Department Head</strong>. For account problems, contact your <strong>department administrator</strong>. Everything in the app is also available on the website.</div>
+  <div class="pf"><span>Mobile App Student Manual</span><span>Page 13</span></div>
+</section>
+
+</body>
+</html>

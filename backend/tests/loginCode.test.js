@@ -72,6 +72,19 @@ function fakeConnection() {
 }
 const codeFrom = mail => mail.text.match(/\n\n(\d{6})\n\n/)[1];
 
+test("login codes appear in development terminal with SMTP but stay out of production logs", async () => {
+  const logs = [];
+  patch(console, "log", line => logs.push(line));
+  const user = { id: 5, email: "ok@evsu.edu.ph", first_name: "Test" };
+  process.env.NODE_ENV = "development";
+  await (await service.issue(user)).delivery;
+  assert.deepEqual(logs, [`[dev] login code for user 5: ${codeFrom(sent[0])}`]);
+  logs.length = 0;
+  process.env.NODE_ENV = "production";
+  await (await service.issue(user)).delivery;
+  assert.equal(logs.length, 0);
+});
+
 test("verify-code validation requires a 64-hex challenge and a 6-digit code", () => {
   assert.equal(validateVerifyLoginCode({ challenge_token: "a".repeat(64), code: "012345" }), null);
   assert.match(validateVerifyLoginCode({ challenge_token: "x", code: "012345" }), /no longer valid/);

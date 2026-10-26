@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Modal } from '../ui';
 import { useAuth } from '../../hooks/useAuth';
 import { useStudentResource } from '../../hooks/useStudentResource';
-import { generateAdviserCode, getAdviserAssignments, reviewAdviserRequest, revokeAdviserCode } from '../../services/adviserAssignmentService';
+import { generateAdviserCode, getAdviserAssignments, revokeAdviserCode } from '../../services/adviserAssignmentService';
 import { showNotification } from '../../services/notificationService';
 import { formatManuscriptDate } from '../../utils/studentManuscript';
 import type { AdviserAssignmentOverview, AdviserJoinCode } from '../../types/adviserAssignment';
@@ -22,8 +22,6 @@ export function AdviserAssignmentManagement() {
   const [busy, setBusy] = useState(false);
   const guard = useRef(false);
   const [override, setOverride] = useState<{ version: AdviserAssignmentOverview | null; code: AdviserJoinCode | null } | null>(null);
-  const [requestsOpen, setRequestsOpen] = useState(false);
-  const pendingCount = resource.data?.pendingRequests.length ?? 0;
   const code = override?.version === resource.data ? override.code : resource.data?.code;
   function close() {
     if (busy) return;
@@ -38,25 +36,9 @@ export function AdviserAssignmentManagement() {
   }
   return <>
     <div className="assignment-actions assignment-management-actions">
-      <Button type="button" variant="secondary" aria-haspopup="dialog" onClick={() => setOpen(true)}>Join Code</Button>
-      <Button type="button" variant="secondary" aria-haspopup="dialog" onClick={() => setRequestsOpen(true)}>
-        Pending Requests{pendingCount > 0 && ` (${pendingCount})`}
-      </Button>
+      <Button type="button" variant="primary" aria-haspopup="dialog" onClick={() => setOpen(true)}>Join Code</Button>
+
     </div>
-    <Modal title="Pending Requests" open={requestsOpen} onClose={() => { if (!busy) setRequestsOpen(false); }}>
-      <div className="assignment-panel">
-      {resource.error ? <><p className="submit-field-error" role="alert">{resource.error}</p><Button onClick={resource.refresh}>Try again</Button></>
-        : !resource.data ? <p className="submit-field-hint">Loading join requests…</p>
-          : !resource.data.pendingRequests.length ? <p className="submit-field-hint">No pending requests.</p>
-            : resource.data.pendingRequests.map(request => <div className="assignment-request" key={request.id}>
-              <div><strong>{request.student_name}</strong><p className="submit-field-hint">{request.program_name || 'Program not assigned'} · {formatManuscriptDate(request.created_at)}</p></div>
-              <div className="assignment-actions">
-                <Button type="button" size="sm" disabled={busy} onClick={() => void mutate(() => reviewAdviserRequest(token, request.id, 'approve'), 'Student assignment approved.')}>Approve</Button>
-                <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={() => void mutate(() => reviewAdviserRequest(token, request.id, 'reject'), 'Join request rejected.')}>Reject</Button>
-              </div>
-            </div>)}
-      </div>
-    </Modal>
     <Modal title="Adviser Join Code" open={open} onClose={close}>
       <div id="adviser-code-content">
       {resource.error ? <p className="submit-field-error">{resource.error}</p> : !resource.data ? <p>Loading your code…</p> : <>
@@ -82,7 +64,7 @@ export function AdviserAssignmentManagement() {
           }, 'Join code revoked.')}>Revoke Code</Button>}
         </div>
           </div>
-          <p className="submit-field-hint">Regenerating or revoking prevents new requests using the old code; existing requests remain pending.</p>
+          <p className="submit-field-hint">Regenerating or revoking prevents students from joining with the old code. Existing assignments remain active.</p>
         </details>
       </>}
       </div>

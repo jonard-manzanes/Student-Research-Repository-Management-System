@@ -58,7 +58,7 @@ export default function My_Advices() {
         })}</ul>
       </Card> : <Card className="advisee-directory">
         <WorkspaceEmptyState title={filtered ? "No matching students" : "No assigned students"}
-          description={filtered ? "Try another student name or program." : "Students appear here once you approve their join request or your Department Head assigns them to you."}
+          description={filtered ? "Try another student name or program." : "Students appear here when they join using your code or your Department Head assigns them to you."}
           action={filtered ? <Button onClick={() => setSearch("")}>Clear search</Button> : undefined} />
       </Card>}
     </>}

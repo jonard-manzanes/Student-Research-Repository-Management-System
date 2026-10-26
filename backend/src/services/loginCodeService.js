@@ -38,6 +38,9 @@ async function deliver(user, code, purpose) {
   const { subject, intro, outro } = PURPOSES[purpose];
   const name = user.first_name || "there";
   const expiry = `The code expires in ${CODE_TTL_MINUTES} minutes.`;
+  if (purpose === "login" && process.env.NODE_ENV !== "production" && emailService.isConfigured()) {
+    console.log(`[dev] login code for user ${user.id}: ${code}`);
+  }
   await emailService.sendOrLog({
     to: user.email,
     subject: subject(code),

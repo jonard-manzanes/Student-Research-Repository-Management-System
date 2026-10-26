@@ -34,8 +34,16 @@ async function generate(adviserId, body = {}, regenerate = false) {
     const [existing] = await connection.execute('SELECT id FROM adviser_join_codes WHERE adviser_id=? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>UTC_TIMESTAMP())', [adviserId]);
     if (existing.length && !regenerate) fail('An active join code already exists. Use Regenerate to replace it.', 409);
     await connection.execute('UPDATE adviser_join_codes SET revoked_at=UTC_TIMESTAMP() WHERE adviser_id=? AND revoked_at IS NULL', [adviserId]);
-    const code = 'ADV-' + crypto.randomBytes(8).toString('hex').toUpperCase();
-    const [result] = await connection.execute('INSERT INTO adviser_join_codes(adviser_id,code_hash,encrypted_code,expires_at) VALUES (?,?,?,?)', [adviserId, hash(code), encrypt(code), expires]);
+    let code, result;
+    for (let attempt = 0; attempt < 10; attempt++) {
+      code = Array.from({ length: 6 }, () => '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'[crypto.randomInt(36)]).join('');
+      try {
+        [result] = await connection.execute('INSERT INTO adviser_join_codes(adviser_id,code_hash,encrypted_code,expires_at) VALUES (?,?,?,?)', [adviserId, hash(code), encrypt(code), expires]);
+        break;
+      } catch (error) {
+        if (error.code !== 'ER_DUP_ENTRY' || attempt === 9) throw error;
+      }
+    }
     await model.log(connection, adviserId, regenerate ? 'adviser_code_regenerated' : 'adviser_code_generated', 'Adviser join code changed.');
     return { id: result.insertId, code, expires_at: expires ? expires.replace(' ', 'T') + 'Z' : null };
   });
