@@ -59,9 +59,11 @@ test('forgot password shows backend errors', async () => {
   } finally { React.useState = original.state; global.fetch = original.fetch; }
 });
 
-test('new password must be 8–72 bytes and match its confirmation', () => {
-  assert.equal(validateNewPassword('password123', 'password123'), '');
+test('new password must meet complexity, fit the byte limit and match its confirmation', () => {
+  assert.equal(validateNewPassword('Password123!', 'Password123!'), '');
   assert.match(validateNewPassword('short', 'short'), /8 and 72/);
   assert.match(validateNewPassword('é'.repeat(37), 'é'.repeat(37)), /8 and 72/);
-  assert.equal(validateNewPassword('password123', 'password124'), 'Passwords do not match.');
+  assert.match(validateNewPassword('password123', 'password123'), /uppercase/);
+  assert.match(validateNewPassword('Password123', 'Password123'), /special character/);
+  assert.equal(validateNewPassword('Password123!', 'Password123?'), 'Passwords do not match.');
 });

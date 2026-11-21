@@ -17,6 +17,25 @@ async function update<T>(path: string, token: string, body: object): Promise<T> 
   return result.data as T;
 }
 
+export async function getAccountInfo(token: string | null, signal?: AbortSignal): Promise<AuthUser> {
+  if (!token) throw new Error('Your session is no longer active. Please sign in again.');
+  let response: Response;
+  try {
+    response = await fetch(API_ORIGIN + '/api/auth/me', {
+      method: 'GET', cache: 'no-store', signal,
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new Error('Could not connect to the backend. Please try again.');
+  }
+  if (response.status === 401) notifyAuthSessionExpired();
+  let result: { success?: boolean; message?: string; data?: { user?: AuthUser } };
+  try { result = await response.json(); } catch { throw new Error('The backend returned an unreadable response.'); }
+  if (!response.ok || !result.success || !result.data?.user) throw new Error(result.message || 'Unable to load your account information.');
+  return result.data.user;
+}
+
 export function updateAccountInfo(token: string, input: Pick<AuthUser, 'first_name' | 'last_name'> & { student_number?: string }) {
   return update<AuthUser>('', token, input);
 }

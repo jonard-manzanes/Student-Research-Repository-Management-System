@@ -1,6 +1,6 @@
 import AccountRecoveryLayout from "../components/AccountRecoveryLayout";
 import { NotificationMessage } from "../components/Notifications";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { ArrowLeft } from "lucide-react";
 import { AuthRequestError, login as submitLogin, requestLoginCode, verifyLoginCode, resendVerification } from "../services/authService";
@@ -26,14 +26,26 @@ function LoginPage() {
   const [unverifiedEmail, setUnverifiedEmail] = useState("");
   const [isResending, setIsResending] = useState(false);
   const [challenge, setChallenge] = useState<string | null>(null);
+  const [codeExpiresAt, setCodeExpiresAt] = useState<number | null>(null);
+  const [secondsRemaining, setSecondsRemaining] = useState(0);
   const [code, setCode] = useState("");
+
+  useEffect(() => {
+    if (!challenge || codeExpiresAt === null) return;
+    const update = () => setSecondsRemaining(Math.max(0, Math.ceil((codeExpiresAt - Date.now()) / 1000)));
+    update();
+    const timer = window.setInterval(update, 1000);
+    return () => window.clearInterval(timer);
+  }, [challenge, codeExpiresAt]);
 
   async function sendCode() {
     const result = await requestLoginCode({ email: email.trim().toLowerCase(), password });
     if (!result.data?.challenge_token) throw new Error("The backend did not return a sign-in challenge.");
     setChallenge(result.data.challenge_token);
+    const expiresInMinutes = result.data.expires_in_minutes ?? 10;
+    setCodeExpiresAt(Date.now() + expiresInMinutes * 60_000);
     setCode("");
-    setSuccess(`We sent a 6-digit code to ${email.trim().toLowerCase()}. It expires in ${result.data.expires_in_minutes} minutes.`);
+    setSuccess(`We sent a 6-digit code to ${email.trim().toLowerCase()}.`);
   }
 
   async function resendCode() {
@@ -84,6 +96,9 @@ function LoginPage() {
       if (challenge && !/^\d{6}$/.test(code)) {
         throw new Error("Enter the 6-digit code from your email.");
       }
+      if (challenge && secondsRemaining <= 0) {
+        throw new Error("Code expired. Request a new code to continue.");
+      }
       const result = challenge
         ? await verifyLoginCode(challenge, code)
         : await submitLogin({ email, password });
@@ -112,6 +127,16 @@ function LoginPage() {
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  function changeAccount() {
+    setChallenge(null);
+    setCodeExpiresAt(null);
+    setSecondsRemaining(0);
+    setCode("");
+    setPassword("");
+    setError("");
+    setSuccess("");
   }
 
   if (unverifiedEmail) return (
@@ -168,20 +193,20 @@ function LoginPage() {
             <p>{challenge ? "Confirm it's you with the code we emailed." : "Pick up where your research left off."}</p>
           </div>
 
-          <form className="login-form" onSubmit={handleSubmit}>
+          <form className={`login-form${challenge ? " login-code-form" : ""}`} onSubmit={handleSubmit}>
             {challenge ? <>
-              <label htmlFor="login-code" style={{ textAlign: "center" }}>Sign-in code</label>
-              <input id="login-code" inputMode="numeric" autoComplete="one-time-code"
-                pattern="[0-9]{6}" maxLength={6} value={code} autoFocus required
+              <input id="login-code" className="login-code-input" type="text" inputMode="numeric" autoComplete="one-time-code"
+                pattern="[0-9]{6}" maxLength={6} value={code} autoFocus required aria-label="Six-digit sign-in code"
                 onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                placeholder="123456" style={{ textAlign: "center" }} disabled={isSubmitting || isResending} />
-              <div className="login-password-recovery login-code-links">
+                placeholder="Enter 6-digit code" disabled={isSubmitting || isResending} />
+              <div className="login-code-actions">
+                <span className={`login-code-timer${secondsRemaining > 0 && secondsRemaining < 60 ? " is-warning" : ""}${secondsRemaining === 0 ? " is-expired" : ""}`} role="timer" aria-live="off">
+                  {secondsRemaining > 0
+                    ? `Code expires in ${String(Math.floor(secondsRemaining / 60)).padStart(2, "0")}:${String(secondsRemaining % 60).padStart(2, "0")}`
+                    : "Code expired. Request a new code."}
+                </span>
                 <button type="button" className="forgot-password-link" onClick={resendCode} disabled={isSubmitting || isResending}>
                   {isResending ? "Sending code..." : "Resend code"}
-                </button>
-                <button type="button" className="forgot-password-link" disabled={isSubmitting || isResending}
-                  onClick={() => { setChallenge(null); setCode(""); setPassword(""); setError(""); setSuccess(""); }}>
-                  Use a different account
                 </button>
               </div>
             </> : <>
@@ -226,7 +251,7 @@ function LoginPage() {
             {error && <NotificationMessage kind="error" message={error} onDismiss={() => setError("")} />}
             {success && <NotificationMessage kind="success" message={success} onDismiss={() => setSuccess("")} />}
 
-            <button className="login-submit" type="submit" disabled={isSubmitting || isResending} aria-busy={isSubmitting}>
+            <button className="login-submit" type="submit" disabled={isSubmitting || isResending || (Boolean(challenge) && secondsRemaining === 0)} aria-busy={isSubmitting}>
               <span role="status" aria-live="polite">{isSubmitting ? (challenge ? "Verifying..." : "Signing in...") : (challenge ? "Verify code" : "Sign in")}</span>
               {isSubmitting && <span className="login-spinner" aria-hidden="true" />}
               {!isSubmitting && <span aria-hidden="true">→</span>}
@@ -236,7 +261,9 @@ function LoginPage() {
           <div className="auth-links">
             <p className="auth-switch auth-switch-split">
               <span>New to the repository? <Link to="/register">Create an account</Link></span>
-              <Link to="/register/adviser">Are you an adviser?</Link>
+              {challenge && <button type="button" className="forgot-password-link login-change-account" disabled={isSubmitting || isResending} onClick={changeAccount}>
+                Use a different account
+              </button>}
             </p>
           </div>
         </div>

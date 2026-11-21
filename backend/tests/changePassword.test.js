@@ -22,8 +22,8 @@ test("password endpoint authenticates, validates, hashes and scopes updates to t
     calls++;
     assert.match(sql, /WHERE id = \? AND is_active = 1/);
     assert.equal(args[1], 7);
-    assert.notEqual(args[0], "NewPassword123");
-    assert.equal(await bcrypt.compare("NewPassword123", args[0]), true);
+    assert.notEqual(args[0], "NewPassword123!");
+    assert.equal(await bcrypt.compare("NewPassword123!", args[0]), true);
     if (mode === "error") throw new Error("database unavailable");
     return [{ affectedRows: mode === "inactive" ? 0 : 1 }];
   };
@@ -39,14 +39,14 @@ test("password endpoint authenticates, validates, hashes and scopes updates to t
     }
     assert.equal(calls, 0);
     for (const role of ["student", "adviser", "department_head", "administrator"]) {
-      const response = await request({ password: "NewPassword123", id: 999 }, role);
+      const response = await request({ password: "NewPassword123!", id: 999 }, role);
       assert.equal(response.status, 200);
       assert.equal((await response.json()).success, true);
     }
     mode = "inactive";
-    assert.equal((await request({ password: "NewPassword123" }, "student")).status, 403);
+    assert.equal((await request({ password: "NewPassword123!" }, "student")).status, 403);
     mode = "error";
-    assert.equal((await request({ password: "NewPassword123" }, "student")).status, 500);
+    assert.equal((await request({ password: "NewPassword123!" }, "student")).status, 500);
   } finally {
     db.execute = originalExecute;
     if (originalSecret === undefined) delete process.env.JWT_SECRET;

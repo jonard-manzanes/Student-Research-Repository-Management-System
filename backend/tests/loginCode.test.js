@@ -191,8 +191,8 @@ const passwordReset = require("../src/services/passwordResetService");
 const resetModel = require("../src/models/passwordResetModel");
 const { validateResetPasswordCode } = require("../src/utils/authValidation");
 
-test("reset-password/code validation checks challenge, code and password length", () => {
-  const ok = { challenge_token: "a".repeat(64), code: "123456", password: "new-password" };
+test("reset-password/code validation checks challenge, code and password strength", () => {
+  const ok = { challenge_token: "a".repeat(64), code: "123456", password: "New-password1!" };
   assert.equal(validateResetPasswordCode(ok), null);
   assert.match(validateResetPasswordCode({ ...ok, code: "1" }), /6-digit code/);
   assert.match(validateResetPasswordCode({ ...ok, password: "short" }), /between 8 and 72/);
@@ -235,12 +235,12 @@ test("resetPasswordWithCode sets the new password inside the code's transaction"
   patch(loginCodeModel, "recordFailedAttempt", async () => {});
   patch(resetModel, "setPassword", async (args, conn) => { saved = args; assert.equal(conn, connection); });
 
-  await assert.rejects(passwordReset.resetPasswordWithCode(challenge, "000000", "new-password"), { message: /Incorrect code/ });
+  await assert.rejects(passwordReset.resetPasswordWithCode(challenge, "000000", "New-password1!"), { message: /Incorrect code/ });
   assert.equal(saved, undefined);
-  await passwordReset.resetPasswordWithCode(challenge, "654321", "new-password");
+  await passwordReset.resetPasswordWithCode(challenge, "654321", "New-password1!");
   assert.equal(lookedUpPurpose, "password_reset");
   assert.equal(saved.userId, 8);
-  assert.ok(await bcrypt.compare("new-password", saved.passwordHash));
+  assert.ok(await bcrypt.compare("New-password1!", saved.passwordHash));
 });
 
 test("forgot-password/code and reset-password/code controllers", async () => {
@@ -256,7 +256,7 @@ test("forgot-password/code and reset-password/code controllers", async () => {
   assert.equal(sentCode.statusCode, 200);
   assert.equal(sentCode.body.data.challenge_token, "f".repeat(64));
 
-  const body = { challenge_token: "f".repeat(64), code: "123456", password: "new-password" };
+  const body = { challenge_token: "f".repeat(64), code: "123456", password: "New-password1!" };
   assert.equal((await reset({ ...body, password: "short" })).statusCode, 400);
   assert.match((await reset({ ...body, code: "000000" })).body.message, /Incorrect code/);
   const done = await reset(body);

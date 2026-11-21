@@ -25,17 +25,16 @@ function fakeConnection(existing = [], failAtEmail) {
   };
 }
 
-test("creates six accounts with login-compatible hashes and skips them on repeat", async () => {
+test("creates configured accounts with login-compatible hashes and skips them on repeat", async () => {
   const connection = fakeConnection();
   const results = await seedUsers(connection);
-  assert.equal(results.length, 6);
+  assert.equal(results.length, accounts.length);
   assert.equal(connection.committed, true);
-  assert.equal(accounts.filter((account) => account.role === "student").length, 3);
   for (const account of accounts) {
     const row = connection.rows.get(account.email);
     assert.equal(row.role, account.role);
     assert.equal(bcrypt.getRounds(row.passwordHash), 12);
-    assert.equal(await bcrypt.compare("Jonard@18", row.passwordHash), true);
+    assert.equal(await bcrypt.compare(account.password, row.passwordHash), true);
   }
   const before = [...connection.rows.values()];
   const repeated = await seedUsers(connection, () => { throw new Error("Must not rehash existing users"); });
@@ -44,9 +43,9 @@ test("creates six accounts with login-compatible hashes and skips them on repeat
 });
 
 test("preserves an existing account and rolls back new users on database failure", async () => {
-  const connection = fakeConnection(["student@evsu.edu.ph"], "head@evsu.edu.ph");
+  const connection = fakeConnection(["existing@evsu.edu.ph"], "angelica.butad@evsu.edu.ph");
   await assert.rejects(seedUsers(connection, async () => "test-hash"), /Simulated database failure/);
   assert.equal(connection.rolledBack, true);
   assert.equal(connection.committed, false);
-  assert.deepEqual([...connection.rows.values()], [{ email: "student@evsu.edu.ph" }]);
+  assert.deepEqual([...connection.rows.values()], [{ email: "existing@evsu.edu.ph" }]);
 });

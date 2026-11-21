@@ -50,11 +50,11 @@ export default function ResetPasswordPage() {
     </AccountRecoveryLayout>;
   }
 
-  return <AccountRecoveryLayout title="Choose a new password" subtitle="Enter a new password for your account.">
+  return <AccountRecoveryLayout title="Choose a new password" subtitle="Use at least 8 characters with an uppercase letter, lowercase letter, number, and special character.">
     <form className="login-form" onSubmit={handleSubmit}>
       <label htmlFor="new-password">New password</label>
       <div className="password-field">
-        <input id="new-password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="At least 8 characters" required
+        <input id="new-password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="Create a strong password" minLength={8} required
           value={password} onChange={event => { setPassword(event.target.value); setError(''); }} />
         <button className="password-toggle" type="button" onClick={() => setShowPassword(visible => !visible)}
           aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? 'HIDE' : 'SHOW'}</button>

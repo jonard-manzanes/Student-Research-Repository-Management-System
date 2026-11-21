@@ -4,7 +4,8 @@ const userModel = require("../models/userModel");
 const resetModel = require("../models/passwordResetModel");
 const emailService = require("./emailService");
 const loginCode = require("./loginCodeService");
-const { newToken, hashToken, appLink, escapeHtml } = require("../utils/authTokens");
+const { newToken, hashToken, appLink } = require("../utils/authTokens");
+const { renderEmail } = require("./emailTemplate");
 
 const TOKEN_TTL_MINUTES = 30;
 const MAX_REQUESTS_PER_WINDOW = 3;
@@ -17,7 +18,14 @@ async function deliver(user, link) {
     to: user.email,
     subject: "Reset your EVSU Research Repository password",
     text: `Hi ${name},\n\nWe received a request to reset your password. Open this link within ${TOKEN_TTL_MINUTES} minutes to choose a new one:\n\n${link}\n\nIf you did not request this, you can ignore this email. Your password will not change.`,
-    html: `<p>Hi ${escapeHtml(name)},</p><p>We received a request to reset your password. Open this link within ${TOKEN_TTL_MINUTES} minutes to choose a new one:</p><p><a href="${escapeHtml(link)}">Reset my password</a></p><p>If you did not request this, you can ignore this email. Your password will not change.</p>`,
+    html: renderEmail({
+      name,
+      intro: "We received a request to reset your password.",
+      actionLabel: "Reset my password",
+      actionUrl: link,
+      expiry: `This link expires in ${TOKEN_TTL_MINUTES} minutes.`,
+      outro: "If you did not request this, you can ignore this email. Your password will not change.",
+    }),
   }, `Password reset link for user ${user.id}: ${link}`);
 }
 

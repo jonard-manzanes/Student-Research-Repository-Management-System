@@ -2,6 +2,7 @@ const { validateEmail } = require("../utils/emailValidation");
 const db = require('../db/database');
 const bcrypt = require('bcryptjs');
 const { capitalizePersonName } = require('../utils/personName');
+const { validatePasswordStrength } = require('../utils/authValidation');
 function fail(message, statusCode = 400) { throw Object.assign(new Error(message), { statusCode }); }
 async function authorize(connection, id) {
   const [rows] = await connection.execute("SELECT id FROM users WHERE id=? AND role IN ('admin','administrator') AND is_active=1", [id]);
@@ -29,7 +30,8 @@ function validate(input, creating) {
   if (!['student','adviser','department_head','administrator'].includes(input.role)) fail('Select a valid role.');
   if (!['Active','Inactive'].includes(input.status)) fail('Select a valid account status.');
   if (creating || input.password) {
-    if (typeof input.password !== 'string' || Buffer.byteLength(input.password) < 8 || Buffer.byteLength(input.password) > 72) fail('Password must be between 8 and 72 bytes.');
+    const passwordError = validatePasswordStrength(input.password);
+    if (passwordError) fail(passwordError + '.');
   }
   for (const key of ['departmentId','programId']) if (input[key] != null && (!/^\d+$/.test(String(input[key])) || !Number.isSafeInteger(Number(input[key])) || Number(input[key]) < 1)) fail('Invalid academic selection.');
 }

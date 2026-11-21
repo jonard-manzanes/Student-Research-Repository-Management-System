@@ -1,6 +1,7 @@
 const db = require('../db/database');
 const heads = require('../models/headWorkspaceModel');
 const emailService = require('./emailService');
+const { renderEmail } = require('./emailTemplate');
 const authConfig = require('../config/auth');
 function fail(message, statusCode) { throw Object.assign(new Error(message), { statusCode }); }
 
@@ -47,7 +48,12 @@ async function act(headId, id, action, reason) {
   let emailDelivered = true;
   if (action !== 'remove') {
     const message = action === 'approve' ? 'Your adviser account has been approved. You can now sign in.' : 'Your adviser account request was rejected.' + (reason?.trim() ? ' Reason: ' + reason.trim() : '');
-    try { await emailService.sendOrLog({ to: adviser.email, subject: 'EVSU adviser account ' + (action === 'approve' ? 'approved' : 'rejected'), text: message }, 'Adviser account ' + id + ': ' + message); }
+    try { await emailService.sendOrLog({
+      to: adviser.email,
+      subject: 'EVSU adviser account ' + (action === 'approve' ? 'approved' : 'rejected'),
+      text: message,
+      html: renderEmail({ name: adviser.first_name, intro: message }),
+    }, 'Adviser account ' + id + ': ' + message); }
     catch (error) { emailDelivered = false; console.error('Adviser decision email failed:', error.code || error.message); }
   }
   return { id, emailDelivered };

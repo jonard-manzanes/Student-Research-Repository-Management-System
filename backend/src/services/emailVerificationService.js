@@ -3,7 +3,8 @@ const userModel = require("../models/userModel");
 const verificationModel = require("../models/emailVerificationModel");
 const emailService = require("./emailService");
 const authConfig = require("../config/auth");
-const { newToken, hashToken, appLink, escapeHtml } = require("../utils/authTokens");
+const { newToken, hashToken, appLink } = require("../utils/authTokens");
+const { renderEmail } = require("./emailTemplate");
 
 const TOKEN_TTL_MINUTES = 24 * 60;
 const MAX_REQUESTS_PER_WINDOW = 3;
@@ -15,7 +16,14 @@ async function deliver(user, link) {
     to: user.email,
     subject: "Verify your EVSU Research Repository account",
     text: `Hi ${name},\n\nWelcome to the EVSU Research Repository. Confirm your email address within 24 hours to activate your account:\n\n${link}\n\nIf you did not create this account, you can ignore this email.`,
-    html: `<p>Hi ${escapeHtml(name)},</p><p>Welcome to the EVSU Research Repository. Confirm your email address within 24 hours to activate your account:</p><p><a href="${escapeHtml(link)}">Verify my email</a></p><p>If you did not create this account, you can ignore this email.</p>`,
+    html: renderEmail({
+      name,
+      intro: "Welcome to the EVSU Research Repository. Confirm your email address to activate your account.",
+      actionLabel: "Verify my email",
+      actionUrl: link,
+      expiry: "This link expires in 24 hours.",
+      outro: "If you did not create this account, you can ignore this email.",
+    }),
   }, `Email verification link for user ${user.id}: ${link}`);
 }
 

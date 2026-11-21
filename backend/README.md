@@ -25,7 +25,7 @@ Students may also supply `student_number` (up to 50 letters, numbers, spaces or 
 
 ## Signed-in password changes
 
-`PATCH /api/auth/me/password` requires a Bearer token and JSON `{ "password": "new password" }`. All signed-in roles may update their own active account. The password must contain 8–72 UTF-8 bytes and is stored as a bcrypt hash with 12 salt rounds. Account IDs in the body are ignored. Returns 200 on success, 400 for invalid passwords, 401 for missing/invalid authentication, 403 for unavailable/inactive accounts, and 500 for persistence failures. No schema changes are required. Existing sessions remain valid.
+`PATCH /api/auth/me/password` requires a Bearer token and JSON `{ "password": "new password" }`. All signed-in roles may update their own active account. The password must contain 8–72 UTF-8 bytes, an uppercase letter, a lowercase letter, a number, and a special character; it is stored as a bcrypt hash with 12 salt rounds. The same strength policy applies to registration and password resets. Account IDs in the body are ignored. Returns 200 on success, 400 for invalid passwords, 401 for missing/invalid authentication, 403 for unavailable/inactive accounts, and 500 for persistence failures. No schema changes are required. Existing sessions remain valid.
 
 ## Grammar repeated terms and manuscript ignore preferences
 
@@ -239,20 +239,18 @@ Run `npm run migrate:adviser-assignments` before starting this version. The addi
 
 ### Create development accounts
 
-From `backend/`, run `npm run seed:users` (PowerShell can use `npm.cmd run seed:users`). The command reads `backend/.env` and inserts six active users into the configured existing database:
+From `backend/`, run `npm run seed:users` (PowerShell can use `npm.cmd run seed:users`). The command reads `backend/.env` and inserts these active users into the configured existing database:
 
 | Email | Role |
 |---|---|
-| student@evsu.edu.ph | student |
-| student2@evsu.edu.ph | student |
-| student3@evsu.edu.ph | student |
-| admin@evsu.edu.ph | admin |
-| head@evsu.edu.ph | department_head |
-| adviser@evsu.edu.ph | adviser |
+| leyven.delima@evsu.edu.ph | admin |
+| angelica.butad@evsu.edu.ph | department_head |
+| jonard.manzanes@evsu.edu.ph | admin |
+| aira.cabase@evsu.edu.ph | adviser |
 
-All newly created accounts use `Jonard@18`, stored as bcrypt hashes with 12 salt rounds. Re-running skips existing emails without changing their passwords, roles or data. Inserts run in a transaction and roll back on failure. The script does not create tables or assign department/program records; those assignments are required for department-scoped workflows and should be configured separately. This command is intended for development accounts.
+Each account uses its configured password, stored as a bcrypt hash with 12 salt rounds. Re-running skips existing emails without changing their passwords, roles or data. Inserts run in a transaction and roll back on failure. The script does not create tables or assign department/program records; those assignments are required for department-scoped workflows and should be configured separately. This command is intended for development accounts.
 
-Run `npm run seed:academics` after `seed:users` to create Engineering, Education, Computer Studies and Industrial Technology departments and their ten configured programs. It assigns the three demo students, adviser and department head to Engineering Department and BSEE, preserving passwords and roles. Admin is unchanged. The command checks the five accounts and their roles, runs in a transaction, and reuses departments by name and programs by department/code on repeat runs. This intentionally updates the academic assignments of these five demo accounts.
+Run `npm run seed:academics` to create/update Education Department (Teacher Education), Engineering Department, Computer Studies Department and Technology Department (Industrial Technology & Hospitality), with the 13 configured programs. This seeder only changes academic departments and programs; it does not require demo accounts or modify user assignments. It runs in a transaction and reuses departments by name and programs by department/code on repeat runs. Existing Education and Industrial Technology department names and legacy program codes are updated in place.
 
 Send `Authorization: Bearer <token>` on private endpoints. JWT identity, not a client-supplied student ID, determines access. Tokens expire after one hour.
 

@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { validateLogin, validateRegistration } = require("../src/utils/authValidation");
 
-const input = { first_name: "Jonard", last_name: "Manzanes", password: "password123", department_id: 1, program_id: 2 };
+const input = { first_name: "Jonard", last_name: "Manzanes", password: "Password123!", department_id: 1, program_id: 2 };
 
 for (const validate of [validateLogin, validateRegistration]) {
   test(`${validate.name} accepts EVSU addresses with case and surrounding whitespace`, () => {

@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { getAcademicOptions, type AcademicOptions, register } from "../services/authService";
 import { EMAIL_ERROR, isValidEmail } from "../auth/emailValidation";
+import { validateNewPassword } from "../auth/passwordValidation";
 
 import { AcademicFields } from "../components/AcademicFields";
 import evsuLogo from '../assets/main_logo.png';
@@ -41,8 +42,9 @@ function RegisterPage() {
       return;
     }
 
-    if (password !== confirmPassword) {
-      setError("The passwords do not match.");
+    const passwordError = validateNewPassword(password, confirmPassword);
+    if (passwordError) {
+      setError(passwordError);
       return;
     }
 
@@ -142,7 +144,7 @@ function RegisterPage() {
 
             <div className="password-label-row">
               <label htmlFor="register-password">Password</label>
-              <span className="password-hint">At least 8 characters</span>
+              <span className="password-hint">8+ characters, uppercase, lowercase, number, and special character</span>
             </div>
             <div className="password-field">
               <input

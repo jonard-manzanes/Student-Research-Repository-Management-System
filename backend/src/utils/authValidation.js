@@ -2,6 +2,17 @@ const { validateEmail } = require("./emailValidation");
 
 const { TOKEN_PATTERN } = require("./authTokens");
 
+function validatePasswordStrength(password) {
+  if (typeof password !== "string") return "password is required";
+  const passwordBytes = Buffer.byteLength(password, "utf8");
+  if (passwordBytes < 8 || passwordBytes > 72) return "Password must be between 8 and 72 bytes";
+  if (!/[A-Z]/.test(password)) return "Password must include at least one uppercase letter";
+  if (!/[a-z]/.test(password)) return "Password must include at least one lowercase letter";
+  if (!/[0-9]/.test(password)) return "Password must include at least one number";
+  if (!/[^A-Za-z0-9]/.test(password)) return "Password must include at least one special character";
+  return null;
+}
+
 function validateRegistration(input) {
   const { first_name: firstName, last_name: lastName, email, password, role } = input;
 
@@ -25,10 +36,8 @@ function validateRegistration(input) {
   const emailError = validateEmail(email);
   if (emailError) return emailError;
 
-  const passwordBytes = Buffer.byteLength(password, "utf8");
-  if (passwordBytes < 8 || passwordBytes > 72) {
-    return "Password must be between 8 and 72 bytes";
-  }
+  const passwordError = validatePasswordStrength(password);
+  if (passwordError) return passwordError;
 
   if (role !== undefined && !["student", "adviser"].includes(role)) {
     return "Public registration is only available for student or adviser roles";
@@ -84,12 +93,7 @@ function validateVerifyLoginCode(input) {
 function validateResetPasswordCode(input) {
   const codeError = validateVerifyLoginCode(input);
   if (codeError) return codeError;
-  if (typeof input.password !== "string") return "password is required";
-  const passwordBytes = Buffer.byteLength(input.password, "utf8");
-  if (passwordBytes < 8 || passwordBytes > 72) {
-    return "Password must be between 8 and 72 bytes";
-  }
-  return null;
+  return validatePasswordStrength(input.password);
 }
 
 function validateResetPassword(input) {
@@ -97,18 +101,11 @@ function validateResetPassword(input) {
   if (typeof token !== "string" || !TOKEN_PATTERN.test(token)) {
     return "This reset link is invalid or has expired. Request a new one.";
   }
-  if (typeof password !== "string") return "password is required";
-  const passwordBytes = Buffer.byteLength(password, "utf8");
-  if (passwordBytes < 8 || passwordBytes > 72) {
-    return "Password must be between 8 and 72 bytes";
-  }
-  return null;
+  return validatePasswordStrength(password);
 }
 
 function validateChangePassword(input) {
-  if (typeof input.password !== "string") return "password is required";
-  const bytes = Buffer.byteLength(input.password, "utf8");
-  return bytes < 8 || bytes > 72 ? "Password must be between 8 and 72 bytes" : null;
+  return validatePasswordStrength(input.password);
 }
 
-module.exports = { validateRegistration, validateLogin, validateForgotPassword, validateResetPassword, validateVerifyEmail, validateVerifyLoginCode, validateResetPasswordCode, validateChangePassword };
+module.exports = { validatePasswordStrength, validateRegistration, validateLogin, validateForgotPassword, validateResetPassword, validateVerifyEmail, validateVerifyLoginCode, validateResetPasswordCode, validateChangePassword };

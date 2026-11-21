@@ -62,7 +62,7 @@ export function ProfileAccountActions({ only }: { only?: 'edit' | 'password' } =
           <input id="profile-confirm-password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" required value={confirmPassword} disabled={busy} onChange={event => setConfirmPassword(event.target.value)} />
           <div className="profile-password-row">
             <label className="profile-password-toggle"><input type="checkbox" checked={showPassword} onChange={event => setShowPassword(event.target.checked)} /> Show password</label>
-            <p className="student-profile-action-note">Use 8 to 72 characters.</p>
+            <p className="student-profile-action-note">Use 8–72 characters with uppercase, lowercase, a number, and a special character.</p>
           </div>
         </> : <>
           <label htmlFor="profile-first-name">First name</label>

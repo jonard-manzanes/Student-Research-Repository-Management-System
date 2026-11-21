@@ -32,10 +32,11 @@ test("validation accepts EVSU emails and 64-hex tokens with 8–72 byte password
   assert.match(validateForgotPassword({ email: "student@gmail.com" }), /EVSU/);
   assert.equal(validateForgotPassword({}), "email is required");
   const token = "a".repeat(64);
-  assert.equal(validateResetPassword({ token, password: "password123" }), null);
-  for (const bad of [undefined, "abc", "A".repeat(64), "a".repeat(65)]) assert.match(validateResetPassword({ token: bad, password: "password123" }), /invalid or has expired/);
+  assert.equal(validateResetPassword({ token, password: "Password123!" }), null);
+  for (const bad of [undefined, "abc", "A".repeat(64), "a".repeat(65)]) assert.match(validateResetPassword({ token: bad, password: "Password123!" }), /invalid or has expired/);
   assert.match(validateResetPassword({ token, password: "short" }), /8 and 72/);
   assert.match(validateResetPassword({ token, password: "é".repeat(37) }), /8 and 72/);
+  assert.match(validateResetPassword({ token, password: "password123" }), /uppercase/);
 });
 
 test("request emails a single-use link and stores only the token hash", async () => {

@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { getAcademicOptions, registerAdviser, type AcademicOptions } from "../services/authService";
 import { EMAIL_ERROR, isValidEmail } from "../auth/emailValidation";
+import { validateNewPassword } from "../auth/passwordValidation";
 
 import evsuLogo from '../assets/main_logo.png';
 import evsuBuilding from '../assets/EVSU-Building-2048x1150.jpg';
@@ -40,8 +41,9 @@ function AdviserRegisterPage() {
       setError(EMAIL_ERROR);
       return;
     }
-    if (password !== confirmPassword) {
-      setError("The passwords do not match.");
+    const passwordError = validateNewPassword(password, confirmPassword);
+    if (passwordError) {
+      setError(passwordError);
       return;
     }
     if (!departmentId) { setError("Select your department."); return; }
@@ -149,7 +151,7 @@ function AdviserRegisterPage() {
 
             <div className="password-label-row">
               <label htmlFor="adviser-password">Password</label>
-              <span className="password-hint">At least 8 characters</span>
+              <span className="password-hint">8+ characters, uppercase, lowercase, number, and special character</span>
             </div>
             <div className="password-field">
               <input

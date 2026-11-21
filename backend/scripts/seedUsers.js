@@ -4,7 +4,10 @@ const bcrypt = require("bcryptjs");
 const db = require("../src/db/database");
 
 const accounts = [
-  { email: "admin@evsu.edu.ph", firstName: "Admin", lastName: "Account", role: "admin" },
+  { email: "leyven.delima@evsu.edu.ph", firstName: "Leyven", lastName: "Delima", password: "Leyven@18", role: "admin" },
+  { email: "angelica.butad@evsu.edu.ph", firstName: "Angelica", lastName: "Butad", password: "Angelica@18", role: "department_head" },
+  { email: "jonard.manzanes@evsu.edu.ph", firstName: "Jonard", lastName: "Manzanes", password: "Jonard@18", role: "admin" },
+  { email: "aira.cabase@evsu.edu.ph", firstName: "Aira", lastName: "Cabase", password: "AiraCabase@18", role: "adviser" },
 ];
 
 async function seedUsers(connection, hashPassword = (password) => bcrypt.hash(password, 12)) {
@@ -17,7 +20,7 @@ async function seedUsers(connection, hashPassword = (password) => bcrypt.hash(pa
         results.push({ email: account.email, status: "skipped (already exists)" });
         continue;
       }
-      const passwordHash = await hashPassword("Jonard@18");
+      const passwordHash = await hashPassword(account.password);
       await connection.execute(
         "INSERT INTO users (first_name, last_name, email, password_hash, role, is_active) VALUES (?, ?, ?, ?, ?, 1)",
         [account.firstName, account.lastName, account.email, passwordHash, account.role],
@@ -38,7 +41,7 @@ async function main() {
     connection = await db.getConnection();
     const results = await seedUsers(connection);
     console.table(results);
-    console.log("New accounts use password Jonard@18. Existing accounts are unchanged.");
+    console.log("New accounts use their configured passwords. Existing accounts are unchanged.");
     console.log("Assign department/program details separately where required by the workspace.");
   } catch (error) {
     console.error("User seeding failed:", error.code || error.message);

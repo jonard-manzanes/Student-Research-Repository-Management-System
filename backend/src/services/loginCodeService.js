@@ -2,7 +2,8 @@ const crypto = require("crypto");
 const db = require("../db/database");
 const loginCodeModel = require("../models/loginCodeModel");
 const emailService = require("./emailService");
-const { newToken, hashToken, escapeHtml } = require("../utils/authTokens");
+const { renderEmail } = require("./emailTemplate");
+const { newToken, hashToken } = require("../utils/authTokens");
 
 const CODE_TTL_MINUTES = 10;
 const MAX_ATTEMPTS = 5;
@@ -45,7 +46,7 @@ async function deliver(user, code, purpose) {
     to: user.email,
     subject: subject(code),
     text: `Hi ${name},\n\n${intro}\n\n${code}\n\n${expiry} ${outro}`,
-    html: `<p>Hi ${escapeHtml(name)},</p><p>${intro}</p><p style="font-size:24px;font-weight:bold;letter-spacing:4px">${code}</p><p>${expiry} ${outro}</p>`,
+    html: renderEmail({ name, intro, code, expiry: `${expiry} ${outro}` }),
   }, `${purpose} code for user ${user.id}: ${code}`);
 }
 
