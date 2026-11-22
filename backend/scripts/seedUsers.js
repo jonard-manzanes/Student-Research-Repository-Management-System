@@ -6,7 +6,6 @@ const db = require("../src/db/database");
 const accounts = [
   { email: "leyven.delima@evsu.edu.ph", firstName: "Leyven", lastName: "Delima", password: "Leyven@18", role: "admin" },
   { email: "angelica.butad@evsu.edu.ph", firstName: "Angelica", lastName: "Butad", password: "Angelica@18", role: "department_head" },
-  { email: "jonard.manzanes@evsu.edu.ph", firstName: "Jonard", lastName: "Manzanes", password: "Jonard@18", role: "admin" },
   { email: "aira.cabase@evsu.edu.ph", firstName: "Aira", lastName: "Cabase", password: "AiraCabase@18", role: "adviser" },
 ];
 

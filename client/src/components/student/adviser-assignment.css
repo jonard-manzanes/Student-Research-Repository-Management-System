@@ -22,6 +22,7 @@
 .assignment-code-settings-row { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
 .assignment-code-settings-row > .submit-field { flex: 1 1 180px; }
 .assignment-code-settings-row > .assignment-actions { min-height: 38px; }
+.assignment-code-settings-row > .assignment-actions > .button { min-height: 38px; }
 .role-page-header-with-action { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .role-page-header-with-action > div { min-width: 0; }
 .role-page-header-with-action > button { flex-shrink: 0; }
