@@ -18,7 +18,7 @@ export type HeadManuscriptDetail = Omit<StudentManuscriptDetail, "versions" | "p
   repositoryAccess: "Institutional" | null; publicationStatus: null;
 };
 export type HeadSummaryData = { totalManuscripts: number; activeManuscripts: number; pendingFinalReviews: number; approvedManuscripts: number; archivedManuscripts: number; revisionRequests: number };
-export type HeadAdviserWorkload = { id: number; name: string; totalManuscripts: number; pendingReviews: number; revisionRequests: number; has_photo?: boolean; online?: boolean };
+export type HeadAdviserWorkload = { id: number; name: string; totalManuscripts: number; assignedStudents: number; pendingReviews: number; oldestPendingReviewAt: string | null; revisionRequests: number; has_photo?: boolean; online?: boolean };
 export type HeadDashboardData = { department: { id: number; name: string }; summary: HeadSummaryData; attention: HeadManuscript[]; adviserWorkload: HeadAdviserWorkload[]; activity: StudentDashboardData["updates"]; unreadCount: number };
 export type HeadChartRow = { id?: number | null; label: string; count: number };
 export type HeadAnalyticsData = {

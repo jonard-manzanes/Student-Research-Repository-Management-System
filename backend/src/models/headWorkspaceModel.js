@@ -98,11 +98,15 @@ async function summary(head,options,connection){
 async function workload(head,options,connection){
   const scope=where(head.department_id,options);
   const [rows]=await connection.execute("SELECT a.id,CONCAT(a.first_name,' ',a.last_name) AS name,COUNT(scoped.id) AS totalManuscripts, " +
-    "COALESCE(SUM(scoped.status='under_adviser_review'),0) AS pendingReviews,COALESCE(SUM(scoped.status='revision_required'),0) AS revisionRequests " +
-    "FROM users a LEFT JOIN (SELECT m.id,m.adviser_id,m.status "+FROM+" WHERE "+scope.sql+") scoped ON scoped.adviser_id=a.id " +
-    "WHERE a.department_id=? AND a.role='adviser' AND a.is_active=1 AND a.account_status='approved' GROUP BY a.id,a.first_name,a.last_name ORDER BY pendingReviews DESC,a.id",
+    "COALESCE(assignments.assignedStudents,0) AS assignedStudents, " +
+    "COALESCE(SUM(scoped.status='under_adviser_review'),0) AS pendingReviews, " +
+    "DATE_FORMAT(MIN(CASE WHEN scoped.status='under_adviser_review' THEN scoped.submitted_at END),'%Y-%m-%d') AS oldestPendingReviewAt, " +
+    "COALESCE(SUM(scoped.status='revision_required'),0) AS revisionRequests " +
+    "FROM users a LEFT JOIN (SELECT m.id,m.adviser_id,m.status,m.submitted_at "+FROM+" WHERE "+scope.sql+") scoped ON scoped.adviser_id=a.id " +
+    "LEFT JOIN (SELECT adviser_id,COUNT(*) AS assignedStudents FROM student_adviser_assignments WHERE ended_at IS NULL GROUP BY adviser_id) assignments ON assignments.adviser_id=a.id " +
+    "WHERE a.department_id=? AND a.role='adviser' AND a.is_active=1 AND a.account_status='approved' GROUP BY a.id,a.first_name,a.last_name,assignments.assignedStudents ORDER BY pendingReviews DESC,a.id",
     [...scope.values,head.department_id]);
-  return rows.map(row=>({...row,totalManuscripts:Number(row.totalManuscripts),pendingReviews:Number(row.pendingReviews),revisionRequests:Number(row.revisionRequests)}));
+  return rows.map(row=>({...row,totalManuscripts:Number(row.totalManuscripts),assignedStudents:Number(row.assignedStudents),pendingReviews:Number(row.pendingReviews),revisionRequests:Number(row.revisionRequests)}));
 }
 async function aggregate(head,options,connection){
   await checkProgram(head.department_id,options,connection);

@@ -63,7 +63,7 @@ export default function AdviserDashboard() {
     {isLoading ? <Card><LoadingState label="Loading your adviser dashboard" /></Card> : error ?
       <Card><ErrorState title="Could not load adviser dashboard" description={error} /><Button onClick={refresh}>Try again</Button></Card> : data && <>
       <div className="adviser-dashboard-stats adviser-dashboard-stats-three">
-        {stats.map(stat => <Card key={stat.label} className={"role-card" + (stat.label === "Awaiting Review" && stat.value > 0 ? " staff-summary-attention" : "")}>
+        {stats.map(stat => <Card key={stat.label} className="role-card">
           <p className="adviser-dashboard-stat-label">{stat.label}</p>
           <strong className="adviser-dashboard-stat-value">{stat.value}</strong>
           <span className="role-summary-helper">{stat.helper}</span>

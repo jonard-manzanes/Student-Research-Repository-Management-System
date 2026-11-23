@@ -349,7 +349,6 @@ export default function Review_Manuscript() {
             <Info label="Program">{detail.program_code ? `${detail.program_code} — ` : ""}{detail.program_name || "Not set"}</Info>
             <Info label="Department">{detail.department_name || "Not set"}</Info>
             <Info label="Submitted date">{formatDate(detail.submitted_at)}</Info>
-            <Info label="Current version">v{detail.current_version}</Info>
 
             <div className="review-summary-subsection">
               <h2>Previous reviews</h2>

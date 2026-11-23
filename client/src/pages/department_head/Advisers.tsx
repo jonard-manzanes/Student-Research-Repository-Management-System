@@ -9,6 +9,9 @@ import type { HeadAdviserWorkload, HeadDashboardData, HeadResource } from "../..
 import { HeadAdviserAccountRequests } from '../../components/workspace/HeadAdviserAccountRequests';
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]!.toUpperCase()).join("");
+const formatPendingDate = (value: string | null) => value
+  ? new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(value + "T00:00:00Z"))
+  : "None";
 
 /** Adviser photo, or their initials when there is none or it fails to load. */
 function AdviserAvatar({ adviser }: { adviser: HeadAdviserWorkload }) {
@@ -56,7 +59,7 @@ export default function HeadAdvisers({ resource: supplied }: { resource?: HeadRe
           <Card className="student-section"><div className="head-table-scroll">
             <table className="head-manuscript-table head-advisers-table">
               <caption className="sr-only">Department advisers</caption>
-              <thead><tr>{['Adviser', 'Status', 'Pending reviews', 'Revision requests', 'Actions'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+              <thead><tr>{['Adviser', 'Status', 'Assigned students', 'Assigned manuscripts', 'Pending reviews', 'Oldest pending', 'Revision requests', 'Actions'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
               <tbody>{advisers.map(adviser => <tr className="head-clickable-row" key={adviser.id} tabIndex={0}
             onClick={event => {
               if ((event.target as HTMLElement).closest('a, button, input, select, textarea')) return;
@@ -76,7 +79,10 @@ export default function HeadAdvisers({ resource: supplied }: { resource?: HeadRe
                   {adviser.online === undefined ? "Status unavailable" : adviser.online ? "Online" : "Offline"}
                 </span>
             </td>
+            <td data-label="Assigned students">{adviser.assignedStudents}</td>
+            <td data-label="Assigned manuscripts">{adviser.totalManuscripts}</td>
             <td data-label="Pending reviews">{adviser.pendingReviews}</td>
+            <td data-label="Oldest pending">{formatPendingDate(adviser.oldestPendingReviewAt)}</td>
             <td data-label="Revision requests">{adviser.revisionRequests}</td>
             <td data-label="Actions" className="head-table-action"><Button disabled={busy} type="button" variant="danger" size="sm" onClick={() => setRemoving(adviser)}>Remove</Button></td>
           </tr>)}</tbody>
@@ -90,7 +96,9 @@ export default function HeadAdvisers({ resource: supplied }: { resource?: HeadRe
         <div><dt>Department</dt><dd>{data?.department.name}</dd></div>
         <div><dt>Status</dt><dd>{selected.online === undefined ? 'Status unavailable' : selected.online ? 'Online' : 'Offline'}</dd></div>
         <div><dt>Assigned manuscripts</dt><dd>{selected.totalManuscripts}</dd></div>
+        <div><dt>Assigned students</dt><dd>{selected.assignedStudents}</dd></div>
         <div><dt>Pending reviews</dt><dd>{selected.pendingReviews}</dd></div>
+        <div><dt>Oldest pending review</dt><dd>{formatPendingDate(selected.oldestPendingReviewAt)}</dd></div>
         <div><dt>Revision requests</dt><dd>{selected.revisionRequests}</dd></div>
       </dl>
     </Modal>}

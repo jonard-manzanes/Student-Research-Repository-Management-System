@@ -29,7 +29,7 @@ const columns: TableColumn<AdviserManuscriptRow>[] = [
   {
     key: "title",
     header: "Research title",
-    render: (row) => <strong>{row.title}</strong>,
+    render: (row) => <Link className="adviser-review-row-link" to={`/adviser/reviews/${row.id}`}>{row.title}</Link>,
   },
   {
     key: "student",
@@ -65,7 +65,7 @@ const columns: TableColumn<AdviserManuscriptRow>[] = [
     key: "action",
     header: "Action",
     render: (row) => (
-      <Link className="button button-primary button-sm" to={`/adviser/reviews/${row.id}`}>
+      <Link className="button button-primary button-sm adviser-review-row-action" to={`/adviser/reviews/${row.id}`}>
         Review
       </Link>
     ),

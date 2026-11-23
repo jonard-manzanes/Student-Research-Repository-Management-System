@@ -159,6 +159,8 @@
 .head-adviser-table-name { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .head-adviser-table-name .student-text-link { text-align: left; overflow-wrap: anywhere; }
 .head-advisers-table td { vertical-align: middle; }
+.head-advisers-table :is(th, td):nth-child(n + 3) { text-align: center; }
+.head-advisers-table td[data-label="Assigned manuscripts"], .head-advisers-table td[data-label="Pending reviews"], .head-advisers-table td[data-label="Revision requests"] { font-variant-numeric: tabular-nums; }
 .head-adviser-card-meta { color: var(--muted); font-size: 12px; line-height: 1.4; }
 
 /* Dashboard: section title and link outside, rows inside the bordered card. */

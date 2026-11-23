@@ -63,7 +63,7 @@ export function SimilarityReport({ token, manuscriptId, version, summaryOnly = f
       {!summaryOnly && data.restrictedMatches && <p className="similarity-note">Some matching source details are unavailable under your current access permissions.</p>}
       {!summaryOnly && data.status === 'completed' && !data.matchedSources && <p className="similarity-note">No matching passages were detected in the readable comparison manuscripts.</p>}
       {!summaryOnly && data.sources?.map(source => <article className="similarity-source" key={`${source.manuscriptId}:${source.versionId}`}>
-        <div className="similarity-heading"><h4>{source.title}</h4><strong>{source.documentSimilarity.toFixed(2)}% document similarity</strong></div>
+        <div className="similarity-heading"><h4>{source.title}</h4></div>
         <p className="similarity-note">{source.authors.join(', ') || 'Authors not recorded'}</p>
         <p className="similarity-note">{[source.department, source.program, source.researchYear].filter(Boolean).join(' · ') || 'Academic metadata not recorded'}</p>
         <details><summary>View Matches ({source.matchCount})</summary>
