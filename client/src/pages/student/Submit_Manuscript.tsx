@@ -388,11 +388,11 @@ export default function Submit_Manuscript() {
         <fieldset className="submit-form" aria-label="Manuscript submission" aria-busy={isLoadingOptions || isSaving || isSubmitting} disabled={isLoadingOptions || Boolean(optionsError) || !token}>
         {isLoadingOptions && <p className="submit-loading" role="status">Loading your draft and academic information…</p>}
         <Card className="submit-form-panel">
-        <p className="submit-required-note">Fields marked <span className="required-mark">*</span> are required for submission.</p>
         <section className="submit-form-section" aria-labelledby="submit-pdf-heading">
           <div className="student-section-heading submit-section-heading">
-            <div><h2 id="submit-pdf-heading">Upload manuscript <span className="required-mark">*</span></h2>
+            <div className="submit-heading-copy"><h2 id="submit-pdf-heading">Upload manuscript <span className="required-mark">*</span></h2>
             <p id="manuscript-pdf-hint">PDF only · Maximum 50 MB. We’ll try to fill in the title and abstract for you.</p></div>
+            <p className="submit-required-note">Fields marked * are required for submission.</p>
           </div>
 
           {savedFileName && !file && <p className="submit-field-hint">Saved PDF: {savedFileName}. This file will be retained unless you attach a replacement.</p>}

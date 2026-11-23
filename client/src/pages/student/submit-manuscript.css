@@ -9,7 +9,9 @@
   gap: 12px;
 }
 .submit-page .submit-form-panel { min-width: 0; padding: 0; overflow: hidden; }
-.submit-page .submit-required-note { margin: 0; padding: 12px 16px 0; color: var(--muted); font-size: 12px; }
+.submit-page .submit-section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.submit-page .submit-heading-copy { min-width: 0; }
+.submit-page .submit-required-note { flex: 0 0 auto; margin: 0; padding: 4px 0 0; color: var(--muted); font-size: 12px; text-align: right; }
 .submit-page .submit-form-section { padding: 16px; }
 .submit-page .submit-form-section + .submit-form-section { border-top: 1px solid var(--line); }
 .submit-page .submit-section-heading { margin-bottom: 12px; }
@@ -24,7 +26,7 @@
 .submit-page .submit-field-hint { margin: 0; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 .submit-page .submit-field-error { margin: 0; font-size: 12px; line-height: 1.6; }
 .submit-page .submit-field [readonly] { color: var(--text-secondary); background: var(--surface-subtle); }
-.submit-page #research-year { border-color: transparent; }
+.submit-page #research-year { border-color: var(--border); }
 .submit-page :is(button, input, select, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .submit-page :is(input, select, textarea):hover:not(:disabled):not([readonly]):not(:focus):not([aria-invalid="true"]) { border-color: var(--border-hover); }
 .submit-page :is(input, select, textarea):disabled { color: var(--disabled-text); background: var(--disabled-background); border-color: var(--disabled-border); }
@@ -94,7 +96,8 @@
 }
 @media (max-width: 600px) {
   .submit-page .submit-form-section, .submit-page .submit-actions { padding: 12px; }
-  .submit-page .submit-required-note { padding: 12px 12px 0; }
+  .submit-page .submit-section-heading { flex-wrap: wrap; }
+  .submit-page .submit-required-note { padding: 0; text-align: left; }
   .submit-page .submit-academic-row { grid-template-columns: minmax(0, 1fr); }
   .submit-page .submit-actions > div:last-child { width: 100%; margin-left: 0; }
   .submit-page .submit-actions .button { flex: 1 1 150px; }
