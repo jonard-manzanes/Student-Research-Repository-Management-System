@@ -108,6 +108,19 @@ async function getCurrentPdf(adviserId, manuscriptId) {
   return rows[0] || null;
 }
 
+async function getPdfVersion(adviserId, manuscriptId, versionId) {
+  const [rows] = await db.execute(
+    `SELECT v.id, v.version_number, v.document_sha256, v.file_name, v.file_url
+     FROM manuscripts AS m
+     INNER JOIN manuscript_versions AS v ON v.manuscript_id = m.id
+     WHERE m.id = ? AND m.adviser_id = ? AND m.status <> 'draft'
+       AND v.id = ? AND v.file_url IS NOT NULL
+     LIMIT 1`,
+    [manuscriptId, adviserId, versionId],
+  );
+  return rows[0] || null;
+}
+
 async function applyReviewDecision({ adviserId, manuscriptId, decision, remarks, dueDate }) {
   const connection = await db.getConnection();
 
@@ -249,5 +262,6 @@ module.exports = {
   listForAdviser,
   getReviewableManuscript,
   getCurrentPdf,
+  getPdfVersion,
   applyReviewDecision,
 };

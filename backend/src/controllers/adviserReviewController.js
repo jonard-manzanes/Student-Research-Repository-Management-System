@@ -82,9 +82,16 @@ async function getManuscriptPdf(req, res) {
   }
 
   try {
-    const version = await adviserReviewModel.getCurrentPdf(req.user.id, manuscriptId);
+    const rawVersionId = req.query.versionId;
+    const versionId = rawVersionId === undefined ? null : Number(rawVersionId);
+    if (versionId !== null && (!Number.isSafeInteger(versionId) || versionId <= 0)) {
+      return res.status(400).json({ success: false, message: "Invalid manuscript version." });
+    }
+    const version = versionId === null
+      ? await adviserReviewModel.getCurrentPdf(req.user.id, manuscriptId)
+      : await adviserReviewModel.getPdfVersion(req.user.id, manuscriptId, versionId);
     if (!version) {
-      return res.status(404).json({ success: false, message: "Current manuscript PDF not found." });
+      return res.status(404).json({ success: false, message: "Manuscript PDF not found." });
     }
 
     if (notModified(req, res, version)) return;
