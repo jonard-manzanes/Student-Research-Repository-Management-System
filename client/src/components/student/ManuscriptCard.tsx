@@ -45,16 +45,16 @@ export function ManuscriptCard({ manuscript }: { manuscript: StudentManuscript }
   return (
     <Card className="manuscript-card">
       <div className="student-record-heading">
-        <div>
+        <div className="manuscript-card-title-group">
           <h2 className="manuscript-card-title">
             <Link className="manuscript-card-link" to={detailsUrl} aria-label={"Open manuscript: " + manuscript.title} title={manuscript.title}>
               <span className="manuscript-card-title-text">{manuscript.title}</span>
             </Link>
           </h2>
-        </div>
-        <div className="manuscript-card-status">
-          <span className={"status-badge status-" + manuscriptStatusTone(manuscript.status)}>{manuscriptCardStatusLabels[manuscript.status]}</span>
-          {needsRevision && <RevisionDeadline manuscript={manuscript} />}
+          <div className="manuscript-card-status">
+            <span className={"status-badge status-" + manuscriptStatusTone(manuscript.status)}>{manuscriptCardStatusLabels[manuscript.status]}</span>
+            {needsRevision && <RevisionDeadline manuscript={manuscript} />}
+          </div>
         </div>
       </div>
       <dl className="manuscript-metadata">

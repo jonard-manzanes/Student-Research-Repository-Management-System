@@ -6,9 +6,8 @@ import { formatManuscriptDate } from "../../utils/studentManuscript";
 export function ManuscriptFeedback({ manuscript, today = new Date(), excludeRevisionId }: { manuscript: StudentManuscriptDetail; today?: Date; excludeRevisionId?: number }) {
   const allEntries = getManuscriptFeedback(manuscript);
   const latestRevisionId = allEntries.filter(entry => entry.revision?.id !== excludeRevisionId || excludeRevisionId === undefined).find(entry => entry.revision)?.revision?.id;
-  const entries = allEntries.filter(entry => entry.revision?.id !== excludeRevisionId || excludeRevisionId === undefined);
-  if (allEntries.length && !entries.length) return null;
-  if (!allEntries.length) return <StudentEmptyState title="No revision requests">No review feedback has been recorded yet.</StudentEmptyState>;
+  const entries = allEntries.filter(entry => (entry.revision || entry.review?.decision === "revision_required" || entry.review?.decision === "rejected") && (entry.revision?.id !== excludeRevisionId || excludeRevisionId === undefined));
+  if (!entries.length) return <StudentEmptyState title="No revision requests">Revision requests and rejection feedback will appear here.</StudentEmptyState>;
   return <>
     {!manuscript.revisions.length && <p className="manuscript-detail-note">No revision requests. Recorded review feedback is shown below.</p>}
     <div className="result-count-group">

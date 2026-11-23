@@ -1,4 +1,3 @@
-import { SimilarityReport } from '../../components/SimilarityReport';
 import { NotificationMessage } from "../../components/Notifications";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
@@ -49,7 +48,7 @@ export default function Manuscript_Detail() {
     if (lastFocusedNavigation.current === navigationKey) return;
     lastFocusedNavigation.current = navigationKey;
     const index = manuscriptDetailTabs.findIndex(tab => tab.key === activeTab);
-    const target = location.hash === "#resubmit-manuscript" ? document.getElementById("resubmit-manuscript") : location.hash === "#manuscript-pdf-actions" ? document.getElementById("version-history") : tabRefs.current[index];
+    const target = location.hash === "#resubmit-manuscript" ? document.getElementById("resubmit-manuscript") : tabRefs.current[index];
     target?.scrollIntoView({ block: "start" });
     if (location.hash === "#resubmit-manuscript") target?.focus({ preventScroll: true });
   }, [data, error, isLoading, location.hash, location.key, activeTab]);
@@ -79,10 +78,10 @@ export default function Manuscript_Detail() {
   return (
     <div className="manuscript-details-page">
       <Breadcrumbs items={[{ label: "My Manuscripts", to: "/student/manuscripts" }, { label: "Manuscript Details" }]} />
-      <StudentPage title={data && !showLoading && !error ? data.title : "Manuscript Details"}
-        headerContent={data && !showLoading && !error ? <div className="manuscript-header-metadata">
-          <span className={"status-badge status-" + manuscriptStatusTone(data.status)}>{manuscriptCardStatusLabels[data.status]}</span>
-        </div> : undefined}>
+      <StudentPage title={data && !showLoading && !error ? <>
+        <span className="manuscript-detail-title-text">{data.title}</span>
+        <span className={"status-badge status-in-title status-" + manuscriptStatusTone(data.status)}>{manuscriptCardStatusLabels[data.status]}</span>
+      </> : "Manuscript Details"}>
         <div className="manuscript-detail">
           {deadlineExpired && <p className="manuscript-revision-error" role="status">{REVISION_DEADLINE_PASSED}</p>}
           {submissionMessage && submissionMessage.id === data?.id && <NotificationMessage kind="success" message={submissionMessage.text} onDismiss={() => setSubmissionMessage(null)} />}
@@ -126,22 +125,8 @@ export default function Manuscript_Detail() {
               </StudentSection>
               <StudentSection title="Research information">
                 <ManuscriptResearch key={data.id + ":" + data.abstract} abstract={data.abstract} keywords={data.keywords} clampAbstract />
-                {data.file_name && !isFinalApproved(data.status) && <SimilarityReport token={token} manuscriptId={data.id} version={data.current_version} summaryOnly />}
-                {data.file_name && !isFinalApproved(data.status) && <GrammarChecker key={`grammar:${data.id}:${data.current_version}`} token={token} manuscriptId={data.id} version={data.current_version} />}
               </StudentSection>
-            </section>
-            <section id="revision-requests" role="tabpanel" aria-labelledby="manuscript-tab-feedback" tabIndex={0}
-              hidden={activeTab !== "feedback"} className="manuscript-tab-panel">
-              <StudentSection title="Revisions">
-                {canResubmit && revision && <ManuscriptResubmission key={data.id + ":" + revision.id} manuscript={data} revision={revision} token={token} today={today}
-                  onSubmitted={() => { setCompletedRevision({ id: data.id, revisionId: revision.id }); setSubmissionMessage({ id: data.id, revisionId: revision.id, text: "Revision submitted successfully. Your manuscript has returned to review." }); selectTab(0); tabRefs.current[0]?.focus(); }} />}
-                {needsRevision && !canResubmit && !deadlineExpired && <p className="manuscript-detail-note">Resubmission is available to research members only while an eligible revision request is active.</p>}
-                <ManuscriptFeedback key={data.id} manuscript={data} today={today} excludeRevisionId={canResubmit ? revision?.id : undefined} />
-              </StudentSection>
-            </section>
-            <section id="version-history" role="tabpanel" aria-labelledby="manuscript-tab-versions" tabIndex={0}
-              hidden={activeTab !== "versions"} className="manuscript-tab-panel">
-              <StudentSection title="Version History">
+              <StudentSection title="Version history">
                 {versions.length > 0 && <p className="manuscript-detail-note manuscript-version-availability">Submitter names and later submission dates are not recorded. Later dates reflect file uploads.</p>}
                 {!versions.length ? <StudentEmptyState title="No uploaded versions">No PDF versions are recorded for this manuscript.</StudentEmptyState> : <ul className="manuscript-version-list">
                   {versions.map(version => <li key={version.id} className="manuscript-version-row">
@@ -153,10 +138,27 @@ export default function Manuscript_Detail() {
                     {version.change_summary && <p className="manuscript-feedback-remarks">{version.change_summary}</p>}
                     </div>
                     {version.version_number === data.current_version && data.file_name?.trim()
-                      ? <ManuscriptPdf showPreview={false} key={data.id + ":" + data.current_version + ":" + data.file_name} fileName={data.file_name} pdf={pdf} isActive={activeTab === "versions"} idPrefix={"manuscript-version-" + version.id + "-pdf"} />
+                      ? <ManuscriptPdf showPreview={false} key={data.id + ":" + data.current_version + ":" + data.file_name} fileName={data.file_name} pdf={pdf} isActive={activeTab === "overview"} idPrefix={"manuscript-version-" + version.id + "-pdf"} />
                       : <p className="manuscript-detail-note">{version.version_number === data.current_version ? "No PDF is attached to this version." : "Preview and download are unavailable for previous versions."}</p>}
                   </li>)}
                 </ul>}
+              </StudentSection>
+            </section>
+            <section id="manuscript-grammar" role="tabpanel" aria-labelledby="manuscript-tab-grammar" tabIndex={0}
+              hidden={activeTab !== "grammar"} className="manuscript-tab-panel">
+              <StudentSection title="Grammar">
+                {data.file_name && !isFinalApproved(data.status)
+                  ? <GrammarChecker key={`grammar:${data.id}:${data.current_version}`} token={token} manuscriptId={data.id} version={data.current_version} />
+                  : <p className="manuscript-detail-note">Grammar checking is unavailable for this manuscript.</p>}
+              </StudentSection>
+            </section>
+            <section id="revision-requests" role="tabpanel" aria-labelledby="manuscript-tab-feedback" tabIndex={0}
+              hidden={activeTab !== "feedback"} className="manuscript-tab-panel">
+              <StudentSection title="Revisions">
+                {canResubmit && revision && <ManuscriptResubmission key={data.id + ":" + revision.id} manuscript={data} revision={revision} token={token} today={today}
+                  onSubmitted={() => { setCompletedRevision({ id: data.id, revisionId: revision.id }); setSubmissionMessage({ id: data.id, revisionId: revision.id, text: "Revision submitted successfully. Your manuscript has returned to review." }); selectTab(0); tabRefs.current[0]?.focus(); }} />}
+                {needsRevision && !canResubmit && !deadlineExpired && <p className="manuscript-detail-note">Resubmission is available to research members only while an eligible revision request is active.</p>}
+                <ManuscriptFeedback key={data.id} manuscript={data} today={today} excludeRevisionId={canResubmit ? revision?.id : undefined} />
               </StudentSection>
             </section>
           </> : <Card><StudentEmptyState title="Manuscript unavailable">No manuscript details were returned.</StudentEmptyState></Card>}

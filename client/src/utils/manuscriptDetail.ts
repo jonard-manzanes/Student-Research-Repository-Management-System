@@ -80,13 +80,13 @@ export function formatRevisionRemainingTime(value: string | null, today = new Da
 
 export const manuscriptDetailTabs = [
   { key: "overview", label: "Overview", hash: "#overview", panelId: "manuscript-overview" },
-  { key: "feedback", label: "Revisions", hash: "#revision-requests", panelId: "revision-requests" },
-  { key: "versions", label: "Version History", hash: "#version-history", panelId: "version-history" },
+  { key: "grammar", label: "Grammar", hash: "#grammar", panelId: "manuscript-grammar" },
+  { key: "feedback", label: "Revision", hash: "#revision-requests", panelId: "revision-requests" },
 ] as const;
 
 export function getManuscriptDetailTab(hash: string) {
   if (hash === "#resubmit-manuscript" || hash === "#revision-requests" || hash === "#feedback-revisions") return "feedback";
-  if (hash === "#version-history" || hash === "#manuscript-pdf-actions") return "versions";
+  if (hash === "#grammar") return "grammar";
   return "overview";
 }
 
