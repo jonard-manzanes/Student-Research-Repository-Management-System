@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
+import { ArrowRight } from 'lucide-react';
 import { EMAIL_ERROR, isValidEmail } from '../auth/emailValidation';
 import AccountRecoveryLayout from '../components/AccountRecoveryLayout';
 import { requestPasswordReset } from '../services/authService';

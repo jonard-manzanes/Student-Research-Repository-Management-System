@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import "./student/student-pages.css";
 
 type StudentPageProps = {
-  title?: string;
+  title?: ReactNode;
   description?: string;
   headerContent?: ReactNode;
   action?: ReactNode;
