@@ -1448,11 +1448,14 @@ a {
   transform: translateY(-50%);
   border: 0;
   padding: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: var(--primary);
   background: transparent;
-  font-size: 11px;
-  font-weight: 700;
+  cursor: pointer;
 }
+.password-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 .login-error {
   margin: 10px 0 0;
   color: var(--error);
