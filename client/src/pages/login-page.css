@@ -134,6 +134,7 @@
 .login-page .auth-links { display: grid; gap: 6px; margin-top: 8px; }
 .login-page.login-campus .auth-switch { margin-top: 8px; }
 .login-page.login-campus .auth-links .auth-switch { margin: 0; }
+.login-page.login-campus:not(.register-page) .auth-switch-split { justify-content: center; text-align: center; }
 .forgot-password-page .auth-switch a { text-decoration: underline; text-underline-offset: 3px; }
 .login-page .auth-switch-split { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 16px; }
 .login-page .auth-links + .auth-note { margin-top: 16px; padding-top: 12px; border-top: 1px solid #eee7e3; }

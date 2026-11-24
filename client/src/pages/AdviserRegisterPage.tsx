@@ -16,6 +16,7 @@ function AdviserRegisterPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -170,21 +171,31 @@ function AdviserRegisterPage() {
                 onClick={() => setShowPassword((visible) => !visible)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
               >
-                {showPassword ? "HIDE" : "SHOW"}
+                <PasswordEyeIcon visible={showPassword} />
               </button>
             </div>
 
             <label className="confirm-label" htmlFor="adviser-confirm-password">Confirm password</label>
-            <input
-              id="adviser-confirm-password"
-              type="password"
-              autoComplete="new-password"
-              placeholder="Enter your password again"
-              minLength={8}
-              value={confirmPassword}
-              onChange={(event) => setConfirmPassword(event.target.value)}
-              required
-            />
+            <div className="password-field">
+              <input
+                id="adviser-confirm-password"
+                type={showConfirmPassword ? "text" : "password"}
+                autoComplete="new-password"
+                placeholder="Enter your password again"
+                minLength={8}
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+                required
+              />
+              <button
+                className="password-toggle"
+                type="button"
+                onClick={() => setShowConfirmPassword((visible) => !visible)}
+                aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+              >
+                <PasswordEyeIcon visible={showConfirmPassword} />
+              </button>
+            </div>
 
             {error && <NotificationMessage kind="error" message={error} onDismiss={() => setError("")} />}
 
@@ -210,3 +221,13 @@ function AdviserRegisterPage() {
 }
 
 export default AdviserRegisterPage;
+
+function PasswordEyeIcon({ visible }: { visible: boolean }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+      {visible && <path d="m4 4 16 16" />}
+    </svg>
+  );
+}
