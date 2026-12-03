@@ -11,7 +11,7 @@ import { usePagination } from "../../hooks/usePagination";
 import { showNotification } from "../../services/notificationService";
 import type { AdminUser } from "../../types/admin";
 import type { UserRole } from "../../types/User";
-import { adminRoleLabels, formatAdminDate, lookupNames, matchesSearch } from "../../utils/adminStats";
+import { adminRoleLabels, formatAdminDate, formatAdminDateTime, lookupNames, matchesSearch } from "../../utils/adminStats";
 
 const roleOrder: UserRole[] = ["student", "adviser", "department_head", "administrator"];
 const emptyFilters = { search: "", role: "", department: "", status: "" };
@@ -43,6 +43,7 @@ export default function User_Management() {
     { key: "program", header: "Program", className: "admin-user-secondary", render: user => user.programId ? names.programCode(user.programId) : <span className="admin-cell-muted">Not applicable</span> },
     { key: "status", header: "Status", render: user => <><AdminBadge status={user.status} />{user.accountStatus && user.accountStatus !== "approved" && <span className="admin-subtext" title={user.rejectionReason || undefined}>{user.accountStatus === "pending" ? "Awaiting head approval" : "Rejected"}</span>}</> },
     { key: "created", header: "Date created", className: "admin-cell-nowrap admin-user-secondary", render: user => formatAdminDate(user.createdAt) },
+    { key: "lastSeen", header: "Last seen", className: "admin-cell-nowrap admin-user-secondary", render: user => user.lastSeenAt ? formatAdminDateTime(user.lastSeenAt) : <span className="admin-cell-muted">Never</span> },
     { key: "actions", header: "Actions", className: "head-table-action admin-cell-actions admin-user-actions", render: user => <>
       <Button size="sm" variant="quiet" className="admin-user-edit" onClick={() => setEditing(user)} aria-label={`Edit ${user.firstName} ${user.lastName}`}>Edit</Button>
       <Button size="sm" variant={user.status === "Active" ? "danger" : "secondary"} onClick={() => setStatusTarget(user)}>{user.status === "Active" ? "Deactivate" : "Activate"}</Button>

@@ -3,6 +3,9 @@ const db = require('../db/database');
 const bcrypt = require('bcryptjs');
 const { capitalizePersonName } = require('../utils/personName');
 const { validatePasswordStrength } = require('../utils/authValidation');
+const userModel = require('../models/userModel');
+const emailVerification = require('./emailVerificationService');
+const authConfig = require('../config/auth');
 function fail(message, statusCode = 400) { throw Object.assign(new Error(message), { statusCode }); }
 async function authorize(connection, id) {
   const [rows] = await connection.execute("SELECT id FROM users WHERE id=? AND role IN ('admin','administrator') AND is_active=1", [id]);
@@ -10,14 +13,22 @@ async function authorize(connection, id) {
 }
 async function list(adminId) {
   await authorize(db, adminId);
-  const [rows] = await db.execute('SELECT id,first_name,last_name,email,role,is_active,account_status,rejection_reason,department_id,program_id,created_at FROM users ORDER BY created_at DESC,id DESC');
+  const [rows] = await db.execute(`SELECT u.id,u.first_name,u.last_name,u.email,u.role,u.is_active,u.account_status,u.rejection_reason,
+    u.department_id,u.program_id,u.created_at,MAX(s.last_seen_at) AS last_seen_at,
+    EXISTS(SELECT 1 FROM user_presence_sessions active_session WHERE active_session.user_id=u.id
+      AND active_session.revoked_at IS NULL AND active_session.expires_at>UTC_TIMESTAMP()
+      AND active_session.last_seen_at>UTC_TIMESTAMP()-INTERVAL 120 SECOND
+      AND u.is_active=1 AND u.account_status='approved') AS online
+    FROM users u LEFT JOIN user_presence_sessions s ON s.user_id=u.id
+    GROUP BY u.id ORDER BY u.created_at DESC,u.id DESC`);
   const [departments] = await db.execute('SELECT id,name,code FROM departments ORDER BY name');
   const [programs] = await db.execute('SELECT id,name,code,department_id FROM programs ORDER BY name');
   return {
     users: rows.map(u => ({ id: String(u.id), firstName: u.first_name, lastName: u.last_name, email: u.email,
       accountStatus: u.account_status, rejectionReason: u.rejection_reason,
       role: u.role === 'admin' ? 'administrator' : u.role, status: u.is_active ? 'Active' : 'Inactive',
-      departmentId: u.department_id == null ? null : String(u.department_id), programId: u.program_id == null ? null : String(u.program_id), createdAt: u.created_at })),
+      departmentId: u.department_id == null ? null : String(u.department_id), programId: u.program_id == null ? null : String(u.program_id), createdAt: u.created_at,
+      lastSeenAt: u.last_seen_at || null, online: Boolean(Number(u.online)) })),
     departments: departments.map(d => ({ ...d, id: String(d.id), code: d.code || d.name })),
     programs: programs.map(p => ({ id: String(p.id), name: p.name, code: p.code || p.name, departmentId: String(p.department_id) })),
   };
@@ -38,6 +49,7 @@ function validate(input, creating) {
 async function save(adminId, id, input) {
   validate(input, !id);
   const connection = await db.getConnection();
+  let verificationUserId = null;
   try {
     await connection.beginTransaction();
     // Serialize administrator edits to prevent concurrent removal of the last administrator.
@@ -86,14 +98,26 @@ async function save(adminId, id, input) {
     } else {
       const [result] = await connection.execute('INSERT INTO users(first_name,last_name,email,role,is_active,department_id,program_id,password_hash) VALUES(?,?,?,?,?,?,?,?)', [...values,passwordHash]);
       id = result.insertId;
+      verificationUserId = id;
     }
-    await connection.execute('INSERT INTO activity_logs(user_id,action,description) VALUES(?,?,?)', [adminId,current ? 'user_updated' : 'user_created', `Account ${id}; role ${input.role}; status ${input.status}.`]);
+    const statusChanged = !current || Boolean(current.is_active) !== (input.status === 'Active');
+    const statusDescription = statusChanged ? `status changed to ${input.status.toLowerCase()}` : `status remains ${input.status.toLowerCase()}`;
+    await connection.execute('INSERT INTO activity_logs(user_id,action,description) VALUES(?,?,?)', [adminId,current ? 'user_updated' : 'user_created', `${current ? 'Updated' : 'Created'} user ${firstName} ${lastName}; role ${input.role}; ${statusDescription}.`]);
     await connection.commit();
-    return { id: String(id) };
   } catch (error) {
     await connection.rollback();
     if (error.code === 'ER_DUP_ENTRY') fail('Another account already uses this email address.', 409);
     throw error;
   } finally { connection.release(); }
+  if (verificationUserId && authConfig.sendRegistrationVerification) {
+    try {
+      const createdUser = await userModel.findSafeById(verificationUserId);
+      if (createdUser) await emailVerification.issue(createdUser);
+    } catch (error) {
+      // Account creation has committed; a mail/setup problem must not make it appear to fail.
+      console.error('Admin-created account verification could not be issued:', error.code || error.message);
+    }
+  }
+  return { id: String(id), verificationRequired: Boolean(verificationUserId && authConfig.sendRegistrationVerification) };
 }
 module.exports = { list, save, validate };

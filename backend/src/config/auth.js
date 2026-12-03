@@ -4,7 +4,7 @@ const REQUIRE_EVSU_EMAIL = true;
 
 // true: send registration verification links; false: proceed without emailing a link.
 // Restart the backend after changing this value. The environment variable can override it.
-const SEND_REGISTRATION_VERIFICATION = false;
+const SEND_REGISTRATION_VERIFICATION = true;
 
 module.exports = {
   get requireEvsuEmail() {

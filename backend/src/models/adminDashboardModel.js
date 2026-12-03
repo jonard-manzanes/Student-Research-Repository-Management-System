@@ -19,8 +19,10 @@ async function dashboard(adminId, snapshot = readSnapshot) {
       LEFT JOIN historical_imports h ON h.manuscript_id=m.id
       LEFT JOIN departments d ON d.id=COALESCE(h.department_id,s.department_id)
       GROUP BY d.id,d.name ORDER BY label`);
-    const [byYear] = await connection.execute(`SELECT COALESCE(NULLIF(academic_year,''),'Not recorded') AS label,COUNT(*) AS count
-      FROM manuscripts WHERE status<>'draft' GROUP BY academic_year ORDER BY label`);
+    const researchYear = `COALESCE(CAST(h.research_year AS CHAR),CAST(YEAR(COALESCE(m.approved_at,m.archived_at,m.submitted_at)) AS CHAR),'Research year not recorded')`;
+    const [byYear] = await connection.execute(`SELECT ${researchYear} AS label,COUNT(*) AS count
+      FROM manuscripts m LEFT JOIN historical_imports h ON h.manuscript_id=m.id
+      WHERE m.status<>'draft' GROUP BY ${researchYear} ORDER BY label`);
     const [logs] = await connection.execute(`SELECT l.id,l.action,l.description AS targetLabel,l.created_at AS timestamp,
       COALESCE(CONCAT(u.first_name,' ',u.last_name),'System') AS userName,
       CASE WHEN u.role='admin' THEN 'administrator' ELSE COALESCE(u.role,'system') END AS role

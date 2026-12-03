@@ -1,7 +1,7 @@
 import { API_ORIGIN } from '../config/api';
 import { notifyAuthSessionExpired } from '../contexts/sessionEvents';
 import type { AdminDepartment, AdminProgram, AdminUser } from '../types/admin';
-export type AdminUserSaveInput = Omit<AdminUser, 'id' | 'createdAt'> & { password?: string };
+export type AdminUserSaveInput = Omit<AdminUser, 'id' | 'createdAt' | 'lastSeenAt'> & { password?: string };
 export interface AdminUsersData { users: AdminUser[]; departments: AdminDepartment[]; programs: AdminProgram[] }
 async function request<T>(token: string | null, path: string, options: RequestInit = {}): Promise<T> {
   if (!token) throw new Error('Please sign in again.');

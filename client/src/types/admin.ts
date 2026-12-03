@@ -31,6 +31,7 @@ export interface AdminUser {
   programId: string | null;
   status: AdminAccountStatus;
   createdAt: string;
+  lastSeenAt?: string | null;
 }
 
 export type AdminManuscriptStatus = Extract<ManuscriptStatus,
