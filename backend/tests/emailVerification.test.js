@@ -49,21 +49,38 @@ test("issue emails a 24-hour verify-email link and stores only the hash", async 
   assert.ok(sent[0].text.startsWith("Hi Ana,"));
 });
 
-test("resend only sends to active, unverified accounts within the rate limit", async () => {
+test("admin-created accounts get role-specific verification email instructions", async () => {
+  for (const [role, subject, text] of [
+    ["department_head", "Verify your Department Head account", "department workspace"],
+    ["adviser", "Verify your adviser account", "Department Head must approve"],
+    ["student", "Verify your student account", "student research services"],
+  ]) {
+    await service.issue({ id: 10, email: `${role}@evsu.edu.ph`, first_name: "Ana", role }, { source: "admin" });
+    await flush();
+    const mail = sent.at(-1);
+    assert.equal(mail.subject, subject);
+    assert.match(mail.text, /repository administrator created/);
+    assert.match(mail.text, new RegExp(text));
+    assert.match(mail.html, /Verify my email/);
+  }
+});
+
+test("resend sends to unverified accounts regardless of activation and observes the rate limit", async () => {
   const users = { "v@evsu.edu.ph": { id: 1, email: "v@evsu.edu.ph", is_active: 1, email_verified_at: new Date() },
     "off@evsu.edu.ph": { id: 2, email: "off@evsu.edu.ph", is_active: 0, email_verified_at: null },
     "u@evsu.edu.ph": { id: 3, email: "u@evsu.edu.ph", is_active: 1, email_verified_at: null } };
   patch(userModel, "findByEmail", async email => users[email] || null);
-  for (const email of ["v@evsu.edu.ph", "off@evsu.edu.ph", "none@evsu.edu.ph"]) await service.resend(email);
+  for (const email of ["v@evsu.edu.ph", "none@evsu.edu.ph"]) await service.resend(email);
   await flush();
   assert.equal(sent.length, 0);
   await service.resend("u@evsu.edu.ph");
+  await service.resend("off@evsu.edu.ph");
   await flush();
-  assert.equal(sent.length, 1);
+  assert.equal(sent.length, 2);
   patch(verificationModel, "countRecent", async () => 3);
   await service.resend("u@evsu.edu.ph");
   await flush();
-  assert.equal(sent.length, 1);
+  assert.equal(sent.length, 2);
 });
 
 function fakeConnection() {
@@ -118,40 +135,29 @@ test("resend-verification responds identically for unknown and unverified emails
   assert.equal(bad.statusCode, 400);
 });
 
-test("disabled registration verification skips mail and queues adviser approval atomically", async () => {
+test("legacy setting cannot disable verification or mark an account verified", async () => {
   process.env.SEND_REGISTRATION_VERIFICATION = "false";
-  const connection = fakeConnection();
-  connection.execute = async () => [{ affectedRows: 1 }];
-  patch(db, "getConnection", async () => connection);
-  let notified = 0;
-  patch(require("../src/services/adviserAccountService"), "notifyHeads", async (id, conn) => {
-    assert.equal(id, 5); assert.equal(conn, connection); notified++;
-  });
-  await service.issue({ id: 5 });
+  patch(userModel, "findByEmail", async () => ({ id: 6, email: "u@evsu.edu.ph", first_name: "A", is_active: 1, email_verified_at: null }));
+  await service.issue({ id: 6, email: "u@evsu.edu.ph", first_name: "A" });
   await service.resend("u@evsu.edu.ph");
-  assert.equal(notified, 1);
-  assert.equal(sent.length, 0);
-  assert.equal(created.length, 0);
-  assert.deepEqual(connection.calls, ["begin", "commit", "release"]);
-  connection.calls.length = 0;
-  patch(require("../src/services/adviserAccountService"), "notifyHeads", async () => { throw new Error("notification failed"); });
-  await assert.rejects(service.issue({ id: 5 }), /notification failed/);
-  assert.deepEqual(connection.calls, ["begin", "rollback", "release"]);
+  await flush();
+  assert.equal(created.length, 2);
+  assert.equal(sent.length, 2);
+  assert.equal(require("../src/config/auth").sendRegistrationVerification, true);
 });
 
-test("disabled registration verification allows password login but preserves approval and credential checks", async () => {
+test("verification remains mandatory when the legacy setting is disabled", async () => {
   process.env.SEND_REGISTRATION_VERIFICATION = "false";
   const passwordHash = await require("bcryptjs").hash("password123", 4);
   let user = { id: 5, email: "u@evsu.edu.ph", role: "student", is_active: 1, password_hash: passwordHash, email_verified_at: null, account_status: "approved" };
   patch(userModel, "findByEmail", async () => user);
   patch(service, "issue", async () => {});
-  for (const [status, expected] of [["approved", 200], ["pending", 403], ["rejected", 403]]) {
+  for (const [status, expected] of [["approved", 403], ["pending", 403], ["rejected", 403]]) {
     user = { ...user, account_status: status, role: status === "approved" ? "student" : "adviser" };
     const res = response();
     await authController.login({ body: { email: user.email, password: "password123" } }, res);
     assert.equal(res.statusCode, expected);
-    if (expected === 200) assert.ok(res.body.data.token);
-    else assert.match(res.body.code, /^ACCOUNT_/);
+    assert.equal(res.body.code, "EMAIL_NOT_VERIFIED");
   }
   const wrong = response();
   await authController.login({ body: { email: user.email, password: "wrong" } }, wrong);

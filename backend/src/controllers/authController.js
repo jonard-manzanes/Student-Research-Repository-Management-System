@@ -16,7 +16,6 @@ const {
 const passwordReset = require("../services/passwordResetService");
 const emailVerification = require("../services/emailVerificationService");
 const loginCode = require("../services/loginCodeService");
-const authConfig = require("../config/auth");
 
 const academicProfile = require("../services/academicProfileService");
 const { accountError } = require("../utils/accountStatus");
@@ -99,19 +98,14 @@ async function register(req, res) {
     try {
       await emailVerification.issue(user);
     } catch (error) {
-      if (!authConfig.sendRegistrationVerification) throw error;
       // The account exists; the student can still request a new link from sign-in.
       console.error("Verification link creation failed:", error.code || error.message);
     }
 
     return res.status(201).json({
       success: true,
-      message: authConfig.sendRegistrationVerification
-        ? "Account created. Check your email for a link to verify your account before signing in."
-        : user.role === "adviser"
-          ? "Account created. Your adviser account is awaiting Department Head approval."
-          : "Account created. You can now sign in.",
-      data: { user: toSafeUser(user), verification_required: authConfig.sendRegistrationVerification },
+      message: "Account created. Check your email for a link to verify your account before signing in.",
+      data: { user: toSafeUser(user), verification_required: true },
     });
   } catch (error) {
     if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
@@ -136,10 +130,7 @@ async function checkCredentials(input) {
   if (!Boolean(Number(user.is_active))) {
     return { status: 403, body: { success: false, message: "This account is inactive" } };
   }
-  if (!authConfig.sendRegistrationVerification && !user.email_verified_at) {
-    await emailVerification.issue(user);
-  }
-  if (authConfig.sendRegistrationVerification && !user.email_verified_at) {
+  if (!user.email_verified_at) {
     return {
       status: 403,
       body: {
@@ -208,6 +199,13 @@ async function verifyLoginCode(req, res) {
     const user = await userModel.findSafeById(userId);
     if (!user || !Boolean(Number(user.is_active))) {
       return res.status(403).json({ success: false, message: "This account is inactive" });
+    }
+    if (!user.email_verified_at) {
+      return res.status(403).json({
+        success: false,
+        code: "EMAIL_NOT_VERIFIED",
+        message: "Verify your email before signing in. Check your inbox for the verification link.",
+      });
     }
 
     const blocked = accountError(user);

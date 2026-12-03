@@ -2,7 +2,6 @@ const db = require("../db/database");
 const userModel = require("../models/userModel");
 const verificationModel = require("../models/emailVerificationModel");
 const emailService = require("./emailService");
-const authConfig = require("../config/auth");
 const { newToken, hashToken, appLink } = require("../utils/authTokens");
 const { renderEmail } = require("./emailTemplate");
 
@@ -10,51 +9,74 @@ const TOKEN_TTL_MINUTES = 24 * 60;
 const MAX_REQUESTS_PER_WINDOW = 3;
 const REQUEST_WINDOW_MINUTES = 15;
 
-async function deliver(user, link) {
+function messageFor(user, source) {
+  const createdByAdmin = source === "admin";
+  switch (user.role) {
+    case "department_head":
+      return {
+        subject: "Verify your Department Head account",
+        intro: createdByAdmin
+          ? "Welcome to the EVSU Research Repository. A repository administrator created a Department Head account for you. Verify your email to sign in and access your department workspace, including adviser requests and research reviews."
+          : "Welcome to the EVSU Research Repository. Verify your email to activate access to your Department Head workspace, including adviser requests and research reviews.",
+      };
+    case "adviser":
+      return {
+        subject: "Verify your adviser account",
+        intro: createdByAdmin
+          ? "Welcome to the EVSU Research Repository. A repository administrator created an adviser account for you. Verify your email to continue; your Department Head must approve the adviser request before you can sign in."
+          : "Thanks for registering as an adviser with the EVSU Research Repository. Verify your email to continue; your Department Head must approve your adviser request before you can sign in.",
+      };
+    case "student":
+      return {
+        subject: "Verify your student account",
+        intro: createdByAdmin
+          ? "Welcome to the EVSU Research Repository. A repository administrator created a student account for you. Verify your email to sign in and access student research services."
+          : "Thanks for registering with the EVSU Research Repository. Verify your email to activate your student account and access research services.",
+      };
+    default:
+      return {
+        subject: "Verify your EVSU Research Repository account",
+        intro: createdByAdmin
+          ? "Welcome to the EVSU Research Repository. A repository administrator created an account for you. Verify your email before signing in."
+          : "Welcome to the EVSU Research Repository. Verify your email before signing in.",
+      };
+  }
+}
+
+async function deliver(user, link, source) {
   const name = user.first_name || "there";
+  const message = messageFor(user, source);
+  const expiry = "This link expires in 24 hours.";
+  const outro = "If you did not expect this account, contact your repository administrator. You can ignore this email if you did not request it.";
   await emailService.sendOrLog({
     to: user.email,
-    subject: "Verify your EVSU Research Repository account",
-    text: `Hi ${name},\n\nWelcome to the EVSU Research Repository. Confirm your email address within 24 hours to activate your account:\n\n${link}\n\nIf you did not create this account, you can ignore this email.`,
+    subject: message.subject,
+    text: `Hi ${name},\n\n${message.intro}\n\nVerify your email within 24 hours using this link:\n\n${link}\n\n${expiry}\n${outro}`,
     html: renderEmail({
       name,
-      intro: "Welcome to the EVSU Research Repository. Confirm your email address to activate your account.",
+      intro: message.intro,
       actionLabel: "Verify my email",
       actionUrl: link,
-      expiry: "This link expires in 24 hours.",
-      outro: "If you did not create this account, you can ignore this email.",
+      expiry,
+      outro,
     }),
   }, `Email verification link for user ${user.id}: ${link}`);
 }
 
 /** Creates a fresh link and emails it after the caller responds; failures are only logged. */
-async function issue(user) {
-  if (!authConfig.sendRegistrationVerification) {
-    const connection = await db.getConnection();
-    try {
-      await connection.beginTransaction();
-      const [result] = await connection.execute("UPDATE users SET email_verified_at=UTC_TIMESTAMP() WHERE id=? AND email_verified_at IS NULL", [user.id]);
-      if (result.affectedRows) await require("./adviserAccountService").notifyHeads(user.id, connection);
-      await connection.commit();
-    } catch (error) {
-      await connection.rollback();
-      throw error;
-    } finally { connection.release(); }
-    return;
-  }
+async function issue(user, { source = "self" } = {}) {
   const token = newToken();
   const link = appLink("/verify-email", token);
   await verificationModel.create({ userId: user.id, tokenHash: hashToken(token), ttlMinutes: TOKEN_TTL_MINUTES });
-  deliver(user, link).catch(error => console.error("Verification email failed:", error.code || error.message));
+  deliver(user, link, source).catch(error => console.error("Verification email failed:", error.code || error.message));
 }
 
 // Always resolves without revealing whether the email belongs to an unverified account.
 async function resend(email) {
-  if (!authConfig.sendRegistrationVerification) return;
   const user = await userModel.findByEmail(email);
-  if (!user || user.email_verified_at || !Boolean(Number(user.is_active))) return;
+  if (!user || user.email_verified_at) return;
   if (await verificationModel.countRecent(user.id, REQUEST_WINDOW_MINUTES) >= MAX_REQUESTS_PER_WINDOW) return;
-  await issue(user);
+  await issue(user, { source: "resend" });
 }
 
 async function verify(token) {

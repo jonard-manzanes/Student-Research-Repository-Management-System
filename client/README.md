@@ -180,7 +180,7 @@ Web uses the existing login JWT to heartbeat every minute, with an immediate che
 
 The Department Head's Pending adviser accounts dialog uses the header Close button; the duplicate footer Close button has been removed.
 
-Registration verification for web and mobile is controlled by `backend/src/config/auth.js` (`SEND_REGISTRATION_VERIFICATION`, currently `false`), or the backend environment variable `SEND_REGISTRATION_VERIFICATION=true/false`. Restart the backend after changing it. When off, no registration link is sent; students can sign in and adviser requests proceed directly to Department Head approval. Existing unverified accounts can sign in while it is off.
+Registration verification links are sent for every newly self-registered or admin-created account. Every sign-in and protected API request requires email verification, regardless of account role or activation status. Users can request a fresh link from the sign-in flow. Editing an existing account preserves its current verification status.
 
 Web and mobile each use `src/config/auth.ts` with `SEND_SIGN_IN_VERIFICATION=true` to email a six-digit sign-in code after password validation. Restart/rebuild the app after changing this setting. Password recovery still requires its reset link/code. Adviser account approval remains required.
 

@@ -5,7 +5,6 @@ const { capitalizePersonName } = require('../utils/personName');
 const { validatePasswordStrength } = require('../utils/authValidation');
 const userModel = require('../models/userModel');
 const emailVerification = require('./emailVerificationService');
-const authConfig = require('../config/auth');
 function fail(message, statusCode = 400) { throw Object.assign(new Error(message), { statusCode }); }
 async function authorize(connection, id) {
   const [rows] = await connection.execute("SELECT id FROM users WHERE id=? AND role IN ('admin','administrator') AND is_active=1", [id]);
@@ -96,7 +95,7 @@ async function save(adminId, id, input) {
     if (id) {
       await connection.execute('UPDATE users SET first_name=?,last_name=?,email=?,role=?,is_active=?,department_id=?,program_id=?' + (passwordHash ? ',password_hash=?' : '') + ' WHERE id=?', [...values,...(passwordHash ? [passwordHash] : []),id]);
     } else {
-      const [result] = await connection.execute('INSERT INTO users(first_name,last_name,email,role,is_active,department_id,program_id,password_hash) VALUES(?,?,?,?,?,?,?,?)', [...values,passwordHash]);
+      const [result] = await connection.execute('INSERT INTO users(first_name,last_name,email,role,is_active,department_id,program_id,password_hash,email_verified_at) VALUES(?,?,?,?,?,?,?,?,NULL)', [...values,passwordHash]);
       id = result.insertId;
       verificationUserId = id;
     }
@@ -109,15 +108,15 @@ async function save(adminId, id, input) {
     if (error.code === 'ER_DUP_ENTRY') fail('Another account already uses this email address.', 409);
     throw error;
   } finally { connection.release(); }
-  if (verificationUserId && authConfig.sendRegistrationVerification) {
+  if (verificationUserId) {
     try {
       const createdUser = await userModel.findSafeById(verificationUserId);
-      if (createdUser) await emailVerification.issue(createdUser);
+      if (createdUser) await emailVerification.issue(createdUser, { source: 'admin' });
     } catch (error) {
       // Account creation has committed; a mail/setup problem must not make it appear to fail.
       console.error('Admin-created account verification could not be issued:', error.code || error.message);
     }
   }
-  return { id: String(id), verificationRequired: Boolean(verificationUserId && authConfig.sendRegistrationVerification) };
+  return { id: String(id), ...(verificationUserId ? { verificationRequired: true } : {}) };
 }
 module.exports = { list, save, validate };

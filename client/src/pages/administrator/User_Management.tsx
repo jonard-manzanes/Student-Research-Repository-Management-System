@@ -90,8 +90,8 @@ export default function User_Management() {
     {editing && <UserFormModal key={editing === "new" ? "new" : editing.id} user={editing === "new" ? null : editing}
       users={data.users} departments={data.departments} programs={data.programs} onClose={() => setEditing(null)}
       onSave={async input => {
-        await saveAdminUser(token, input, editing === "new" ? undefined : editing.id);
-        showNotification("success", "Account saved.");
+        const result = await saveAdminUser(token, input, editing === "new" ? undefined : editing.id);
+        showNotification("success", result.verificationRequired ? "Account created. A verification email was sent; the user must verify before signing in." : "Account saved.");
         setEditing(null);
         resource.refresh();
       }} />}

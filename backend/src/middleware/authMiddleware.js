@@ -38,13 +38,11 @@ async function authenticateToken(req, res, next) {
     if (payload.jti && (!req.authSession || !await presence.valid(payload.id, req.authSession.tokenHash))) {
       return res.status(401).json({ success: false, message: "Your session is no longer active. Please sign in again." });
     }
-    // Adviser self-registration is the only flow that creates approval-gated accounts.
-    if (payload.role === "adviser") {
-      const user = await userModel.findSafeById(payload.id);
-      if (!user || !Number(user.is_active)) return res.status(403).json({ success: false, message: "This account is inactive or unavailable" });
-      const blocked = accountError(user);
-      if (blocked) return res.status(403).json(blocked);
-    }
+    const user = await userModel.findSafeById(payload.id);
+    if (!user || !Number(user.is_active)) return res.status(403).json({ success: false, message: "This account is inactive or unavailable" });
+    if (!user.email_verified_at) return res.status(403).json({ success: false, code: "EMAIL_NOT_VERIFIED", message: "Verify your email before accessing the system." });
+    const blocked = accountError(user);
+    if (blocked) return res.status(403).json(blocked);
     req.user = { id: payload.id, email: payload.email, role: payload.role };
     return next();
   } catch (error) {

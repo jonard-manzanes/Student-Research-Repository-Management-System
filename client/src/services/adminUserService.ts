@@ -12,4 +12,4 @@ async function request<T>(token: string | null, path: string, options: RequestIn
   return result.data;
 }
 export const getAdminUsers = (token: string | null, signal: AbortSignal) => request<AdminUsersData>(token, '', { signal });
-export const saveAdminUser = (token: string | null, input: AdminUserSaveInput, id?: string) => request<{id:string}>(token, id ? '/' + encodeURIComponent(id) : '', { method: id ? 'PATCH' : 'POST', body: JSON.stringify(input) });
+export const saveAdminUser = (token: string | null, input: AdminUserSaveInput, id?: string) => request<{id:string;verificationRequired?:boolean}>(token, id ? '/' + encodeURIComponent(id) : '', { method: id ? 'PATCH' : 'POST', body: JSON.stringify(input) });

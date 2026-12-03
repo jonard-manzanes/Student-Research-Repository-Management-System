@@ -6,32 +6,42 @@ const bcrypt = require('bcryptjs');
 const express = require('express');
 const jwt = require('jsonwebtoken');
 const service = require('../src/services/adminUserService');
+const userModel = require('../src/models/userModel');
+const emailVerification = require('../src/services/emailVerificationService');
 after(() => db.end());
-const input = { firstName:'Test',lastName:'User',email:'test@evsu.edu.ph',role:'student',status:'Active',departmentId:'1',programId:'2',password:'test-password-123' };
+const input = { firstName:'Test',lastName:'User',email:'test@evsu.edu.ph',role:'student',status:'Active',departmentId:'1',programId:'2',password:'Test-password-123' };
 test('validates roles, email, password and academic identifiers', () => {
   assert.doesNotThrow(() => service.validate(input,true));
   for (const change of [{role:'owner'},{email:'test@example.com'},{password:'short'},{departmentId:'-1'},{status:'Unknown'},{firstName:''}]) {
     assert.throws(() => service.validate({...input,...change},true), error => error.statusCode === 400);
   }
 });
-test('create hashes password and writes account and audit in one transaction', async () => {
+test('admin-created account is explicitly unverified and receives the shared verification email', async () => {
   const original = db.getConnection;
-  let committed=false,released=false,insert;
+  const originalFind = userModel.findSafeById;
+  const originalIssue = emailVerification.issue;
+  let issued, issueOptions;
+  userModel.findSafeById = async id => ({ id, email: input.email, first_name: input.firstName, is_active: 1, email_verified_at: null });
+  emailVerification.issue = async (user, options) => { issued = user; issueOptions = options; };
+  let committed=false,released=false,insert,insertSql;
   db.getConnection = async () => ({ beginTransaction:async()=>{},commit:async()=>{committed=true;},rollback:async()=>{},release:()=>{released=true;},
     query:async()=>[[{Type:"enum('student','adviser','department_head','admin')"}]],
     execute:async(sql,values)=>{
-      if(sql.startsWith('INSERT INTO users')) {insert=values; return [{insertId:12}];}
+      if(sql.startsWith('INSERT INTO users')) {insertSql=sql;insert=values; return [{insertId:12}];}
       if(sql.startsWith('INSERT INTO activity_logs')) {assert.equal(values[1],'user_created');return [{}];}
       return [[{id:1}]];
     }
   });
   try {
-    assert.deepEqual(await service.save(1,undefined,{...input,firstName:'  jUAN cARLOS ',lastName:'DELA CRUZ  '}),{id:'12'});
+    assert.deepEqual(await service.save(1,undefined,{...input,firstName:'  jUAN cARLOS ',lastName:'DELA CRUZ  '}),{id:'12',verificationRequired:true});
     assert.deepEqual(insert.slice(0,2),['Juan Carlos','Dela Cruz']);
     assert.equal(await bcrypt.compare(input.password,insert[7]),true);
     assert.equal(insert[3],'student');
+    assert.match(insertSql, /email_verified_at\) VALUES\(\?,\?,\?,\?,\?,\?,\?,\?,NULL\)/);
+    assert.deepEqual(issued, { id: 12, email: input.email, first_name: input.firstName, is_active: 1, email_verified_at: null });
+    assert.deepEqual(issueOptions, { source: 'admin' });
     assert.ok(committed && released);
-  } finally {db.getConnection=original;}
+  } finally {db.getConnection=original;userModel.findSafeById=originalFind;emailVerification.issue=originalIssue;}
 });
 test('self-deactivation is rejected and rolled back', async () => {
   const original=db.getConnection;let rolledBack=false;
@@ -51,7 +61,7 @@ test('inactive administrators cannot list users and database errors propagate', 
   } finally {db.execute=original;}
 });
 test('user endpoints reject missing tokens and non-admin roles; both admin role spellings work', async () => {
-  const original=service.list, previousSecret=process.env.JWT_SECRET;
+  const original=service.list, originalFind=userModel.findSafeById, previousSecret=process.env.JWT_SECRET;
   process.env.JWT_SECRET='admin-users-test-secret';
   const app=express();
   app.use(express.json());
@@ -66,6 +76,7 @@ test('user endpoints reject missing tokens and non-admin roles; both admin role 
       for(const role of ['student','adviser','department_head']) assert.equal((await fetch(url+path,{method,headers:headers(role)})).status,403);
     }
     service.list=async()=>({users:[],departments:[],programs:[]});
+    userModel.findSafeById=async id=>({id,role:'admin',is_active:1,email_verified_at:new Date(),account_status:'approved'});
     for(const role of ['admin','administrator']) {
       const response=await fetch(url,{headers:headers(role)});
       assert.equal(response.status,200);
@@ -74,6 +85,7 @@ test('user endpoints reject missing tokens and non-admin roles; both admin role 
     assert.equal((await fetch(url+'/invalid',{method:'PATCH',headers:headers('admin')})).status,400);
   } finally {
     service.list=original;
+    userModel.findSafeById=originalFind;
     if(previousSecret===undefined) delete process.env.JWT_SECRET; else process.env.JWT_SECRET=previousSecret;
     await new Promise(resolve=>server.close(resolve));
   }

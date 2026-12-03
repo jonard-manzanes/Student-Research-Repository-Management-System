@@ -169,7 +169,7 @@ test("login/verify-code issues the session token for a correct code", async () =
     if (code !== "123456") throw Object.assign(new Error("Incorrect code. 4 attempts left."), { statusCode: 400 });
     return 1;
   });
-  const accounts = { 1: { id: 1, first_name: "Ana", email: "ok@evsu.edu.ph", role: "student", is_active: 1 } };
+  const accounts = { 1: { id: 1, first_name: "Ana", email: "ok@evsu.edu.ph", role: "student", is_active: 1, email_verified_at: new Date() } };
   patch(userModel, "findSafeById", async id => accounts[id] || null);
   const call = async body => { const res = response(); await authController.verifyLoginCode({ body }, res); return res; };
 
