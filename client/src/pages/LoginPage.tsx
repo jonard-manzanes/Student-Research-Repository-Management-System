@@ -169,9 +169,6 @@ function LoginPage() {
         <div className="intro-topline">
           <img className="login-campus-logo" src={evsuLogo} alt="EVSU Research Repository logo" width={56} height={56} />
           <span>Research Repository</span>
-          <Link className="login-public-back" to="/" aria-label="Back to public repository">
-            <ArrowLeft size={18} aria-hidden="true" />
-          </Link>
         </div>
         <div className="intro-copy">
           <div className="eyebrow">EVSU ORMOC CAMPUS · RESEARCH REPOSITORY</div>
@@ -187,7 +184,12 @@ function LoginPage() {
 
       <section className="login-panel">
         <div className="login-form-wrap">
-          <div className="login-kicker">WELCOME BACK</div>
+          <div className="login-kicker-row">
+            <div className="login-kicker">WELCOME BACK</div>
+            <Link className="login-public-back" to="/" aria-label="Back to public repository">
+              <ArrowLeft size={18} aria-hidden="true" />
+            </Link>
+          </div>
           <div className="login-heading">
             <h2>{challenge ? "Enter your sign-in code" : "Sign in to your account"}</h2>
             <p>{challenge ? "Confirm it's you with the code we emailed." : "Pick up where your research left off."}</p>

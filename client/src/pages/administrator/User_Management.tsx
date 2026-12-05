@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AdminBadge, AdminPage, AdminResultCount, AdminSearch, AdminSelect, AdminTable, ConfirmDialog, type AdminColumn } from "../../components/admin/AdminUI";
 import { UserFormModal } from "../../components/admin/UserFormModal";
 import { StudentSection } from "../../components/student/StudentUI";
@@ -20,6 +20,10 @@ export default function User_Management() {
   const { token } = useAuth();
   const load = useCallback((signal: AbortSignal) => getAdminUsers(token, signal), [token]);
   const resource = useStudentResource(load, true);
+  useEffect(() => {
+    const timer = window.setInterval(() => { if (document.visibilityState === "visible") resource.refresh(); }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [resource.refresh]);
   const data = resource.data ?? { users: [], departments: [], programs: [] };
   const [saving, setSaving] = useState(false);
   const names = lookupNames(data);

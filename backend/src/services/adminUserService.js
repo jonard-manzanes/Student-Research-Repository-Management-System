@@ -13,7 +13,8 @@ async function authorize(connection, id) {
 async function list(adminId) {
   await authorize(db, adminId);
   const [rows] = await db.execute(`SELECT u.id,u.first_name,u.last_name,u.email,u.role,u.is_active,u.account_status,u.rejection_reason,
-    u.department_id,u.program_id,u.created_at,MAX(s.last_seen_at) AS last_seen_at,
+    u.department_id,u.program_id,u.created_at,
+    DATE_FORMAT(MAX(s.last_seen_at),'%Y-%m-%dT%H:%i:%s.000Z') AS last_seen_at,
     EXISTS(SELECT 1 FROM user_presence_sessions active_session WHERE active_session.user_id=u.id
       AND active_session.revoked_at IS NULL AND active_session.expires_at>UTC_TIMESTAMP()
       AND active_session.last_seen_at>UTC_TIMESTAMP()-INTERVAL 120 SECOND
