@@ -24,6 +24,7 @@ export interface AdminUser {
   rejectionReason?: string | null;
   id: string;
   firstName: string;
+  middleInitial?: string | null;
   lastName: string;
   email: string;
   role: UserRole;

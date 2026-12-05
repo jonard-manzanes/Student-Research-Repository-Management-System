@@ -42,6 +42,10 @@
 .admin-modal-text { margin: 0; font-size: 13px; line-height: 1.6; color: var(--text-secondary); }
 .admin-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
 .admin-form-grid .submit-field-full { grid-column: 1 / -1; }
+.admin-user-form-grid { grid-template-columns: minmax(0, 3fr) minmax(72px, 1fr); }
+.admin-user-form-grid .user-name-first { grid-column: 1; grid-row: 1; }
+.admin-user-form-grid .user-name-middle { grid-column: 2; grid-row: 1; }
+.admin-user-form-grid .user-name-last { grid-column: 1 / -1; grid-row: 2; }
 .admin-form-error { margin: 0; color: var(--error); font-size: 12px; }
 .admin-password-field { position: relative; }
 .admin-password-field input { width: 100%; padding-right: 48px; }

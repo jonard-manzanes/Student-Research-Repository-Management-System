@@ -32,7 +32,7 @@ export default function User_Management() {
   const [statusTarget, setStatusTarget] = useState<AdminUser | null>(null);
 
   const users = data.users.filter(user =>
-    matchesSearch(filters.search, `${user.firstName} ${user.lastName}`, user.email)
+    matchesSearch(filters.search, `${user.firstName} ${user.middleInitial ?? ""} ${user.lastName}`, user.email)
     && (!filters.role || user.role === filters.role)
     && (!filters.department || user.departmentId === filters.department)
     && (!filters.status || user.status === filters.status));
@@ -41,7 +41,7 @@ export default function User_Management() {
   const filtered = Object.values(filters).some(Boolean);
 
   const columns: AdminColumn<AdminUser>[] = [
-    { key: "name", header: "Full name", className: "head-manuscript-title admin-cell-title", render: user => <>{user.firstName} {user.lastName}<span className="admin-subtext">{user.email}</span></> },
+    { key: "name", header: "Full name", className: "head-manuscript-title admin-cell-title", render: user => <>{user.firstName} {user.middleInitial ? `${user.middleInitial} ` : ""}{user.lastName}<span className="admin-subtext">{user.email}</span></> },
     { key: "role", header: "Role", className: "admin-cell-nowrap", render: user => adminRoleLabels[user.role] },
     { key: "department", header: "Department", className: "admin-user-secondary", render: user => user.role === "administrator" ? "Administration" : names.department(user.departmentId).replace("Department of ", "") },
     { key: "program", header: "Program", className: "admin-user-secondary", render: user => user.programId ? names.programCode(user.programId) : <span className="admin-cell-muted">Not applicable</span> },
@@ -49,7 +49,7 @@ export default function User_Management() {
     { key: "created", header: "Date created", className: "admin-cell-nowrap admin-user-secondary", render: user => formatAdminDate(user.createdAt) },
     { key: "lastSeen", header: "Last seen", className: "admin-cell-nowrap admin-user-secondary", render: user => user.lastSeenAt ? formatAdminDateTime(user.lastSeenAt) : <span className="admin-cell-muted">Never</span> },
     { key: "actions", header: "Actions", className: "head-table-action admin-cell-actions admin-user-actions", render: user => <>
-      <Button size="sm" variant="quiet" className="admin-user-edit" onClick={() => setEditing(user)} aria-label={`Edit ${user.firstName} ${user.lastName}`}>Edit</Button>
+      <Button size="sm" variant="quiet" className="admin-user-edit" onClick={() => setEditing(user)} aria-label={`Edit ${user.firstName} ${user.middleInitial ? `${user.middleInitial} ` : ""}${user.lastName}`}>Edit</Button>
       <Button size="sm" variant={user.status === "Active" ? "danger" : "secondary"} onClick={() => setStatusTarget(user)}>{user.status === "Active" ? "Deactivate" : "Activate"}</Button>
     </> },
   ];
@@ -104,6 +104,6 @@ export default function User_Management() {
       danger={statusTarget?.status === "Active"}
       title={statusTarget?.status === "Active" ? "Deactivate account" : "Activate account"}
       confirmLabel={statusTarget?.status === "Active" ? "Deactivate" : "Activate"}
-      message={statusTarget && <>{statusTarget.status === "Active" ? "Deactivating" : "Activating"} <strong>{statusTarget.firstName} {statusTarget.lastName}</strong> changes access to the repository.</>} />
+      message={statusTarget && <>{statusTarget.status === "Active" ? "Deactivating" : "Activating"} <strong>{statusTarget.firstName} {statusTarget.middleInitial ? `${statusTarget.middleInitial} ` : ""}{statusTarget.lastName}</strong> changes access to the repository.</>} />
   </AdminPage>;
 }

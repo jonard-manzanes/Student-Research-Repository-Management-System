@@ -1544,8 +1544,20 @@ a {
 }
 .name-fields {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 3fr) minmax(72px, 1fr);
   gap: 12px;
+}
+.name-last {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+.name-first {
+  grid-column: 1;
+  grid-row: 1;
+}
+.name-middle {
+  grid-column: 2;
+  grid-row: 1;
 }
 .auth-field {
   display: flex;
@@ -1649,7 +1661,7 @@ a {
     padding: 38px 20px;
   }
   .name-fields {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 3fr) minmax(72px, 1fr);
     gap: 15px;
   }
   .register-page .login-panel {

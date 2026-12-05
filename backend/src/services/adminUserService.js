@@ -12,7 +12,7 @@ async function authorize(connection, id) {
 }
 async function list(adminId) {
   await authorize(db, adminId);
-  const [rows] = await db.execute(`SELECT u.id,u.first_name,u.last_name,u.email,u.role,u.is_active,u.account_status,u.rejection_reason,
+  const [rows] = await db.execute(`SELECT u.id,u.first_name,u.middle_initial,u.last_name,u.email,u.role,u.is_active,u.account_status,u.rejection_reason,
     u.department_id,u.program_id,u.created_at,
     DATE_FORMAT(MAX(s.last_seen_at),'%Y-%m-%dT%H:%i:%s.000Z') AS last_seen_at,
     EXISTS(SELECT 1 FROM user_presence_sessions active_session WHERE active_session.user_id=u.id
@@ -24,7 +24,7 @@ async function list(adminId) {
   const [departments] = await db.execute('SELECT id,name,code FROM departments ORDER BY name');
   const [programs] = await db.execute('SELECT id,name,code,department_id FROM programs ORDER BY name');
   return {
-    users: rows.map(u => ({ id: String(u.id), firstName: u.first_name, lastName: u.last_name, email: u.email,
+    users: rows.map(u => ({ id: String(u.id), firstName: u.first_name, middleInitial: u.middle_initial, lastName: u.last_name, email: u.email,
       accountStatus: u.account_status, rejectionReason: u.rejection_reason,
       role: u.role === 'admin' ? 'administrator' : u.role, status: u.is_active ? 'Active' : 'Inactive',
       departmentId: u.department_id == null ? null : String(u.department_id), programId: u.program_id == null ? null : String(u.program_id), createdAt: u.created_at,
@@ -36,6 +36,7 @@ async function list(adminId) {
 function validate(input, creating) {
   if (!input || typeof input !== 'object') fail('User information is required.');
   for (const key of ['firstName','lastName']) if (typeof input[key] !== 'string' || !input[key].trim() || input[key].trim().length > 100) fail('First and last names must contain 1–100 characters.');
+  if (input.middleInitial != null && (typeof input.middleInitial !== 'string' || input.middleInitial.trim().length > 10)) fail('Middle initial must be 10 characters or fewer.');
   const emailError = validateEmail(input.email);
   if (emailError) fail(emailError);
   if (!['student','adviser','department_head','administrator'].includes(input.role)) fail('Select a valid role.');
@@ -90,13 +91,14 @@ async function save(adminId, id, input) {
     const [columns] = await connection.query("SHOW COLUMNS FROM users LIKE 'role'");
     const role = input.role === 'administrator' && !columns[0].Type.includes("'administrator'") ? 'admin' : input.role;
     const firstName = id ? input.firstName.trim() : capitalizePersonName(input.firstName);
+    const middleInitial = input.middleInitial?.trim() ? (id ? input.middleInitial.trim() : capitalizePersonName(input.middleInitial)) : null;
     const lastName = id ? input.lastName.trim() : capitalizePersonName(input.lastName);
-    const values = [firstName,lastName,input.email.trim().toLowerCase(),role,input.status === 'Active' ? 1 : 0,departmentId,programId];
+    const values = [firstName,middleInitial,lastName,input.email.trim().toLowerCase(),role,input.status === 'Active' ? 1 : 0,departmentId,programId];
     const passwordHash = input.password ? await bcrypt.hash(input.password,12) : null;
     if (id) {
-      await connection.execute('UPDATE users SET first_name=?,last_name=?,email=?,role=?,is_active=?,department_id=?,program_id=?' + (passwordHash ? ',password_hash=?' : '') + ' WHERE id=?', [...values,...(passwordHash ? [passwordHash] : []),id]);
+      await connection.execute('UPDATE users SET first_name=?,middle_initial=?,last_name=?,email=?,role=?,is_active=?,department_id=?,program_id=?' + (passwordHash ? ',password_hash=?' : '') + ' WHERE id=?', [...values,...(passwordHash ? [passwordHash] : []),id]);
     } else {
-      const [result] = await connection.execute('INSERT INTO users(first_name,last_name,email,role,is_active,department_id,program_id,password_hash,email_verified_at) VALUES(?,?,?,?,?,?,?,?,NULL)', [...values,passwordHash]);
+      const [result] = await connection.execute('INSERT INTO users(first_name,middle_initial,last_name,email,role,is_active,department_id,program_id,password_hash,email_verified_at) VALUES(?,?,?,?,?,?,?,?,?,NULL)', [...values,passwordHash]);
       id = result.insertId;
       verificationUserId = id;
     }

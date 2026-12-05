@@ -13,6 +13,7 @@ import './login-page.css';
 function RegisterPage() {
   const navigate = useNavigate();
   const [firstName, setFirstName] = useState("");
+  const [middleInitial, setMiddleInitial] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -54,6 +55,7 @@ function RegisterPage() {
     try {
       const result = await register({
         first_name: firstName.trim(),
+        middle_initial: middleInitial.trim(),
         last_name: lastName.trim(),
         email: email.trim(),
         password,
@@ -102,7 +104,7 @@ function RegisterPage() {
 
           <form className="login-form register-form" onSubmit={handleSubmit}>
             <div className="name-fields">
-              <div className="auth-field">
+              <div className="auth-field name-first">
                 <label htmlFor="register-first-name">First name</label>
                 <input
                   id="register-first-name"
@@ -115,7 +117,11 @@ function RegisterPage() {
                   required
                 />
               </div>
-              <div className="auth-field">
+              <div className="auth-field name-middle">
+                <label htmlFor="register-middle-initial">Middle initial</label>
+                <input id="register-middle-initial" type="text" autoComplete="additional-name" placeholder="M" maxLength={10} value={middleInitial} onChange={(event) => setMiddleInitial(event.target.value)} />
+              </div>
+              <div className="auth-field name-last">
                 <label htmlFor="register-last-name">Last name</label>
                 <input
                   id="register-last-name"

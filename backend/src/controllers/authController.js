@@ -34,6 +34,7 @@ function toSafeUser(user) {
   return {
     id: user.id,
     first_name: user.first_name,
+    middle_initial: user.middle_initial ?? null,
     student_number: user.student_number ?? null,
     last_name: user.last_name,
     email: user.email,
@@ -87,6 +88,7 @@ async function register(req, res) {
     const passwordHash = await bcrypt.hash(input.password, SALT_ROUNDS);
     const id = await userModel.create({
       firstName: input.first_name.trim(),
+      middleInitial: input.middle_initial,
       lastName: input.last_name.trim(),
       email,
       passwordHash,

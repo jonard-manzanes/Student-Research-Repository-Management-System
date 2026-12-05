@@ -11,6 +11,7 @@ import './login-page.css';
 
 function AdviserRegisterPage() {
   const [firstName, setFirstName] = useState("");
+  const [middleInitial, setMiddleInitial] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -52,7 +53,7 @@ function AdviserRegisterPage() {
     if (busy) return;
     setBusy(true);
     try {
-      const result = await registerAdviser({ first_name: firstName.trim(), last_name: lastName.trim(), email: email.trim().toLowerCase(), password, department_id: Number(departmentId) });
+      const result = await registerAdviser({ first_name: firstName.trim(), middle_initial: middleInitial.trim(), last_name: lastName.trim(), email: email.trim().toLowerCase(), password, department_id: Number(departmentId) });
       setVerificationRequired(result.data?.verification_required !== false);
       setSubmitted(true);
     } catch (failure) { setError(failure instanceof Error ? failure.message : "Unable to submit your request."); }
@@ -103,7 +104,7 @@ function AdviserRegisterPage() {
 
           <form className="login-form register-form" onSubmit={handleSubmit}>
             <div className="name-fields">
-              <div className="auth-field">
+              <div className="auth-field name-first">
                 <label htmlFor="adviser-first-name">First name</label>
                 <input
                   id="adviser-first-name"
@@ -116,7 +117,11 @@ function AdviserRegisterPage() {
                   required
                 />
               </div>
-              <div className="auth-field">
+              <div className="auth-field name-middle">
+                <label htmlFor="adviser-middle-initial">Middle initial</label>
+                <input id="adviser-middle-initial" type="text" autoComplete="additional-name" placeholder="M" maxLength={10} value={middleInitial} onChange={(event) => setMiddleInitial(event.target.value)} />
+              </div>
+              <div className="auth-field name-last">
                 <label htmlFor="adviser-last-name">Last name</label>
                 <input
                   id="adviser-last-name"

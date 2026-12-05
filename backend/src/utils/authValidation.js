@@ -14,7 +14,7 @@ function validatePasswordStrength(password) {
 }
 
 function validateRegistration(input) {
-  const { first_name: firstName, last_name: lastName, email, password, role } = input;
+  const { first_name: firstName, middle_initial: middleInitial, last_name: lastName, email, password, role } = input;
 
   if (
     typeof firstName !== "string" ||
@@ -32,6 +32,7 @@ function validateRegistration(input) {
   if (firstName.trim().length > 100 || lastName.trim().length > 100) {
     return "First and last names must be 100 characters or fewer";
   }
+  if (middleInitial !== undefined && middleInitial !== null && (typeof middleInitial !== "string" || middleInitial.trim().length > 10)) return "Middle initial must be 10 characters or fewer";
 
   const emailError = validateEmail(email);
   if (emailError) return emailError;

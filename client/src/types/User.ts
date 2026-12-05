@@ -4,6 +4,7 @@ export interface AuthUser {
   id: number;
   student_number?: string | null;
   first_name: string;
+  middle_initial?: string | null;
   last_name: string;
   email: string;
   role: string;
@@ -14,6 +15,7 @@ export interface RegisterInput {
   department_id: number;
   program_id: number;
   first_name: string;
+  middle_initial?: string;
   last_name: string;
   email: string;
   password: string;

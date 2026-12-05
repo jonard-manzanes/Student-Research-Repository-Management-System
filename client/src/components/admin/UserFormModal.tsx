@@ -8,7 +8,7 @@ import { adminRoleLabels } from "../../utils/adminStats";
 import { validateUserInput } from "../../utils/adminForms";
 
 const roles: UserRole[] = ["student", "adviser", "department_head", "administrator"];
-const emptyUser: AdminUserInput = { firstName: "", lastName: "", email: "", role: "student", departmentId: null, programId: null, status: "Active" };
+const emptyUser: AdminUserInput = { firstName: "", middleInitial: "", lastName: "", email: "", role: "student", departmentId: null, programId: null, status: "Active" };
 
 /** Add/Edit account form. Mount it with a `key` per user so the form starts from that record. */
 export function UserFormModal({ user, users, departments, programs, onSave, onClose }: {
@@ -27,7 +27,7 @@ export function UserFormModal({ user, users, departments, programs, onSave, onCl
   });
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const input = { ...form, firstName: form.firstName.trim(), lastName: form.lastName.trim(), email: form.email.trim().toLowerCase() };
+    const input = { ...form, firstName: form.firstName.trim(), middleInitial: form.middleInitial?.trim() ?? "", lastName: form.lastName.trim(), email: form.email.trim().toLowerCase() };
     const problem = validateUserInput(input, users, user?.id);
     if (problem) { setError(problem); return; }
     if (saving) return;
@@ -41,10 +41,12 @@ export function UserFormModal({ user, users, departments, programs, onSave, onCl
 
   return <Modal open title={user ? "Edit user" : "Add user"} onClose={() => { if (!saving) onClose(); }} className="admin-modal"
     footer={<><Button disabled={saving} onClick={onClose}>Cancel</Button><Button disabled={saving} variant="primary" type="submit" form="admin-user-form">{user ? "Save changes" : "Add user"}</Button></>}>
-    <form id="admin-user-form" className="admin-form-grid" onSubmit={submit} noValidate>
-      <div className="submit-field"><label htmlFor="user-first">First name</label>
+    <form id="admin-user-form" className="admin-form-grid admin-user-form-grid" onSubmit={submit} noValidate>
+      <div className="submit-field user-name-first"><label htmlFor="user-first">First name</label>
         <input id="user-first" value={form.firstName} onChange={event => update("firstName", event.target.value)} /></div>
-      <div className="submit-field"><label htmlFor="user-last">Last name</label>
+      <div className="submit-field user-name-middle"><label htmlFor="user-middle">Middle initial</label>
+        <input id="user-middle" maxLength={10} value={form.middleInitial ?? ""} onChange={event => update("middleInitial", event.target.value)} /></div>
+      <div className="submit-field user-name-last"><label htmlFor="user-last">Last name</label>
         <input id="user-last" value={form.lastName} onChange={event => update("lastName", event.target.value)} /></div>
       <div className="submit-field submit-field-full"><label htmlFor="user-email">Email</label>
         <input id="user-email" type="email" placeholder="name@example.com" value={form.email} onChange={event => update("email", event.target.value)} /></div>

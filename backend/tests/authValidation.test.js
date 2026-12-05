@@ -24,3 +24,8 @@ test("registration requires positive integer academic IDs", () => {
     assert.equal(validateRegistration({ ...input, email: "student@evsu.edu.ph", department_id: value }), "Select a valid department and program.");
   }
 });
+
+test("registration accepts an optional middle initial and rejects oversized values", () => {
+  assert.equal(validateRegistration({ ...input, email: "student@evsu.edu.ph", middle_initial: "M" }), null);
+  assert.equal(validateRegistration({ ...input, email: "student@evsu.edu.ph", middle_initial: "M".repeat(11) }), "Middle initial must be 10 characters or fewer");
+});
