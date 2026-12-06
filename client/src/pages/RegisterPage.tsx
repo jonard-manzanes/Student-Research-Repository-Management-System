@@ -207,7 +207,7 @@ function RegisterPage() {
           <div className="auth-links">
             <p className="auth-switch auth-switch-split">
               <span>Already have an account? <Link to="/login">Sign in</Link></span>
-              <Link to="/register/adviser">Are you an adviser?</Link>
+              <Link to="/register/faculty">Are you a faculty member?</Link>
             </p>
           </div>
           <p className="auth-note">By creating an account, you agree to use the repository responsibly.</p>

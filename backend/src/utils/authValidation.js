@@ -40,13 +40,13 @@ function validateRegistration(input) {
   const passwordError = validatePasswordStrength(password);
   if (passwordError) return passwordError;
 
-  if (role !== undefined && !["student", "adviser"].includes(role)) {
-    return "Public registration is only available for student or adviser roles";
+  if (role !== undefined && !["student", "adviser", "department_head"].includes(role)) {
+    return "Public registration is only available for student, adviser, or Department Head roles";
   }
 
-  if (role === "adviser") {
+  if (role === "adviser" || role === "department_head") {
     if (!Number.isSafeInteger(input.department_id) || input.department_id < 1) return "Select a valid department.";
-    if (input.program_id != null) return "Advisers must not select a program.";
+    if (input.program_id != null) return "Faculty members must not select a program.";
     return null;
   }
   if (!Number.isSafeInteger(input.department_id) || input.department_id < 1 || !Number.isSafeInteger(input.program_id) || input.program_id < 1) return "Select a valid department and program.";

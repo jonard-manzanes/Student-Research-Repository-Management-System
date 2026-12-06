@@ -10,6 +10,8 @@ async function migrate(connection = db) {
     const [rows] = await connection.query('SHOW COLUMNS FROM users LIKE ?', [column]);
     if (!rows.length) await connection.query('ALTER TABLE users ADD COLUMN ' + column + ' ' + definition);
   }
+  // Department Heads no longer require account approval; preserve email verification and activation gates.
+  await connection.query("UPDATE users SET account_status='approved' WHERE role='department_head' AND account_status='pending'");
   const [keys] = await connection.query("SELECT CONSTRAINT_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users' AND COLUMN_NAME='approved_by' AND REFERENCED_TABLE_NAME='users'");
   if (!keys.length) await connection.query('ALTER TABLE users ADD CONSTRAINT fk_users_approved_by FOREIGN KEY (approved_by) REFERENCES users(id) ON DELETE SET NULL');
 }

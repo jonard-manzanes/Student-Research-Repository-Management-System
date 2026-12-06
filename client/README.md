@@ -219,3 +219,5 @@ Adviser join codes contain six uppercase letters and digits (for example, `A1B2C
 Students who enter a valid active adviser join code are assigned immediately, without adviser approval. Same-department and active-account checks still apply. Existing pending requests can be completed by entering a valid code again; legacy request review remains available.
 
 Adviser join-request approval controls have been removed. Advisers manage their join code and view students who join immediately.
+
+Faculty registration: `/register` links to `/register/faculty` (Adviser or Department Head choice). `/register/adviser` and `/register/head` share the registration form and submit the respective `adviser` or `department_head` role. Both require email verification. Advisers also require Department Head approval; Department Heads can sign in as soon as their email is verified.

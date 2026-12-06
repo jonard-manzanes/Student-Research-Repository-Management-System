@@ -1,7 +1,8 @@
 import { NotificationMessage } from "../components/Notifications";
 import { useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router";
-import { getAcademicOptions, registerAdviser, type AcademicOptions } from "../services/authService";
+import { Link, useLocation } from "react-router";
+import { BookOpenCheck, Building2 } from "lucide-react";
+import { getAcademicOptions, registerFaculty, type AcademicOptions } from "../services/authService";
 import { EMAIL_ERROR, isValidEmail } from "../auth/emailValidation";
 import { validateNewPassword } from "../auth/passwordValidation";
 
@@ -10,6 +11,9 @@ import evsuBuilding from '../assets/EVSU-Building-2048x1150.jpg';
 import './login-page.css';
 
 function AdviserRegisterPage() {
+  const { pathname } = useLocation();
+  const role = pathname === "/register/head" ? "department_head" : pathname === "/register/adviser" ? "adviser" : null;
+  const isHead = role === "department_head";
   const [firstName, setFirstName] = useState("");
   const [middleInitial, setMiddleInitial] = useState("");
   const [lastName, setLastName] = useState("");
@@ -38,6 +42,7 @@ function AdviserRegisterPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    if (!role) return;
 
     if (!isValidEmail(email)) {
       setError(EMAIL_ERROR);
@@ -53,7 +58,7 @@ function AdviserRegisterPage() {
     if (busy) return;
     setBusy(true);
     try {
-      const result = await registerAdviser({ first_name: firstName.trim(), middle_initial: middleInitial.trim(), last_name: lastName.trim(), email: email.trim().toLowerCase(), password, department_id: Number(departmentId) });
+      const result = await registerFaculty({ role, first_name: firstName.trim(), middle_initial: middleInitial.trim(), last_name: lastName.trim(), email: email.trim().toLowerCase(), password, department_id: Number(departmentId) });
       setVerificationRequired(result.data?.verification_required !== false);
       setSubmitted(true);
     } catch (failure) { setError(failure instanceof Error ? failure.message : "Unable to submit your request."); }
@@ -72,9 +77,9 @@ function AdviserRegisterPage() {
           <span>Research Repository</span>
         </div>
         <div className="intro-copy">
-          <div className="eyebrow"><span /> ADVISER ACCESS</div>
+          <div className="eyebrow"><span /> FACULTY ACCESS</div>
           <h1>Guide your<br /><em>students' research.</em></h1>
-          <p>Request an adviser account. Your Department Head reviews and approves it before you can sign in.</p>
+          <p>Register as an adviser or Department Head to support your department's research.</p>
         </div>
         <div className="intro-grid" aria-hidden="true" />
         <footer className="intro-footer">
@@ -85,21 +90,38 @@ function AdviserRegisterPage() {
 
       <section className="login-panel">
         <div className="login-form-wrap">
-          {submitted ? <>
-            <div className="login-kicker">REQUEST SENT</div>
+          {!role ? <>
+            <div className="login-kicker">FACULTY REGISTRATION</div>
+            <div className="login-heading"><h2>Are you an adviser or a Department Head?</h2><p>Select your role to continue with registration.</p></div>
+            <div className="faculty-role-choices" aria-label="Choose your faculty role">
+              <Link className="faculty-role-card" to="/register/adviser">
+                <BookOpenCheck className="faculty-role-icon" aria-hidden="true" />
+                <strong>Adviser</strong>
+                <span>Guide student research</span>
+              </Link>
+              <Link className="faculty-role-card" to="/register/head">
+                <Building2 className="faculty-role-icon" aria-hidden="true" />
+                <strong>Department Head</strong>
+                <span>Lead department research</span>
+              </Link>
+            </div>
+            <p className="auth-note">Adviser accounts require Department Head approval. Department Head accounts only require email verification.</p>
+            <div className="auth-links"><p className="auth-switch"><Link to="/register" style={{ textDecoration: "underline", textUnderlineOffset: "3px" }}>Back to student registration</Link></p></div>
+          </> : submitted ? <>
+            <div className="login-kicker">{isHead ? "ACCOUNT CREATED" : "REQUEST SENT"}</div>
             <div className="login-heading">
-              <h2>Awaiting approval</h2>
-              <p>{verificationRequired ? "Check your email to verify your account first. Your adviser account request will then be sent to the Department Head" : "Your adviser account request has been sent to the Department Head"}{departmentName ? ` of ${departmentName}` : ""}. You'll get an email at <strong>{email.trim().toLowerCase()}</strong> once it's approved.</p>
+              <h2>{isHead ? "Verify your email" : "Awaiting approval"}</h2>
+              <p>{isHead ? "Check your email and open the verification link. Once verified, you can sign in to your Department Head account." : <>{verificationRequired ? "Check your email to verify your account first. " : ""}Your account request is awaiting approval by the Department Head{departmentName ? ' of ' + departmentName : ''}. After approval, you can sign in with <strong>{email.trim().toLowerCase()}</strong>.</>}</p>
             </div>
             <Link className="login-submit" to="/login" style={{ textDecoration: "none" }}>
               <span>Back to sign in</span>
               <span aria-hidden="true">→</span>
             </Link>
           </> : <>
-          <div className="login-kicker">ADVISER REGISTRATION</div>
+          <div className="login-kicker">{isHead ? "DEPARTMENT HEAD REGISTRATION" : "ADVISER REGISTRATION"}</div>
           <div className="login-heading">
-            <h2>Request an adviser account</h2>
-            <p>Your Department Head will review your request.</p>
+            <h2>{isHead ? "Create a Department Head account" : "Request an adviser account"}</h2>
+            <p>{isHead ? "Verify your email after registration to start using your account." : "Your Department Head will review your request."}{" "}<Link to="/register/faculty">Change role</Link></p>
           </div>
 
           <form className="login-form register-form" onSubmit={handleSubmit}>
@@ -216,7 +238,7 @@ function AdviserRegisterPage() {
               <Link to="/register">Are you a student?</Link>
             </p>
           </div>
-          <p className="auth-note">Adviser accounts are activated after Department Head approval.</p>
+          <p className="auth-note">{isHead ? "Department Head accounts are activated after email verification." : "Adviser accounts are activated after Department Head approval."}</p>
           </>}
         </div>
         <footer className="login-panel-footer">© 2026 EVSU Ormoc Campus</footer>

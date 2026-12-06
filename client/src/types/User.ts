@@ -26,4 +26,6 @@ export interface LoginInput {
   password: string;
 }
 
+export type FacultyRegisterInput = Omit<RegisterInput, "program_id"> & { role: "adviser" | "department_head" };
+
 export type AdviserRegisterInput = Omit<RegisterInput, "program_id">;

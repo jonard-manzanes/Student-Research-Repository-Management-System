@@ -188,6 +188,47 @@
 .forgot-password-page .reset-password-action { justify-content: center; text-decoration: none; }
 .forgot-password-page .login-form .password-field + label { margin-top: 12px; }
 .forgot-password-error a { color: #800000; }
+.faculty-role-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 24px;
+}
+.faculty-role-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #decac5;
+  border-radius: 12px;
+  background: #fffaf8;
+  color: #800000;
+  text-align: center;
+  text-decoration: none;
+  transition: background .15s, border-color .15s, box-shadow .15s;
+}
+.faculty-role-card:hover {
+  border-color: #800000;
+  background: #fff2ed;
+  box-shadow: 0 4px 16px rgb(128 0 0 / 8%);
+}
+.faculty-role-card:focus-visible {
+  outline: 3px solid #F2B705;
+  outline-offset: 3px;
+}
+.faculty-role-card strong { font-size: clamp(13px, 2vw, 16px); line-height: 1.3; }
+.faculty-role-card span { max-width: 18ch; color: #756b68; font-size: 11px; line-height: 1.45; }
+.faculty-role-icon { width: 32px; height: 32px; flex-shrink: 0; stroke-width: 1.6; }
+@media (max-width: 380px) {
+  .faculty-role-choices { gap: 8px; }
+  .faculty-role-card { gap: 6px; padding: 8px; }
+  .faculty-role-icon { width: 26px; height: 26px; }
+  .faculty-role-card span { font-size: 10px; }
+}
 .login-sign-in .login-kicker-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .login-sign-in .login-public-back { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 42px; width: 42px; height: 42px; margin: -13px -13px -13px 0; color: #800000; border-radius: 4px; text-decoration: none; }
 .login-sign-in .login-public-back:hover { background: rgba(128,0,0,.08); }

@@ -17,7 +17,7 @@ function messageFor(user, source) {
         subject: "Verify your Department Head account",
         intro: createdByAdmin
           ? "Welcome to the EVSU Research Repository. A repository administrator created a Department Head account for you. Verify your email to sign in and access your department workspace, including adviser requests and research reviews."
-          : "Welcome to the EVSU Research Repository. Verify your email to activate access to your Department Head workspace, including adviser requests and research reviews.",
+          : "Welcome to the EVSU Research Repository. Verify your email to sign in and access your Department Head workspace, including adviser requests and research reviews.",
       };
     case "adviser":
       return {

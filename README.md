@@ -1,191 +1,66 @@
-# Student Research Repository Management System
+﻿# Student Research Repository Management System
 
-This project manages the student research workflow from manuscript submission to repository verification. It supports role-based access for students, advisers, department heads, and administrators.
+A research repository for students, advisers, department heads, and administrators. Features include manuscript submissions and version history, review and revision workflows, repository search, historical archives, and QR verification.
 
-Student
-  ↓
-Submit Manuscript
-  ↓
-Adviser Review
-  ↓
-Revision if required
-  ↓
-Adviser Approval
-  ↓
-Department Head Review
-  ↓
-Revision if required
-  ↓
-Department Head Approval
-  ↓
-Repository / QR Verification
+## Documentation
 
-## Project overview
-
-The system currently includes:
-
-- Student registration and login
-- Manuscript submission and version tracking
-- Adviser review workflows
-- Revision requests to students
-- Department head approval and reporting
-- Administrator user and system management
-
-The backend is built with Node.js, Express, MySQL, and JWT-based authentication. The frontend is a Vite + React application. Manuscript PDFs are uploaded to Cloudflare R2 by the backend; submission authors, programs, departments, and advisers are loaded from the existing MySQL records.
-
-## Requirements
-
-Before you begin, install the following:
-
-- Node.js LTS (18+ recommended)
-- npm (included with Node.js)
-- MySQL Server
-- MySQL Workbench
-- Git
+- [Dependency list](DEPENDENCIES.md): runtime requirements and all direct packages with declared versions.
+- [Configuration instructions](CONFIGURATION.md): installation, database, environment, storage, email, web, and mobile setup.
+- [Backend reference](backend/README.md), [web reference](client/README.md), and [mobile reference](mobile/README.md).
 
 ## Project structure
 
-```text
-Student-Research-Repository-Management-System/
-├── backend/
-│   ├── .env
-│   ├── .env.example
-│   ├── package.json
-│   ├── src/
-│   └── node_modules/ (generated locally)
-├── client/
-│   ├── package.json
-│   ├── src/
-│   └── node_modules/ (generated locally)
-├── README.md
-└── .gitignore (if used in your local setup)
+| Directory | Contents |
+|---|---|
+| `backend/` | Express API, MySQL queries, migrations, workers, and tests |
+| `client/` | React, TypeScript, Vite, and Tailwind web app |
+| `mobile/` | React Native, Expo SDK 57, and Expo Router app |
+| `docs/` | User manuals and supporting documentation |
+
+The backend uses JWT authentication and private Cloudflare R2 storage, with permanent local PDF copies. Additional integrations support email, grammar checking, AI assistance, and mobile push notifications.
+
+## Getting started
+
+Use Node.js 22.13+ on the 22.x line, or a compatible newer release, npm, and MySQL 8.0. Complete the [configuration guide](CONFIGURATION.md) before starting: backend startup applies migrations to the configured database.
+
+Install from the repository root:
+
+```powershell
+npm --prefix backend ci
+npm --prefix client ci
+# Optional mobile app
+npm --prefix mobile ci
 ```
 
-## Clone or download
+Run each application in a separate terminal:
 
-```bash
-git clone YOUR_REPOSITORY_URL
-cd Student-Research-Repository-Management-System
+```powershell
+npm --prefix backend run dev
+npm --prefix client run dev
+# Optional mobile app
+npm --prefix mobile start
 ```
 
-## Frontend setup
+The API defaults to `http://localhost:5000`. Vite normally serves the web app at `http://localhost:5173` and proxies `/api` to the backend. Configure mobile explicitly to connect to your local API.
 
-Install the frontend dependencies:
+## Manuscript workflow
 
-```bash
-cd client
-npm install
+Students save drafts and submit for adviser review. Advisers request revisions or approve manuscripts for department head review. Final approval leads to repository publication and QR verification. Permissions depend on role, assignment, ownership, and manuscript status.
+
+## Validation
+
+Run from the repository root:
+
+```powershell
+npm --prefix backend test
+npm --prefix client test
+npm --prefix client run lint
+npm --prefix client run build
+npm --prefix mobile run typecheck
+npm --prefix mobile run lint
+npm --prefix mobile run test:demo
+npm --prefix mobile run test:ui
+npm --prefix mobile run test:presence
 ```
 
-This installs the packages declared in `client/package.json`.
-
-## Backend setup
-
-Install the backend dependencies:
-
-```bash
-cd ../backend
-npm install
-```
-
-This installs the packages declared in `backend/package.json`.
-
-## Environment variables
-
-The backend expects a local `.env` file in `backend/`.
-
-Copy the example file and update it with your local values:
-
-```bash
-cd backend
-copy .env.example .env
-```
-
-Example values are shown in `backend/.env.example`.
-
-Required variables for the current project:
-
-- `PORT` - backend port (default: `5000`)
-- `DB_HOST` - MySQL host (usually `localhost`)
-- `DB_USER` - MySQL username
-- `DB_PASSWORD` - MySQL password
-- `DB_NAME` - database name (`research_repository_system`)
-- `DB_PORT` - MySQL port (`3306`)
-- `JWT_SECRET` - secret key used for JWT authentication
-- `R2_ACCOUNT_ID` - Cloudflare account ID used by the R2 bucket
-- `R2_ACCESS_KEY_ID` - Cloudflare R2 access key
-- `R2_SECRET_ACCESS_KEY` - Cloudflare R2 secret key
-- `R2_BUCKET_NAME` - Cloudflare R2 bucket name (`research-repository-pdfs`)
-- `R2_ENDPOINT` - Cloudflare R2 S3 endpoint
-
-The manuscript upload flow stores the PDF in Cloudflare R2 and keeps its file name and R2 reference in the existing `manuscript_versions` table. Author selections are saved to `manuscript_members`, and the selected adviser is saved to `manuscripts.adviser_id`. The selected program and department update the submitting student's existing `users.program_id` and `users.department_id` profile fields; no new database or tables are created. Students can save and update drafts, then submit a saved draft without creating a duplicate manuscript record.
-
-Adviser review endpoints require an authenticated adviser and scope manuscript lists, details, PDFs, and review actions to that adviser's assigned manuscripts in `under_adviser_review`. Approvals and revision requests use the existing review, revision request, notification, and activity log tables. Student submissions enter `under_adviser_review`; drafts remain in `draft`.
-
-Do not commit your real `.env` file. Keep secrets only on your local machine.
-
-## Database setup
-
-This project uses MySQL and expects the database name:
-
-```text
-research_repository_system
-```
-
-The repository includes the existing schema dump at `backend/research_repository_system`. Use it as the source of truth for the existing `research_repository_system` database. Do not create a replacement database or import the dump over a database containing data you need to keep.
-
-To connect the app to the existing database:
-
-1. Install MySQL and MySQL Workbench.
-2. Open MySQL Workbench and connect to your local MySQL server.
-3. Verify the existing `research_repository_system` database and its tables are present.
-4. Set `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, and `DB_PORT` in `backend/.env` to match that database.
-
-The app configuration in `backend/src/db/database.js` reads values from `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, and `DB_PORT`.
-
-## Running the project
-
-Start the backend in one terminal:
-
-```bash
-cd backend
-npm run dev
-```
-
-Start the frontend in another terminal:
-
-```bash
-cd client
-npm run dev
-```
-
-The backend runs on the port defined in `PORT` (default `http://localhost:5000`).
-The frontend runs with Vite's default development server (`http://localhost:5173`).
-
-## Testing
-
-There are currently no project-wide automated test scripts defined in the frontend or backend `package.json` files. Use the app manually and verify the login, submission, and review flow in the browser.
-
-## Common problems
-
-### MySQL connection fails
-
-- Check that MySQL is running.
-- Confirm the values in `backend/.env` match your local MySQL setup.
-- Make sure the database `research_repository_system` exists.
-- Verify the MySQL user has access to that database.
-
-### JWT errors
-
-- Make sure `JWT_SECRET` is set in `backend/.env`.
-- Restart the backend after changing the environment file.
-
-### Frontend cannot reach the backend
-
-- Confirm the backend is running on the expected port.
-- Check the browser console and network tab.
-- Make sure CORS is enabled on the backend.
-
-## Notes
-
-The manuscript submission choices come from active student/adviser users and the existing `programs` and `departments` tables. The program list is filtered by the selected department, and the adviser list is filtered to that department.
+Verify configured integrations manually too: database connectivity, email delivery, login, PDF upload/download, submissions, reviews, and mobile connectivity. Automated checks do not verify deployed services or credentials.

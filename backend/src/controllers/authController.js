@@ -74,7 +74,7 @@ async function register(req, res) {
   const email = input.email.trim().toLowerCase();
 
   try {
-    if (input.role === "adviser") {
+    if (["adviser", "department_head"].includes(input.role)) {
       const [rows] = await require("../db/database").execute("SELECT id FROM departments WHERE id=?", [input.department_id]);
       if (!rows.length) return res.status(400).json({ success: false, message: "Select a valid department." });
     } else await academicProfile.validateSelection(input);
@@ -92,9 +92,9 @@ async function register(req, res) {
       lastName: input.last_name.trim(),
       email,
       passwordHash,
-      role: input.role === "adviser" ? "adviser" : "student",
+      role: ["adviser", "department_head"].includes(input.role) ? input.role : "student",
       departmentId: input.department_id,
-      programId: input.role === "adviser" ? null : input.program_id,
+      programId: ["adviser", "department_head"].includes(input.role) ? null : input.program_id,
     });
     const user = await userModel.findSafeById(id);
     try {
@@ -326,7 +326,7 @@ async function verifyEmail(req, res) {
 
   try {
     const result = await emailVerification.verify(input.token);
-    return res.json({ success: true, message: result?.pendingAdviser ? "Your email has been verified. Your adviser account is awaiting Department Head approval." : "Your email has been verified. You can now sign in." });
+    return res.json({ success: true, message: result?.pendingAdviser ? "Your email has been verified. Your adviser account is awaiting Department Head approval." : "Your email has been verified. You can sign in once any required account approval is complete." });
   } catch (error) {
     if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
     return respondWithServerError(res, error, "Email verification failed");

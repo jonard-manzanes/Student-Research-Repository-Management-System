@@ -73,6 +73,8 @@ export default function AppRoutes() {
         element={isAuthenticated ? <Navigate to={homePath} replace /> : <LoginPage />}
       />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/register/faculty" element={<AdviserRegisterPage />} />
+      <Route path="/register/head" element={<AdviserRegisterPage />} />
       <Route path="/register/adviser" element={<AdviserRegisterPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
