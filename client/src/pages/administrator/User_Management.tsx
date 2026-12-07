@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { Pencil, Trash2, UserCheck, UserX } from "lucide-react";
-import { AdminBadge, AdminPage, AdminResultCount, AdminSearch, AdminSelect, AdminTable, ConfirmDialog, type AdminColumn } from "../../components/admin/AdminUI";
+import { Pencil, Trash2, UserCheck, UserX, UserPlus } from "lucide-react";
+import { AdminBadge, AdminPage, AdminSearch, AdminSelect, AdminTable, ConfirmDialog, type AdminColumn } from "../../components/admin/AdminUI";
 import { UserFormModal } from "../../components/admin/UserFormModal";
 import { StudentSection } from "../../components/student/StudentUI";
-import { HeadPaginationControls, HeadSummary } from "../../components/workspace/HeadUI";
+import { AdminListPagination, AdminSummaryFilters } from '../../components/admin/AdminListControls';
 import { Button, LoadingState, ErrorState } from "../../components/ui";
 import { useAuth } from "../../hooks/useAuth";
 import { useStudentResource } from "../../hooks/useStudentResource";
@@ -21,13 +21,16 @@ export default function User_Management() {
   const { token } = useAuth();
   const load = useCallback((signal: AbortSignal) => getAdminUsers(token, signal), [token]);
   const resource = useStudentResource(load, true);
+  const refresh = resource.refresh;
   useEffect(() => {
-    const timer = window.setInterval(() => { if (document.visibilityState === "visible") resource.refresh(); }, 15_000);
+    const timer = window.setInterval(() => { if (document.visibilityState === "visible") refresh(); }, 15_000);
     return () => window.clearInterval(timer);
-  }, [resource.refresh]);
+  }, [refresh]);
   const data = resource.data ?? { users: [], departments: [], programs: [] };
   const [saving, setSaving] = useState(false);
   const names = lookupNames(data);
+  const [pageSize, setPageSize] = useState(7);
+  const [sort, setSort] = useState('newest');
   const [filters, setFilters] = useState(emptyFilters);
   const [editing, setEditing] = useState<AdminUser | "new" | null>(null);
   const [statusTarget, setStatusTarget] = useState<AdminUser | null>(null);
@@ -37,19 +40,17 @@ export default function User_Management() {
     matchesSearch(filters.search, `${user.firstName} ${user.middleInitial ?? ""} ${user.lastName}`, user.email)
     && (!filters.role || user.role === filters.role)
     && (!filters.department || user.departmentId === filters.department)
-    && (!filters.status || user.status === filters.status));
-  const { pagination, setPage, pageItems } = usePagination(users, 10);
+    && (!filters.status || user.status === filters.status)).sort((a,b)=>sort==='name' ? (a.firstName+' '+a.lastName).localeCompare(b.firstName+' '+b.lastName) : sort==='oldest' ? a.createdAt.localeCompare(b.createdAt) : b.createdAt.localeCompare(a.createdAt));
+  const { pagination, setPage, pageItems } = usePagination(users, pageSize);
   const setFilter = (key: keyof typeof emptyFilters, value: string) => { setFilters(current => ({ ...current, [key]: value })); setPage(1); };
   const filtered = Object.values(filters).some(Boolean);
 
   const columns: AdminColumn<AdminUser>[] = [
     { key: "name", header: "Full name", className: "head-manuscript-title admin-cell-title", render: user => <>{user.firstName} {user.middleInitial ? `${user.middleInitial} ` : ""}{user.lastName}<span className="admin-subtext">{user.email}</span></> },
     { key: "role", header: "Role", className: "admin-cell-nowrap", render: user => adminRoleLabels[user.role] },
-    { key: "department", header: "Department", className: "admin-user-secondary", render: user => user.role === "administrator" ? "Administration" : names.department(user.departmentId).replace("Department of ", "") },
-    { key: "program", header: "Program", className: "admin-user-secondary", render: user => user.programId ? names.programCode(user.programId) : <span className="admin-cell-muted">Not applicable</span> },
+    { key: "academic", header: "Academic Unit", className: "admin-user-secondary", render: user => <div>{user.role === "administrator" ? "Administration" : names.department(user.departmentId).replace("Department of ", "")}<span className="admin-subtext">{user.programId ? names.programCode(user.programId) : '—'}</span></div> },
     { key: "status", header: "Status", render: user => <><AdminBadge status={user.status} />{user.accountStatus && user.accountStatus !== "approved" && <span className="admin-subtext" title={user.rejectionReason || undefined}>{user.accountStatus === "pending" ? "Awaiting head approval" : "Rejected"}</span>}</> },
-    { key: "created", header: "Date created", className: "admin-cell-nowrap admin-user-secondary", render: user => formatAdminDate(user.createdAt) },
-    { key: "lastSeen", header: "Last seen", className: "admin-cell-nowrap admin-user-secondary", render: user => user.lastSeenAt ? formatAdminDateTime(user.lastSeenAt) : <span className="admin-cell-muted">Never</span> },
+    { key: "created", header: "Date Added", className: "admin-user-secondary", render: user => <div>{formatAdminDate(user.createdAt)}<span className="admin-subtext">Last seen: {user.lastSeenAt ? formatAdminDateTime(user.lastSeenAt) : '—'}</span></div> },
     { key: "actions", header: "Actions", className: "head-table-action admin-cell-actions admin-user-actions", render: user => <>
       <Button size="sm" variant="quiet" className="admin-user-edit" title="Edit user" onClick={() => setEditing(user)} aria-label={`Edit ${user.firstName} ${user.middleInitial ? `${user.middleInitial} ` : ""}${user.lastName}`}><Pencil size={16} aria-hidden="true" /></Button>
       <Button size="sm" variant={user.status === "Active" ? "danger" : "secondary"} title={user.status === "Active" ? "Deactivate user" : "Activate user"} aria-label={`${user.status === "Active" ? "Deactivate" : "Activate"} ${user.firstName} ${user.lastName}`} onClick={() => setStatusTarget(user)}>{user.status === "Active" ? <UserX size={16} aria-hidden="true" /> : <UserCheck size={16} aria-hidden="true" />}</Button>
@@ -87,23 +88,22 @@ export default function User_Management() {
     {resource.isLoading ? <LoadingState label="Loading accounts" /> : <><ErrorState title="Could not load users" description={resource.error || "Accounts unavailable."} /><Button onClick={resource.refresh}>Try again</Button></>}
   </AdminPage>;
   return <AdminPage title="User management" description="Accounts, roles, and access status across the repository."
-    action={<Button variant="primary" onClick={() => setEditing("new")}>Add user</Button>}>
-    <HeadSummary items={roleOrder.map(role => {
-      const inRole = data.users.filter(user => user.role === role);
-      return { label: adminRoleLabels[role] + "s", value: inRole.length, helper: `${inRole.filter(user => user.status === "Active").length} active` };
-    })} />
-
-    <StudentSection title="Accounts" className="admin-users-section">
+    action={<Button variant="primary" onClick={() => setEditing("new")}><UserPlus size={16} aria-hidden="true" />Add User</Button>}>
+    <AdminSummaryFilters value={filters.role} onChange={value=>setFilter('role',value)} items={[
+      {value:'',label:'Total Users',count:data.users.length},
+      ...roleOrder.map(role=>({value:role,label:adminRoleLabels[role]+'s',count:data.users.filter(user=>user.role===role).length})),
+    ]} />
+    <StudentSection title="User List" className="admin-users-section admin-compact-list">
       <form className="head-controls" role="search" onSubmit={event => event.preventDefault()}>
         <AdminSearch id="users-search" label="Search users" placeholder="Name or email" value={filters.search} onChange={value => setFilter("search", value)} />
         <AdminSelect id="users-role" label="Role" allLabel="All roles" value={filters.role} onChange={value => setFilter("role", value)} options={roleOrder.map(role => ({ value: role, label: adminRoleLabels[role] }))} />
         <AdminSelect id="users-department" label="Department" allLabel="All departments" value={filters.department} onChange={value => setFilter("department", value)} options={data.departments.map(item => ({ value: item.id, label: item.name }))} />
         <AdminSelect id="users-status" label="Status" allLabel="All statuses" value={filters.status} onChange={value => setFilter("status", value)} options={["Active", "Inactive"].map(value => ({ value, label: value }))} />
+        <AdminSelect id="users-sort" label="Sort by" value={sort} onChange={value=>{setSort(value);setPage(1);}} options={[{value:'newest',label:'Newest added'},{value:'oldest',label:'Oldest added'},{value:'name',label:'Name A-Z'}]} />
         {filtered && <Button variant="quiet" onClick={() => { setFilters(emptyFilters); setPage(1); }}>Clear filters</Button>}
       </form>
-      <AdminResultCount count={users.length} noun="account" />
       <AdminTable caption="User accounts" columns={columns} rows={pageItems} onRowClick={setEditing} empty={filtered ? "No accounts match your search or filters." : "No accounts yet."} />
-      <HeadPaginationControls pagination={pagination} onPage={setPage} />
+      <AdminListPagination id="users" noun="users" pagination={pagination} onPage={setPage} onPageSize={size=>{setPageSize(size);setPage(1);}} />
     </StudentSection>
 
     {editing && <UserFormModal key={editing === "new" ? "new" : editing.id} user={editing === "new" ? null : editing}

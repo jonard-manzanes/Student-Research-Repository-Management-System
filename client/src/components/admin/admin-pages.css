@@ -11,7 +11,7 @@
 .admin-table .admin-cell-title { width: 32%; min-width: 220px; max-width: 380px; font-weight: 600; font-size: 13px; }
 .admin-table .admin-cell-muted { color: var(--muted); }
 .admin-table .admin-cell-nowrap { white-space: nowrap; }
-.admin-table .admin-cell-actions { white-space: nowrap; text-align: right; }
+.admin-table .admin-cell-actions { white-space: nowrap; text-align: center; vertical-align: middle; }
 .admin-table .admin-cell-actions .button + .button { margin-left: 6px; }
 .admin-table .button.admin-user-edit { border: 1px solid #eab308; }
 .admin-table .admin-user-actions .button { width: 36px; min-width: 36px; height: 36px; padding: 0; }
@@ -99,7 +99,7 @@
 
 /* Compound values stay together when desktop rows become labelled mobile cards. */
 .admin-cell-content { min-width: 0; overflow-wrap: anywhere; }
-.admin-cell-actions .admin-cell-content { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.admin-cell-actions .admin-cell-content { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
 .admin-table .admin-cell-actions .button + .button { margin-left: 0; }
 .admin-page :is(.student-section, .submit-field, .admin-toolbar, .head-controls) { min-width: 0; }
 .admin-modal :is(.submit-field, .historical-author) { min-width: 0; }
@@ -121,7 +121,7 @@
   .admin-table .admin-cell-title::before { display: none; }
   .admin-table .head-title-clamp { display: block; overflow: visible; -webkit-line-clamp: unset; }
   .admin-table td.admin-cell-actions { display: block; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
-  .admin-cell-actions .admin-cell-content { justify-content: flex-start; }
+  .admin-cell-actions .admin-cell-content { justify-content: center; }
   .admin-cell-actions .button { flex: 1 1 110px; }
   .admin-page .button,
   :is(.admin-modal, .admin-verification-modal) .button { min-height: 44px; min-width: 44px; height: auto; padding: 10px 12px; white-space: normal; overflow-wrap: anywhere; text-align: center; }

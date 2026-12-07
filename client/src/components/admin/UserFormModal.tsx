@@ -1,5 +1,6 @@
+import './admin-modal-layout.css';
 import { useState, type FormEvent } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, UserPlus } from "lucide-react";
 import { Button, Modal } from "../ui";
 import type { AdminDepartment, AdminProgram, AdminUser } from "../../types/admin";
 import type { UserRole } from "../../types/User";
@@ -39,9 +40,10 @@ export function UserFormModal({ user, users, departments, programs, onSave, onCl
   };
   const departmentPrograms = programs.filter(program => program.departmentId === form.departmentId);
 
-  return <Modal open title={user ? "Edit user" : "Add user"} onClose={() => { if (!saving) onClose(); }} className="admin-modal"
-    footer={<><Button disabled={saving} onClick={onClose}>Cancel</Button><Button disabled={saving} variant="primary" type="submit" form="admin-user-form">{user ? "Save changes" : "Add user"}</Button></>}>
+  return <Modal open closeIcon title={user ? "Edit user" : "Add user"} onClose={() => { if (!saving) onClose(); }} className="admin-modal admin-user-modal"
+    footer={<><Button disabled={saving} onClick={onClose}>Cancel</Button><Button disabled={saving} variant="primary" type="submit" form="admin-user-form">{!user && <UserPlus size={16} aria-hidden="true" />}{user ? "Save changes" : "Add User"}</Button></>}>
     <form id="admin-user-form" className="admin-form-grid admin-user-form-grid" onSubmit={submit} noValidate>
+      <fieldset className="admin-form-section admin-user-identity" disabled={saving}><legend>Personal information</legend>
       <div className="submit-field user-name-first"><label htmlFor="user-first">First name</label>
         <input id="user-first" value={form.firstName} onChange={event => update("firstName", event.target.value)} /></div>
       <div className="submit-field user-name-middle"><label htmlFor="user-middle">Middle initial</label>
@@ -50,6 +52,8 @@ export function UserFormModal({ user, users, departments, programs, onSave, onCl
         <input id="user-last" value={form.lastName} onChange={event => update("lastName", event.target.value)} /></div>
       <div className="submit-field submit-field-full"><label htmlFor="user-email">Email</label>
         <input id="user-email" type="email" placeholder="name@example.com" value={form.email} onChange={event => update("email", event.target.value)} /></div>
+      </fieldset>
+      <fieldset className="admin-form-section" disabled={saving}><legend>Account access</legend>
       <div className="submit-field submit-field-full"><label htmlFor="user-password">{user ? "New password (leave blank to keep current)" : "Initial password"}</label>
         <div className="admin-password-field">
           <input id="user-password" type={showPassword ? "text" : "password"} autoComplete="new-password" value={form.password ?? ""} onChange={event => update("password", event.target.value)} />
@@ -65,6 +69,8 @@ export function UserFormModal({ user, users, departments, programs, onSave, onCl
         <select id="user-status" value={form.status} onChange={event => update("status", event.target.value as AdminUser["status"])}>
           <option>Active</option><option>Inactive</option>
         </select></div>
+      </fieldset>
+      <fieldset className="admin-form-section" disabled={saving}><legend>Academic unit</legend>
       <div className="submit-field"><label htmlFor="user-department">Department</label>
         <select id="user-department" value={form.departmentId ?? ""} disabled={form.role === "administrator"} onChange={event => update("departmentId", event.target.value || null)}>
           <option value="">{form.role === "administrator" ? "Not applicable" : "Select department"}</option>
@@ -75,6 +81,7 @@ export function UserFormModal({ user, users, departments, programs, onSave, onCl
           <option value="">{form.role !== "student" ? "Not applicable" : "Select program"}</option>
           {departmentPrograms.map(program => <option key={program.id} value={program.id}>{program.name}</option>)}
         </select></div>
+      </fieldset>
       {error && <p className="admin-form-error submit-field-full" role="alert">{error}</p>}
     </form>
   </Modal>;

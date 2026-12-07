@@ -1,3 +1,4 @@
+import './admin-modal-layout.css';
 import type { ReactNode } from "react";
 import { StudentPage } from "../student/StudentUI";
 import { Button, Modal } from "../ui";
@@ -32,7 +33,7 @@ export function AdminTable<T extends { id: string }>({ caption, columns, rows, e
   return <div className="head-table-scroll">
     <table className="head-manuscript-table admin-table">
       <caption className="sr-only">{caption}</caption>
-      <thead><tr>{columns.map(column => <th key={column.key} scope="col">{column.header}</th>)}</tr></thead>
+      <thead><tr>{columns.map(column => <th key={column.key} scope="col" className={column.className}>{column.header}</th>)}</tr></thead>
       <tbody>{rows.map(row => <tr key={row.id}
         className={onRowClick ? 'admin-clickable-row' : undefined}
         tabIndex={onRowClick ? 0 : undefined}
@@ -83,7 +84,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel, danger = fal
   open: boolean; title: string; message: ReactNode; confirmLabel: string; danger?: boolean;
   onConfirm: () => void; onClose: () => void;
 }) {
-  return <Modal open={open} title={title} onClose={onClose} className="admin-modal"
+  return <Modal open={open} closeIcon title={title} onClose={onClose} className="admin-modal admin-confirm-modal"
     footer={<><Button onClick={onClose}>Cancel</Button><Button variant={danger ? "danger" : "primary"} onClick={onConfirm}>{confirmLabel}</Button></>}>
     <p className="admin-modal-text">{message}</p>
   </Modal>;

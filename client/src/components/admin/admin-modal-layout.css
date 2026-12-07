@@ -1,0 +1,44 @@
+.modal-panel:is(.admin-modal,.admin-verification-modal) { display:flex; flex-direction:column; max-height:calc(100vh - 40px); max-height:calc(100dvh - 40px); min-width:0; overflow:hidden; }
+:is(.admin-modal,.admin-verification-modal) > .modal-header,
+:is(.admin-modal,.admin-verification-modal) > .modal-footer { flex-shrink:0; padding:12px 18px; gap:10px; }
+:is(.admin-modal,.admin-verification-modal) > .modal-header h2 { min-width:0; line-height:1.4; overflow-wrap:anywhere; }
+:is(.admin-modal,.admin-verification-modal) > .modal-header > .button { flex-shrink:0; min-width:36px; min-height:36px; }
+:is(.admin-modal,.admin-verification-modal) > .modal-content { min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:16px 18px; scrollbar-gutter:stable; }
+.admin-modal > .modal-footer { flex-wrap:wrap; }
+.modal-panel.admin-confirm-modal { width:min(100%,440px); }
+.admin-form-section { grid-column:1/-1; min-width:0; border:0; border-top:1px solid var(--line); padding:14px 0 0; margin:0; }
+.admin-form-section legend { padding:0 8px 0 0; font-size:13px; font-weight:650; color:var(--primary); }
+.admin-user-form-grid .admin-form-section { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.admin-user-form-grid .admin-user-identity { grid-template-columns:minmax(0,2fr) minmax(60px,.8fr) minmax(0,2fr); }
+.admin-user-form-grid .admin-form-section :is(.user-name-first,.user-name-middle,.user-name-last) { grid-column:auto; grid-row:auto; }
+.admin-user-form-grid .admin-form-section .submit-field-full { grid-column:1/-1; }
+.admin-form-section .submit-field-hint { margin-top:4px; }
+.admin-modal .submit-field label { font-size:12px; }
+.admin-modal .submit-field :is(input,select,textarea) { min-width:0; }
+.admin-log-modal .admin-detail-grid { gap:14px 22px; }
+.admin-log-modal .admin-detail-grid dd { white-space:pre-wrap; line-height:1.65; font-size:13px; }
+.admin-log-overview { margin-bottom:16px; padding-bottom:14px; border-bottom:1px solid var(--line); }
+.admin-log-overview h3 { margin:0 0 6px; color:var(--primary); font-size:16px; line-height:1.5; }
+.admin-log-overview p { margin:0; font-size:13px; line-height:1.6; color:var(--muted); }
+.admin-import-modal .historical-steps { gap:6px; margin-bottom:18px; }
+.admin-import-modal .historical-steps li { font-size:12px; line-height:1.4; padding:8px 4px; }
+.admin-import-modal .historical-fields { gap:12px; }
+.admin-import-modal .historical-review { background:var(--surface-subtle); border-color:var(--line); padding:14px; }
+.admin-import-modal .historical-review > strong { display:block; font-size:15px; line-height:1.5; margin-bottom:12px; }
+.admin-import-modal .historical-review dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:0; }
+.admin-import-modal .historical-review dl > div { min-width:0; }
+.admin-import-modal .historical-review dt { font-size:12px; color:var(--muted); }
+.admin-import-modal .historical-review dd { margin:4px 0 0; font-size:13px; line-height:1.6; overflow-wrap:anywhere; }
+.admin-import-modal .historical-review .historical-review-wide { grid-column:1/-1; }
+.admin-import-modal .historical-review details { margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
+.admin-import-modal .historical-review summary { cursor:pointer; font-weight:600; }
+.admin-import-modal .historical-review details p { white-space:pre-wrap; line-height:1.7; }
+.admin-modal .admin-detail-section p { white-space:pre-wrap; }
+.admin-modal details.admin-detail-section > summary { cursor:pointer; color:var(--primary); font-size:13px; font-weight:600; }
+.admin-modal details.admin-detail-section[open] > summary { margin-bottom:12px; }
+@media(max-width:600px) {
+ :is(.admin-modal,.admin-verification-modal) > .modal-header,:is(.admin-modal,.admin-verification-modal) > .modal-footer { padding:10px 14px; }
+ :is(.admin-modal,.admin-verification-modal) > .modal-content { padding:14px; }
+ .admin-user-form-grid .admin-form-section,.admin-import-modal .historical-review dl { grid-template-columns:minmax(0,1fr); }
+ .admin-modal .admin-form-grid .admin-form-section .submit-field { grid-column:1/-1; }
+}

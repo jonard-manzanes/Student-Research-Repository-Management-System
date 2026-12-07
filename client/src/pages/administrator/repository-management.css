@@ -1,0 +1,28 @@
+.repo-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.repo-summary-card { display:flex; flex-direction:column; gap:8px; text-align:left; padding:18px; border:1px solid var(--line); border-radius:6px; background:var(--paper,#fff); color:var(--text); font:inherit; cursor:pointer; }
+.repo-summary-card span { font-size:13px; }
+.repo-summary-card strong { font-size:28px; line-height:1.2; }
+.repo-summary-card[aria-pressed="true"] { border-color:var(--primary); box-shadow:inset 0 0 0 1px var(--primary); background:var(--primary-soft,#fff4f5); color:var(--primary); }
+.repo-summary-card:focus-visible, .repo-more-filters summary:focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
+.repo-management-list .admin-table { table-layout:fixed; width:100%; }
+.repo-management-list .admin-table .admin-cell-title { width:38%; min-width:0; max-width:none; }
+.repo-management-list .admin-table th:nth-child(2) { width:23%; }
+.repo-management-list .admin-table th:nth-child(3) { width:19%; }
+.repo-management-list .admin-table th:nth-child(4) { width:12%; }
+.repo-management-list .admin-table th:nth-child(5) { width:8%; }
+.repo-management-list .admin-cell-content { min-width:0; overflow-wrap:anywhere; }
+.repo-title { display:block; line-height:1.5; }
+.repo-management-list .admin-subtext { margin-top:4px; line-height:1.5; }
+.repo-management-list .status-badge { white-space:normal; }
+.repo-more-filters { position:relative; align-self:flex-end; }
+.repo-more-filters summary { cursor:pointer; padding:10px 12px; border:1px solid var(--line); border-radius:4px; font-size:13px; }
+.repo-more-filters > div { position:absolute; right:0; z-index:5; min-width:220px; padding:14px; border:1px solid var(--line); background:var(--paper,#fff); box-shadow:0 4px 16px #0002; border-radius:4px; }
+@media(max-width:900px) { .repo-summary { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:767px) {
+ .repo-management-list .admin-table .admin-cell-title { width:auto; }
+ .repo-management-list .admin-table { table-layout:auto; }
+}
+@media(max-width:600px) {
+ .repo-more-filters { width:100%; }
+ .repo-more-filters > div { position:static; min-width:0; margin-top:6px; }
+}

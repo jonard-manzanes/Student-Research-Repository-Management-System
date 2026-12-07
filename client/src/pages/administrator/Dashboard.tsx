@@ -1,3 +1,4 @@
+import { Users } from 'lucide-react';
 import { Link } from "react-router";
 import { useCallback } from "react";
 import { useAuth } from "../../hooks/useAuth";
@@ -27,7 +28,7 @@ export default function AdminDashboard() {
 
   return <AdminPage title="Administrator dashboard" description="Repository-wide accounts, manuscripts, and operational health."
     action={<>
-      <Link className="button button-primary button-md" to="/admin/users">Manage users</Link>
+      <Link className="button button-primary button-md" to="/admin/users"><Users size={16} aria-hidden="true" />Manage Users</Link>
     </>}>
     <HeadSummary items={[
       { label: "Total users", value: stats.totalUsers, helper: `${stats.activeUsers} active accounts` },

@@ -1,3 +1,4 @@
+import './admin-modal-layout.css';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button, Modal } from '../ui';
 import { useAuth } from '../../hooks/useAuth';
@@ -91,8 +92,8 @@ export function ImportManuscriptModal({ data, record, onSaved, onClose }: {
     finally { setBusy(false); }
   }
   const field = (key: 'title' | 'abstract' | 'adviserName' | 'headName', label: string, multiline = false) => <div className="submit-field submit-field-full"><label htmlFor={'historical-' + key}>{label}</label>{multiline ? <textarea id={'historical-' + key} rows={3} maxLength={10000} value={form[key]} onChange={e => set(key, e.target.value)} /> : <input id={'historical-' + key} required={key === 'headName'} maxLength={key === 'title' ? 500 : 200} placeholder={key === 'adviserName' || key === 'headName' ? NAME_EXAMPLE : undefined} value={form[key]} onChange={e => set(key, e.target.value)} />}</div>;
-  return <Modal open title={record ? 'Correct historical metadata' : 'Import Research'} onClose={() => { if (!busy) onClose(); }} className="admin-modal admin-modal-wide"
-    footer={<><Button disabled={busy} onClick={onClose}>Close</Button>{step > 1 && <Button disabled={busy || metadataSaved} onClick={() => setStep(step - 1)}>Back</Button>}<Button disabled={busy || isExtracting} variant="primary" type="submit" form="historical-import-form">{busy ? 'Saving…' : step < 3 ? 'Next' : record ? 'Save correction' : 'Import and archive'}</Button></>}>
+  return <Modal open closeIcon title={record ? 'Correct historical metadata' : 'Import Research'} onClose={() => { if (!busy) onClose(); }} className="admin-modal admin-modal-wide admin-import-modal"
+    footer={<><Button disabled={busy} onClick={onClose}>Cancel</Button>{step > 1 && <Button disabled={busy || metadataSaved} onClick={() => setStep(step - 1)}>Back</Button>}<Button disabled={busy || isExtracting} variant="primary" type="submit" form="historical-import-form">{busy ? 'Saving…' : step < 3 ? 'Next' : record ? 'Save correction' : 'Import and archive'}</Button></>}>
     <ol className="historical-steps" aria-label="Import steps">{['Research information', 'Original contributors', 'Review and archive'].map((label, index) => <li key={label} aria-current={step === index + 1 ? 'step' : undefined}>{index + 1}. {label}</li>)}</ol>
     <form id="historical-import-form" className="admin-form-grid historical-form" onSubmit={submit}>
       <fieldset disabled={busy || metadataSaved} className="historical-fields">
@@ -106,14 +107,24 @@ export function ImportManuscriptModal({ data, record, onSaved, onClose }: {
         <div className="submit-field"><label htmlFor="historical-year">Research year</label><input id="historical-year" type="number" min={1900} max={new Date().getFullYear()} value={form.researchYear} onChange={e => set('researchYear', Number(e.target.value))} /></div>
         <div className="submit-field"><label htmlFor="historical-department">Department</label><select id="historical-department" value={form.departmentId} onChange={e => { set('departmentId', Number(e.target.value)); set('programId', 0); }}><option value={0}>Select department</option>{data.departments.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select></div>
         <div className="submit-field submit-field-full"><label htmlFor="historical-program">Program</label><select id="historical-program" value={form.programId} onChange={e => set('programId', Number(e.target.value))}><option value={0}>Select program</option>{data.programs.filter(item => item.department_id === form.departmentId).map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select></div></>}
-      {step === 2 && <><p className="submit-field-full">Enter original contributor names. Accounts are not required.</p><p className="submit-field-full submit-field-hint">Name format: First name, last name (e.g. {NAME_EXAMPLE}).</p>{form.authors.map((name, index) => <div className="submit-field submit-field-full" key={authorKeys[index]}><label htmlFor={'historical-author-' + index}>Author {index + 1}</label><div className="historical-author"><input id={'historical-author-' + index} maxLength={200} placeholder={NAME_EXAMPLE} value={name} onChange={e => set('authors', form.authors.map((value, position) => position === index ? e.target.value : value))} /><Button disabled={form.authors.length === 1} onClick={() => { setAuthorKeys(current => current.filter((_, position) => position !== index)); set('authors', form.authors.filter((_, position) => position !== index)); }}>Remove</Button></div></div>)}<Button disabled={form.authors.length >= 30} onClick={() => { setAuthorKeys(current => [...current, nextAuthorKey.current++]); set('authors', [...form.authors, '']); }}>Add author</Button>{field('adviserName', 'Original adviser')}{field('headName', 'Original department head')}</>}
+      {step === 2 && <><p className="submit-field-full submit-field-hint">Enter original names (e.g. {NAME_EXAMPLE}). Contributor accounts are not required.</p>{form.authors.map((name, index) => <div className="submit-field submit-field-full" key={authorKeys[index]}><label htmlFor={'historical-author-' + index}>Author {index + 1}</label><div className="historical-author"><input id={'historical-author-' + index} maxLength={200} placeholder={NAME_EXAMPLE} value={name} onChange={e => set('authors', form.authors.map((value, position) => position === index ? e.target.value : value))} /><Button disabled={form.authors.length === 1} onClick={() => { setAuthorKeys(current => current.filter((_, position) => position !== index)); set('authors', form.authors.filter((_, position) => position !== index)); }}>Remove</Button></div></div>)}<Button disabled={form.authors.length >= 30} onClick={() => { setAuthorKeys(current => [...current, nextAuthorKey.current++]); set('authors', [...form.authors, '']); }}>Add author</Button>{field('adviserName', 'Original adviser')}{field('headName', 'Original department head')}</>}
       {step === 3 && <>
 <p className="submit-field-full submit-field-hint">Titles, abstracts and research details are public when publication permission is confirmed. Original PDFs require institutional sign-in, just like student manuscripts.</p>
         {record && <div className="submit-field submit-field-full"><label htmlFor="historical-reason">Correction reason</label><input id="historical-reason" maxLength={1000} value={reason} onChange={e => setReason(e.target.value)} /></div>}
       </>}
       </fieldset>
       {step === 3 && <>
-        <div className="historical-review submit-field-full"><strong>{form.title}</strong><p>{form.authors.join(', ')} · {form.researchYear}</p><p>Adviser: {form.adviserName}</p><p>{data.departments.find(item => item.id === form.departmentId)?.name} · {data.programs.find(item => item.id === form.programId)?.name}</p><p>Original PDF: {pdf?.name || record?.file_name || 'Not uploaded'}</p><p>Successful imports are archived automatically with a unique historical-record QR code. Public metadata requires confirmed publication permission. PDFs require institutional sign-in. Historical imports do not pass through the student review workflow.</p></div>
+        <div className="historical-review submit-field-full"><strong>{form.title}</strong><dl>
+          <div className="historical-review-wide"><dt>Authors</dt><dd>{form.authors.join(', ')}</dd></div>
+          <div><dt>Research year</dt><dd>{form.researchYear}</dd></div>
+          <div><dt>Original adviser</dt><dd>{form.adviserName}</dd></div>
+          <div><dt>Original department head</dt><dd>{form.headName}</dd></div>
+          <div><dt>Department</dt><dd>{data.departments.find(item=>item.id===form.departmentId)?.name}</dd></div>
+          <div className="historical-review-wide"><dt>Program</dt><dd>{data.programs.find(item=>item.id===form.programId)?.name}</dd></div>
+          <div className="historical-review-wide"><dt>Original PDF</dt><dd>{pdf?.name || record?.file_name || 'Not uploaded'}</dd></div>
+          <div className="historical-review-wide"><dt>Keywords</dt><dd>{form.keywords.join(', ')}</dd></div>
+        </dl><details><summary>Read abstract</summary><p>{form.abstract}</p></details>
+        <p className="submit-field-hint">Importing archives the record and generates its QR code without entering the student review workflow.</p></div>
       </>}
       {error && <p role="alert" className="admin-form-error submit-field-full">{error}</p>}
     </form>

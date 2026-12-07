@@ -1,3 +1,4 @@
+import './admin-modal-layout.css';
 import { useCallback, useState } from 'react';
 import { Button, Modal } from '../ui';
 import { useStudentResource } from '../../hooks/useStudentResource';

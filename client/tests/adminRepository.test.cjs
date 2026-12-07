@@ -7,9 +7,9 @@ const {repositoryAddedDate,repositoryDisplayStatus,repositoryPublication,reposit
 const record={status:'approved',source_type:'student_submission',repository_eligible:0,student_verification_id:'old-code',academic_year:null,research_year:null};
 test('repository status and dates distinguish archived records from submissions',()=>{
   const dated={...record,created_at:'2026-01-01',submitted_at:'2026-02-01',imported_at:null};
-  assert.equal(repositoryDisplayStatus(dated),'archived');
-  assert.equal(repositoryAddedDate(dated),'2026-01-01');
-  assert.equal(repositoryDisplayStatus({...dated,status:'submitted'}),'submitted');
+  assert.equal(repositoryDisplayStatus(dated),'approved');
+  assert.equal(repositoryAddedDate(dated),'2026-02-01');
+  assert.equal(repositoryDisplayStatus({...dated,status:'submitted'}),'under_adviser_review');
   assert.equal(repositoryAddedDate({...dated,status:'submitted'}),'2026-02-01');
   assert.equal(repositoryAddedDate({...dated,status:'draft',submitted_at:null}),'2026-01-01');
   assert.equal(repositoryDisplayStatus({...dated,status:'repository_verified',repository_eligible:1}),'archived');
@@ -40,4 +40,10 @@ test('workflow excludes draft, rejected and approved records; research year matc
   assert.equal(repositoryYear({...record,approved_at:'invalid'}),'Not recorded');
   assert.equal(repositoryYear({...record,source_type:'historical_import',research_year:2020,academic_year:'2025-2026'}),'2020');
   assert.equal(repositoryYear({...record,source_type:'historical_import',approved_at:'2026-01-01'}),'Not recorded');
+});
+
+test('display status preserves workflow and publication evidence',()=>{
+ assert.equal(repositoryDisplayStatus({...record,repository_eligible:1}),'published');
+ assert.equal(repositoryDisplayStatus({...record,status:'archived',repository_eligible:0}),'archived');
+ for (const [status,label] of [['adviser_approved','under_department_head_review'],['department_head_revision_required','revision_required'],['pending_verification','pending_verification'],['rejected','rejected']]) assert.equal(repositoryDisplayStatus({...record,status}),label);
 });

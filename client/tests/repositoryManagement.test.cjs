@@ -1,0 +1,46 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const ts=require('typescript');
+for(const ext of ['.ts','.tsx']) require.extensions[ext]=(module,filename)=>module._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,filename);
+require.extensions['.css']=()=>{};
+const React=require('react');
+const auth=require('../src/hooks/useAuth.ts');
+const resources=require('../src/hooks/useStudentResource.ts');
+const Page=require('../src/pages/administrator/Repository_Management.tsx').default;
+const {AdminTable,AdminSelect,AdminSearch}=require('../src/components/admin/AdminUI.tsx');
+const {RepositoryRecordModal}=require('../src/components/admin/RepositoryRecordModal.tsx');
+const {Button}=require('../src/components/ui.tsx');
+const {AdminListPagination}=require('../src/components/admin/AdminListControls.tsx');
+test('repository search, filtering, sorting, pagination and viewing work together',()=>{
+ const previous={state:React.useState,callback:React.useCallback,auth:auth.useAuth,resource:resources.useStudentResource};
+ const states=[];let index=0;
+ React.useState=initial=>{const slot=index++;if(!(slot in states))states[slot]=initial;return [states[slot],value=>states[slot]=typeof value==='function'?value(states[slot]):value];};
+ React.useCallback=fn=>fn;auth.useAuth=()=>({token:'admin'});
+ const records=Array.from({length:35},(_,i)=>({id:i+1,title:'Research '+String(i+1).padStart(2,'0'),authors:['Author '+i],keywords:['energy'],adviser_name:'Adviser',status:i<10?'approved':i<20?'submitted':'archived',repository_eligible:i<5?1:0,source_type:'historical_import',research_year:2020+i%2,department_id:i%2+1,department:'Department',program:'Program',created_at:'2026-01-'+String(i%28+1).padStart(2,'0'),imported_at:null,submitted_at:null}));
+ const resource={data:{records,departments:[{id:1,name:'Department'}],programs:[]},isLoading:false,error:'',refresh(){}};
+ resources.useStudentResource=()=>resource;
+ const walk=node=>!node||typeof node!=='object'?[]:Array.isArray(node)?node.flatMap(walk):[node,...walk(node.type===AdminListPagination?AdminListPagination(node.props):node.props?.children)];
+ let nodes;const render=()=>{index=0;nodes=walk(Page());};
+ const find=(type,predicate=()=>true)=>nodes.find(n=>n.type===type&&predicate(n.props));
+ const table=()=>find(AdminTable).props;
+ const control=id=>find(AdminSelect,p=>p.id===id).props;
+ const clear=()=>{find(Button,p=>p.children==='Clear filters').props.onClick();render();};
+ try{
+  render();assert.equal(table().rows.length,7);assert.equal(table().columns.length,5);
+  assert.equal(find(Button,p=>p.children==='Previous').props.disabled,true);
+  find(Button,p=>p.children==='Next').props.onClick();render();assert.equal(table().rows.length,7);
+  find(AdminSearch).props.onChange('Research 01');render();assert.equal(table().rows.length,1);assert.equal(find(Button,p=>p.children==='Next'),undefined);
+  clear();control('repo-page-size').onChange('5');render();assert.equal(table().rows.length,5);
+  control('repo-sort').onChange('title');render();assert.equal(table().rows[0].title,'Research 01');
+  control('repo-department').onChange('1');render();assert(table().rows.every(r=>r.department_id===1));
+  control('repo-year').onChange('2020');render();assert(table().rows.every(r=>r.research_year===2020));
+  control('repo-status').onChange('approved');render();assert(table().rows.every(r=>r.status==='approved'&&!r.repository_eligible));
+  clear();find('button',p=>p.children[0].props.children==='Published').props.onClick();render();assert.equal(table().rows.length,5);assert(table().rows.every(r=>r.repository_eligible));
+  table().onRowClick(table().rows[0]);render();assert.equal(find(RepositoryRecordModal).props.id,1);
+  clear();control('repo-page-size').onChange('50');render();assert.equal(table().rows.length,35);assert.equal(find(Button,p=>p.children==='Next'),undefined);
+  find(AdminSearch).props.onChange('no matching title');render();assert.match(table().empty,/match/);assert.equal(table().rows.length,0);
+  resource.data=null;resource.isLoading=true;render();assert(nodes.some(n=>n.props?.label==='Loading repository records'));
+  resource.isLoading=false;resource.error='Network failure';render();assert(nodes.some(n=>n.props?.description==='Network failure'));
+ }finally{React.useState=previous.state;React.useCallback=previous.callback;auth.useAuth=previous.auth;resources.useStudentResource=previous.resource;}
+});
