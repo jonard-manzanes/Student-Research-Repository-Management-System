@@ -122,4 +122,25 @@ async function save(adminId, id, input) {
   }
   return { id: String(id), ...(verificationUserId ? { verificationRequired: true } : {}) };
 }
-module.exports = { list, save, validate };
+async function remove(adminId, id) {
+  const connection = await db.getConnection();
+  try {
+    await connection.beginTransaction();
+    await connection.execute("SELECT id FROM users WHERE role IN ('admin','administrator') ORDER BY id FOR UPDATE");
+    await authorize(connection, adminId);
+    if (String(id) === String(adminId)) fail('You cannot delete your own administrator account.', 409);
+    const [rows] = await connection.execute('SELECT id,first_name,last_name FROM users WHERE id=? FOR UPDATE', [id]);
+    if (!rows.length) fail('Account not found.', 404);
+    const [[linked]] = await connection.execute('SELECT COUNT(*) AS total FROM manuscript_members WHERE student_id=?', [id]);
+    if (Number(linked.total)) fail('This account has research history. Deactivate it instead.', 409);
+    await connection.execute('DELETE FROM users WHERE id=?', [id]);
+    await connection.execute('INSERT INTO activity_logs(user_id,action,description) VALUES(?,?,?)', [adminId, 'user_deleted', `Deleted user ${rows[0].first_name} ${rows[0].last_name} (ID ${id}).`]);
+    await connection.commit();
+    return { id: String(id) };
+  } catch (error) {
+    await connection.rollback();
+    if (['ER_ROW_IS_REFERENCED_2', 'ER_ROW_IS_REFERENCED'].includes(error.code)) fail('This account has linked research or administrative records. Deactivate it instead.', 409);
+    throw error;
+  } finally { connection.release(); }
+}
+module.exports = { list, save, validate, remove };

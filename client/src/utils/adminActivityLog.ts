@@ -2,6 +2,7 @@
 const activityActionTitles: Record<string, string> = {
   user_created: 'User Account Created',
   user_updated: 'User Account Updated',
+  user_deleted: 'User Account Deleted',
   adviser_code_generated: 'Adviser Join Code Generated',
   adviser_code_regenerated: 'Adviser Join Code Regenerated',
   adviser_code_revoked: 'Adviser Join Code Revoked',

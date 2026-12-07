@@ -10,4 +10,5 @@ router.post('/preservation/backups',preservation.backup);
 router.get('/users', require('../controllers/adminUserController').list);
 router.post('/users', require('../controllers/adminUserController').save);
 router.patch('/users/:id', require('../controllers/adminUserController').save);
+router.delete('/users/:id', require('../controllers/adminUserController').remove);
 module.exports = router;

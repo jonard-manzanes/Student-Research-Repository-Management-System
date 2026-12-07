@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Pencil, Trash2, UserCheck, UserX } from "lucide-react";
 import { AdminBadge, AdminPage, AdminResultCount, AdminSearch, AdminSelect, AdminTable, ConfirmDialog, type AdminColumn } from "../../components/admin/AdminUI";
 import { UserFormModal } from "../../components/admin/UserFormModal";
 import { StudentSection } from "../../components/student/StudentUI";
@@ -6,7 +7,7 @@ import { HeadPaginationControls, HeadSummary } from "../../components/workspace/
 import { Button, LoadingState, ErrorState } from "../../components/ui";
 import { useAuth } from "../../hooks/useAuth";
 import { useStudentResource } from "../../hooks/useStudentResource";
-import { getAdminUsers, saveAdminUser } from "../../services/adminUserService";
+import { deleteAdminUser, getAdminUsers, saveAdminUser } from "../../services/adminUserService";
 import { usePagination } from "../../hooks/usePagination";
 import { showNotification } from "../../services/notificationService";
 import type { AdminUser } from "../../types/admin";
@@ -30,6 +31,7 @@ export default function User_Management() {
   const [filters, setFilters] = useState(emptyFilters);
   const [editing, setEditing] = useState<AdminUser | "new" | null>(null);
   const [statusTarget, setStatusTarget] = useState<AdminUser | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AdminUser | null>(null);
 
   const users = data.users.filter(user =>
     matchesSearch(filters.search, `${user.firstName} ${user.middleInitial ?? ""} ${user.lastName}`, user.email)
@@ -49,10 +51,23 @@ export default function User_Management() {
     { key: "created", header: "Date created", className: "admin-cell-nowrap admin-user-secondary", render: user => formatAdminDate(user.createdAt) },
     { key: "lastSeen", header: "Last seen", className: "admin-cell-nowrap admin-user-secondary", render: user => user.lastSeenAt ? formatAdminDateTime(user.lastSeenAt) : <span className="admin-cell-muted">Never</span> },
     { key: "actions", header: "Actions", className: "head-table-action admin-cell-actions admin-user-actions", render: user => <>
-      <Button size="sm" variant="quiet" className="admin-user-edit" onClick={() => setEditing(user)} aria-label={`Edit ${user.firstName} ${user.middleInitial ? `${user.middleInitial} ` : ""}${user.lastName}`}>Edit</Button>
-      <Button size="sm" variant={user.status === "Active" ? "danger" : "secondary"} onClick={() => setStatusTarget(user)}>{user.status === "Active" ? "Deactivate" : "Activate"}</Button>
+      <Button size="sm" variant="quiet" className="admin-user-edit" title="Edit user" onClick={() => setEditing(user)} aria-label={`Edit ${user.firstName} ${user.middleInitial ? `${user.middleInitial} ` : ""}${user.lastName}`}><Pencil size={16} aria-hidden="true" /></Button>
+      <Button size="sm" variant={user.status === "Active" ? "danger" : "secondary"} title={user.status === "Active" ? "Deactivate user" : "Activate user"} aria-label={`${user.status === "Active" ? "Deactivate" : "Activate"} ${user.firstName} ${user.lastName}`} onClick={() => setStatusTarget(user)}>{user.status === "Active" ? <UserX size={16} aria-hidden="true" /> : <UserCheck size={16} aria-hidden="true" />}</Button>
+      <Button size="sm" variant="danger" title="Delete user" aria-label={`Delete ${user.firstName} ${user.lastName}`} disabled={saving} onClick={() => setDeleteTarget(user)}><Trash2 size={16} aria-hidden="true" /></Button>
     </> },
   ];
+
+  const confirmDelete = async () => {
+    if (!deleteTarget || saving) return;
+    setSaving(true);
+    try {
+      await deleteAdminUser(token, deleteTarget.id);
+      showNotification("success", "Account deleted.");
+      setDeleteTarget(null);
+      resource.refresh();
+    } catch (error) { showNotification("error", error instanceof Error ? error.message : "Unable to delete account."); }
+    finally { setSaving(false); }
+  };
 
   const confirmStatus = async () => {
     if (!statusTarget) return;
@@ -105,5 +120,8 @@ export default function User_Management() {
       title={statusTarget?.status === "Active" ? "Deactivate account" : "Activate account"}
       confirmLabel={statusTarget?.status === "Active" ? "Deactivate" : "Activate"}
       message={statusTarget && <>{statusTarget.status === "Active" ? "Deactivating" : "Activating"} <strong>{statusTarget.firstName} {statusTarget.middleInitial ? `${statusTarget.middleInitial} ` : ""}{statusTarget.lastName}</strong> changes access to the repository.</>} />
+    <ConfirmDialog open={deleteTarget !== null} onClose={() => { if (!saving) setDeleteTarget(null); }} onConfirm={confirmDelete}
+      danger title="Delete account" confirmLabel="Delete"
+      message={deleteTarget && <>Permanently delete <strong>{deleteTarget.firstName} {deleteTarget.lastName}</strong>? This cannot be undone. Accounts with linked records must be deactivated instead.</>} />
   </AdminPage>;
 }

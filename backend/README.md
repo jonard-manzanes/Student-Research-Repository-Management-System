@@ -952,6 +952,7 @@ Focused verification: `node --test tests/adminRepository.test.js tests/adminDash
 | GET | `/api/admin/users` | All safe account records and department/program choices | Bearer JWT; active `admin` or `administrator` |
 | POST | `/api/admin/users` | Create an account with a hashed initial password | Same |
 | PATCH | `/api/admin/users/:id` | Update account fields, role, status, or password | Same |
+| DELETE | `/api/admin/users/:id` | Delete an account without linked records; self-deletion blocked | Same |
 
 GET has no body/query/path parameters and returns `{success:true,data:{users,departments,programs}}`. Users have `id`, `firstName`, nullable `middleInitial`, `lastName`, `email`, normalized `role`, nullable `departmentId`/`programId`, `status` (`Active`/`Inactive`), and `createdAt`. IDs are strings. Password hashes are never returned. All records are returned for existing client search/filter/pagination and role summaries.
 
@@ -1191,3 +1192,5 @@ node --test tests/emailService.test.js tests/passwordReset.test.js tests/emailVe
 ```
 
 These tests mock providers and do not send email. Live inbox delivery must be checked separately with deployment credentials.
+
+Administrator user deletion: `DELETE /api/admin/users/:id` requires a Bearer JWT and an active `admin`/`administrator` account. `id` must be a positive safe integer; no body or query parameters. Returns 200 with `{success:true,data:{id:"12"}}`. Errors: 400 invalid ID, 401 missing/invalid token, 403 unauthorized/inactive administrator, 404 missing account, 409 self-deletion or linked research/administrative records, 500 unexpected database failure. Self-deletion is blocked, ensuring an active administrator remains. Research memberships are explicitly protected; other restrictive foreign keys preserve linked records. Successful deletion and its `user_deleted` audit entry commit together. No schema changes.

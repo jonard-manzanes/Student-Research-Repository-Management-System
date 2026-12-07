@@ -71,7 +71,7 @@ test('user endpoints reject missing tokens and non-admin roles; both admin role 
   const url=`http://127.0.0.1:${server.address().port}/api/admin/users`;
   const headers=role=>({Authorization:'Bearer '+jwt.sign({id:1,email:'admin@evsu.edu.ph',role},process.env.JWT_SECRET)});
   try {
-    for(const [method,path] of [['GET',''],['POST',''],['PATCH','/2']]) {
+    for(const [method,path] of [['GET',''],['POST',''],['PATCH','/2'],['DELETE','/2']]) {
       assert.equal((await fetch(url+path,{method})).status,401);
       for(const role of ['student','adviser','department_head']) assert.equal((await fetch(url+path,{method,headers:headers(role)})).status,403);
     }
@@ -83,10 +83,44 @@ test('user endpoints reject missing tokens and non-admin roles; both admin role 
       assert.deepEqual((await response.json()).data.users,[]);
     }
     assert.equal((await fetch(url+'/invalid',{method:'PATCH',headers:headers('admin')})).status,400);
+    assert.equal((await fetch(url+'/invalid',{method:'DELETE',headers:headers('admin')})).status,400);
   } finally {
     service.list=original;
     userModel.findSafeById=originalFind;
     if(previousSecret===undefined) delete process.env.JWT_SECRET; else process.env.JWT_SECRET=previousSecret;
     await new Promise(resolve=>server.close(resolve));
   }
+});
+
+test('deletion commits an audit entry and rolls back protected accounts and linked records', async () => {
+  const original = db.getConnection;
+  try {
+    for (const scenario of ['success', 'self', 'missing', 'member', 'linked', 'inactive', 'database']) {
+      let committed = false, rolledBack = false, released = false, deleted = false, audited = false;
+      db.getConnection = async () => ({
+        beginTransaction: async () => {}, commit: async () => { committed = true; },
+        rollback: async () => { rolledBack = true; }, release: () => { released = true; },
+        execute: async (sql, values) => {
+          if (sql.includes('AND is_active=1')) return [scenario === 'inactive' ? [] : [{ id: 1 }]];
+          if (sql.includes('first_name,last_name')) return [scenario === 'missing' ? [] : [{ id: 2, first_name: 'Test', last_name: 'User' }]];
+          if (sql.includes('manuscript_members')) return [[{ total: scenario === 'member' ? 1 : 0 }]];
+          if (sql.startsWith('DELETE')) {
+            if (scenario === 'linked') throw Object.assign(new Error('foreign key'), { code: 'ER_ROW_IS_REFERENCED_2' });
+            if (scenario === 'database') throw new Error('database unavailable');
+            deleted = true;
+          }
+          if (sql.startsWith('INSERT INTO activity_logs')) { audited = true; assert.equal(values[1], 'user_deleted'); }
+          return [[]];
+        },
+      });
+      if (scenario === 'success') {
+        assert.deepEqual(await service.remove(1, '2'), { id: '2' });
+        assert.ok(committed && deleted && audited && !rolledBack);
+      } else {
+        await assert.rejects(service.remove(1, scenario === 'self' ? '1' : '2'), scenario === 'database' ? /database unavailable/ : { statusCode: scenario === 'missing' ? 404 : scenario === 'inactive' ? 403 : 409 });
+        assert.ok(rolledBack && !committed);
+      }
+      assert.ok(released);
+    }
+  } finally { db.getConnection = original; }
 });

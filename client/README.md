@@ -221,3 +221,5 @@ Students who enter a valid active adviser join code are assigned immediately, wi
 Adviser join-request approval controls have been removed. Advisers manage their join code and view students who join immediately.
 
 Faculty registration: `/register` links to `/register/faculty` (Adviser or Department Head choice). `/register/adviser` and `/register/head` share the registration form and submit the respective `adviser` or `department_head` role. Both require email verification. Advisers also require Department Head approval; Department Heads can sign in as soon as their email is verified.
+
+Admin user management uses compact icon buttons for Edit, Activate/Deactivate, and Delete, with hover titles and accessible labels. Delete uses the shared danger button and confirmation dialog. Successful deletion refreshes the accounts list and totals. Self-deletion and accounts with linked records are rejected by the API; deactivate linked accounts instead.

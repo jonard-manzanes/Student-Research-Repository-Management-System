@@ -14,7 +14,7 @@
 .admin-table .admin-cell-actions { white-space: nowrap; text-align: right; }
 .admin-table .admin-cell-actions .button + .button { margin-left: 6px; }
 .admin-table .button.admin-user-edit { border: 1px solid #eab308; }
-.admin-table .admin-user-actions .button { width: 100px; }
+.admin-table .admin-user-actions .button { width: 36px; min-width: 36px; height: 36px; padding: 0; }
 .admin-subtext { display: block; color: var(--muted); font-size: 11px; font-weight: 400; overflow-wrap: anywhere; }
 .admin-mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; }
 
