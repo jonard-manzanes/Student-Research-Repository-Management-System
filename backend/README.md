@@ -1,4 +1,4 @@
-﻿# Research Repository Backend
+# Research Repository Backend
 ## Verification email domain
 
 Email verification and password-reset links use `PUBLIC_APP_ORIGIN` from the backend environment. For this deployment set `PUBLIC_APP_ORIGIN=https://j-techautomation.online` and restart the backend process (also update any service-level environment override). The public domain must serve the web frontend and support direct navigation to `/verify-email` and `/reset-password` through its SPA fallback. The API domain `api.j-techautomation.online` is separate. Request a new verification email after restarting; previously sent links retain their original hostname. Local development can use `http://localhost:5173`.
@@ -207,9 +207,9 @@ Run `npm install` in `backend/`. Copy `.env.example` to `.env` and configure:
 | R2_ACCOUNT_ID, R2_ENDPOINT | R2 account identifier and S3 endpoint |
 | R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME | Private object storage credentials and bucket |
 | PUBLIC_APP_ORIGIN | Public web frontend origin; also used to build password reset (`<origin>/reset-password?token=â€¦`) and email verification (`<origin>/verify-email?token=â€¦`) links |
-| SMTP_HOST, SMTP_PORT, SMTP_SECURE | SMTP server for password reset and email verification emails. Port defaults to 587; SMTP_SECURE defaults to true only on port 465 |
+| SMTP_HOST, SMTP_PORT, SMTP_SECURE | Emergency SMTP fallback for all application emails after Resend and Brevo. Port defaults to 587; SMTP_SECURE defaults to true only on port 465 |
 | SMTP_USER, SMTP_PASSWORD | Optional SMTP credentials (e.g. a Gmail app password) |
-| SMTP_FROM | Sender shown on reset and verification emails. Without SMTP_HOST and SMTP_FROM, non-production servers print the link to the console instead of emailing it; with NODE_ENV=production the failure is only logged |
+| SMTP_FROM | SMTP sender including an email address. See Multi-provider email delivery below for API senders and development fallback behavior |
 
 Use `npm run dev` for nodemon or `npm start` for the server. There is no backend build or lint script.
 
@@ -430,7 +430,7 @@ The mobile app signs in with an emailed one-time code instead of `POST /api/auth
   "data": { "challenge_token": "<64 lowercase hex>", "expires_in_minutes": 10 } }
 ```
 
-Each request retires the user's earlier unused codes. More than 5 codes per account in 15 minutes returns 429 `Too many codes requested. Wait a few minutes and try again.` The email is sent before responding; a delivery failure returns 500. Outside production, login codes are printed to the backend terminal even when SMTP is configured; without SMTP the existing terminal fallback is used. Production does not print login codes.
+Each request retires the user's earlier unused codes. More than 5 codes per account in 15 minutes returns 429 `Too many codes requested. Wait a few minutes and try again.` The email is sent before responding; a delivery failure returns 500. Outside production, login codes are printed to the backend terminal even when an email provider is configured; without any provider the existing terminal fallback is used. Production does not print login codes.
 
 `POST /api/auth/login/verify-code` (public) JSON: `{ "challenge_token": "<64 lowercase hex>", "code": "123456" }`. A correct code is consumed and the response matches login: 200 `{ "success": true, "message": "Login successful", "data": { "user": {...}, "token": "<JWT>" } }`. Errors: 400 malformed challenge or code (`Enter the 6-digit code from your email.`); 400 wrong code (`Incorrect code. N attempts left.`), and after 5 wrong codes the challenge stops working (`Too many incorrect codes. Request a new one.`); 400 unknown, used or expired challenge, or an account deactivated since the code was sent (`This code has expired or is no longer valid. Request a new one.`); 500 sanitized server error.
 
@@ -1122,7 +1122,7 @@ Adviser registration example:
 Student, adviser, and department_head roles are accepted publicly (omitted role defaults to student). Names are required, at most 100 characters each; EVSU email is required; password must contain 8-72 UTF-8 bytes. Advisers and Department Heads require an existing department and cannot supply a program. Students still require a program belonging to their department and remain approved. When registration verification is enabled, both use the existing email verification link and an adviser appears for heads after verification. When disabled, registration completes the email gate without sending a link and the pending adviser appears for heads immediately. Completing this gate atomically inserts an `adviser_account_request` notification for each active approved head in the same department. Existing push polling delivers these rows; the new push type routes mobile heads to Advisers.
 
 List example: `{"success":true,"data":[{"id":20,"name":"Ana Santos","email":"ana.santos@evsu.edu.ph","department_id":1,"department_name":"Computer Studies","created_at":"2026-10-21T00:00:00.000Z"}]}`.
-Decision example: `{"success":true,"data":{"id":20,"emailDelivered":true}}`. Decisions and removal write the existing activity log in the same transaction as the account change. Approval records the head and timestamp. Rejection stores the optional reason. Approval/rejection sends email through emailService after commit; if delivery fails the decision remains saved and emailDelivered is false. Development without SMTP uses the existing email log fallback.
+Decision example: `{"success":true,"data":{"id":20,"emailDelivered":true}}`. Decisions and removal write the existing activity log in the same transaction as the account change. Approval records the head and timestamp. Rejection stores the optional reason. Approval/rejection sends email through emailService after commit; if delivery fails the decision remains saved and emailDelivered is false. Development without any email provider uses the existing email log fallback.
 
 Errors use `{success:false,message}`: 400 invalid identifier/body/selection, 401 missing or invalid token, 403 wrong role/inactive or unassigned head, 404 target is not an adviser in the head's department, 409 request is no longer active/verified/pending or removal would leave students or active manuscript reviews assigned, 500 database failure. Removal sets is_active=0 and retains all assignments, reviews and history; active assignments and nonterminal manuscripts must be reassigned/completed first. Approval/rejection is serialized with row locks; repeated decisions return 409.
 
@@ -1154,3 +1154,40 @@ Department report research years: GET /api/head/reports and GET /api/head/report
 Students who enter a valid active adviser join code are assigned immediately, without adviser approval. Same-department and active-account checks still apply. Existing pending requests can be completed by entering a valid code again; legacy request review remains available.
 
 Faculty registration: public `POST /api/auth/register` accepts `role: "department_head"` with the same fields as an adviser. Department Heads are saved with approved account_status and must verify their email before signing in; no administrator approval is required. Advisers remain pending until their Department Head approves them. The existing startup adviser-account migration updates previously pending Department Heads to approved without changing email verification, activation, or rejected accounts. No schema change is required.
+
+## Multi-provider email delivery
+
+All existing verification, login-code, password-reset and adviser-decision emails use `src/services/emailService.js`. Delivery tries configured providers in this fixed order: **Resend API → Brevo API → Gmail SMTP**. The first successful provider stops the chain. Missing API keys/senders are skipped; SMTP-only installations continue to work. No endpoints or database migrations are added.
+
+Requires Node.js 18+ for built-in `fetch` and `AbortController`.
+
+| Variable | Purpose |
+|---|---|
+| `RESEND_API_KEY` | Primary Resend API key |
+| `BREVO_API_KEY` | Secondary Brevo API key (not its SMTP key) |
+| `EMAIL_FROM` | Default API sender, e.g. `EVSU Research Repository <noreply@example.edu>` |
+| `RESEND_FROM`, `BREVO_FROM` | Optional sender overrides for each API provider |
+| `EMAIL_TIMEOUT_MS` | API request timeout and SMTP connection/greeting/socket timeouts; integer 100–60000, default 10000 ms |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE` | Emergency SMTP server; Gmail: `smtp.gmail.com`, `587`, `false` (STARTTLS); port 465 defaults to secure when SMTP_SECURE is unset |
+| `SMTP_USER`, `SMTP_PASSWORD` | Existing SMTP credentials; use a Gmail app password |
+| `SMTP_FROM` | SMTP sender including a real address, normally the authenticated Gmail account |
+
+Copy the new variables from `.env.example` into the deployment environment, supply secrets there, verify the API sender/domain in both provider dashboards, retain existing Gmail credentials, and restart the backend. Each API needs its key plus `EMAIL_FROM` or its provider sender override; SMTP requires `SMTP_HOST` and `SMTP_FROM`. This configuration check detects presence, not credential validity. Use provider-specific overrides when the providers use different verified senders.
+
+The adapters follow the official [Resend send-email API](https://resend.com/docs/api-reference/emails/send-email) and [Brevo transactional API](https://developers.brevo.com/reference/send-transac-email). Text and HTML content are preserved across providers. Failures (including rate limits, authentication failures, network errors and timeouts) advance to the next configured provider. Each provider is attempted once per send to keep interactive authentication requests bounded. SMTP timeouts apply to individual connection phases/inactivity, not an overall delivery deadline.
+
+`send` returns `{ provider, messageId }` after provider acceptance (SMTP also returns `rejected` recipients). Provider acceptance does not confirm inbox delivery; check dashboard delivery/bounce logs. SMTP partial acceptance is returned without resending accepted recipients. On total failure, the service throws `EMAIL_DELIVERY_FAILED` with sanitized provider attempts. Warning logs contain provider, generic failure code and HTTP status only, excluding credentials, recipients, message content, codes and links. Invalid messages fail before contacting providers.
+
+Without any configured provider, `sendOrLog` retains the existing development-only terminal fallback; production throws `EMAIL_NOT_CONFIGURED`. Configured delivery failures never fall back to printing the email. Existing callers retain their response behavior (for example, login code delivery is awaited, password reset errors are logged, and adviser decisions remain committed).
+
+There is no persistent retry queue or cross-provider exactly-once guarantee: a provider may accept a request before its connection times out, so failover can produce a duplicate. These authentication messages reuse the same content during failover; no new code or token is generated per attempt. Process restarts do not retry pending sends automatically.
+
+Troubleshooting: confirm sender verification, API key permissions, quota and outbound HTTPS access; for Gmail, check app password and outbound SMTP access. Inspect sanitized provider warnings to identify which stage failed. Never paste API keys or app passwords into logs or support messages.
+
+Run the offline delivery and affected authentication tests with:
+
+```sh
+node --test tests/emailService.test.js tests/passwordReset.test.js tests/emailVerification.test.js tests/loginCode.test.js tests/adviserAccounts.test.js
+```
+
+These tests mock providers and do not send email. Live inbox delivery must be checked separately with deployment credentials.
