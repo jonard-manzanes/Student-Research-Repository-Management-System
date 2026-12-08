@@ -6,13 +6,17 @@ const {Readable}=require("node:stream");
 require("dotenv").config({quiet:true});
 const pool=require("../src/db/database");
 const database="rrms_head_test_"+require("node:crypto").randomBytes(8).toString("hex");
-let connection,server,base,created=false,reads=0,proxy,workflowId;
+let connection,server,base,created=false,reads=0,proxy,workflowId,sourcePdf;
+const objects=new Map();
 const token=(id=6,role="department_head")=>jwt.sign({id,role,email:"head@example.invalid"},process.env.JWT_SECRET,{expiresIn:"20m"});
 async function request(path,options={},identity=token()){
   const response=await fetch(base+path,{...options,headers:{...(identity?{Authorization:"Bearer "+identity}:{}),...options.headers}});
   return {response,body:await response.json()};
 }
 before(async()=>{
+  const {PDFDocument}=require('pdf-lib'); const pdf=await PDFDocument.create();
+  pdf.addPage([612,792]).drawText('Original manuscript', {x:60,y:700});
+  sourcePdf=Buffer.from(await pdf.save());
   connection=await pool.getConnection();
   const definitions=[];
   for(const table of ["departments","programs","users","manuscripts","manuscript_members","manuscript_versions","reviews","revision_requests","notifications","activity_logs","similarity_reports"]){
@@ -28,6 +32,7 @@ before(async()=>{
   await require("../scripts/migrateDuplicateManuscripts")(connection);
   await require('../scripts/migrateAnalytics')(connection);
   await require('../scripts/migrateHistoricalImports')(connection);
+  await require('../scripts/migrateApprovalJobs')(connection);
   await require('../scripts/migrateManuscriptVerifications')(connection);
   await require('../scripts/migrateManuscriptVerifications')(connection);
   process.env.PUBLIC_APP_ORIGIN='https://repository.example';
@@ -52,7 +57,14 @@ before(async()=>{
   proxy={execute:(...args)=>connection.execute(...args),getConnection:async()=>({execute:(...args)=>connection.execute(...args),query:(...args)=>connection.query(...args),beginTransaction:()=>connection.beginTransaction(),commit:()=>connection.commit(),rollback:()=>connection.rollback(),release(){}})};
   require.cache[require.resolve("../src/db/database")].exports=proxy;
   require.cache[require.resolve("../src/services/r2Service")]={id:require.resolve("../src/services/r2Service"),filename:require.resolve("../src/services/r2Service"),loaded:true,
-    exports:{getPdfObject:async()=>{reads++;return{Body:Readable.from(["%PDF-test"])};},uploadPdf:async()=>"https://storage.invalid/revision.pdf",deletePdf:async()=>{}}};
+    exports:{
+      getPdfObject:async url=>{reads++;return{Body:Readable.from([objects.get(url)||sourcePdf])};},
+      getPublicUrl:key=>'https://storage.invalid/'+key,
+      uploadPdf:async(file,key)=>{const url='https://storage.invalid/'+key;objects.set(url,file.buffer);return url;},
+      uploadObject:async(buffer,key)=>{objects.set('https://storage.invalid/'+key,buffer);},
+      getObjectByKey:async key=>({Body:Readable.from([objects.get('https://storage.invalid/'+key)])}),
+      deletePdf:async()=>{}
+    }};
   process.env.JWT_SECRET="head-integration-test-secret";
   // This fixture shares one transaction connection; background analysis has separate suites.
   require('../src/services/grammarService').scheduleUpload = () => {};
@@ -163,7 +175,7 @@ test("repository requires completed review evidence, is private and searches mem
   assert.equal((await request("/api/head/repository/105")).body.data.repositoryAccess,"Institutional");
   assert.equal((await request("/api/head/repository/105")).body.data.publicationStatus,null);
   const file=await fetch(base+"/api/head/repository/105/file",{headers:{Authorization:"Bearer "+token()}});
-  assert.equal(file.status,200);assert.equal(await file.text(),"%PDF-test");
+  assert.equal(file.status,200);assert.equal(await file.text(),sourcePdf.toString());
   assert.equal((await request("/api/head/manuscripts/105/file?versionId=103")).response.status,404);
 });
 test("notification filters, counts and idempotent read actions stay user- and department-scoped",async()=>{
@@ -184,7 +196,7 @@ test("notification filters, counts and idempotent read actions stay user- and de
 test("real submission forwards to head, requests revision, returns new version directly to head and completes approval",async()=>{
   const submission=new FormData();
   for(const [key,value]of Object.entries({title:"Full workflow manuscript",abstract:"Stored workflow abstract",keywords:'["workflow"]',authorIds:"[1,2]",departmentId:"1",programId:"1",adviserId:"4"}))submission.append(key,value);
-  submission.append("pdf",new Blob(["%PDF-1.7\noriginal"],{type:"application/pdf"}),"original.pdf");
+  submission.append("pdf",new Blob([sourcePdf],{type:"application/pdf"}),"original.pdf");
   const studentToken=token(1,"student"),adviserToken=token(4,"adviser");
   const created=await request("/api/manuscripts",{method:"POST",body:submission},studentToken);
   assert.equal(created.response.status,201);workflowId=created.body.data.manuscriptId;
@@ -212,7 +224,7 @@ test("real submission forwards to head, requests revision, returns new version d
   });
   assert.equal(extended.response.status,200);
   await assertStudentNotices('Revision deadline extended');
-  const revised=new FormData();revised.append("revisionId",String(requested.permissions.revisionRequestId));revised.append("currentVersion","1");revised.append("response","Analysis clarified");revised.append("pdf",new Blob(["%PDF-1.7\nupdated"],{type:"application/pdf"}),"revised.pdf");
+  const revised=new FormData();revised.append("revisionId",String(requested.permissions.revisionRequestId));revised.append("currentVersion","1");revised.append("response","Analysis clarified");revised.append("pdf",new Blob([sourcePdf],{type:"application/pdf"}),"revised.pdf");
   const resubmission=await request("/api/manuscripts/"+workflowId+"/revisions",{method:"POST",body:revised},studentToken);
   assert.equal(resubmission.response.status,201);
   assert.equal(resubmission.body.data.status,"under_department_head_review");
@@ -231,7 +243,7 @@ test("real submission forwards to head, requests revision, returns new version d
   assert.equal(qrRows.length,1);assert.equal(qrRows[0].version_number,2);
   assert.equal(qrRows[0].verification_id,verification.verification_id);
   assert.equal(qrRows[0].verification_url,'https://repository.example/verify?code='+verification.verification_id);
-  assert.match(qrRows[0].qr_svg,/<svg/);assert.equal(qrRows[0].verified_pdf_object_key,null);
+  assert.match(qrRows[0].qr_svg,/<svg/);assert.match(qrRows[0].verified_pdf_object_key,/^manuscripts\/approved\//);assert.match(qrRows[0].verified_pdf_sha256,/^[a-f0-9]{64}$/);
   const independent = await pool.getConnection();
   try { await independent.query('USE '+database); const [persisted]=await independent.execute('SELECT verification_id FROM manuscript_verifications WHERE manuscript_version_id=?',[verification.manuscript_version_id]);assert.equal(persisted[0].verification_id,verification.verification_id); }
   finally { await independent.query('USE '+connection.config.database);independent.release(); }
@@ -315,7 +327,7 @@ test("actual head client services retrieve real SQL data and authenticated exact
     assert.equal(detail.versions.length,2);
     assert.equal(detail.versions[0].uploaded_by_name,"Test User 1");
     const pdf=await api.getHeadManuscriptPdf(token(),workflowId,detail.versions[1].id);
-    assert.equal(await pdf.text(),"%PDF-test");
+    assert.equal(await pdf.text(),sourcePdf.toString());
     const analytics=await api.getHeadAnalytics(token(),{});
     assert.equal(analytics.summary.totalManuscripts,listing.pagination.total);
     const report=await api.getHeadReports(token(),{status:"archived"});
@@ -382,7 +394,7 @@ test('student repository provides approved institutional research across departm
   const file = await fetch(base + '/api/student/repository/105/file', { headers: { Authorization: 'Bearer ' + identity } });
   assert.equal(file.status, 200);
   assert.equal(file.headers.get('content-type'), 'application/pdf');
-  assert.equal(await file.text(), '%PDF-test');
+  assert.equal(await file.text(), sourcePdf.toString());
 });
 
 test('student repository denies private manuscripts, invalid roles, inactive users and malformed filters before storage access', async () => {
@@ -430,7 +442,7 @@ test('actual student repository client reads SQL-backed list, details and PDF ac
     assert.equal(detail.abstract,'Stored abstract');
     const pdf = await api.getStudentRepositoryPdf(identity,Number(detail.id));
     assert.equal(pdf.type,'application/pdf');
-    assert.equal(await pdf.text(),'%PDF-test');
+    assert.equal(await pdf.text(),sourcePdf.toString());
     await assert.rejects(api.getStudentRepositoryRecord(identity,'104'), /Research not found/);
   } finally {
     global.fetch = previousFetch;
@@ -647,22 +659,53 @@ test('student and adviser notifications persist read state and enforce account a
   try{assert.equal((await request('/api/notifications',{},token(4,'adviser'))).response.status,403);}finally{await connection.execute('UPDATE users SET is_active=1 WHERE id=4');}
 });
 
-test('QR encoder failure and missing public origin roll back final approval', async () => {
+test('QR, PDF processing and storage failures roll back final approval', async () => {
   const qr = require('qrcode'), encode = qr.toString, origin = process.env.PUBLIC_APP_ORIGIN;
+  const approved = require('../src/services/approvedPdfService'), create = approved.create;
   const options = {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({currentVersion:1})};
   try {
-    for (const kind of ['encoder','origin']) {
+    for (const kind of ['encoder','origin','pdf','storage']) {
+      approved.create = create;
+      process.env.PUBLIC_APP_ORIGIN = origin;
       if (kind === 'encoder') qr.toString = async () => {throw new Error('private encoder failure');};
-      else {qr.toString=encode;delete process.env.PUBLIC_APP_ORIGIN;}
+      else {
+        qr.toString=encode;
+        if (kind === 'origin') delete process.env.PUBLIC_APP_ORIGIN;
+        if (kind === 'pdf') approved.create = async () => { throw Object.assign(new Error('QR area contains manuscript content'), { statusCode: 422 }); };
+        if (kind === 'storage') approved.create = async () => { throw new Error('private storage failure'); };
+      }
       const result = await request('/api/head/manuscripts/500/approve',options);
-      assert.equal(result.response.status,kind === 'encoder' ? 500 : 503);
+      assert.equal(result.response.status,kind === 'origin' ? 503 : kind === 'pdf' ? 422 : 500);
       assert(!JSON.stringify(result.body).includes('private encoder failure'));
       const [records]=await connection.query("SELECT status,approved_at FROM manuscripts WHERE id=500");
       assert.equal(records[0].status,'under_department_head_review');assert.equal(records[0].approved_at,null);
       const [reviews]=await connection.query("SELECT COUNT(*) AS count FROM reviews WHERE manuscript_version_id=500 AND reviewer_role='department_head'");assert.equal(reviews[0].count,0);
       const [images]=await connection.query('SELECT COUNT(*) AS count FROM manuscript_verifications WHERE manuscript_version_id=500');assert.equal(images[0].count,0);
     }
-  } finally {qr.toString=encode;process.env.PUBLIC_APP_ORIGIN=origin;}
+  } finally {qr.toString=encode;approved.create=create;process.env.PUBLIC_APP_ORIGIN=origin;}
+});
+
+test('web and mobile file endpoints deliver the approved artifact and change original ETags', async () => {
+  const [versions] = await connection.execute('SELECT v.*,q.verified_pdf_object_key,q.verified_pdf_sha256 FROM manuscript_versions v JOIN manuscript_verifications q ON q.manuscript_version_id=v.id WHERE v.manuscript_id=?', [workflowId]);
+  const version = versions[0], bytes = objects.get('https://storage.invalid/' + version.verified_pdf_object_key);
+  assert.equal(require('../src/services/pdfDocumentService').hashPdf(bytes), version.verified_pdf_sha256);
+  assert.equal(version.document_sha256, require('../src/services/pdfDocumentService').hashPdf(sourcePdf));
+  const oldDigest = require('node:crypto').createHash('sha256').update(JSON.stringify([version.id,version.version_number,version.file_url,version.document_sha256])).digest('hex');
+  for (const [path, identity] of [
+    ['/api/manuscripts/'+workflowId+'/file',token(1,'student')],
+    ['/api/head/manuscripts/'+workflowId+'/file',token()],
+    ['/api/head/repository/'+workflowId+'/file',token()],
+    ['/api/student/repository/'+workflowId+'/file',token(3,'student')],
+  ]) {
+    const response = await fetch(base+path,{headers:{Authorization:'Bearer '+identity,'If-None-Match':`W/"${oldDigest}"`}});
+    assert.equal(response.status,200,path);
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()),bytes);
+    const etag=response.headers.get('etag');assert.notEqual(etag,`W/"${oldDigest}"`);
+    const cached=await fetch(base+path,{headers:{Authorization:'Bearer '+identity,'If-None-Match':etag}});
+    assert.equal(cached.status,304);
+  }
+  const [records] = await connection.execute('SELECT COUNT(*) AS count FROM manuscript_verifications WHERE manuscript_version_id=?',[version.id]);
+  assert.equal(records[0].count,1);
 });
 
 test('anonymous QR verification returns approved version metadata and rejects stale or withdrawn approvals', async () => {
@@ -795,4 +838,50 @@ test('adviser self-registration, verification, department approval, login guards
     assert.equal(student.response.status,201); assert.equal(student.body.data.user.account_status,'approved');
     assert.equal((await request('/api/auth/login',json({...input,email:'unchanged.student@evsu.edu.ph'}),null)).body.code,'EMAIL_NOT_VERIFIED');
   } finally { email.sendOrLog = originalMail; }
+});
+
+
+test('background approval durably queues, deduplicates and completes only with a verified PDF', async () => {
+  const options={method:'POST',headers:{'Content-Type':'application/json',Prefer:'respond-async'},body:JSON.stringify({currentVersion:1,remarks:'Background approval'})};
+  const url='/api/head/manuscripts/500/approve';
+  const queued=await request(url,options);
+  assert.equal(queued.response.status,202);assert.equal(queued.body.data.status,'queued');
+  const duplicate=await request(url,options);assert.equal(duplicate.body.data.jobId,queued.body.data.jobId);
+  const lock=await pool.getConnection();
+  try{
+    await lock.query('USE '+database);await lock.beginTransaction();
+    await lock.query('SELECT id FROM manuscripts WHERE id=500 FOR UPDATE');
+    const retry=await request(url,{...options,signal:AbortSignal.timeout(2000)});
+    assert.equal(retry.response.status,202,'Retry acknowledgement does not wait for the running manuscript transaction');
+  }finally{await lock.rollback();await lock.query('USE '+connection.config.database);lock.release();}
+  assert.ok([403,404].includes((await request(url,options,token(7))).response.status));
+  const detail=await request('/api/head/manuscripts/500');
+  assert.equal(detail.body.data.approval_processing,true);assert.equal(detail.body.data.permissions.canReview,false);
+  assert.equal(detail.body.data.status,'under_department_head_review');
+  const sync=await request(url,{...options,headers:{'Content-Type':'application/json'}});assert.equal(sync.response.status,409);
+  const [before]=await connection.query('SELECT COUNT(*) AS count FROM manuscript_verifications WHERE manuscript_version_id=500');assert.equal(before[0].count,0);
+  await require('../src/services/approvalJobService').tick();
+  const [jobs]=await connection.query('SELECT status FROM manuscript_approval_jobs WHERE manuscript_version_id=500');assert.equal(jobs[0].status,'completed');
+  const [approved]=await connection.query('SELECT status FROM manuscripts WHERE id=500');assert.equal(approved[0].status,'approved');
+  const [artifacts]=await connection.query('SELECT verified_pdf_sha256 FROM manuscript_verifications WHERE manuscript_version_id=500');assert.match(artifacts[0].verified_pdf_sha256,/^[a-f0-9]{64}$/);
+  const done=await request(url,options);assert.equal(done.response.status,200);assert.equal(done.body.data.status,'completed');
+  const [reviews]=await connection.query("SELECT COUNT(*) AS count FROM reviews WHERE manuscript_version_id=500 AND reviewer_role='department_head'");assert.equal(reviews[0].count,1);
+});
+
+test('background approval records failures, rolls back approval, and recovers a stale claim on retry', async () => {
+  await connection.query("INSERT INTO manuscripts(id,student_id,adviser_id,department_head_id,title,status,current_version,submitted_at) VALUES(501,1,4,6,'Background retry','under_department_head_review',1,NOW())");
+  await connection.query("INSERT INTO manuscript_versions(id,manuscript_id,version_number,file_name,file_url,uploaded_by,status) VALUES(501,501,1,'retry.pdf','https://storage.invalid/retry.pdf',1,'under_review')");
+  await connection.query("INSERT INTO reviews(manuscript_version_id,reviewer_id,reviewer_role,decision,reviewed_at) VALUES(501,4,'adviser','approved',NOW())");
+  const options={method:'POST',headers:{'Content-Type':'application/json',Prefer:'respond-async'},body:JSON.stringify({currentVersion:1})};
+  const queued=await request('/api/head/manuscripts/501/approve',options);assert.equal(queued.response.status,202);
+  const pdf=require('../src/services/approvedPdfService'),create=pdf.create;
+  pdf.create=async()=>{throw Object.assign(new Error('QR area contains manuscript content'),{statusCode:422});};
+  try{await require('../src/services/approvalJobService').tick();}finally{pdf.create=create;}
+  const [jobs]=await connection.query('SELECT status,error_message FROM manuscript_approval_jobs WHERE manuscript_version_id=501');assert.equal(jobs[0].status,'failed');assert.match(jobs[0].error_message,/QR area/);
+  const [records]=await connection.query('SELECT status,approved_at FROM manuscripts WHERE id=501');assert.equal(records[0].status,'under_department_head_review');assert.equal(records[0].approved_at,null);
+  const [notices]=await connection.query("SELECT message FROM notifications WHERE manuscript_id=501 AND title='Manuscript approval needs attention'");assert.equal(notices.length,1);
+  const retried=await request('/api/head/manuscripts/501/approve',options);assert.equal(retried.body.data.jobId,queued.body.data.jobId);
+  await connection.query("UPDATE manuscript_approval_jobs SET status='processing',updated_at=DATE_SUB(NOW(),INTERVAL 11 MINUTE) WHERE manuscript_version_id=501");
+  await require('../src/services/approvalJobService').tick();
+  const [done]=await connection.query('SELECT status FROM manuscript_approval_jobs WHERE manuscript_version_id=501');assert.equal(done[0].status,'completed');
 });

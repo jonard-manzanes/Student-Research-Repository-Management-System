@@ -5,8 +5,8 @@ const db = require("../src/db/database");
 
 const accounts = [
   { email: "leyven.delima@evsu.edu.ph", firstName: "Leyven", lastName: "Delima", password: "Leyven@18", role: "admin" },
-  // { email: "angelica.butad@evsu.edu.ph", firstName: "Angelica", lastName: "Butad", password: "Angelica@18", role: "department_head" },
-  // { email: "aira.cabase@evsu.edu.ph", firstName: "Aira", lastName: "Cabase", password: "AiraCabase@18", role: "adviser" },
+  { email: "angelica.butad@evsu.edu.ph", firstName: "Angelica", lastName: "Butad", password: "Angelica@18", role: "department_head" },
+  { email: "aira.cabase@evsu.edu.ph", firstName: "Aira", lastName: "Cabase", password: "AiraCabase@18", role: "adviser" },
 ];
 
 async function seedUsers(connection, hashPassword = (password) => bcrypt.hash(password, 12)) {

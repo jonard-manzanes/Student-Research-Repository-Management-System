@@ -9,7 +9,9 @@ async function download(source, { timeoutMs = 30000 } = {}) {
     }, timeoutMs);
   });
   const read = async () => {
-    const object = await storage.getPdfObject(source.fileUrl, { abortSignal: controller.signal });
+    const object = source.objectKey
+      ? await storage.getObjectByKey(source.objectKey, { abortSignal: controller.signal })
+      : await storage.getPdfObject(source.fileUrl, { abortSignal: controller.signal });
     body = object.Body;
     if (controller.signal.aborted) { body?.destroy?.(); throw failure('Downloading the manuscript PDF timed out. Please retry the grammar check.', 503); }
     if (!body) throw failure('The manuscript PDF is unavailable.', 404);

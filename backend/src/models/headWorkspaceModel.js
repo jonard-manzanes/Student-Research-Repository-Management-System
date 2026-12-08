@@ -72,7 +72,11 @@ async function list(head, options,connection,repository=false) {
     "CONCAT(adviser.first_name,' ',adviser.last_name) AS adviser_name,version.file_name,"+YEAR+" AS research_year "+FROM+
     " LEFT JOIN manuscript_versions version ON version.manuscript_id=m.id AND version.version_number=m.current_version WHERE "+scope.sql+
     " ORDER BY m.updated_at DESC,m.id DESC LIMIT "+options.pageSize+" OFFSET "+((page-1)*options.pageSize),scope.values);
-  const items=(await members(rows,connection)).map(item=>({...item,permissions:{canEditDraft:false,canReview:item.department_head_id===head.id && item.status==="under_department_head_review"}}));
+  const [jobs]=await connection.execute(`SELECT v.manuscript_id FROM manuscript_approval_jobs j
+    JOIN manuscript_versions v ON v.id=j.manuscript_version_id JOIN manuscripts m ON m.id=v.manuscript_id
+    WHERE j.head_id=? AND j.status IN ('queued','processing') AND v.version_number=m.current_version`,[head.id]);
+  const processing=new Set(jobs.map(job=>job.manuscript_id));
+  const items=(await members(rows,connection)).map(item=>({...item,approval_processing:processing.has(item.id),permissions:{canEditDraft:false,canReview:!processing.has(item.id) && item.department_head_id===head.id && item.status==="under_department_head_review"}}));
   return {items,pagination:{page,pageSize:options.pageSize,total,totalPages:Math.ceil(total/options.pageSize)},filters:await exports.options(head.department_id,connection,repository)};
 }
 async function manuscript(head,id,connection,repository=false,lock=false){

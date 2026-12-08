@@ -1,7 +1,6 @@
 const { notModified } = require('../services/pdfPreviewCacheService');
 const service = require('../services/studentRepositoryService');
 const validation = require('../validators/studentRepositoryValidation');
-const { getPdfObject } = require('../services/r2Service');
 function handle(operation) {
   return async (req,res,next) => {
     try {
@@ -21,9 +20,10 @@ exports.detail = handle(async req => {
   return data;
 });
 exports.file = handle(async (req,res) => {
-  const file = await service.file(req.user.id,validation.id(req.params.id));
+  let file = await service.file(req.user.id,validation.id(req.params.id));
+  file = await require('../services/approvedPdfService').select(file);
   if (notModified(req, res, file)) return;
-  const object = await getPdfObject(file.file_url);
+  const object = await require('../services/approvedPdfService').open(file);
   if (!object.Body) { const error = new Error('The repository PDF is unavailable.'); error.statusCode=404; throw error; }
   res.setHeader('Content-Type','application/pdf');
   res.setHeader('Content-Disposition',"attachment; filename*=UTF-8''" + encodeURIComponent(file.file_name || 'research.pdf'));

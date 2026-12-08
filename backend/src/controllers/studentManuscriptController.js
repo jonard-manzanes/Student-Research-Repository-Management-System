@@ -2,7 +2,6 @@ const { notModified } = require('../services/pdfPreviewCacheService');
 const service = require('../services/studentManuscriptService');
 const model = require('../models/studentManuscriptModel');
 const { parseListQuery, positiveInteger } = require('../validators/studentManuscriptValidation');
-const { getPdfObject } = require('../services/r2Service');
 
 function handleError(error, res, next) {
   if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
@@ -33,10 +32,11 @@ async function file(req, res, next) {
   try {
     const id = positiveInteger(req.params.id, 'manuscript identifier');
     await model.assertActiveStudent(req.user.id);
-    const version = await model.currentPdf(req.user.id, id);
+    let version = await model.currentPdf(req.user.id, id);
     if (!version) return res.status(404).json({ success: false, message: 'Manuscript PDF not found.' });
+    version = await require('../services/approvedPdfService').select(version);
     if (notModified(req, res, version)) return;
-    const object = await getPdfObject(version.file_url);
+    const object = await require('../services/approvedPdfService').open(version);
     if (!object.Body) return res.status(404).json({ success: false, message: 'Manuscript PDF unavailable.' });
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', "attachment; filename*=UTF-8''" + encodeURIComponent(version.file_name));

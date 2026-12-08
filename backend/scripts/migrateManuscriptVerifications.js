@@ -14,6 +14,9 @@ async function migrate(connection = db) {
     FOREIGN KEY (manuscript_version_id) REFERENCES manuscript_versions(id) ON DELETE CASCADE
   ) ENGINE=InnoDB`);
   const [columns] = await connection.query('SHOW COLUMNS FROM manuscript_verifications');
+  if (!columns.some(column => column.Field === 'verified_pdf_sha256')) {
+    await connection.query('ALTER TABLE manuscript_verifications ADD verified_pdf_sha256 CHAR(64) CHARACTER SET ascii NULL');
+  }
   if (!columns.some(column => column.Field === 'qr_svg')) {
     await connection.query('ALTER TABLE manuscript_verifications ADD qr_svg MEDIUMTEXT NULL');
   }

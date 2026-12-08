@@ -20,7 +20,8 @@
     "seed:users": "node scripts/seedUsers.js",
     "seed:academics": "node scripts/seedAcademics.js",
     "test": "node --test tests/*.test.js",
-    "migrate:adviser-accounts": "node scripts/migrateAdviserAccounts.js"
+    "migrate:adviser-accounts": "node scripts/migrateAdviserAccounts.js",
+    "migrate:approval-jobs": "node scripts/migrateApprovalJobs.js"
   },
   "keywords": [],
   "author": "",
@@ -28,6 +29,7 @@
   "type": "commonjs",
   "dependencies": {
     "@aws-sdk/client-s3": "^3.31.0",
+    "@napi-rs/canvas": "^1.2.1",
     "bcrypt": "^6.0.0",
     "bcryptjs": "^3.0.2",
     "cors": "^2.8.6",
@@ -38,11 +40,13 @@
     "multer": "^2.0.0",
     "mysql2": "^3.24.5",
     "nodemailer": "^6.10.1",
+    "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.4.299",
     "pdfkit": "^0.20.2",
     "qrcode": "^1.5.4"
   },
   "devDependencies": {
+    "jsqr": "^1.4.0",
     "nodemon": "^3.1.14"
   }
 }

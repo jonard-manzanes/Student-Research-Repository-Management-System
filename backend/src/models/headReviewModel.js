@@ -9,13 +9,15 @@ async function canReview(head,manuscript,connection){
     [manuscript.id,manuscript.current_version,manuscript.adviser_id]);
   return rows.length>0;
 }
-async function apply(headId,id,input,revision){
+async function apply(headId,id,input,revision,approvalJobId=null){
   const connection=await db.getConnection();
   try{
     await connection.beginTransaction();
-    const head=await model.context(headId,connection,true);
+    const head=await model.context(headId,connection,!approvalJobId);
     const manuscript=await model.manuscript(head,id,connection,false,true);
     if(manuscript.department_head_id!==head.id)model.failure("This manuscript is assigned to another department head.",403);
+    const [jobs]=await connection.execute("SELECT j.id FROM manuscript_approval_jobs j JOIN manuscript_versions v ON v.id=j.manuscript_version_id WHERE v.manuscript_id=? AND j.status IN ('queued','processing')",[id]);
+    if(jobs.some(job=>job.id!==approvalJobId))model.failure('Final approval is already processing in the background.',409);
     if(manuscript.status!=="under_department_head_review" || manuscript.current_version!==input.currentVersion)model.failure("This version is no longer awaiting department head review. Refresh before deciding.",409);
     if(!await exports.canReview(head,manuscript,connection))model.failure("Recorded adviser approval is required before final review.",409);
     const [versions]=await connection.execute("SELECT id FROM manuscript_versions WHERE manuscript_id=? AND version_number=?",[id,manuscript.current_version]);
@@ -44,6 +46,7 @@ async function apply(headId,id,input,revision){
       [head.id,id,title,"Version "+manuscript.current_version+" of "+manuscript.title+" "+(revision?"returned for revision.":"approved."),"review"]);
     await connection.execute("INSERT INTO activity_logs (user_id,manuscript_id,action,description) VALUES (?,?,?,?)",
       [head.id,id,revision?"department_head_revision_requested":"department_head_approved",revision?input.remarks:"Approved version "+manuscript.current_version+"."]);
+    if(approvalJobId)await connection.execute("UPDATE manuscript_approval_jobs SET status='completed',error_message=NULL WHERE id=?",[approvalJobId]);
     await connection.commit();
     return {manuscriptId:id,current_version:manuscript.current_version,status:revision?"department_head_revision_required":"approved",...(!revision ? {verification:qrVerification} : {})};
   }catch(error){await connection.rollback();throw error;}finally{connection.release();}

@@ -1,11 +1,15 @@
-const { test, after } = require('node:test');
+const { test, after, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const qrcode = require('qrcode');
 const db = require('../src/db/database');
 const service = require('../src/services/manuscriptVerificationService');
 after(() => db.end());
+const approvedPdf = require('../src/services/approvedPdfService');
+const createPdf = approvedPdf.create;
+beforeEach(() => { approvedPdf.create = async () => ({ key: 'approved/file.pdf', checksum: 'b'.repeat(64), originalHash: 'a'.repeat(64) }); });
+afterEach(() => { approvedPdf.create = createPdf; });
 
-test('generation stores a standalone SVG and unique URL for the exact approved version', async () => {
+test('generation stores an approved PDF, SVG and unique URL for the exact approved version', async () => {
   const origin = process.env.PUBLIC_APP_ORIGIN;
   process.env.PUBLIC_APP_ORIGIN = 'https://repository.example';
   const inserts = [];
@@ -13,6 +17,7 @@ test('generation stores a standalone SVG and unique URL for the exact approved v
   const connection = { execute: async (sql, values) => {
     if (sql.startsWith('SELECT v.id')) { assert.deepEqual(values, [expectedVersion]); return [[{ id: expectedVersion }]]; }
     if (sql.startsWith('SELECT manuscript_version_id')) return [[]];
+    if (sql.startsWith('UPDATE manuscript_versions')) return [{ affectedRows: 1 }];
     assert.match(sql, /INSERT INTO manuscript_verifications/);
     inserts.push(values); return [{ affectedRows: 1 }];
   } };
@@ -32,7 +37,7 @@ test('generation stores a standalone SVG and unique URL for the exact approved v
 });
 
 test('existing records are reused without generating or inserting another QR', async () => {
-  const record = { manuscript_version_id: 42, verification_id: 'existing', verification_url: 'https://repository.example/verify?code=existing' };
+  const record = { manuscript_version_id: 42, verified_pdf_object_key: 'approved/file.pdf', verification_id: 'existing', verification_url: 'https://repository.example/verify?code=existing' };
   const connection = { execute: async sql => {
     if (sql.startsWith('SELECT v.id')) return [[{ id: 42 }]];
     if (sql.startsWith('SELECT manuscript_version_id')) return [[record]];

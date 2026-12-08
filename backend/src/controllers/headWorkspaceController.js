@@ -3,7 +3,6 @@ const service=require("../services/headWorkspaceService");
 const review=require("../models/headReviewModel");
 const validation=require("../validators/headWorkspaceValidation");
 const exportsService=require("../services/headReportExportService");
-const {getPdfObject}=require("../services/r2Service");
 function handle(operation){return async(req,res,next)=>{
   try{
     res.setHeader("Cache-Control","private, no-store");
@@ -43,15 +42,24 @@ exports.researchDetail=handle(async req=>{
 exports.analytics=handle(req=>service.analytics(req.user.id,validation.filters(req.query)));
 exports.setDomain=handle(req=>service.setDomain(req.user.id,validation.id(req.params.id),validation.domain(req.body)));
 exports.reports=handle(req=>reportService.preview(req.user.id,reportOptions(req)));
-exports.approve=handle(req=>review.apply(req.user.id,validation.id(req.params.id),validation.decision(req.body,false),false));
+exports.approve=handle(async(req,res)=>{
+  const id=validation.id(req.params.id),input=validation.decision(req.body,false);
+  if(req.get('Prefer')?.split(',').some(value=>value.trim()==='respond-async')){
+    const result=await require('../services/approvalJobService').enqueue(req.user.id,id,input);
+    res.status(result.status==='completed'?200:202).setHeader('Preference-Applied','respond-async');
+    return result;
+  }
+  return review.apply(req.user.id,id,input,false);
+});
 exports.revision=handle(req=>review.apply(req.user.id,validation.id(req.params.id),validation.decision(req.body,true),true));
 exports.notifications=handle(req=>service.notificationList(req.user.id,validation.notifications(req.query)));
 exports.markRead=handle(req=>service.markRead(req.user.id,validation.id(req.params.id)));
 exports.markAllRead=handle(req=>service.markRead(req.user.id,null));
 exports.file=handle(async(req,res)=>{
-  const version=await service.pdf(req.user.id,validation.id(req.params.id),req.query.versionId?validation.id(req.query.versionId):null,req.path.startsWith("/repository/"));
+  let version=await service.pdf(req.user.id,validation.id(req.params.id),req.query.versionId?validation.id(req.query.versionId):null,req.path.startsWith("/repository/"));
+  version = await require('../services/approvedPdfService').select(version);
   if (notModified(req, res, version)) return;
-  const object=await getPdfObject(version.file_url);
+  const object=await require('../services/approvedPdfService').open(version);
   if(!object.Body){const error=new Error("The PDF is unavailable.");error.statusCode=404;throw error;}
   res.setHeader("Content-Type","application/pdf");
   res.setHeader("Content-Disposition","attachment; filename*=UTF-8''"+encodeURIComponent(version.file_name));

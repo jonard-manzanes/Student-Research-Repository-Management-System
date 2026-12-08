@@ -57,8 +57,10 @@ function detail(headId,id,repository=false){return snapshot(headId,async(head,co
   const [reports]=await connection.execute("SELECT report.id,report.manuscript_version_id,report.similarity_percentage,report.status,report.generated_at,report.created_at "+
     "FROM similarity_reports report INNER JOIN manuscript_versions v ON v.id=report.manuscript_version_id WHERE v.manuscript_id=? ORDER BY COALESCE(report.generated_at,report.created_at) DESC,report.id DESC",[id]);
   const revisionContext = !repository ? await require('./revisionDeadlineService').active(head.id, 'department_head', id, connection) : null;
+  const [jobs]=await connection.execute(`SELECT j.id FROM manuscript_approval_jobs j JOIN manuscript_versions v ON v.id=j.manuscript_version_id
+    WHERE v.manuscript_id=? AND v.version_number=? AND j.status IN ('queued','processing')`,[id,record.current_version]);
   return {...result,activeRevision:revisionContext?.revision ?? null,academic_year:record.academic_year,research_type:record.research_type,department_head_id:record.department_head_id,
-    similarityReports:reports,permissions:{canEditDraft:false,canReview:!repository && await review.canReview(head,record,connection)},
+    approval_processing:jobs.length>0,similarityReports:reports,permissions:{canEditDraft:false,canReview:!repository && !jobs.length && await review.canReview(head,record,connection)},
     repositoryAccess:repository?"Institutional":null,publicationStatus:null};
 });}
 function pdf(headId,id,versionId,repository=false){return snapshot(headId,(head,connection)=>model.pdf(head,id,versionId,connection,repository));}

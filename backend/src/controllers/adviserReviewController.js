@@ -2,7 +2,6 @@ const { notModified } = require('../services/pdfPreviewCacheService');
 const adviserAdviseeService = require("../services/adviserAdviseeService");
 const adviserDashboardService = require("../services/adviserDashboardService");
 const adviserReviewModel = require("../models/adviserReviewModel");
-const { getPdfObject } = require("../services/r2Service");
 
 function parseManuscriptId(rawId) {
   const manuscriptId = Number(rawId);
@@ -87,15 +86,16 @@ async function getManuscriptPdf(req, res) {
     if (versionId !== null && (!Number.isSafeInteger(versionId) || versionId <= 0)) {
       return res.status(400).json({ success: false, message: "Invalid manuscript version." });
     }
-    const version = versionId === null
+    let version = versionId === null
       ? await adviserReviewModel.getCurrentPdf(req.user.id, manuscriptId)
       : await adviserReviewModel.getPdfVersion(req.user.id, manuscriptId, versionId);
     if (!version) {
       return res.status(404).json({ success: false, message: "Manuscript PDF not found." });
     }
 
+    version = await require('../services/approvedPdfService').select(version);
     if (notModified(req, res, version)) return;
-    const object = await getPdfObject(version.file_url);
+    const object = await require('../services/approvedPdfService').open(version);
     if (!object.Body) {
       return res.status(404).json({ success: false, message: "Current manuscript PDF is unavailable." });
     }
