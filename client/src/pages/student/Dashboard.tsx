@@ -1,3 +1,4 @@
+import { Upload } from 'lucide-react';
 import { Link } from "react-router";
 import { useCallback } from "react";
 import { useAuth } from "../../hooks/useAuth";
@@ -29,7 +30,7 @@ export default function StudentDashboard() {
   ] : [];
   return (
     <StudentPage title="Dashboard" description="Track your research progress and the actions that need your attention."
-      action={<Link className="button button-primary" to="/student/submit">Submit Manuscript</Link>}>
+      action={<Link className="button button-primary" to="/student/submit"><Upload size={16} aria-hidden="true" />Submit Manuscript</Link>}>
       <AdviserLoginNotice />
       {isLoading ? <Card><LoadingState label="Loading your manuscript dashboard" /></Card> : error ? (
         <Card><ErrorState description={error} /><Button onClick={refresh}>Try again</Button></Card>
@@ -39,7 +40,7 @@ export default function StudentDashboard() {
           <Card key={item.label} className={item.label === "Requiring revision" && item.value > 0 ? "student-summary-attention" : ""}>
             <p className="student-summary-label">{item.label}</p>
             <strong className="student-summary-value">{item.value}</strong>
-            <p className="student-summary-helper">{item.helper}</p>
+
           </Card>
         ))}
       </div>

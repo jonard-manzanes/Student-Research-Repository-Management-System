@@ -112,3 +112,56 @@
 @media (max-width: 360px) {
   .student-interface .student-summary-grid { grid-template-columns: minmax(0, 1fr); }
 }
+/* Student pages use the compact management layout shared by head and adviser. */
+.student-admin-interface :is(.student-page,.student-detail-workspace,.student-detail-tabcontent,.student-detail-aside) { min-width:0; max-width:100%; }
+.student-admin-interface .student-page { gap:12px; }
+.student-admin-interface .student-page .student-section { padding:16px; border-radius:6px; }
+.student-admin-interface .student-section-heading { margin-bottom:12px; }
+.student-admin-interface .student-page-actions .button, .student-admin-interface .student-page-actions a.button, .student-admin-interface .submit-actions .button { display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+.student-admin-interface .student-summary-grid { gap:12px; }
+.student-admin-interface .student-summary-grid > .surface-card { padding:18px; border:1px solid var(--line); border-radius:6px; background:var(--paper); }
+.student-admin-interface .student-summary-label { font-size:13px; font-weight:500; }
+.student-admin-interface .student-summary-value { margin-top:8px; font-size:28px; line-height:1.2; color:var(--primary); }
+.student-admin-interface .head-controls { margin-bottom:16px; }
+.student-admin-interface .admin-table .admin-cell-title { width:36%; min-width:0; }
+.student-admin-interface .admin-table :is(th,td) { overflow-wrap:anywhere; }
+.student-admin-interface .admin-table :is(th,td).admin-cell-actions { text-align:center; vertical-align:middle; }
+.student-admin-interface .admin-table .student-icon-action { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; min-width:36px; padding:0; flex:0 0 36px; }
+.student-admin-interface .student-more-filters { align-self:end; font-size:13px; min-width:0; }
+.student-admin-interface .student-more-filters > summary { cursor:pointer; padding:10px 12px; border:1px solid var(--line); border-radius:6px; color:var(--primary); }
+.student-admin-interface .student-more-filters > .head-controls { padding:12px 0 0; margin:0; }
+.student-admin-interface .admin-list-pagination { margin-top:12px; }
+.student-admin-interface .student-detail-workspace { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr); align-items:start; gap:16px; }
+.student-admin-interface .student-detail-aside { display:grid; gap:12px; }
+.student-admin-interface .manuscript-tabs { border-bottom:1px solid var(--line); gap:4px; flex-wrap:wrap; overflow:visible; }
+.student-admin-interface .manuscript-tabs button { min-height:44px; padding:10px 16px; border-radius:0; border-bottom:3px solid transparent; }
+.student-admin-interface .manuscript-tabs button[aria-selected="true"] { border-bottom-color:var(--primary); color:var(--primary); background:var(--primary-soft); }
+.student-admin-interface .manuscript-tab-panel[hidden] { display:none; }
+.student-admin-interface .manuscript-overview-compact { display:grid; grid-template-columns:minmax(0,1fr); }
+.student-admin-interface .student-detail-aside .manuscript-progress { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.student-admin-interface .student-detail-aside .manuscript-version-list { margin-bottom:0; }
+.student-admin-interface .student-detail-aside .manuscript-detail-grid { gap:12px; }
+.student-admin-interface .student-profile-overview { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.student-admin-interface .student-profile-overview > :first-child { grid-column:1 / -1; }
+.student-admin-interface .student-profile-details > div { border:0; padding:6px 0; }
+.student-admin-interface .submit-form-section { min-width:0; padding:0; }
+.student-admin-interface .submit-form-section + .submit-form-section { padding-top:18px; border-top:1px solid var(--line); }
+.student-admin-interface .student-repository-document { min-width:0; }
+.student-admin-interface .student-notification-center .notification-center-header { flex-wrap:wrap; }
+.student-admin-interface .student-notification-center .notification-result-count { margin-right:auto; }
+@media(max-width:1100px) {
+ .student-admin-interface .student-detail-workspace { grid-template-columns:minmax(0,1fr); }
+}
+@media(max-width:767px) {
+ .student-admin-interface .student-page .student-section { padding:12px; }
+ .student-admin-interface .admin-table .admin-cell-title { width:auto; }
+ .student-admin-interface .student-profile-overview { grid-template-columns:minmax(0,1fr); gap:12px; }
+ .student-admin-interface .student-detail-workspace { gap:12px; }
+ .student-admin-interface .student-more-filters { grid-column:1 / -1; }
+ .student-admin-interface .student-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .student-admin-interface .manuscript-tabs button { flex:1; padding:10px 8px; font-size:12px; }
+}
+.student-admin-interface .student-detail-aside .manuscript-detail-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.student-admin-interface .student-detail-aside .manuscript-detail-authors { grid-column:1 / -1; }
+.student-admin-interface .student-page-header .button { display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+.student-admin-interface .student-detail-aside .manuscript-version-row { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }

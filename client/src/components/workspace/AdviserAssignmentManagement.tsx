@@ -1,10 +1,10 @@
+import { Copy, KeyRound } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Modal } from '../ui';
 import { useAuth } from '../../hooks/useAuth';
 import { useStudentResource } from '../../hooks/useStudentResource';
 import { generateAdviserCode, getAdviserAssignments, revokeAdviserCode } from '../../services/adviserAssignmentService';
 import { showNotification } from '../../services/notificationService';
-import { formatManuscriptDate } from '../../utils/studentManuscript';
 import type { AdviserAssignmentOverview, AdviserJoinCode } from '../../types/adviserAssignment';
 import '../student/adviser-assignment.css';
 
@@ -18,7 +18,6 @@ export function AdviserAssignmentManagement() {
     return () => window.clearInterval(timer);
   }, [refresh]);
   const [open, setOpen] = useState(false);
-  const [expiresOn, setExpiresOn] = useState('');
   const [busy, setBusy] = useState(false);
   const guard = useRef(false);
   const [override, setOverride] = useState<{ version: AdviserAssignmentOverview | null; code: AdviserJoinCode | null } | null>(null);
@@ -36,36 +35,32 @@ export function AdviserAssignmentManagement() {
   }
   return <>
     <div className="assignment-actions assignment-management-actions">
-      <Button type="button" variant="primary" aria-haspopup="dialog" onClick={() => setOpen(true)}>Join Code</Button>
+      <Button type="button" variant="primary" aria-haspopup="dialog" onClick={() => setOpen(true)}><KeyRound size={16} aria-hidden="true" />Join Code</Button>
 
     </div>
-    <Modal title="Adviser Join Code" open={open} onClose={close}>
+    <Modal closeIcon className="admin-modal adviser-code-modal" title="Adviser Join Code" open={open} onClose={close}>
       <div id="adviser-code-content">
       {resource.error ? <p className="submit-field-error">{resource.error}</p> : !resource.data ? <p>Loading your code…</p> : <>
-        {code ? <><div className="assignment-code-row"><strong className="assignment-code">{code.code}</strong>
-          <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => {
-            void (async () => {
-              try { await navigator.clipboard.writeText(code.code); showNotification('success', 'Join code copied.'); }
-              catch { showNotification('error', 'Copy is unavailable. Select and copy the displayed code.'); }
-            })();
-          }}>Copy Code</Button></div><p className="submit-field-hint">{code.expires_at ? `Expires ${formatManuscriptDate(code.expires_at)} (Philippine time)` : 'No expiration date.'}</p></> : <p className="submit-field-hint">No active join code.</p>}
-        <details className="assignment-code-settings">
-          <summary>Manage join code</summary>
-          <div className="assignment-code-settings-row">
-        <div className="submit-field"><label htmlFor="code-expiry">Expiration date (optional)</label><input id="code-expiry" type="date" value={expiresOn} disabled={busy} onChange={event => setExpiresOn(event.target.value)} /></div>
-        <div className="assignment-actions">
-          <Button type="button" size="sm" disabled={busy} onClick={() => void mutate(async () => {
+        {code ? <>
+          <span className="adviser-code-label">Your join code</span><div className="adviser-code-inline"><strong className="assignment-code">{code.code}</strong>
+          <div className="adviser-code-actions">
+            <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => {
+              void (async () => {
+                try { await navigator.clipboard.writeText(code.code); showNotification('success', 'Join code copied.'); }
+                catch { showNotification('error', 'Copy is unavailable. Select and copy the displayed code.'); }
+              })();
+            }}><Copy size={16} aria-hidden="true" />Copy Code</Button>
+            <Button type="button" className="adviser-code-revoke" variant="quiet" size="sm" disabled={busy} onClick={() => void mutate(async () => {
+              const version = resource.data; await revokeAdviserCode(token); setOverride({ version, code: null });
+            }, 'Join code revoked.')}>{busy ? 'Revoking...' : 'Revoke Code'}</Button>
+          </div></div>
+        </> : <div className="adviser-code-display"><p>No active join code.</p>
+          <Button type="button" variant="primary" disabled={busy} onClick={() => void mutate(async () => {
             const version = resource.data;
-            const generated = await generateAdviserCode(token, expiresOn, Boolean(code));
+            const generated = await generateAdviserCode(token, '');
             setOverride({ version, code: generated });
-          }, code ? 'Join code regenerated. The previous code is invalid.' : 'Join code generated.')}>{busy ? 'Updating…' : code ? 'Regenerate Code' : 'Generate Code'}</Button>
-          {code && <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={() => void mutate(async () => {
-            const version = resource.data; await revokeAdviserCode(token); setOverride({ version, code: null });
-          }, 'Join code revoked.')}>Revoke Code</Button>}
-        </div>
-          </div>
-          <p className="submit-field-hint">Regenerating or revoking prevents students from joining with the old code. Existing assignments remain active.</p>
-        </details>
+          }, 'Join code generated.')}>{busy ? 'Generating...' : 'Generate Code'}</Button>
+        </div>}
       </>}
       </div>
     </Modal>

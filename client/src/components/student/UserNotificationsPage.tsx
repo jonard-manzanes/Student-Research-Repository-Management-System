@@ -14,7 +14,8 @@ export function UserNotificationsPage({ role }: { role: 'student' | 'adviser' })
   const state = params.get('state');
   const filter = state === 'read' || state === 'unread' ? state : 'all';
   const page = Math.max(1, Number(params.get('page')) || 1);
-  const load = useCallback((signal: AbortSignal) => getUserNotifications(token, filter, page, signal), [token, filter, page]);
+  const pageSize = role === 'student' ? ([5,7,10,25,50].includes(Number(params.get('pageSize'))) ? Number(params.get('pageSize')) : 7) : 10;
+  const load = useCallback((signal: AbortSignal) => getUserNotifications(token, filter, page, signal, pageSize), [token, filter, page, pageSize]);
   const { data, isLoading, error, refresh } = useStudentResource(load);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
@@ -35,6 +36,7 @@ export function UserNotificationsPage({ role }: { role: 'student' | 'adviser' })
     <Card className="student-section student-notification-center">
       <div className="notification-center-header">
         {!isLoading && !error && data && <p className="notification-result-count" role="status">{data.pagination.total} {data.pagination.total === 1 ? 'notification' : 'notifications'}</p>}
+        {role === 'student' && <Button variant="quiet" disabled={busy || !data?.unreadCount} onClick={() => void mark()}>Mark all as read</Button>}
         <NotificationFilters value={filter} disabled={busy} onChange={value => update('state', value)} />
       </div>
       {actionError && <p role="alert">{actionError}</p>}
@@ -46,7 +48,7 @@ export function UserNotificationsPage({ role }: { role: 'student' | 'adviser' })
             </NotificationItem>
           </li>)}</ul>
         </>}
-      {!isLoading && !error && data && <HeadPaginationControls pagination={data.pagination} onPage={value => update('page', value)} />}
+      {!isLoading && !error && data && <HeadPaginationControls id={role+'-notifications'} noun="notifications" pagination={data.pagination} onPage={value => update('page', value)} onPageSize={role === 'student' ? value => update('pageSize', value) : undefined} />}
     </Card>
   </StudentPage>;
 }

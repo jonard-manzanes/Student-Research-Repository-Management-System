@@ -13,8 +13,8 @@ async function request<T>(token: string | null, path: string, method = 'GET', si
   if (!response.ok || !result.success || result.data === undefined) throw new Error(result.message || 'Could not update notifications.');
   return result.data;
 }
-export const getUserNotifications = (token: string | null, state: NotificationFilter, page: number, signal?: AbortSignal) =>
-  request<UserNotificationList>(token, '?' + new URLSearchParams({ state, page: String(page), pageSize: '10' }), 'GET', signal);
+export const getUserNotifications = (token: string | null, state: NotificationFilter, page: number, signal?: AbortSignal, pageSize = 10) =>
+  request<UserNotificationList>(token, '?' + new URLSearchParams({ state, page: String(page), pageSize: String(pageSize) }), 'GET', signal);
 export const markUserNotificationsRead = (token: string | null, id?: number) =>
   request<{ updated: number }>(token, id === undefined ? '/read-all' : '/' + id + '/read', 'PATCH');
 export const claimAssignmentToast = (token: string | null, signal?: AbortSignal) =>

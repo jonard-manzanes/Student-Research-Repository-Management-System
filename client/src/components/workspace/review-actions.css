@@ -1,4 +1,5 @@
 /* Only the two manuscript Review Actions cards use these compact controls. */
+.adviser-review-page .review-actions-card.review-decision-card { order: -1; }
 :is(.adviser-review-page, .head-page) .compact-review-actions {
   padding: 18px;
   gap: 12px;

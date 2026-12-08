@@ -11,3 +11,5 @@
 .research-details-abstract .manuscript-keywords a:hover { text-decoration: underline; }
 .research-details-abstract .manuscript-keywords a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .repository-details-page { display: grid; gap: 12px; min-width: 0; }
+.repository-title-ending { display:inline-flex; align-items:center; column-gap:8px; max-width:100%; vertical-align:middle; }
+.repository-title-ending > .status-badge { display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; max-width:100%; padding:5px 10px; font-size:12px; font-weight:600; line-height:1.4; text-align:center; white-space:normal; }

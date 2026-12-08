@@ -1,3 +1,4 @@
+import { UserPlus } from 'lucide-react';
 import { useCallback, useState } from "react";
 import { Button, Card, ErrorState, LoadingState, Modal } from "../../components/ui";
 import { DepartmentHeadRows, PresenceValue } from "../../components/ProfilePresence";
@@ -54,7 +55,7 @@ export default function StudentProfile() {
           <ProfileAccountActions only="password" />
           </div>
         </Card>
-        <StudentSection title="Account information" description="Your signed-in student account." action={<ProfileAccountActions only="edit" />}>
+        <StudentSection title="Account information" description="Your signed-in student account.">
           <dl className="student-profile-details">
             <div><dt>Full name</dt><dd>{name}</dd></div>
             <div><dt>Email</dt><dd>{user?.email || "Not available"}</dd></div>
@@ -72,14 +73,14 @@ export default function StudentProfile() {
                 : <dd>{assignment?.status === "pending" ? (assignment.request?.adviser_name ? assignment.request.adviser_name + " (Pending Approval)" : "Pending Approval") : "Not Assigned"}
                   {(assignment?.status === "unassigned" || assignment?.status === "rejected") && <span className="profile-join-adviser">
                     {assignment.status === "rejected" && <p className="submit-field-hint">Your previous request was rejected. You may request another adviser.</p>}
-                    <Button type="button" variant="quiet" size="sm" disabled={!token} onClick={() => setJoinOpen(true)}>Join Adviser</Button>
+                    <Button type="button" variant="quiet" size="sm" disabled={!token} onClick={() => setJoinOpen(true)}><UserPlus size={16} aria-hidden="true" />Join Adviser</Button>
                   </span>}</dd>}</div>
               {assignment?.status === "assigned"
                 ? <DepartmentHeadRows heads={assignment.department_heads} />
                 : <div><dt>Adviser Assignment Status</dt><dd>{assignment?.status === "pending" ? "Pending Approval" : "Not Assigned"}</dd></div>}
             </dl>
           )}
-          <Modal title="Join Adviser" open={joinOpen} onClose={() => setJoinOpen(false)}>
+          <Modal closeIcon className="admin-modal" title="Join Adviser" open={joinOpen} onClose={() => setJoinOpen(false)}>
             <AdviserJoinForm onJoined={() => { academicCache = null; live.refresh(); setJoinOpen(false); }} />
           </Modal>
         </StudentSection>

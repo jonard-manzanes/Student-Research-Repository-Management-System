@@ -41,15 +41,14 @@ function render(data = { total: students.length, students }, path = '/adviser/ad
       React.createElement(Routes, null, React.createElement(Route, { path: '/adviser/advisees/:studentId?', element: React.createElement(Advisees) }))))); }
   finally { resources.useStudentResource = original; assignments.AdviserAssignmentManagement = originalManagement; }
 }
-test('My Advisees lists assigned students with initials, name, program and manuscript titles only', () => {
+test('My Advisees lists assigned students in a responsive table with academic units and manuscript titles', () => {
   const markup = render();
-  for (const text of ['My Advisees', '3 assigned students', 'Assigned Author', 'Group Author', 'Empty Author', 'Actual Program', 'Another Program', 'Program unavailable', '>AA<', '>GA<', '>EA<']) assert.ok(markup.includes(text), text);
-  assert.equal((markup.match(/class="advisee-row"/g) || []).length, 3);
-  // Titles only, newest first, as plain text: no statuses, versions, deadlines or review links.
-  assert.equal((markup.match(/class="advisee-manuscript-title" title="Energy study"/g) || []).length, 2);
-  assert.ok(markup.includes('>Climate study<') && markup.includes('>No manuscript yet<'));
+  for (const text of ['My Advisees', 'Showing 1–3 of 3 students', 'Assigned Author', 'Group Author', 'Empty Author', 'Actual Program', 'Another Program','Academic Unit','Research Titles','Rows per page','admin-table']) assert.ok(markup.includes(text), text);
+  assert.equal((markup.match(/data-label="Student"/g) || []).length, 3);
+  assert.equal((markup.match(/>Energy study</g) || []).length, 2);
+  assert.ok(markup.includes('>Climate study<') && markup.includes('No manuscript yet'));
   assert.doesNotMatch(markup, /status-badge|Revision due|>v2<|\/adviser\/reviews|<a /i);
-  assert.doesNotMatch(markup, />Approve<|>Request revision<|<select/);
+  assert.doesNotMatch(markup, />Approve<|>Request revision</);
 });
 
 test('former associations are excluded and long names stay intact', () => {
@@ -59,7 +58,7 @@ test('former associations are excluded and long names stay intact', () => {
     { id: 5, name: 'Former Advisee', program_name: 'Program', is_assigned: false, manuscripts: [{ id: 202, title: 'Old study', status: 'approved', latest_version: 1, author_role: 'lead' }] },
   ] });
   assert.ok(markup.includes(longName));
-  assert.match(markup, /1 assigned student</);
+  assert.match(markup, /Showing 1–1 of 1 students/);
   assert.doesNotMatch(markup, /Former Advisee|Old study|Previous association/);
 });
 
@@ -72,8 +71,8 @@ test('roster search matches name or program among assigned students only', () =>
 });
 test('student totals use identities rather than repeated memberships', () => {
   const markup = render({ total: 999, students: [...students, students[0]] });
-  assert.match(markup, /3 assigned students/);
-  assert.doesNotMatch(markup, /999 assigned students/);
+  assert.match(markup, /Showing 1–3 of 3 students/);
+  assert.doesNotMatch(markup, /of 999 students/);
 });
 test('advisee loading, error and empty states do not invent student records', () => {
   assert.match(render(null, '/adviser/advisees', { isLoading: true }), /Loading your assigned students/);

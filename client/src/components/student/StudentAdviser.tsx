@@ -1,3 +1,4 @@
+import { UserPlus, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button, Card, Modal } from '../ui';
 import { useAuth } from '../../hooks/useAuth';
@@ -37,7 +38,7 @@ export function AdviserJoinForm({ onJoined }: { onJoined?: (status: StudentAdvis
           aria-invalid={Boolean(error)} onChange={event => setCode(event.target.value)} onKeyDown={event => {
             if (event.key === 'Enter') { event.preventDefault(); void join(); }
           }} /></div>
-      <Button type="button" disabled={busy || !token || !code.trim()} onClick={() => void join()}>{busy ? 'Requesting…' : 'Join Adviser'}</Button>
+      <Button type="button" disabled={busy || !token || !code.trim()} onClick={() => void join()}><UserPlus size={16} aria-hidden="true" />{busy ? 'Requesting…' : 'Join Adviser'}</Button>
     </div>
     {error && <p className="submit-field-error" role="alert">{error}</p>}
   </div>;
@@ -105,8 +106,8 @@ export function StudentAdviserAction() {
   const [open, setOpen] = useState(false);
   const labels = data ? adviserActionLabels[data.status] : { button: error ? 'Adviser' : 'Loading adviser…', title: 'Adviser' };
   return <>
-    <Button type="button" variant="secondary" aria-haspopup="dialog" disabled={!data && !error} onClick={() => setOpen(true)}>{labels.button}</Button>
-    <Modal title={labels.title} open={open} onClose={() => setOpen(false)} className="student-adviser-dialog">
+    <Button type="button" variant="secondary" aria-haspopup="dialog" disabled={!data && !error} onClick={() => setOpen(true)}>{data?.status === 'assigned' ? <UserRound size={16} aria-hidden="true" /> : <UserPlus size={16} aria-hidden="true" />}{labels.button}</Button>
+    <Modal closeIcon title={labels.title} open={open} onClose={() => setOpen(false)} className="student-adviser-dialog admin-modal">
       <div className="assignment-panel student-adviser-modal">
         {error ? <><p className="submit-field-error" role="alert">{error}</p><Button type="button" variant="quiet" onClick={refresh}>Try again</Button></>
           : data && <StudentAdviserDetails data={data} onJoined={refresh} />}

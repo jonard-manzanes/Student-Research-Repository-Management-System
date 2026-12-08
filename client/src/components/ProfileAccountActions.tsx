@@ -7,6 +7,7 @@ import { validateNewPassword } from '../auth/passwordValidation';
 /** `only` renders just one of the two buttons, so they can sit in different places on the profile. */
 export function ProfileAccountActions({ only }: { only?: 'edit' | 'password' } = {}) {
   const { user, token, signIn } = useAuth();
+  const canEditInformation = Boolean(user && user.role !== 'student');
   const [mode, setMode] = useState<'edit' | 'password' | null>(null);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -19,6 +20,7 @@ export function ProfileAccountActions({ only }: { only?: 'edit' | 'password' } =
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
   function open(next: 'edit' | 'password') {
+    if (next === 'edit' && !canEditInformation) return;
     setFirstName(user?.first_name ?? ''); setLastName(user?.last_name ?? '');
     setStudentNumber(user?.student_number ?? ''); setPassword(''); setConfirmPassword(''); setShowPassword(false);
     setError(''); setMessage(''); setMode(next);
@@ -27,6 +29,7 @@ export function ProfileAccountActions({ only }: { only?: 'edit' | 'password' } =
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving.current || !token || !user) return;
+    if (mode === 'edit' && !canEditInformation) return;
     const problem = mode === 'password' ? validateNewPassword(password, confirmPassword)
       : !firstName.trim() || !lastName.trim() ? 'Enter your first and last name.'
       : user.role === 'student' && studentNumber.trim() && !/^[A-Za-z0-9 -]+$/.test(studentNumber.trim()) ? 'Student ID may contain letters, numbers, spaces or hyphens.' : '';
@@ -48,11 +51,11 @@ export function ProfileAccountActions({ only }: { only?: 'edit' | 'password' } =
   }
   return <div className="profile-account-actions">
     <div className="profile-account-buttons">
-      {only !== 'password' && <Button type="button" disabled={!user || !token} onClick={() => open('edit')}>Edit information</Button>}
+      {only !== 'password' && canEditInformation && <Button type="button" disabled={!user || !token} onClick={() => open('edit')}>Edit information</Button>}
       {only !== 'edit' && <Button type="button" disabled={!user || !token} onClick={() => open('password')}>Change password</Button>}
     </div>
     {message && <p role="status" className="student-profile-action-note">{message}</p>}
-    <Modal title={mode === 'password' ? 'Change Password' : 'Edit account information'} open={mode !== null} onClose={close}
+    <Modal closeIcon className="admin-modal" title={mode === 'password' ? 'Change Password' : 'Edit account information'} open={mode !== null && (mode === 'password' || canEditInformation)} onClose={close}
       footer={<><Button type="button" variant="quiet" disabled={busy} onClick={close}>Cancel</Button><Button type="submit" form="profile-account-form" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</Button></>}>
       <form id="profile-account-form" className="profile-account-form" onSubmit={save}>
         {mode === 'password' ? <>

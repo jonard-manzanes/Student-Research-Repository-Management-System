@@ -8,7 +8,7 @@ export function DuplicateManuscriptModal({ duplicate, busy, onClose, onConfirm }
   onClose: () => void;
   onConfirm: () => void;
 }) {
-  return <Modal title={duplicate?.title || 'Duplicate manuscript'} open={Boolean(duplicate)} onClose={() => !busy && onClose()}
+  return <Modal closeIcon className="admin-modal" title={duplicate?.title || 'Duplicate manuscript'} open={Boolean(duplicate)} onClose={() => !busy && onClose()}
     footer={<>
       <Button type="button" disabled={busy} onClick={onClose}>Close</Button>
       {duplicate?.code === 'POSSIBLE_DUPLICATE_MANUSCRIPT' && <Button type="button" variant="primary" disabled={busy} onClick={onConfirm}>{busy ? 'Submitting...' : 'Confirm and submit'}</Button>}

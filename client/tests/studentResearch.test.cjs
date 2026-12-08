@@ -97,10 +97,10 @@ test('repository has honest loading, retry, empty states and server totals/pagin
   assert.match(error, /Access denied/);
   assert.match(error, /Try again/);
   assert.doesNotMatch(error, /Energy monitoring/);
-  const data = { items: [], filters: {}, pagination: { total: 0, page: 1, totalPages: 0 } };
-  assert.match(renderPage('/student/repository', data), /required reviews are complete/);
-  assert.match(renderPage('/student/repository', { ...data, items: [record], pagination: { total: 21, page: 1, totalPages: 2 } }), /21 research records found/);
-  assert.match(renderPage('/student/repository', { ...data, items: [record], pagination: { total: 21, page: 1, totalPages: 2 } }), /Page 1 of 2/);
+  const data = { items: [], filters: {}, pagination: { total: 0, page: 1, pageSize:7, totalPages: 0 } };
+  assert.match(renderPage('/student/repository', data), /No approved or archived research/);
+  assert.match(renderPage('/student/repository', { ...data, items: [record], pagination: { total: 21, page: 1, pageSize:7, totalPages: 3 } }), /Showing 1–7 of 21 research records/);
+  assert.match(renderPage('/student/repository', { ...data, items: [record], pagination: { total: 21, page: 1, pageSize:7, totalPages: 3 } }), /aria-label="Page 3"/);
 });
 
 test('repository details are read-only and show real members and protected PDF actions', () => {
@@ -119,16 +119,14 @@ test('repository details are read-only and show real members and protected PDF a
   assert.match(renderPage('/student/repository/999', null, { error: 'Research not found' }, Detail), /Research unavailable/);
 });
 
-test('student repository cards prioritize title, authors, year/program and optional abstract without redundant metadata', () => {
-  const markup = renderPage('/student/repository');
-  assert.doesNotMatch(markup, /<h2>Search research|Find research by title|Search and filters applied/);
-  assert.match(markup, /class="sr-only"[^>]*>Search repository/);
-  assert.ok(markup.indexOf('<h2>Energy monitoring') < markup.indexOf('Author One'));
-  assert.ok(markup.indexOf('Author One') < markup.indexOf('2026 · Electrical Engineering'));
-  assert.match(markup, /student-research-preview/);
-  const sparse = renderPage('/student/repository', { items: [{ id: '102', title: 'Stored title', status: 'Restricted', authors: ['Actual Author'], year: 2025, program: 'Engineering', abstract: null }], filters: {}, pagination: { total: 1, totalPages: 1 } });
-  assert.doesNotMatch(sparse, /student-research-preview/);
-  assert.match(sparse, /href="\/student\/repository\/102"/);
+test('student repository tables combine authors and year beneath titles and keep institutional details links', () => {
+ const markup=renderPage('/student/repository');
+ for(const value of ['Research List','Academic Unit','Research Title','Actions','admin-table','Rows per page']) assert(markup.includes(value),value);
+ assert(markup.indexOf('Energy monitoring')<markup.indexOf('Author One'));
+ assert(markup.includes('href="/student/repository/101"'));
+ assert(!markup.includes('student-research-preview'));
+ const sparse=renderPage('/student/repository',{items:[{id:'102',title:'Stored title',manuscript_status:'archived',status:'Restricted',authors:['Actual Author'],year:2025,program:'Engineering',abstract:null}],filters:{},pagination:{page:1,pageSize:7,total:1,totalPages:1}});
+ assert(sparse.includes('href="/student/repository/102"'));assert(sparse.includes('Archived'));assert(!sparse.includes('Published'));
 });
 
 test('research details gracefully handle missing abstract, keywords, academic metadata and author names', () => {

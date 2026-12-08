@@ -116,7 +116,7 @@ test('review list hides zero count and manual refresh, preserves rows during aut
     assert.doesNotMatch(empty, /0 waiting|>Refresh</);
     const populated = renderReviews({ data: data.manuscripts, isLoading: true });
     assert.match(populated, /Actual manuscript title/);
-    assert.match(populated, /1 waiting/);
+    assert.match(populated, /Showing 1–1 of 1 manuscripts/);
     assert.match(populated, /href="\/adviser\/reviews\/101"/);
     assert.doesNotMatch(populated, /Loading manuscripts|No manuscripts awaiting review/);
     assert.match(renderReviews({ error: 'Connection failed' }), /Try again/);

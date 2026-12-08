@@ -1,0 +1,35 @@
+﻿/* Adviser pages reuse the head/admin components within the shared signed-in shell. */
+.adviser-interface .role-page { gap:16px; }
+.adviser-interface :is(.role-page-header,.review-page-header) > div { min-width:0; }
+.adviser-interface :is(.role-page-header,.review-page-header) { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:12px; }
+.adviser-interface .button { display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+.adviser-interface .adviser-dashboard-stats.adviser-dashboard-stats-three { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.adviser-interface .adviser-dashboard-stats > .role-card { padding:18px; border-radius:6px; }
+.adviser-interface .adviser-dashboard-stat-label { font-size:13px; }
+.adviser-interface .adviser-dashboard-stat-value { font-size:28px; color:var(--primary); line-height:1.2; }
+.adviser-interface .adviser-dashboard-review-metadata { justify-content:space-between; }
+.adviser-interface .adviser-dashboard-activity, .adviser-interface .adviser-dashboard-review { border-radius:6px; }
+.adviser-interface .adviser-student-research { display:grid; gap:6px; }
+.adviser-interface .adviser-student-research a { color:var(--primary); overflow-wrap:anywhere; }
+.adviser-interface .adviser-history-list .history-controls { display:flex; flex-wrap:wrap; grid-template-columns:none; }
+.adviser-interface .adviser-history-list .history-controls > .head-field { flex:1 1 180px; }
+.adviser-interface .history-records > .surface-card { border:1px solid var(--line); border-radius:6px; padding:16px; }
+.adviser-interface .student-notification-center { border-radius:6px; }
+.adviser-interface .student-profile-overview { gap:16px; }
+.adviser-interface .modal-panel { width:min(640px,calc(100vw - 32px)); }
+.adviser-interface .modal-content :is(input,select,textarea) { max-width:100%; min-width:0; }
+.adviser-interface .admin-table .head-table-icon-action { min-height:36px; }
+@media(max-width:767px) {
+ .adviser-interface .admin-table .head-table-icon-action { width:44px; height:44px; min-width:44px; min-height:44px; flex-basis:44px; }
+ .adviser-interface .adviser-dashboard-stats { gap:8px; }
+ .adviser-interface .adviser-dashboard-stats > .role-card { padding:12px; }
+ .adviser-interface .adviser-dashboard-stat-label { font-size:11px; }
+ .adviser-interface .adviser-dashboard-stat-value { font-size:23px; }
+ .adviser-interface .adviser-history-list .history-controls { display:grid; grid-template-columns:minmax(0,1fr); }
+ .adviser-interface .head-detail-tabcontent { width:100%; }
+}
+.adviser-interface .adviser-student-research p { margin:0; overflow-wrap:anywhere; }
+.adviser-interface .student-notification-item { padding-block:12px; }
+.adviser-interface .notification-center-header { gap:12px; }
+.adviser-interface .student-profile-details > div { min-width:0; }
+.adviser-interface .student-profile-details dd { overflow-wrap:anywhere; }

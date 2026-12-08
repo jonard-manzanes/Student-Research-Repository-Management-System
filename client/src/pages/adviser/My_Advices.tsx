@@ -1,66 +1,39 @@
-import { useCallback, useState } from "react";
-import { Search } from "lucide-react";
-import { WorkspaceEmptyState, WorkspacePage } from "../../components/workspace/WorkspaceUI";
-import { Button, Card, ErrorState, LoadingState } from "../../components/ui";
-import { useAuth } from "../../hooks/useAuth";
-import { useStudentResource } from "../../hooks/useStudentResource";
-import { getAdviserAdvisees } from "../../services/adviserReviewService";
-import { filterAssignedStudents, groupAssignedStudents } from "../../utils/adviserAdvisees";
-import "./my-advisees.css";
+﻿import { useCallback, useState } from 'react';
+import { HeadPage } from '../../components/workspace/HeadUI';
+import { StudentSection } from '../../components/student/StudentUI';
+import { AdminSearch, AdminSelect, AdminTable } from '../../components/admin/AdminUI';
+import { AdminListPagination } from '../../components/admin/AdminListControls';
+import { Button, ErrorState, LoadingState } from '../../components/ui';
+import { useAuth } from '../../hooks/useAuth';
+import { useStudentResource } from '../../hooks/useStudentResource';
+import { usePagination } from '../../hooks/usePagination';
+import { getAdviserAdvisees } from '../../services/adviserReviewService';
+import { filterAssignedStudents, groupAssignedStudents } from '../../utils/adviserAdvisees';
 import { AdviserAssignmentManagement } from '../../components/workspace/AdviserAssignmentManagement';
 
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "?";
-}
-
-// Roster of currently assigned students; manuscript progress lives on Manuscript Reviews.
-export default function My_Advices() {
-  const { token } = useAuth();
-  const [search, setSearch] = useState("");
-  const load = useCallback((signal: AbortSignal) => getAdviserAdvisees(token, signal), [token]);
-  const { data, error, isLoading, refresh } = useStudentResource(load);
-  const assigned = filterAssignedStudents(groupAssignedStudents(data?.students ?? []), "");
-  const matchingStudents = filterAssignedStudents(assigned, search)
-    .sort((left, right) => left.name.localeCompare(right.name));
-  const filtered = Boolean(search.trim());
-  return <WorkspacePage title="My Advisees" description="View the students currently assigned to you."
-    action={<AdviserAssignmentManagement />}>
-    {isLoading ? <Card className="advisee-directory"><LoadingState label="Loading your assigned students" /></Card> : error ?
-      <Card className="advisee-directory"><ErrorState title="Could not load advisees" description={error} /><Button onClick={refresh}>Try again</Button></Card> : data && <>
-      {assigned.length > 0 && <div className="advisee-toolbar">
-        <form className="submit-field advisee-search" role="search" onSubmit={event => event.preventDefault()}>
-          <label htmlFor="advisee-search" className="sr-only">Search students by name or program</label>
-          <Search size={16} aria-hidden="true" />
-          <input id="advisee-search" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search students..." />
-        </form>
-        <p className="advisee-result-count" role="status">{filtered ? `${matchingStudents.length} of ${assigned.length}` : assigned.length} assigned student{assigned.length === 1 ? "" : "s"}</p>
-      </div>}
-      {matchingStudents.length > 0 ? <Card className="advisee-directory">
-        <ul className="advisee-list">{matchingStudents.map(student => {
-          const name = student.name.trim() || "Student name unavailable";
-          return <li key={student.id} className="advisee-row">
-            <span className="advisee-initials" aria-hidden="true">{initials(student.name)}</span>
-            <div className="advisee-details">
-              <h2>{name}</h2>
-              <p>{student.program_name || "Program unavailable"}</p>
-            </div>
-            <div className="advisee-manuscripts" aria-label={"Manuscripts by " + name}>
-              {student.manuscripts.length ? <>
-                {student.manuscripts.slice(0, 2).map(manuscript => {
-                  const title = manuscript.title?.trim() || "Untitled manuscript";
-                  return <p key={manuscript.id} className="advisee-manuscript-title" title={title}>{title}</p>;
-                })}
-                {student.manuscripts.length > 2 && <p className="advisee-manuscript-more">+{student.manuscripts.length - 2} more</p>}
-              </> : <p className="advisee-manuscript-more">No manuscript yet</p>}
-            </div>
-          </li>;
-        })}</ul>
-      </Card> : <Card className="advisee-directory">
-        <WorkspaceEmptyState title={filtered ? "No matching students" : "No assigned students"}
-          description={filtered ? "Try another student name or program." : "Students appear here when they join using your code or your Department Head assigns them to you."}
-          action={filtered ? <Button onClick={() => setSearch("")}>Clear search</Button> : undefined} />
-      </Card>}
-    </>}
-  </WorkspacePage>;
+export default function MyAdvisees() {
+  const {token}=useAuth();
+  const [search,setSearch]=useState(''),[program,setProgram]=useState(''),[size,setSize]=useState(7);
+  const load=useCallback((signal:AbortSignal)=>getAdviserAdvisees(token,signal),[token]);
+  const {data,error,isLoading,refresh}=useStudentResource(load);
+  const assigned=filterAssignedStudents(groupAssignedStudents(data?.students ?? []),'');
+  const rows=filterAssignedStudents(assigned,search).filter(s=>!program || s.program_name===program).sort((a,b)=>a.name.localeCompare(b.name));
+  const {pagination,setPage,pageItems}=usePagination(rows,size);
+  return <HeadPage title="My Advisees" description="View the students currently assigned to you." action={<AdviserAssignmentManagement />}>
+    <StudentSection title="Student List">
+      <form className="head-controls" role="search" onSubmit={e=>e.preventDefault()}>
+        <AdminSearch id="advisee-search" label="Search students" placeholder="Student name or program" value={search} onChange={v=>{setSearch(v);setPage(1);}} />
+        <AdminSelect id="advisee-program" label="Program" allLabel="All programs" value={program} onChange={v=>{setProgram(v);setPage(1);}} options={[...new Set(assigned.map(s=>s.program_name).filter((v):v is string=>Boolean(v)))].sort().map(value=>({value,label:value}))} />
+        {(search || program) && <Button variant="quiet" onClick={()=>{setSearch('');setProgram('');setPage(1);}}>Clear filters</Button>}
+      </form>
+      {isLoading ? <LoadingState label="Loading your assigned students" /> : error ? <><ErrorState title="Could not load advisees" description={error} /><Button onClick={refresh}>Try again</Button></> : data && <>
+        <AdminTable caption="Currently assigned students" rows={pageItems.map(s=>({...s,id:String(s.id)}))} empty={search || program ? 'No matching students. Try another student name or program.' : 'No assigned students. Students appear here when they join using your code or your Department Head assigns them to you.'} columns={[
+          {key:'name',header:'Student',className:'admin-cell-title',render:s=><strong>{s.name.trim() || 'Student name unavailable'}</strong>},
+          {key:'unit',header:'Academic Unit',render:s=><div>{s.department_name || '—'}<span className="admin-subtext">{s.program_name || '—'}</span></div>},
+          {key:'manuscripts',header:'Research Titles',render:s=><div className="adviser-student-research">{s.manuscripts.length ? s.manuscripts.map(m=><p key={m.id}>{m.title || 'Untitled manuscript'}</p>) : 'No manuscript yet'}</div>},
+        ]} />
+        <AdminListPagination id="adviser-students" noun="students" pagination={pagination} onPage={setPage} onPageSize={v=>{setSize(v);setPage(1);}} />
+      </>}
+    </StudentSection>
+  </HeadPage>;
 }

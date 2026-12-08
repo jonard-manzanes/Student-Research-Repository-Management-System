@@ -71,7 +71,7 @@ test('viewport exposes live announcements without close controls', context => {
 function find(tree, predicate) {
   if (!React.isValidElement(tree)) return;
   if (predicate(tree)) return tree;
-  for (const child of React.Children.toArray(tree.props.children)) {
+  for (const child of React.Children.toArray([tree.props.children,tree.props.overview,tree.props.aside,tree.props.similarity,tree.props.grammar])) {
     const match = find(child, predicate);
     if (match) return match;
   }

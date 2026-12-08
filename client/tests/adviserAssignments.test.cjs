@@ -126,40 +126,27 @@ test('join form guards repeated clicks, preserves invalid input and allows retry
   }finally{api.requestAdviser=original;notifications.showNotification=originalNotice;}
 }));
 
-test('adviser management opens and closes a modal with Copy Code beside the code', () => withAuth(() => {
+test('adviser join-code modal shows copy and revoke without expiration or regeneration controls', () => withAuth(() => {
   const original=resources.useStudentResource;
-  resources.useStudentResource=()=>({data:{code:{id:1,code:'ADV-AABBCCDDEEFF0011',expires_at:null},pendingRequests:[{id:1,student_name:'Pending Student',program_name:'Engineering B',created_at:'2026-10-13'}]},error:'',refresh(){}});
-  try{
+  const data={code:{id:1,code:'ADV-AABBCCDDEEFF0011',expires_at:'2027-01-01'}};
+  resources.useStudentResource=()=>({data,error:'',refresh(){}});
+  try {
     const markup=renderToStaticMarkup(React.createElement(AdviserAssignmentManagement));
-    for(const text of ['Join Code','Pending Requests (1)'])assert(markup.includes(text));
-    assert.doesNotMatch(markup,/ADV-AABBCCDDEEFF0011/); // Code is revealed only in the modal.
-    assert.doesNotMatch(markup,/Pending Student/); // Requests are revealed only in their modal.
-    withHooks(AdviserAssignmentManagement,[true,'',false,null],render=>{
-      const content=find(render(),node=>node.props.id==='adviser-code-content');assert(content);
-      assert.equal(find(render(),node=>node.props.title==='Adviser Join Code').props.open,true);
-      assert.equal(find(render(),node=>node.props.title==='Adviser Join Code').props.footer,undefined);
-      const settings=find(content,node=>node.type==='details');
-      assert.equal(settings.props.open,undefined);
-      const settingsRow=find(settings,node=>node.props.className==='assignment-code-settings-row');
-      assert(find(settingsRow,node=>node.props.id==='code-expiry'));
-      assert(find(settingsRow,node=>node.props.children==='Regenerate Code'));
-      assert(find(settingsRow,node=>node.props.children==='Revoke Code'));
-      for(const action of ['Copy Code','Regenerate Code','Revoke Code'])assert(find(content,node=>node.props.children===action));
-      const row=find(content,node=>node.props.className==='assignment-code-row');
-      assert(find(row,node=>node.props.children==='ADV-AABBCCDDEEFF0011'));
-      assert(find(row,node=>node.props.children==='Copy Code'));
-      find(render(),node=>node.props.title==='Adviser Join Code').props.onClose();
-      assert.equal(find(render(),node=>node.props.title==='Adviser Join Code').props.open,false);
+    assert(markup.includes('Join Code'));assert(!markup.includes(data.code.code));
+    withHooks(AdviserAssignmentManagement,[true,false,null],render=>{
+      const modal=find(render(),node=>node.props.title==='Adviser Join Code');assert(modal.props.open);
+      const content=find(render(),node=>node.props.id==='adviser-code-content');
+      const html=renderToStaticMarkup(content);
+      for(const text of [data.code.code,'Copy Code','Revoke Code'])assert(html.includes(text),text);
+      assert(!html.includes('Share your join code'));assert(!html.includes('Revoking stops'));assert(find(content,node=>node.props.className==='adviser-code-actions'));assert(!html.includes('Expiration'));assert(!html.includes('Expires'));assert(!html.includes('Regenerate'));assert(!html.includes('code-expiry'));assert(!html.includes('Generate Code'));
+      modal.props.onClose();assert.equal(find(render(),node=>node.props.title==='Adviser Join Code').props.open,false);
     });
-    withHooks(AdviserAssignmentManagement,[false,'',false,null,true],render=>{
-      const modal=find(render(),node=>node.props.title==='Pending Requests');
-      assert.equal(modal.props.open,true);
-      const markup=renderToStaticMarkup(modal.props.children);
-      for(const text of ['Pending Student','Engineering B','Approve','Reject'])assert(markup.includes(text));
-      modal.props.onClose();
-      assert.equal(find(render(),node=>node.props.title==='Pending Requests').props.open,false);
+    data.code=null;
+    withHooks(AdviserAssignmentManagement,[true,false,null],render=>{
+      const content=find(render(),node=>node.props.id==='adviser-code-content');const html=renderToStaticMarkup(content);
+      assert(html.includes('No active join code.'));assert(html.includes('Generate Code'));assert(!html.includes('Revoke Code'));assert(!html.includes('Regenerate'));
     });
-  }finally{resources.useStudentResource=original;}
+  } finally {resources.useStudentResource=original;}
 }));
 
 test('head reassignment cannot save active manuscripts without explicit acknowledgment and submits retained review IDs', async () => withAuth(async () => {

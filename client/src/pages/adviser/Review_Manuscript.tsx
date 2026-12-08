@@ -1,3 +1,10 @@
+import { getManuscriptKeywords } from '../../utils/manuscriptDetail';
+import '../../components/student/repository-details.css';
+import type { ManuscriptStatus } from '../../types/studentManuscript';
+import { ManuscriptDetailTabs } from '../../components/workspace/ManuscriptDetailTabs';
+import { repositoryStatusLabel } from '../../utils/adminRepository';
+import { manuscriptStatusTone } from '../../utils/studentManuscript';
+import '../department_head/head-manuscript-detail.css';
 import { GrammarChecker } from '../../components/GrammarChecker';
 import { SimilarityReport } from '../../components/SimilarityReport';
 import { isFinalApproved } from '../../utils/manuscriptDetail';
@@ -10,7 +17,6 @@ import { NotificationMessage } from "../../components/Notifications";
 import "../../components/workspace/review-actions.css";
 import "../../components/workspace/workspace-pages.css";
 import { useEffect, useState } from "react";
-import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { useAuth } from "../../hooks/useAuth";
 import { Button, Card, ErrorState, LoadingState } from "../../components/ui";
@@ -38,15 +44,6 @@ function formatDate(value: string | null) {
 
 function getLocalDateInputValue() {
   return manilaDate();
-}
-
-function Info({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="review-info">
-      <span>{label}</span>
-      <div>{children}</div>
-    </div>
-  );
 }
 
 export default function Review_Manuscript() {
@@ -168,7 +165,7 @@ export default function Review_Manuscript() {
       return <LoadingState label="Loading assigned manuscript and current PDF" />;
     }
     return (
-      <div className="role-page adviser-review-page">
+      <div className="role-page adviser-review-page head-manuscript-review">
         <Link className="review-back-link" to="/adviser/reviews">← Back to manuscript reviews</Link>
         <ErrorState title="Manuscript unavailable" description={requestError || error || "This manuscript is not available for adviser review."} />
       </div>
@@ -187,25 +184,17 @@ export default function Review_Manuscript() {
     }];
 
   return (
-    <div className="role-page adviser-review-page">
+    <div className="role-page adviser-review-page head-manuscript-review">
       <Link className="review-back-link" to="/adviser/reviews">← Back to manuscript reviews</Link>
-      <header className="review-page-header review-detail-header">
-        <div className="w-full min-w-0 flex-1">
-          <div className="flex w-full min-w-0 flex-col items-start gap-2 md:flex-row md:gap-5">
-            <div className="w-full min-w-0 flex-1 md:w-auto">
-              <h1 className="max-md:text-xl! md:line-clamp-2 w-full min-w-0 [overflow-wrap:anywhere]" style={{ maxWidth: "none" }} title={detail.title}>{detail.title}</h1>
-            </div>
-            <span className="review-status-pill w-fit shrink-0 self-start">{detail.status === "under_department_head_review" ? "Under department head review" : detail.status === "revision_required" ? "Revision required" : "Under adviser review"}</span>
-          </div>
-          <p className="max-md:mt-2!" style={{ maxWidth: "none" }}>Review the current PDF, manuscript information, and previous feedback before making a decision.</p>
-        </div>
+      <header className="head-manuscript-header">
+        <h1 title={detail.title}>{detail.title.trim().split(/\s+/).slice(0,-1).join(' ')}{detail.title.trim().split(/\s+/).length > 1 && ' '}<span className="head-title-ending">{detail.title.trim().split(/\s+/).at(-1)}{'\u00a0'}<span className={'head-title-status status-badge status-'+manuscriptStatusTone(detail.status as ManuscriptStatus)}>{repositoryStatusLabel(detail.status)}</span></span></h1>
+        <span className="head-header-version">Version {detail.current_version}</span>
       </header>
 
       {actionMessage && <NotificationMessage kind="success" message={actionMessage} onDismiss={() => setActionMessage("")} />}
       {actionError && <NotificationMessage kind="error" message={actionError} onDismiss={() => setActionError("")} />}
 
-      <div className="review-detail-grid">
-        <div className="review-document-column">
+      <ManuscriptDetailTabs key={`${detail.id}:${detail.current_version}`} overview={<div className="review-document-column">
           <Card className="review-section review-pdf-card">
             <div className="review-section-heading" style={{ flexDirection: "row", alignItems: "flex-start" }}>
               <div className="min-w-0 flex-1">
@@ -233,25 +222,17 @@ export default function Review_Manuscript() {
 
           <Card className="review-section review-insights-card">
             <AiInsights token={token} manuscriptId={detail.id} version={detail.current_version} abstract={detail.abstract} keywords={detail.keywords} />
-            {!isFinalApproved(detail.status) && <>
-              <div className="review-insights-section">
-                <SimilarityReport token={token} manuscriptId={detail.id} version={detail.current_version} />
-              </div>
-              <div className="review-insights-section">
-                <GrammarChecker key={`grammar:${detail.id}:${detail.current_version}`} token={token} manuscriptId={detail.id} version={detail.current_version} />
-              </div>
-            </>}
+
 
           </Card>
-        </div>
-
-        <aside className="review-detail-aside">
+        </div>}
+        aside={<aside className="review-detail-aside">
           {detail.activeRevision && <Card className="review-section review-actions-card compact-review-actions">
             <h2>Revision deadline</h2>
             <RevisionDeadlineExtension key={detail.activeRevision.id} manuscriptId={detail.id} currentVersion={detail.current_version} role="adviser" revision={detail.activeRevision} onExtended={dueDate => setDetail(current => current?.activeRevision ? { ...current, activeRevision: { ...current.activeRevision, due_date: dueDate } } : current)} />
           </Card>}
           {detail.status === "under_adviser_review" && (
-            <Card className="review-section review-actions-card compact-review-actions">
+            <Card className="review-section review-actions-card compact-review-actions review-decision-card">
               <h2>Review actions</h2>
               {!activeAction && <div className="review-actions">
                 <Button variant="primary" disabled={isActing} aria-expanded={activeAction === "approve"} aria-controls="inline-review-form" onClick={() => { setActiveAction("approve"); setActionError(""); }}>Approve</Button>
@@ -332,26 +313,22 @@ export default function Review_Manuscript() {
             </Card>
           )}
 
-          <Card className="review-section review-summary-card">
-            <h2>Summary</h2>
-            <Info label="Abstract"><ExpandableAbstract text={detail.abstract || "No abstract provided."} /></Info>
-            <Info label="Keywords">{detail.keywords || "No keywords provided."}</Info>
-            <Info label="Members">
-              <ul className="review-member-list">
-                {members.map((member) => (
-                  <li key={member.id}>
-                    {member.first_name} {member.last_name}
-                  </li>
-                ))}
-              </ul>
-            </Info>
-            <Info label="Adviser">{detail.adviser_first_name} {detail.adviser_last_name}</Info>
-            <Info label="Program">{detail.program_code ? `${detail.program_code} — ` : ""}{detail.program_name || "Not set"}</Info>
-            <Info label="Department">{detail.department_name || "Not set"}</Info>
-            <Info label="Submitted date">{formatDate(detail.submitted_at)}</Info>
-
-            <div className="review-summary-subsection">
-              <h2>Previous reviews</h2>
+          <Card className="review-section head-manuscript-information">
+            <h2>Manuscript Information</h2>
+            <dl className="head-manuscript-facts">
+              <div className="head-manuscript-members"><dt>Members</dt><dd>{members.map(member=>[member.first_name,member.last_name].filter(Boolean).join(' ')).join(', ') || '\u2014'}</dd></div>
+              <div><dt>Adviser</dt><dd>{[detail.adviser_first_name,detail.adviser_last_name].filter(Boolean).join(' ') || '\u2014'}</dd></div>
+              <div><dt>Program</dt><dd>{detail.program_name || '\u2014'}</dd></div>
+              <div><dt>Department</dt><dd>{detail.department_name || '\u2014'}</dd></div>
+              <div><dt>Submitted date</dt><dd>{formatDate(detail.submitted_at)}</dd></div>
+            </dl>
+            <div className="manuscript-research-info">
+              <h3>Abstract</h3><ExpandableAbstract text={detail.abstract || 'No abstract provided.'} />
+              <h3>Keywords</h3>{getManuscriptKeywords(detail.keywords).length ? <ul className="manuscript-keywords" aria-label="Keywords">{getManuscriptKeywords(detail.keywords).map(tag=><li key={tag}>{tag}</li>)}</ul> : <p>No keywords provided.</p>}
+            </div>
+          </Card>
+          <Card className="review-section head-review-history-card">
+              <h2>Review History</h2>
               {detail.reviews.length ? (
                 <div className="review-history-list">
                   {detail.reviews.map((review) => (
@@ -369,7 +346,7 @@ export default function Review_Manuscript() {
               ) : (
                 <p className="review-muted">No previous reviews.</p>
               )}
-            </div>
+
           </Card>
 
           <Card className="review-section review-versions-card">
@@ -388,8 +365,9 @@ export default function Review_Manuscript() {
               ))}
             </ol>
           </Card>
-        </aside>
-      </div>
+        </aside>}
+        similarity={<Card className="review-section"><h2>Internal Repository Similarity</h2>{isFinalApproved(detail.status) ? <p className="head-note">Similarity checking is unavailable for finalized manuscripts.</p> : <SimilarityReport token={token} manuscriptId={detail.id} version={detail.current_version} />}</Card>}
+        grammar={<Card className="review-section"><h2>Grammar Check</h2>{isFinalApproved(detail.status) ? <p className="head-note">Grammar checking is unavailable for finalized manuscripts.</p> : <GrammarChecker token={token} manuscriptId={detail.id} version={detail.current_version} />}</Card>} />
 
 
     </div>

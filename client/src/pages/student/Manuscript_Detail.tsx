@@ -9,11 +9,10 @@ import { ManuscriptResubmission } from "../../components/student/ManuscriptResub
 import { ManuscriptResearch } from "../../components/student/ManuscriptResearch";
 import { GrammarChecker } from '../../components/GrammarChecker';
 import { StudentManuscriptQr } from "../../components/student/StudentManuscriptQr";
-import { useManuscriptPdf } from "../../hooks/useManuscriptPdf";
-import { ManuscriptPdf } from "../../components/student/ManuscriptPdf";
+import { RepositoryPdfPreview } from "../../components/student/RepositoryPdfPreview";
 import { useAuth } from "../../hooks/useAuth";
 import { useStudentResource } from "../../hooks/useStudentResource";
-import { getStudentManuscript } from "../../services/manuscriptService";
+import { getStudentManuscript, getStudentManuscriptPdf } from "../../services/manuscriptService";
 import { formatManuscriptDate, manuscriptCardStatusLabels, manuscriptStatusTone } from "../../utils/studentManuscript";
 import { isRevisionOverdue, REVISION_DEADLINE_PASSED, getCurrentRevision } from "../../utils/manuscriptRevision";
 import { getManuscriptDetailTab, getManuscriptProgress, getManuscriptVersions, getRevisionDeadline, getVersionReviewOutcome, isFinalApproved, manuscriptDetailTabs } from "../../utils/manuscriptDetail";
@@ -27,7 +26,6 @@ export default function Manuscript_Detail() {
   const load = useCallback((signal: AbortSignal) => getStudentManuscript(token, id || "", signal), [token, id]);
   const { data, error, isLoading, refresh } = useStudentResource(load, true);
   const showLoading = isLoading && !data;
-  const pdf = useManuscriptPdf(token, data?.id ?? 0, data?.file_name ?? "", data?.current_version);
   const activeTab = getManuscriptDetailTab(location.hash);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const lastFocusedNavigation = useRef("");
@@ -98,9 +96,30 @@ export default function Manuscript_Detail() {
                 tabIndex={activeTab === tab.key ? 0 : -1} ref={element => { tabRefs.current[index] = element; }}
                 onClick={() => selectTab(index)} onKeyDown={event => onTabKeyDown(event, index)}>{tab.label}</button>)}
             </div>
+            <div className="student-detail-workspace"><div className="student-detail-tabcontent">
             <section id="manuscript-overview" role="tabpanel" aria-labelledby="manuscript-tab-overview" tabIndex={0}
               hidden={activeTab !== "overview"} className="manuscript-tab-panel manuscript-overview-compact">
 
+              <RepositoryPdfPreview key={data.id+':'+data.current_version} token={token} manuscriptId={data.id} fileName={data.file_name?.trim() || null} version={data.current_version} loadFile={getStudentManuscriptPdf} showFileName />
+            </section>
+            <section id="manuscript-grammar" role="tabpanel" aria-labelledby="manuscript-tab-grammar" tabIndex={0}
+              hidden={activeTab !== "grammar"} className="manuscript-tab-panel">
+              <StudentSection title="Grammar Check">
+                {data.file_name && !isFinalApproved(data.status)
+                  ? <GrammarChecker key={`grammar:${data.id}:${data.current_version}`} token={token} manuscriptId={data.id} version={data.current_version} />
+                  : <p className="manuscript-detail-note">Grammar checking is unavailable for this manuscript.</p>}
+              </StudentSection>
+            </section>
+            <section id="revision-requests" role="tabpanel" aria-labelledby="manuscript-tab-feedback" tabIndex={0}
+              hidden={activeTab !== "feedback"} className="manuscript-tab-panel">
+              <StudentSection title="Revisions">
+                {canResubmit && revision && <ManuscriptResubmission key={data.id + ":" + revision.id} manuscript={data} revision={revision} token={token} today={today}
+                  onSubmitted={() => { setCompletedRevision({ id: data.id, revisionId: revision.id }); setSubmissionMessage({ id: data.id, revisionId: revision.id, text: "Revision submitted successfully. Your manuscript has returned to review." }); selectTab(0); tabRefs.current[0]?.focus(); }} />}
+                {needsRevision && !canResubmit && !deadlineExpired && <p className="manuscript-detail-note">Resubmission is available to research members only while an eligible revision request is active.</p>}
+                {!needsRevision && <p className="manuscript-detail-note">There is no active revision request. Review history remains available beside these tabs.</p>}
+              </StudentSection>
+            </section>
+            </div><aside className="student-detail-aside">
               <StudentSection title="Review progress" className="manuscript-progress-section">
                 {data.status === "draft" && <p className="manuscript-detail-note">This draft has not been submitted for review.</p>}
                 {data.status === "rejected" && <p className="manuscript-detail-note">Review closed: this manuscript was rejected.</p>}
@@ -114,8 +133,8 @@ export default function Manuscript_Detail() {
                 <dl className="manuscript-detail-grid">
                   <div className="manuscript-detail-authors"><dt>Authors</dt><dd>{authors.length ? authors.join(", ") : "No author records available"}</dd></div>
                   <div><dt>Adviser</dt><dd>{data.adviser_name?.trim() || "Not assigned"}</dd></div>
-                  <div><dt>Program</dt><dd>{data.program_name?.trim() || "Not recorded"}</dd></div>
-                  <div><dt>Department</dt><dd>{data.department_name?.trim() || "Not recorded"}</dd></div>
+                  <div><dt>Program</dt><dd>{data.program_name?.trim() || '\u2014'}</dd></div>
+                  <div><dt>Department</dt><dd>{data.department_name?.trim() || '\u2014'}</dd></div>
                   <div><dt>Original submission</dt><dd>{formatManuscriptDate(data.submitted_at)}</dd></div>
                 </dl>
                 {(data.status === "approved" || data.status === "archived") && <StudentManuscriptQr key={data.id + ":" + data.current_version} token={token} manuscriptId={data.id} currentVersion={data.current_version} />}
@@ -138,29 +157,14 @@ export default function Manuscript_Detail() {
                     {version.change_summary && <p className="manuscript-feedback-remarks">{version.change_summary}</p>}
                     </div>
                     {version.version_number === data.current_version && data.file_name?.trim()
-                      ? <ManuscriptPdf showPreview={false} key={data.id + ":" + data.current_version + ":" + data.file_name} fileName={data.file_name} pdf={pdf} isActive={activeTab === "overview"} idPrefix={"manuscript-version-" + version.id + "-pdf"} />
+                      ? <Link className="student-text-link" to={{ pathname: location.pathname, search: location.search, hash: '#overview' }}>View current document</Link>
                       : <p className="manuscript-detail-note">{version.version_number === data.current_version ? "No PDF is attached to this version." : "Preview and download are unavailable for previous versions."}</p>}
                   </li>)}
                 </ul>}
               </StudentSection>
-            </section>
-            <section id="manuscript-grammar" role="tabpanel" aria-labelledby="manuscript-tab-grammar" tabIndex={0}
-              hidden={activeTab !== "grammar"} className="manuscript-tab-panel">
-              <StudentSection title="Grammar">
-                {data.file_name && !isFinalApproved(data.status)
-                  ? <GrammarChecker key={`grammar:${data.id}:${data.current_version}`} token={token} manuscriptId={data.id} version={data.current_version} />
-                  : <p className="manuscript-detail-note">Grammar checking is unavailable for this manuscript.</p>}
-              </StudentSection>
-            </section>
-            <section id="revision-requests" role="tabpanel" aria-labelledby="manuscript-tab-feedback" tabIndex={0}
-              hidden={activeTab !== "feedback"} className="manuscript-tab-panel">
-              <StudentSection title="Revisions">
-                {canResubmit && revision && <ManuscriptResubmission key={data.id + ":" + revision.id} manuscript={data} revision={revision} token={token} today={today}
-                  onSubmitted={() => { setCompletedRevision({ id: data.id, revisionId: revision.id }); setSubmissionMessage({ id: data.id, revisionId: revision.id, text: "Revision submitted successfully. Your manuscript has returned to review." }); selectTab(0); tabRefs.current[0]?.focus(); }} />}
-                {needsRevision && !canResubmit && !deadlineExpired && <p className="manuscript-detail-note">Resubmission is available to research members only while an eligible revision request is active.</p>}
-                <ManuscriptFeedback key={data.id} manuscript={data} today={today} excludeRevisionId={canResubmit ? revision?.id : undefined} />
-              </StudentSection>
-            </section>
+
+              <StudentSection title="Review History"><ManuscriptFeedback key={data.id} manuscript={data} today={today} excludeRevisionId={canResubmit ? revision?.id : undefined} /></StudentSection>
+            </aside></div>
           </> : <Card><StudentEmptyState title="Manuscript unavailable">No manuscript details were returned.</StudentEmptyState></Card>}
         </div>
       </StudentPage>

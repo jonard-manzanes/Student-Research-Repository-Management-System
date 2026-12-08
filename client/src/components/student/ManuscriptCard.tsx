@@ -8,7 +8,7 @@ import type { StudentManuscript } from "../../types/studentManuscript";
 import { formatManuscriptDate, manuscriptCardStatusLabels, manuscriptReviewStages, manuscriptStatusTone } from "../../utils/studentManuscript";
 import { getCurrentRevision, isRevisionOverdue, isRevisionDueSoon } from "../../utils/manuscriptRevision";
 
-function RevisionDeadline({ manuscript }: { manuscript: StudentManuscript }) {
+export function RevisionDeadline({ manuscript }: { manuscript: StudentManuscript }) {
   const { token } = useAuth();
   const load = useCallback((signal: AbortSignal) => getStudentManuscript(token, String(manuscript.id), signal), [token, manuscript.id]);
   const { data, error, isLoading, refresh } = useStudentResource(load);

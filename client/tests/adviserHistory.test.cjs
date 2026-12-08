@@ -76,7 +76,7 @@ test('group pagination never splits a timeline and missing dates sort behind rec
   assert.equal(selected.totalPages, 2);
   assert.equal(selected.groups.length, 2);
   const markup = render('/adviser/history?page=2', { ...list, items });
-  assert.match(markup, /Page 2 of 2/);
+  assert.match(markup, /Showing 8–12 of 12 manuscripts/);
   assert.match(markup, /Version unavailable/);
   assert.match(markup, /id="historical-review-500"/);
 });

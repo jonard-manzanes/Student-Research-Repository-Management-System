@@ -68,6 +68,10 @@ async function binary(path: string, token: string | null, signal?: AbortSignal) 
 }
 export const getHeadManuscriptPdf = (token: string | null, id: number, versionId?: number, repository = false, signal?: AbortSignal) =>
   getPrivatePdf(HEAD_API_URL + (repository ? "/repository/" : "/manuscripts/") + id + "/file" + queryString({ versionId }), token, signal, versionId, 'id');
+// Match the shared PDF loader signature while retaining head repository permissions
+// and the exact recorded version ID.
+export const getHeadRepositoryPdf = (token: string | null, id: number, signal?: AbortSignal, versionId?: number) =>
+  getHeadManuscriptPdf(token, id, versionId, true, signal);
 export const getHeadReportExport = (token: string | null, query: ResearchReportQuery, format: "pdf" | "xlsx", signal?: AbortSignal) =>
   binary("/reports/export/" + format + queryString(query), token, signal);
 

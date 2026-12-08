@@ -1,6 +1,12 @@
 import { StudentStatus } from "./StudentUI";
 import "./repository-details.css";
 
+export function RepositoryTitle({ title, institutional = false }: { title: string; institutional?: boolean }) {
+  if (!institutional) return <>{title}</>;
+  const words = title.trim().split(/\s+/);
+  return <>{words.slice(0,-1).join(' ')}{words.length > 1 && ' '}<span className="repository-title-ending">{words.at(-1)}{'\u00a0'}<StudentStatus status="Institutional" /></span></>;
+}
+
 export function RepositoryMetadata({ authors, year, program, adviser, institutional = false, accessNote }: {
   authors: string[];
   year?: number | null;

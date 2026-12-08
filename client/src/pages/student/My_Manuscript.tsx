@@ -1,131 +1,56 @@
-import { useCallback, useEffect, useState } from "react";
-import { useAuth } from "../../hooks/useAuth";
-import { useStudentResource } from "../../hooks/useStudentResource";
-import { getStudentManuscripts } from "../../services/manuscriptService";
-import type { ManuscriptListQuery } from "../../types/studentManuscript";
-import { ManuscriptCard } from "../../components/student/ManuscriptCard";
-import { StudentAdviserAction } from "../../components/student/StudentAdviser";
-import "./my-manuscripts.css";
-import { Link } from "react-router";
-import { Button, LoadingState, ErrorState, Card } from "../../components/ui";
-import {
-  StudentEmptyState,
-  StudentPage,
-} from "../../components/student/StudentUI";
+﻿import { useCallback, useEffect, useState } from 'react';
+import { Eye, Pencil, Upload, History, MessageSquare } from 'lucide-react';
+import { Link, useNavigate } from 'react-router';
+import { AdminSearch, AdminSelect, AdminTable, type AdminColumn } from '../../components/admin/AdminUI';
+import { AdminListPagination } from '../../components/admin/AdminListControls';
+import { RevisionDeadline } from '../../components/student/ManuscriptCard';
+import { StudentAdviserAction } from '../../components/student/StudentAdviser';
+import { StudentPage, StudentSection } from '../../components/student/StudentUI';
+import { Button, LoadingState, ErrorState } from '../../components/ui';
+import { useAuth } from '../../hooks/useAuth';
+import { useStudentResource } from '../../hooks/useStudentResource';
+import { getStudentManuscripts } from '../../services/manuscriptService';
+import type { ManuscriptListQuery, StudentManuscript } from '../../types/studentManuscript';
+import { formatManuscriptDate, manuscriptStatusTone } from '../../utils/studentManuscript';
+import { repositoryStatusLabel } from '../../utils/adminRepository';
+import './my-manuscripts.css';
 
-const tabs: { label: string; status: ManuscriptListQuery["status"] }[] = [
-  { label: "All", status: "all" }, { label: "Drafts", status: "draft" },
-  { label: "In review", status: "review" }, { label: "For revision", status: "revision" },
-  { label: "Approved", status: "approved" }, { label: "Archived", status: "archived" },
-  { label: "Rejected", status: "rejected" },
-];
-const sorts: { label: string; value: ManuscriptListQuery["sort"] }[] = [
- { label: "Recently updated", value: "updated" }, { label: "Newest first", value: "newest" },
- { label: "Oldest first", value: "oldest" }, { label: "Title A–Z", value: "title" },
-];
-
-export default function My_Manuscript() {
-  const { token } = useAuth();
-  const [searchInput, setSearchInput] = useState("");
-  const [query, setQuery] = useState<ManuscriptListQuery>({ search: "", status: "all", sort: "updated", page: 1, pageSize: 10 });
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  useEffect(() => {
-    const timeout = window.setTimeout(() => {
-      setQuery(current => current.search === searchInput.trim() ? current : {
-        ...current, search: searchInput.trim(), page: 1,
-      });
-    }, 350);
-    return () => window.clearTimeout(timeout);
-  }, [searchInput]);
-  const load = useCallback((signal: AbortSignal) => getStudentManuscripts(token, query, signal), [token, query]);
-  const { data, error, isLoading, refresh } = useStudentResource(load);
-  const manuscripts = data?.items ?? [];
-  const hasFilters = Boolean(query.search || query.status !== "all");
-  const clearFilters = () => {
-    setSearchInput("");
-    setQuery(current => ({ ...current, search: "", status: "all", page: 1 }));
-  };
-  return (
-    <StudentPage
-      title="My Manuscripts"
-      description="Review your submissions, follow their status, and open the latest manuscript details."
-      action={<>
-        <StudentAdviserAction />
-        <Link className="button button-primary" to="/student/submit">
-          Submit a manuscript
-        </Link>
-      </>}
-    >
-      <div className="manuscript-controls">
-        <form className="manuscript-search-controls" role="search" onSubmit={event => {
-          event.preventDefault();
-          setQuery(current => ({ ...current, search: searchInput.trim(), page: 1 }));
-        }}>
-          <div className="submit-field">
-            <input id="manuscript-search" type="search" aria-label="Search by title" value={searchInput} maxLength={200}
-              placeholder="Enter a manuscript title" onChange={event => setSearchInput(event.target.value)} />
-          </div>
-          <div className="manuscript-sort-filter-row">
-          <div className="submit-field">
-            <select id="manuscript-sort" aria-label="Sort manuscripts" value={query.sort} onChange={event => {
-              const selected = sorts.find(sort => sort.value === event.target.value);
-              if (selected) setQuery(current => ({ ...current, sort: selected.value, page: 1 }));
-            }}>
-              {sorts.map(sort => <option key={sort.value} value={sort.value}>{sort.label}</option>)}
-            </select>
-          </div>
-          <Button className="manuscript-filter-toggle" type="button"
-            aria-expanded={filtersOpen} aria-controls="manuscript-status-filters"
-            onClick={() => setFiltersOpen(open => !open)}>
-            Filter{query.status !== "all" && <span className="manuscript-filter-count" aria-label="1 active status filter"> (1)</span>}
-          </Button>
-          </div>
-        </form>
-      <div
-        id="manuscript-status-filters"
-        className={`student-filter-bar manuscript-status-filters${filtersOpen ? " manuscript-filters-open" : ""}`}
-        role="group"
-        aria-label="Manuscript status filters"
-      >
-        {tabs.map((tab) => (
-          <button
-            key={tab.status}
-            className={`student-filter-button ${query.status === tab.status ? "student-filter-selected" : ""}`}
-            aria-pressed={query.status === tab.status}
-            type="button"
-            onClick={() => setQuery(current => ({ ...current, status: tab.status, page: 1 }))}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-      </div>
-      {isLoading ? <Card><LoadingState label="Loading your manuscripts" /></Card> : error ? <Card><ErrorState title="Unable to load your manuscripts" description={error} /><div className="student-page-actions"><Button onClick={refresh}>Try again</Button></div></Card> : data && (<>
-      <div className="manuscript-results result-count-group">
-      <p className="student-result-description" role="status">
-        {data.pagination.total === 0 ? "No manuscripts found" : `${data.pagination.total} manuscript${data.pagination.total === 1 ? "" : "s"} found`}
-      </p>
-      <div className="student-record-list">
-        {manuscripts.length === 0 ? (
-          <Card>
-            <StudentEmptyState title={hasFilters ? "No matching manuscripts" : "No manuscripts yet"}>
-              {hasFilters ? "Try another title or status filter." : "Submit your first manuscript to follow its review progress here."}
-            </StudentEmptyState>
-            {hasFilters && <div className="student-page-actions"><Button onClick={clearFilters}>Clear filters</Button></div>}
-          </Card>
-        ) : (
-          manuscripts.map((manuscript) => (
-            <ManuscriptCard key={manuscript.id} manuscript={manuscript} />
-          ))
-        )}
-      </div>
-      </div>
-      {data.pagination.totalPages > 1 && <nav className="student-page-actions" aria-label="Manuscript pagination">
-        <Button disabled={data.pagination.page === 1} onClick={() => setQuery(current => ({ ...current, page: data.pagination.page - 1 }))}>Previous</Button>
-        <span>Page {data.pagination.page} of {data.pagination.totalPages}</span>
-        <Button disabled={data.pagination.page >= data.pagination.totalPages} onClick={() => setQuery(current => ({ ...current, page: data.pagination.page + 1 }))}>Next</Button>
-      </nav>}
-      </>)}
-    </StudentPage>
-  );
+const statuses: {label:string;value:ManuscriptListQuery['status']}[] = [{label:'All statuses',value:'all'},{label:'Drafts',value:'draft'},{label:'In review',value:'review'},{label:'Revision Required',value:'revision'},{label:'Approved',value:'approved'},{label:'Archived',value:'archived'},{label:'Rejected',value:'rejected'}];
+const sorts: {label:string;value:ManuscriptListQuery['sort']}[] = [{label:'Recently updated',value:'updated'},{label:'Newest first',value:'newest'},{label:'Oldest first',value:'oldest'},{label:'Title A-Z',value:'title'}];
+export default function My_Manuscript({view='manuscripts'}:{view?:'manuscripts'|'revisions'|'versions'}) {
+ const {token}=useAuth();const navigate=useNavigate();
+ const [search,setSearch]=useState('');
+ const [query,setQuery]=useState<ManuscriptListQuery>({search:'',status:view==='revisions'?'revision':'all',sort:'updated',page:1,pageSize:7});
+ useEffect(()=>{const timer=window.setTimeout(()=>setQuery(q=>q.search===search.trim()?q:{...q,search:search.trim(),page:1}),350);return()=>window.clearTimeout(timer);},[search]);
+ const load=useCallback((signal:AbortSignal)=>getStudentManuscripts(token,query,signal),[token,query]);
+ const {data,error,isLoading,refresh}=useStudentResource(load);
+ type Row=Omit<StudentManuscript,'id'> & {id:string};
+ const original=(row:Row):StudentManuscript=>({...row,id:Number(row.id)});
+ const details=(row:Row)=>'/student/manuscripts/'+row.id+(view==='revisions'?'#revision-requests':'#overview');
+ const filtered=Boolean(search || (view!=='revisions' && query.status!=='all') || query.sort!=='updated');
+ const columns:AdminColumn<Row>[]=[
+  {key:'title',header:'Research Title',className:'admin-cell-title',render:row=><div><strong>{row.title}</strong><span className="admin-subtext">Version {row.current_version}</span></div>},
+  {key:'adviser',header:'Adviser',render:row=>row.adviser_name || '—'},
+  {key:'status',header:'Status',render:row=><div><span className={'status-badge status-'+manuscriptStatusTone(row.status)}>{repositoryStatusLabel(row.status)}</span>{['revision_required','department_head_revision_required'].includes(row.status) && <RevisionDeadline manuscript={original(row)} />}</div>},
+  {key:'date',header:'Date Added',render:row=>formatManuscriptDate(row.submitted_at || row.created_at)},
+  {key:'actions',header:'Actions',className:'admin-cell-actions',render:row=><>
+   <Link className="button button-quiet button-sm student-icon-action" title={view==='versions'?'View version history':'View manuscript'} aria-label={'View manuscript: '+row.title} to={details(row)}>{view==='versions'?<History size={17} aria-hidden="true"/>:<Eye size={17} aria-hidden="true"/>}</Link>
+   {row.permissions.canEditDraft && <Link className="button button-quiet button-sm student-icon-action" title="Edit draft" aria-label={'Edit draft: '+row.title} to={'/student/submit?draft='+row.id}><Pencil size={17} aria-hidden="true"/></Link>}
+   {['revision_required','department_head_revision_required'].includes(row.status) && <Link className="button button-quiet button-sm student-icon-action" title="Review requested changes" aria-label={'Review requested changes: '+row.title} to={'/student/manuscripts/'+row.id+'#revision-requests'}><MessageSquare size={17} aria-hidden="true"/></Link>}
+  </>},
+ ];
+ return <StudentPage title={view==='revisions'?'Revision Requests':view==='versions'?'Version History':'My Manuscripts'} description={view==='revisions'?'Review requested changes and open eligible manuscripts for resubmission.':view==='versions'?'Open a manuscript to view its recorded versions and review outcomes.':'Manage your drafts, submissions and review progress.'} action={<><StudentAdviserAction/><Link className="button button-primary" to="/student/submit"><Upload size={16} aria-hidden="true"/>Submit Manuscript</Link></>}>
+  <StudentSection title={view==='revisions'?'Manuscripts Requiring Revision':'Manuscript List'} className="student-manuscript-list">
+   <form className="head-controls" role="search" onSubmit={e=>{e.preventDefault();setQuery(q=>({...q,search:search.trim(),page:1}));}}>
+    <AdminSearch id="student-manuscript-search" label="Search manuscripts" placeholder="Research title" value={search} onChange={setSearch}/>
+    {view!=='revisions' && <AdminSelect id="student-manuscript-status" label="Status" value={query.status} onChange={value=>{const status=statuses.find(s=>s.value===value)?.value;if(status)setQuery(q=>({...q,status,page:1}));}} options={statuses}/>}
+    <AdminSelect id="student-manuscript-sort" label="Sort by" value={query.sort} onChange={value=>{const sort=sorts.find(s=>s.value===value)?.value;if(sort)setQuery(q=>({...q,sort,page:1}));}} options={sorts}/>
+    {filtered && <Button variant="quiet" onClick={()=>{setSearch('');setQuery(q=>({...q,search:'',status:view==='revisions'?'revision':'all',sort:'updated',page:1}));}}>Clear filters</Button>}
+   </form>
+   {isLoading?<LoadingState label="Loading your manuscripts"/>:error?<><ErrorState title="Unable to load your manuscripts" description={error}/><Button onClick={refresh}>Try again</Button></>:data && <>
+    <AdminTable caption="Student manuscripts" columns={columns} rows={data.items.map(row=>({...row,id:String(row.id)}))} onRowClick={row=>navigate(details(row))} empty={filtered?'No manuscripts match your search or filters.':view==='revisions'?'No manuscripts currently require revision.':'No manuscripts yet. Submit your first manuscript to begin.'}/>
+    <AdminListPagination id="student-manuscripts" noun="manuscripts" pagination={data.pagination} onPage={page=>setQuery(q=>({...q,page}))} onPageSize={pageSize=>setQuery(q=>({...q,pageSize,page:1}))}/>
+   </>}
+  </StudentSection>
+ </StudentPage>;
 }

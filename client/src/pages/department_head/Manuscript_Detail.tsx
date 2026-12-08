@@ -14,19 +14,21 @@ import "../../components/workspace/workspace-pages.css";
 import "./head-manuscript-detail.css";
 import { HeadReviewHistory } from "../../components/workspace/HeadReviewHistory";
 import { useCallback, useRef, useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { HeadContentState, HeadPage } from "../../components/workspace/HeadUI";
 import { HeadManuscriptPdf } from "../../components/workspace/HeadManuscriptPdf";
 import { HeadVersionPdf } from "../../components/workspace/HeadVersionPdf";
 import { StudentSection, StudentEmptyState } from "../../components/student/StudentUI";
-import { ManuscriptResearch } from "../../components/student/ManuscriptResearch";
-import { RepositoryMetadata } from "../../components/student/RepositoryMetadata";
+import { RepositoryRecordContent } from "../../components/student/RepositoryRecordContent";
+import { RepositoryPdfPreview } from "../../components/student/RepositoryPdfPreview";
+import { generateRepositoryCitation } from "../../utils/researchCitation";
+import { RepositoryMetadata, RepositoryTitle } from "../../components/student/RepositoryMetadata";
 import { ManuscriptFeedback } from "../../components/student/ManuscriptFeedback";
 import { Button, Card, Modal } from "../../components/ui";
 import { useAuth } from "../../hooks/useAuth";
 import { useHeadResource } from "../../hooks/useHeadResource";
-import { getHeadManuscript, applyHeadDecision, summarizeHeadAbstract } from "../../services/headWorkspaceService";
+import { getHeadManuscript, getHeadRepositoryPdf, applyHeadDecision, summarizeHeadAbstract } from "../../services/headWorkspaceService";
 import type { HeadResource, HeadManuscriptDetail } from "../../types/headWorkspace";
 import { getVersionReviewOutcome, isFinalApproved } from "../../utils/manuscriptDetail";
 import { formatManuscriptDate, manuscriptStatusTone } from "../../utils/studentManuscript";
@@ -64,7 +66,7 @@ export default function HeadManuscriptDetail({ resource: supplied, repository = 
   }
   function submitRevision(event: FormEvent<HTMLFormElement>) { event.preventDefault(); void decide(true); }
   const feedback = manuscript && <StudentSection title={repository ? "Review history & revisions" : "Review History"} className={repository ? "" : "review-section head-review-history-card"}>{repository ? <ManuscriptFeedback manuscript={manuscript} /> : <HeadReviewHistory manuscript={manuscript} />}</StudentSection>;
-  const versions = repository && manuscript && <StudentSection title="Research Document">
+  const versions = repository && manuscript && <StudentSection title="Version history">
     {!manuscript.versions.length ? <StudentEmptyState title="No manuscript versions">No PDF versions are recorded.</StudentEmptyState> :
       <ul className="head-compact-list">{manuscript.versions.map(version => <li className="head-version-row" key={version.id}>
         <div><h3>Version {version.version_number}{version.version_number === manuscript.current_version ? " ? Latest" : ""}</h3>
@@ -108,7 +110,7 @@ export default function HeadManuscriptDetail({ resource: supplied, repository = 
             {manuscript.activeRevision && <StudentSection title="Revision deadline" className="review-section review-actions-card compact-review-actions">
               <RevisionDeadlineExtension key={manuscript.activeRevision.id} manuscriptId={manuscript.id} currentVersion={manuscript.current_version} role="department_head" revision={manuscript.activeRevision} onExtended={() => resource.onRetry?.()} />
             </StudentSection>}
-        {canReview && <StudentSection title="Review Actions" className="review-section review-actions-card compact-review-actions head-review-actions-card">
+        {canReview && <StudentSection title="Review Actions" className="review-section review-actions-card compact-review-actions head-review-actions-card review-decision-card">
             {!revisionOpen && <div className="review-actions">
               <Button variant="primary" disabled={busy} aria-haspopup="dialog" onClick={() => { setApproveOpen(true); setActionError(""); }}>Approve</Button>
               <Button disabled={busy} aria-expanded={revisionOpen} aria-controls="head-revision-form" onClick={() => setRevisionOpen(true)}>Request Revisions</Button>
@@ -185,21 +187,22 @@ export default function HeadManuscriptDetail({ resource: supplied, repository = 
     </div>;
   }
 
-  return <div className="repository-details-page">
-    <Breadcrumbs items={[{ label: "Research repository", to: parent }, { label: "Research Details" }]} />
-    <HeadPage title={manuscript?.title ?? "Manuscript Details"} headerContent={manuscript ? <RepositoryMetadata
+  const repositoryYear = Number((manuscript?.approved_at || manuscript?.archived_at || manuscript?.submitted_at)?.slice(0, 4)) || null;
+  const repositoryVersion = manuscript?.versions.find(version => version.version_number === manuscript.current_version)
+    ?? [...(manuscript?.versions ?? [])].sort((a,b) => b.version_number-a.version_number || b.id-a.id)[0];
+  return <div className="student-repository-details repository-details-page">
+    <Breadcrumbs items={[{ label: "Research Repository", to: parent }, { label: "Research Details" }]} />
+    <HeadPage title={manuscript ? <RepositoryTitle title={manuscript.title} institutional /> : "Manuscript Details"} headerContent={manuscript ? <RepositoryMetadata
       authors={manuscript.members.map(member => [member.first_name, member.last_name].filter(Boolean).join(" "))}
-      year={Number((manuscript.approved_at || manuscript.archived_at || manuscript.submitted_at)?.slice(0, 4)) || null}
-      program={manuscript.program_name} adviser={manuscript.adviser_name} institutional /> : undefined}>
+      year={repositoryYear}
+      program={manuscript.program_name} adviser={manuscript.adviser_name} /> : undefined}>
       {notifications}
       <HeadContentState resource={resource} unavailable="This manuscript is unavailable.">
-        {manuscript && <div className="manuscript-detail">
-          <StudentSection title="Abstract and keywords"><ManuscriptResearch repository abstract={manuscript.abstract} keywords={manuscript.keywords} /></StudentSection>
-          {feedback}
-          {versions}
-        </div>}
+        {manuscript && <RepositoryRecordContent key={manuscript.id} abstract={manuscript.abstract} keywords={manuscript.keywords}
+          citation={generateRepositoryCitation({ id:String(manuscript.id), title:manuscript.title, year:repositoryYear, authors:manuscript.members })}
+          document={<RepositoryPdfPreview token={token} manuscriptId={manuscript.id} fileName={repositoryVersion?.file_name ?? manuscript.file_name} version={repositoryVersion?.id} loadFile={getHeadRepositoryPdf} />}
+          additional={<details className="repository-record-history"><summary>Review and version history</summary>{feedback}{versions}</details>} />}
       </HeadContentState>
-      <Link className="student-text-link" to={parent}>Back to repository</Link>
     </HeadPage>
   </div>;
 }

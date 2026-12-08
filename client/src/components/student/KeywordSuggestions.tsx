@@ -38,11 +38,11 @@ export function KeywordSuggestions({ token, keywords, disabled, children, onAppl
     </div>
     {children}
     {suggestions.length > 0 && <>
-      <span className="submit-field-hint">AI-Suggested Keywords · Review before applying.</span>
+      <span className="submit-field-hint keyword-suggestion-note">AI-Suggested Keywords · Review before applying.</span>
       <div className="keyword-suggestion-chips" aria-label="AI-suggested keywords">
         {suggestions.map(word => <button type="button" key={word} aria-pressed={applied(word)} disabled={disabled || applied(word)} onClick={() => onApply([word])}>{word}</button>)}
+        <Button type="button" size="sm" variant="quiet" className="keyword-apply-all" disabled={disabled || suggestions.every(applied)} onClick={() => onApply(suggestions)}>Apply all</Button>
       </div>
-      <Button type="button" size="sm" variant="quiet" disabled={disabled || suggestions.every(applied)} onClick={() => onApply(suggestions)}>Apply all</Button>
     </>}
   </div>;
 }

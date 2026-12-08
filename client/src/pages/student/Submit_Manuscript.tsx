@@ -1,3 +1,4 @@
+import { Save, Upload, UserPlus } from 'lucide-react';
 import { NotificationMessage } from "../../components/Notifications";
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
@@ -484,9 +485,9 @@ export default function Submit_Manuscript() {
         </section>
 
         <section className="submit-form-section" aria-labelledby="submit-information-heading">
-          <div className="student-section-heading submit-section-heading">
-            <div><h2 id="submit-information-heading">Research details</h2>
-            <p>Review extracted text for accuracy. You can edit these fields before saving.</p></div>
+          <div className="student-section-heading submit-section-heading submit-information-heading">
+            <h2 id="submit-information-heading">Research details</h2>
+            <p className="submit-extraction-note">Review extracted text for accuracy. You can edit these fields before saving.</p>
           </div>
 
           <div className="submit-fields-grid">
@@ -523,9 +524,9 @@ export default function Submit_Manuscript() {
           </div>
         </section>
         <section className="submit-form-section" aria-labelledby="submit-authors-heading">
-          <div className="student-section-heading submit-section-heading">
-            <div><h2 id="submit-authors-heading">Authors &amp; academic information</h2>
-            <p>Add co-authors and check your assigned adviser and program.</p></div>
+          <div className="student-section-heading submit-section-heading submit-information-heading">
+            <h2 id="submit-authors-heading">Authors &amp; academic information</h2>
+            <p className="submit-extraction-note">Add co-authors and check your assigned adviser and program.</p>
           </div>
           <div className="submit-fields-grid">
             <div className="submit-field submit-field-full submit-authors-field">
@@ -602,14 +603,13 @@ export default function Submit_Manuscript() {
               <div className="submit-field">
                 <label htmlFor="manuscript-adviser">Adviser <span className="required-mark">*</span></label>
                 <div className="submit-adviser-control">
-                <input
+                {assignmentStatus?.assignment || assignmentStatus?.status === 'pending' ? <input
                   id="manuscript-adviser"
                   value={assignmentStatus?.assignment?.adviser_name || (assignmentStatus?.status === 'pending' ? 'Awaiting adviser approval.' : 'No research adviser assigned.')}
                   readOnly
                   aria-invalid={Boolean(errors.adviser)}
                   aria-describedby={errors.adviser ? "manuscript-adviser-error" : undefined}
-                />
-                {!assignmentStatus?.assignment && assignmentStatus?.status !== 'pending' && <Button type="button" variant="quiet" size="sm" onClick={() => setJoinOpen(true)}>Join Adviser</Button>}
+                /> : <Button id="manuscript-adviser" type="button" variant="quiet" size="sm" onClick={() => setJoinOpen(true)}><UserPlus size={16} aria-hidden="true" />Join Adviser</Button>}
                 </div>
                 {adviserResource.error && <p className="submit-field-error">{adviserResource.error}</p>}
                 {assignmentStatus?.assignment && !canSubmitAssignment && <p className="submit-field-hint">Contact your Department Head to resolve this assignment.</p>}
@@ -623,6 +623,10 @@ export default function Submit_Manuscript() {
                 <span className="submit-academic-label">Department</span>
                 <p className="submit-academic-value">{isLoadingOptions ? "Loading..." : studentDepartment?.name ?? "Not assigned"}</p>
               </div>
+              <div className="submit-field submit-research-year-field">
+                <span className="submit-academic-label">Research year</span>
+                <p className="submit-academic-value">{new Date().getFullYear()}</p>
+              </div>
 
             </div>
             {academicProfileError && <p className="submit-field-error submit-field-full" role="alert">{academicProfileError}</p>}
@@ -630,14 +634,14 @@ export default function Submit_Manuscript() {
         </section>
 
         <section className="submit-form-section" aria-labelledby="submit-research-heading">
-          <div className="student-section-heading submit-section-heading">
-            <div><h2 id="submit-research-heading">Discovery &amp; classification</h2>
-            <p>Add at least one keyword to help readers find your research.</p></div>
+          <div className="student-section-heading submit-section-heading submit-information-heading">
+            <h2 id="submit-research-heading">Discovery &amp; classification</h2>
+            <p className="submit-extraction-note">Add at least one keyword to help readers find your research.</p>
           </div>
 
           <div className="submit-fields-grid">
             <div className="submit-keyword-row submit-field-full">
-            <div className="submit-field">
+            <div className="submit-field submit-keywords-field">
               <KeywordSuggestions required key={`${keywordContext}:${title}:${abstractText}`} token={token} title={title} abstract={abstractText} pdf={file ?? undefined} manuscriptId={savedFileName ? draftId ?? undefined : undefined}
                 keywords={keywords} disabled={isSaving || isSubmitting || isLoadingOptions || submitted}
                 onNotice={setNotice} onApply={values => {
@@ -685,15 +689,7 @@ export default function Submit_Manuscript() {
               </KeywordSuggestions>
             </div>
 
-            <div className="submit-field">
-              <label htmlFor="research-year">Research year</label>
-              <input
-                id="research-year"
-                type="number"
-                value={new Date().getFullYear()}
-                readOnly
-              />
-            </div>
+
             </div>
           </div>
         </section>
@@ -708,14 +704,14 @@ export default function Submit_Manuscript() {
               disabled={isSaving || isSubmitting || isLoadingOptions || !submissionOptions || Boolean(academicProfileError)}
               onClick={saveDraft}
             >
-              {isSaving ? "Saving draft..." : "Save as Draft"}
+              <Save size={16} aria-hidden="true" />{isSaving ? "Saving draft..." : "Save as Draft"}
             </Button>
             <Button
               type="submit"
               variant="primary"
               disabled={isSaving || isSubmitting || submitted || isLoadingOptions || !submissionOptions || Boolean(academicProfileError) || !canSubmitAssignment}
             >
-              {isSubmitting ? "Submitting..." : submitted ? "Submitted" : "Submit Manuscript"}
+              <Upload size={16} aria-hidden="true" />{isSubmitting ? "Submitting..." : submitted ? "Submitted" : "Submit Manuscript"}
             </Button>
           </div>
         </div>
@@ -724,11 +720,11 @@ export default function Submit_Manuscript() {
       </form>
 
       </StudentPage>
-      <Modal title="Join Research Adviser" open={joinOpen} onClose={() => setJoinOpen(false)}
+      <Modal closeIcon className="admin-modal" title="Join Research Adviser" open={joinOpen} onClose={() => setJoinOpen(false)}
         footer={<Button type="button" variant="quiet" onClick={() => setJoinOpen(false)}>Close</Button>}>
         <StudentAdviserPanel compact />
       </Modal>
-      <Modal
+      <Modal closeIcon
         title="Submit Manuscript?"
         open={confirmOpen}
         onClose={() => !isSubmitting && setConfirmOpen(false)}
