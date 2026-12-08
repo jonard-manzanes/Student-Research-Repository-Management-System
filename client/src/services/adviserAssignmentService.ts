@@ -13,7 +13,7 @@ async function request<T>(path: string, token: string | null, options: RequestIn
     if (options.signal?.aborted) throw error;
     throw new Error('Could not connect to the backend. Please try again.', { cause: error });
   }
-  if (response.status === 401) notifyAuthSessionExpired();
+  if (response.status === 401) notifyAuthSessionExpired(response);
   let result: { success: boolean; data?: T; message?: string };
   try { result = await response.json(); } catch { throw new Error('The backend returned an unreadable response.'); }
   if (!response.ok || !result.success || result.data === undefined) throw new Error(result.message || 'Unable to update adviser assignments.');

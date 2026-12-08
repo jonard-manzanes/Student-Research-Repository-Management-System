@@ -20,7 +20,10 @@ function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() => {
+    try { const message = window.localStorage.getItem('enrollmentRestrictionMessage') || ''; window.localStorage.removeItem('enrollmentRestrictionMessage'); return message; }
+    catch { return ''; }
+  });
   const [success, setSuccess] = useState(registrationMessage ?? "");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [unverifiedEmail, setUnverifiedEmail] = useState("");

@@ -10,7 +10,7 @@ async function update<T>(path: string, token: string, body: object): Promise<T> 
       body: JSON.stringify(body),
     });
   } catch { throw new Error('Could not connect to the backend. Please try again.'); }
-  if (response.status === 401) notifyAuthSessionExpired();
+  if (response.status === 401) notifyAuthSessionExpired(response);
   let result: { success?: boolean; message?: string; data?: T };
   try { result = await response.json(); } catch { throw new Error('The backend returned an unreadable response.'); }
   if (!response.ok || !result.success) throw new Error(result.message || 'Unable to update your account.');
@@ -27,9 +27,9 @@ export async function getAccountInfo(token: string | null, signal?: AbortSignal)
     });
   } catch (error) {
     if (signal?.aborted) throw error;
-    throw new Error('Could not connect to the backend. Please try again.');
+    throw new Error('Could not connect to the backend. Please try again.', { cause: error });
   }
-  if (response.status === 401) notifyAuthSessionExpired();
+  if (response.status === 401) notifyAuthSessionExpired(response);
   let result: { success?: boolean; message?: string; data?: { user?: AuthUser } };
   try { result = await response.json(); } catch { throw new Error('The backend returned an unreadable response.'); }
   if (!response.ok || !result.success || !result.data?.user) throw new Error(result.message || 'Unable to load your account information.');

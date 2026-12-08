@@ -8,7 +8,7 @@ export async function extendRevisionDeadline(token: string | null, role: "advise
     method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ revisionId, currentVersion, dueDate }),
   });
-  if (response.status === 401) notifyAuthSessionExpired();
+  if (response.status === 401) notifyAuthSessionExpired(response);
   const result = await response.json() as { success: boolean; message?: string; data?: { due_date: string } };
   if (!response.ok || !result.success || !result.data) throw new Error(result.message || "Unable to extend the deadline.");
   window.dispatchEvent(new Event(MANUSCRIPTS_CHANGED_EVENT));

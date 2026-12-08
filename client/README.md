@@ -1,5 +1,17 @@
 # Research Repository Frontend
 
+## Enrollment Management
+
+Department Heads can open **Enrollment Management** at `/head/enrollment` from their sidebar. The page uses the existing EVSU page, cards, tables, buttons, pagination and modal components. It provides five summary counts, searchable enrollment rows, separate batch history, filters for eligibility/registration/year/semester/batch, and 5/10/20-row pagination. Email verification and account activation are displayed separately from enrollment eligibility; name/department mismatches are flagged for review.
+
+Download the four-column Excel template, upload `.xlsx` or CSV, review the complete preview/error list, select batch metadata and a 3/4/5/6/8/12-month or custom validity period, then confirm import. Middle name is optional. Files are limited to 2 MB and 5,000 rows. The backend assigns the authenticated head's department. Students can be added manually, edited, extended, revoked/restored per record, or restricted/restored across every batch. Batch validity may be extended or shortened; individual exceptions remain independent. All actions use live backend endpoints.
+
+Enrollment checks start in preparation mode per department. After preparing lists and reviewing pending students, the head explicitly enables checks through a confirmation dialog showing the effect on existing accounts/sessions. The migration does not automatically lock out existing students. See `backend/README.md` for rollout, database migration and complete API details.
+
+`src/types/enrollment.ts` holds shared contracts, `src/services/enrollmentService.ts` handles authenticated API calls, `src/components/workspace/EnrollmentForms.tsx` provides import/student/date forms, and `src/pages/department_head/Enrollment.tsx` coordinates the page. Enrollment errors from authenticated services clear the session and preserve the backend message on the login page. Existing protected routes redirect signed-out students; the presence heartbeat checks idle sessions as well. The email-verification page shows the actual backend result, including pending enrollment. Registration and program selection remain available before enrollment is listed.
+
+Run `node --test tests/enrollment.test.cjs tests/presence.test.cjs` for enrollment API/form/session tests, `npm.cmd run lint` for ESLint and `npm.cmd run build` for TypeScript plus the production bundle. No mobile application files are changed by this feature.
+
 ## Login screen
 
 When sign-in returns EMAIL_NOT_VERIFIED, a dedicated Verify your email screen

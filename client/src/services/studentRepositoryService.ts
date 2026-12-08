@@ -11,7 +11,7 @@ async function read(path: string, token: string | null, signal?: AbortSignal) {
     if (signal?.aborted) throw error;
     throw new Error("Could not connect to the backend. Please try again.", { cause: error });
   }
-  if (response.status === 401) notifyAuthSessionExpired();
+  if (response.status === 401) notifyAuthSessionExpired(response);
   return response;
 }
 async function json<T>(path: string, token: string | null, signal?: AbortSignal): Promise<T> {

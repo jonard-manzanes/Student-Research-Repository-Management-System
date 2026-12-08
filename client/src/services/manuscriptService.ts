@@ -40,7 +40,7 @@ async function requestManuscriptSuggestion<T>(path: string, input: ManuscriptSug
     if (signal?.aborted) throw error;
     throw new Error("Could not connect to the backend. Please try again.", { cause: error });
   }
-  if (response.status === 401) notifyAuthSessionExpired();
+  if (response.status === 401) notifyAuthSessionExpired(response);
   const result = parseSubmissionResponse<T>(await response.text());
   if (!response.ok || !result.success || !result.data) throw new Error(result.message || "Unable to generate manuscript suggestions.");
   return result.data;
@@ -68,7 +68,7 @@ async function getStudentData<T>(path: string, token: string | null, signal?: Ab
     if (signal?.aborted) throw error;
     throw new Error("Could not connect to the backend. Please try again.", { cause: error });
   }
-  if (response.status === 401) notifyAuthSessionExpired();
+  if (response.status === 401) notifyAuthSessionExpired(response);
   const result = parseSubmissionResponse<T>(await response.text());
   if (!response.ok || !result.success || result.data === undefined) {
     throw new Error(result.message || "Unable to load manuscript data.");
@@ -121,7 +121,7 @@ export async function getManuscriptSubmissionOptions(
   }
 
   const result = parseSubmissionResponse<SubmissionOptions>(await response.text());
-  if (response.status === 401) notifyAuthSessionExpired();
+  if (response.status === 401) notifyAuthSessionExpired(response);
   if (!response.ok || !result.success || !result.data) {
     throw new Error(result.message || "Unable to load manuscript submission options.");
   }
@@ -172,7 +172,7 @@ async function saveManuscript(
 
     xhr.onload = () => {
       const payload = parseSubmissionResponse<ManuscriptSubmissionResponse["data"]>(xhr.responseText);
-      if (xhr.status === 401) notifyAuthSessionExpired();
+      if (xhr.status === 401) notifyAuthSessionExpired(new Response(xhr.responseText));
       if (xhr.status >= 200 && xhr.status < 300 && payload.success) {
         window.dispatchEvent(new Event(MANUSCRIPTS_CHANGED_EVENT));
         resolve(payload);
@@ -227,7 +227,7 @@ export async function submitManuscriptRevision(token: string | null, id: number,
   } catch (failure) {
     throw new Error("Could not connect to the backend. Refresh to check whether your revision was received before retrying.", { cause: failure });
   }
-  if (response.status === 401) notifyAuthSessionExpired();
+  if (response.status === 401) notifyAuthSessionExpired(response);
   const result = parseSubmissionResponse<ManuscriptRevisionResult>(await response.text());
   if (!response.ok || !result.success || !result.data) throw new Error(result.message || "Unable to submit revision.");
   window.dispatchEvent(new Event(MANUSCRIPTS_CHANGED_EVENT));

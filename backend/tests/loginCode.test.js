@@ -16,6 +16,7 @@ const patch = (target, key, value) => { originals.push([target, key, target[key]
 let sent, created, env;
 
 beforeEach(() => {
+  patch(require('../src/services/enrollmentEligibilityService'), 'restriction', async () => null);
   patch(require("../src/services/presenceService"), "openSession", async () => {});
   sent = []; created = []; env = { ...process.env };
   process.env.SEND_REGISTRATION_VERIFICATION = "true";

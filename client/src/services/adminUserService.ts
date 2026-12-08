@@ -6,7 +6,7 @@ export interface AdminUsersData { users: AdminUser[]; departments: AdminDepartme
 async function request<T>(token: string | null, path: string, options: RequestInit = {}): Promise<T> {
   if (!token) throw new Error('Please sign in again.');
   const response = await fetch(API_ORIGIN + '/api/admin/users' + path, { ...options, cache: 'no-store', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' } });
-  if (response.status === 401) notifyAuthSessionExpired();
+  if (response.status === 401) notifyAuthSessionExpired(response);
   const result = await response.json();
   if (!response.ok || !result.success) throw new Error(result.message || 'Unable to manage accounts.');
   return result.data;

@@ -16,7 +16,7 @@ async function send(token: string | null, options: RequestInit = {}): Promise<Re
     if (options.signal?.aborted) throw error;
     throw new Error('Could not connect to the backend. Please try again.', { cause: error });
   }
-  if (response.status === 401) notifyAuthSessionExpired();
+  if (response.status === 401) notifyAuthSessionExpired(response);
   return response;
 }
 

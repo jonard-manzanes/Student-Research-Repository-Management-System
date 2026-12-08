@@ -30,6 +30,7 @@ export const navigationConfig: Record<string, NavigationConfig> = {
       { label: "Dashboard", to: "/head", end: true, group: "Workspace" },
       { label: "Manuscripts", to: "/head/manuscripts", group: "Workspace" },
       { label: "Advisers", to: "/head/advisers", group: "Workspace" },
+      { label: "Enrollment Management", to: "/head/enrollment", group: "Workspace" },
       { label: "Research Repository", to: "/head/repository", group: "Workspace" },
       { label: "Analytics", to: "/head/analytics", group: "Insights" },
       { label: "Reports", to: "/head/reports", group: "Insights" },

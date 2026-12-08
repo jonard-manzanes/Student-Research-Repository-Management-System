@@ -33,7 +33,7 @@ async function getJson<T>(url: string, token: string, signal?: AbortSignal): Pro
     throw new Error("Could not connect to the backend. Make sure the backend is running and reachable.", { cause: error });
   }
 
-  if (response.status === 401) notifyAuthSessionExpired();
+  if (response.status === 401) notifyAuthSessionExpired(response);
   const result = await parseResponse<T>(response);
   if (!response.ok || !result.success || result.data === undefined) {
     throw new Error(result.message || "The request could not be completed.");
@@ -68,7 +68,7 @@ export async function summarizeAdviserAbstract(token: string, manuscriptId: numb
     if (signal?.aborted) throw error;
     throw new Error('Could not connect to the backend while summarizing the abstract.', { cause: error });
   }
-  if (response.status === 401) notifyAuthSessionExpired();
+  if (response.status === 401) notifyAuthSessionExpired(response);
   const result = await parseResponse<import('../types/adviserReview').AdviserAbstractSummary>(response);
   if (!response.ok || !result.success || !result.data?.summary?.trim()) throw new Error(result.message || 'The AI abstract summary is unavailable.');
   return result.data;
@@ -99,7 +99,7 @@ async function postAction(
   }
 
   const result = await parseResponse<never>(response);
-  if (response.status === 401) notifyAuthSessionExpired();
+  if (response.status === 401) notifyAuthSessionExpired(response);
   if (!response.ok || !result.success) {
     throw new Error(result.message || "The review action could not be completed.");
   }
@@ -149,7 +149,7 @@ export async function getHistoricalReviewPdf(token: string | null, reviewId: num
     if (signal?.aborted) throw error;
     throw new Error("Could not load the reviewed PDF.", { cause: error });
   }
-  if (response.status === 401) notifyAuthSessionExpired();
+  if (response.status === 401) notifyAuthSessionExpired(response);
   if (!response.ok) { const result = await parseResponse<never>(response); throw new Error(result.message || "Reviewed PDF unavailable."); }
   return response.blob();
 }

@@ -105,7 +105,7 @@ export function getPrivatePdf(url: string, token: string | null, signal?: AbortS
     }
     if (!response.ok) {
       remove(key);
-      if (response.status === 401) { clearPrivatePdfCache(); notifyAuthSessionExpired(); }
+      if (response.status === 401) { clearPrivatePdfCache(); notifyAuthSessionExpired(response); }
       const error = await response.json().catch(() => null) as { message?: string } | null;
       throw new Error(error?.message || 'Unable to load the manuscript PDF.');
     }

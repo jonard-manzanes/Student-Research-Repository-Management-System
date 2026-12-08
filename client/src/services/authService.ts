@@ -104,7 +104,7 @@ export async function updateAcademicProfile(token: string, departmentId: number,
     method: "PATCH", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
     body: JSON.stringify({ department_id: departmentId, program_id: programId }),
   });
-  if (response.status === 401) notifyAuthSessionExpired();
+  if (response.status === 401) notifyAuthSessionExpired(response);
   const result = await response.json();
   if (!response.ok || !result.success) throw new Error(result.message || "Unable to update academic information.");
 }

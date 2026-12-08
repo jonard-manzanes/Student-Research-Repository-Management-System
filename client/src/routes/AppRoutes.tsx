@@ -4,6 +4,7 @@ import { useAuth } from "../hooks/useAuth";
 import ProtectedRoute from "../auth/ProtectedRoute";
 import AdminLayout from "../layouts/AdminLayout";
 import AdviserLayout from "../layouts/AdviserLayout";
+import HeadEnrollment from "../pages/department_head/Enrollment";
 import HeadLayout from "../layouts/HeadLayout";
 import PublicLayout from "../layouts/PublicLayout";
 import StudentLayout from "../layouts/StudentLayout";
@@ -130,6 +131,7 @@ export default function AppRoutes() {
           <Route path="manuscripts" element={<HeadManuscripts />} />
           <Route path="manuscripts/:id" element={<HeadManuscriptDetail />} />
           <Route path="advisers" element={<HeadAdvisers />} />
+          <Route path="enrollment" element={<HeadEnrollment />} />
           <Route path="repository" element={<HeadRepository />} />
           <Route path="repository/:id" element={<HeadManuscriptDetail repository />} />
           <Route path="reports" element={<HeadReports />} />

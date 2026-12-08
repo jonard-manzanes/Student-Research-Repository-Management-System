@@ -81,6 +81,7 @@ async function resend(email) {
 
 async function verify(token) {
   const connection = await db.getConnection();
+  let userId, pendingAdviser;
   try {
     await connection.beginTransaction();
     const record = await verificationModel.findValidForUpdate(hashToken(token), connection);
@@ -89,15 +90,19 @@ async function verify(token) {
       throw Object.assign(new Error("This verification link is invalid or has expired. Request a new one."), { statusCode: 400 });
     }
     await verificationModel.consumeAndVerify({ tokenId: record.id, userId: record.user_id }, connection);
-    const pendingAdviser = await require("./adviserAccountService").notifyHeads(record.user_id, connection);
+    pendingAdviser = await require("./adviserAccountService").notifyHeads(record.user_id, connection);
     await connection.commit();
-    return { pendingAdviser };
+    userId = record.user_id;
   } catch (error) {
     if (!error.statusCode) await connection.rollback().catch(() => {});
     throw error;
   } finally {
     connection.release();
   }
+  const user = await userModel.findSafeById(userId);
+  const enrollment = user?.role === 'student' ? await require('./enrollmentEligibilityService').eligibility(user) : null;
+  if (enrollment) await require('./enrollmentNotificationService').reconcile(user.department_id,{deliver:false}).catch(error => console.error('Enrollment reconciliation failed:',error.code || error.message));
+  return { pendingAdviser, pendingEnrollment: enrollment && enrollment.status !== 'verified' };
 }
 
 module.exports = { issue, resend, verify, TOKEN_TTL_MINUTES };

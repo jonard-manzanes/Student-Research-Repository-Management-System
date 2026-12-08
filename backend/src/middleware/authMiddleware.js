@@ -43,6 +43,11 @@ async function authenticateToken(req, res, next) {
     if (!user.email_verified_at) return res.status(403).json({ success: false, code: "EMAIL_NOT_VERIFIED", message: "Verify your email before accessing the system." });
     const blocked = accountError(user);
     if (blocked) return res.status(403).json(blocked);
+    const enrollmentBlocked = await require('../services/enrollmentEligibilityService').restriction(user);
+    if (enrollmentBlocked) {
+      if (req.authSession) await require('../models/presenceModel').offline(user.id,req.authSession.tokenHash,req.authSession.expiresAt);
+      return res.status(401).json(enrollmentBlocked);
+    }
     req.user = { id: payload.id, email: payload.email, role: payload.role };
     return next();
   } catch (error) {

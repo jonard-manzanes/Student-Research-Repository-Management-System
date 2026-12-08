@@ -16,7 +16,7 @@ async function grammarRequest(token: string, path: string, method: string, signa
     method, headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, signal, cache: 'no-store',
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
-  if (response.status === 401) notifyAuthSessionExpired();
+  if (response.status === 401) notifyAuthSessionExpired(response);
   let result: { success: boolean; message?: string; data?: GrammarResult };
   try { result = await response.json(); } catch { throw new Error('The grammar checker returned an unreadable response.'); }
   if (!response.ok || !result.success || !result.data) throw new Error(result.message || 'The grammar checker is unavailable. Please try again.');

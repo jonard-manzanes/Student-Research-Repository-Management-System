@@ -16,7 +16,7 @@ async function request(path: string, token: string | null, init: RequestInit = {
   const headers = new Headers(init.headers);
   if (token) headers.set('Authorization', `Bearer ${token}`);
   const response = await fetch(API_ORIGIN + path, { ...init, headers, cache: 'no-store' });
-  if (response.status === 401) notifyAuthSessionExpired();
+  if (response.status === 401) notifyAuthSessionExpired(response);
   if (!response.ok) { const result = await response.json().catch(() => ({})); throw new Error(result.message || (response.status === 404 ? 'This repository endpoint is unavailable. Restart the backend to load the latest routes.' : `Repository request failed (HTTP ${response.status}).`)); }
   return response;
 }

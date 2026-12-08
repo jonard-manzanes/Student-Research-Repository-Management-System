@@ -1,0 +1,16 @@
+const router = require('express').Router();
+const multer = require('multer');
+const controller = require('../controllers/enrollmentController');
+router.use(require('../middleware/authMiddleware'),require('../middleware/roleMiddleware')('department_head'));
+router.use((req,res,next) => { res.set('Cache-Control','no-store'); next(); });
+const upload = multer({ storage:multer.memoryStorage(),limits:{fileSize:2*1024*1024,files:1,fields:0} }).single('file');
+router.get('/',controller.list);
+router.get('/template',controller.template);
+router.post('/preview',(req,res,next) => upload(req,res,error => error ? res.status(400).json({success:false,message:'Upload one .xlsx or CSV file no larger than 2 MB.'}) : next()),controller.preview);
+router.post('/batches',controller.importBatch);
+router.patch('/batches/:id',controller.batch);
+router.post('/records',controller.add);
+router.patch('/records/:id',controller.edit);
+router.patch('/students/:id/restriction',controller.restrict);
+router.post('/enforcement',controller.enforce);
+module.exports = router;

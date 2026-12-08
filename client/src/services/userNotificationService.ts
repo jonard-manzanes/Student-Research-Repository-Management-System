@@ -7,7 +7,7 @@ async function request<T>(token: string | null, path: string, method = 'GET', si
   if (!token) throw new Error('Your session is no longer active. Please sign in again.');
   const response = await fetch(API_ORIGIN + '/api/notifications' + path, { method, headers: { Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}) }, cache: 'no-store', signal,
     ...(body ? { body: JSON.stringify(body) } : {}) });
-  if (response.status === 401) notifyAuthSessionExpired();
+  if (response.status === 401) notifyAuthSessionExpired(response);
   let result: { success: boolean; data?: T; message?: string };
   try { result = await response.json(); } catch { throw new Error('The backend returned an unreadable response.'); }
   if (!response.ok || !result.success || result.data === undefined) throw new Error(result.message || 'Could not update notifications.');

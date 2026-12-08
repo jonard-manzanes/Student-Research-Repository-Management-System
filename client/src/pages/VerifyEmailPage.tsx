@@ -6,7 +6,7 @@ import { resendVerification, verifyEmail } from '../services/authService';
 
 const TOKEN_PATTERN = /^[a-f0-9]{64}$/;
 // Tokens are single use: share one request per token so StrictMode's double effect does not consume it twice.
-const verifications = new Map<string, Promise<unknown>>();
+const verifications = new Map<string, ReturnType<typeof verifyEmail>>();
 
 type Status = 'verifying' | 'verified' | 'failed';
 
@@ -16,6 +16,7 @@ export default function VerifyEmailPage() {
   const validToken = TOKEN_PATTERN.test(token);
   const [status, setStatus] = useState<Status>(validToken ? 'verifying' : 'failed');
   const [error, setError] = useState(validToken ? '' : 'This verification link is incomplete or malformed.');
+  const [message, setMessage] = useState('');
   const [email, setEmail] = useState('');
   const [resendError, setResendError] = useState('');
   const [resendMessage, setResendMessage] = useState('');
@@ -26,7 +27,7 @@ export default function VerifyEmailPage() {
     let active = true;
     if (!verifications.has(token)) verifications.set(token, verifyEmail(token));
     verifications.get(token)!.then(
-      () => { if (active) setStatus('verified'); },
+      result => { if (active) {setMessage(result.message); setStatus('verified');} },
       (verifyError: unknown) => {
         if (!active) return;
         setStatus('failed');
@@ -58,9 +59,9 @@ export default function VerifyEmailPage() {
   }
 
   if (status === 'verified') {
-    return <AccountRecoveryLayout kicker="ACCOUNT VERIFICATION" title="Email verified" subtitle="Your account is now active.">
+    return <AccountRecoveryLayout kicker="ACCOUNT VERIFICATION" title="Email verified" subtitle="Your email address has been confirmed.">
       <div className="forgot-password-guidance" role="status" aria-live="polite">
-        <p>You can now sign in to the research repository.</p>
+        <p>{message}</p>
         <Link className="login-submit reset-password-action" to="/login">Go to sign in</Link>
       </div>
     </AccountRecoveryLayout>;

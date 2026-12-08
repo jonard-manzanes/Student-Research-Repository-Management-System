@@ -47,6 +47,8 @@ function toSafeUser(user) {
 }
 
 async function issueToken(user, autoLogout = true) {
+  const blocked = await require('../services/enrollmentEligibilityService').restriction(user);
+  if (blocked) throw Object.assign(new Error(blocked.message), { statusCode:403, code:blocked.code });
   const token = jwt.sign(
     { id: user.id, email: user.email, role: user.role, ...(autoLogout ? {} : { auto_logout: false }) },
     getJwtSecret(),
@@ -144,6 +146,8 @@ async function checkCredentials(input) {
   }
   const blocked = accountError(user);
   if (blocked) return { status: 403, body: blocked };
+  const enrollmentBlocked = await require('../services/enrollmentEligibilityService').restriction(user);
+  if (enrollmentBlocked) return { status:403,body:enrollmentBlocked };
   return { user };
 }
 
@@ -163,6 +167,7 @@ async function login(req, res) {
       data: { user: toSafeUser(user), token },
     });
   } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success:false,code:error.code,message:error.message });
     return respondWithServerError(res, error, "Login failed");
   }
 }
@@ -326,7 +331,7 @@ async function verifyEmail(req, res) {
 
   try {
     const result = await emailVerification.verify(input.token);
-    return res.json({ success: true, message: result?.pendingAdviser ? "Your email has been verified. Your adviser account is awaiting Department Head approval." : "Your email has been verified. You can sign in once any required account approval is complete." });
+    return res.json({ success: true, message: result?.pendingEnrollment ? "Your account has been successfully registered and your email has been verified. However, your enrollment has not yet been verified. Please contact your department head to confirm your eligibility." : result?.pendingAdviser ? "Your email has been verified. Your adviser account is awaiting Department Head approval." : "Your email has been verified. You can sign in once any required account approval is complete." });
   } catch (error) {
     if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
     return respondWithServerError(res, error, "Email verification failed");

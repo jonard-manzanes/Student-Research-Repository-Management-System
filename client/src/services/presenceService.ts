@@ -10,7 +10,7 @@ function post(path: 'heartbeat' | 'offline', token: string, signal?: AbortSignal
   }).then(response => {
     if (path === 'heartbeat' && response.status === 401 && !signal?.aborted) {
       // A delayed response from an old login must not clear a newer session.
-      try { if (window.localStorage.getItem('authToken') === token) notifyAuthSessionExpired(); }
+      try { if (window.localStorage.getItem('authToken') === token) notifyAuthSessionExpired(response); }
       catch { /* Browser storage is unavailable; expiry still runs in AuthProvider. */ }
     }
   }, () => undefined);
