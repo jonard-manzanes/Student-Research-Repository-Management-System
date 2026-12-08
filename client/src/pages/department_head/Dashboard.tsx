@@ -1,5 +1,6 @@
 import { useCallback, type ReactNode } from "react";
 import { Link } from "react-router";
+import { Files } from 'lucide-react';
 import { HeadContentState, HeadPage, HeadSummary } from "../../components/workspace/HeadUI";
 import { Card } from "../../components/ui";
 import { useAuth } from "../../hooks/useAuth";
@@ -8,7 +9,8 @@ import { getHeadDashboard } from "../../services/headWorkspaceService";
 import type { HeadDashboardData, HeadResource } from "../../types/headWorkspace";
 import { formatNotificationTimestamp } from "../../utils/studentNotifications";
 import { headActivityContent, latestHeadActivity } from "../../utils/headPresentation";
-import { manuscriptStatusLabels, manuscriptStatusTone } from "../../utils/studentManuscript";
+import { formatManuscriptDate, manuscriptStatusTone } from "../../utils/studentManuscript";
+import { repositoryStatusLabel } from "../../utils/adminRepository";
 
 /** Section title and link sit above the bordered card that holds the rows. */
 function DashboardBlock({ title, action, className = "", children }: { title: string; action?: ReactNode; className?: string; children: ReactNode }) {
@@ -23,7 +25,8 @@ export default function HeadDashboard({ resource: supplied }: { resource?: HeadR
   const load = useCallback((signal: AbortSignal) => getHeadDashboard(token, signal), [token]);
   const resource = useHeadResource(load, supplied);
   const data = !resource.isLoading && !resource.error ? resource.data : undefined;
-  return <HeadPage title="Dashboard" description="Track department research and the manuscripts that need your attention.">
+  return <HeadPage title="Dashboard" description="Track department research and the manuscripts that need your attention."
+    action={<Link className="button button-primary button-md" to="/head/manuscripts"><Files size={16} aria-hidden="true" />Manage Manuscripts</Link>}>
     <HeadSummary items={[
       { label: "Active Manuscripts", value: data?.summary.activeManuscripts },
       { label: "Pending Final Reviews", value: data?.summary.pendingFinalReviews },
@@ -34,7 +37,15 @@ export default function HeadDashboard({ resource: supplied }: { resource?: HeadR
           {!data?.attention.length ? <div className="state-panel head-dashboard-empty"><p>No pending final reviews or department revision requests were returned</p></div> :
             <ul className="student-list head-compact-list">{data.attention.map(item => <li key={item.id}>
               <Link className="head-attention-row" to={"/head/manuscripts/" + item.id}>
-                <strong className="head-title-clamp">{item.title}</strong><span className={"status-badge status-" + manuscriptStatusTone(item.status)}>{manuscriptStatusLabels[item.status]}</span>
+                <div className="head-attention-info">
+                  <strong className="head-attention-title">{item.title}</strong>
+                  <p className="head-attention-authors"><span>Authors:</span> {item.members?.map(member => [member.first_name, member.last_name].filter(Boolean).join(' ')).filter(Boolean).join(', ') || '\u2014'}</p>
+                  <dl className="head-attention-metadata">
+                    <div><dt>Adviser</dt><dd>{item.adviser_name || '\u2014'}</dd></div>
+                  </dl>
+                </div>
+                <span className={"status-badge status-" + manuscriptStatusTone(item.status)}>{repositoryStatusLabel(item.status)}</span>
+                <p className="head-attention-submitted"><span>Submitted:</span> {formatManuscriptDate(item.submitted_at)}</p>
               </Link>
             </li>)}</ul>}
         </HeadContentState>

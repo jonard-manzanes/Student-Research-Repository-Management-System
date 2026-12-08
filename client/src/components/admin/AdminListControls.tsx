@@ -14,17 +14,17 @@ export function AdminSummaryFilters({ items, value, onChange }: {
   </div>;
 }
 
-export function AdminListPagination({ id, pagination, noun, onPage, onPageSize, showNavigation = true }: {
+export function AdminListPagination({ id, pagination, noun, onPage, onPageSize, showNavigation = true, pageSizes = [5, 7, 10, 25, 50] }: {
   id: string; pagination: HeadPagination; noun: string;
   onPage: (page: number) => void; onPageSize?: (size: number) => void;
-  showNavigation?: boolean;
+  showNavigation?: boolean; pageSizes?: number[];
 }) {
   const { page, pageSize, total, totalPages } = pagination;
   const pages = [...new Set([1, page - 1, page, page + 1, totalPages])].filter(value => value > 0 && value <= totalPages).sort((a, b) => a - b);
   return <div className="admin-list-pagination">
     <p role="status">Showing {total ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, total)} of {total} {noun}</p>
     {onPageSize && <AdminSelect id={id + '-page-size'} label="Rows per page" value={String(pageSize)} onChange={value => onPageSize(Number(value))}
-      options={[5, 7, 10, 25, 50].map(size => ({ value: String(size), label: String(size) }))} />}
+      options={pageSizes.map(size => ({ value: String(size), label: String(size) }))} />}
     {showNavigation && totalPages > 1 && <nav aria-label={noun + ' pagination'}>
       <Button disabled={page === 1} onClick={() => onPage(page - 1)}>Previous</Button>
       {pages.map((value, index) => <span key={value}>

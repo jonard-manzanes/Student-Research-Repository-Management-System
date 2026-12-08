@@ -73,7 +73,7 @@ test('all existing head routes and the private research details route retain nav
     if (heading) assert(new RegExp('<h1[^>]*>' + heading + '</h1>').test(markup),path);
     else assert(!markup.includes('Department head dashboard'),path);
     assert(markup.includes('class="workspace-role">Department Head</span>'),path);
-    for(const destination of ['/head/manuscripts','/head/advisers','/head/repository','/head/analytics','/head/reports','/head/notifications','/head/profile'])assert(markup.includes('href="' + destination + '"'),path);
+    for(const destination of ['/head/manuscripts','/head/advisers','/head/repository','/head/analytics','/head/notifications','/head/profile'])assert(markup.includes('href="' + destination + '"'),path);
     assert(!markup.includes('Institutional impact and community health systems'));
     assert(!markup.includes('Jane Student'));
     assert(!markup.includes('24 active tracks'));
@@ -98,19 +98,19 @@ test('loading, errors and empty successful datasets remain distinct',()=>{
   }
   const emptyList={...listing,items:[],pagination:{...pagination,total:0,totalPages:0}};
   assert(render(pages.Manuscripts,{resource:{data:emptyList}}).includes('No department manuscripts'));
-  assert(render(pages.Repository,{resource:{data:emptyList}}).includes('No approved research matches'));
+  assert(render(pages.Repository,{resource:{data:emptyList}}).includes('No approved research records'));
   assert(render(pages.Notifications,{resource:{data:{items:[],pagination:emptyList.pagination,unreadCount:0}}}).includes('No notifications'));
   assert(render(pages.Analytics,{resource:{data:{...analytics,overview:{...analytics.overview,totalManuscripts:0}}}}).includes('No research records match'));
 });
 test('manuscript table displays server records with one details action each and server pagination',()=>{
   const markup=render(pages.Manuscripts,{resource:{data:{...listing,pagination:{...pagination,total:21,totalPages:3}}}});
   assert(markup.includes('Lead Author, Group Member'));
-  assert.equal(markup.split('>View Details<').length-1,1);
+  assert.equal(markup.split('>View<').length-1,1);
   assert.equal(markup.split('>Review<').length-1,1);
   assert(markup.includes('href="/head/manuscripts/101"'));
   assert(markup.includes('21 manuscripts'));
-  assert(markup.includes('Page 1 of 3'));
-  assert(markup.includes('Program'));
+  assert(markup.includes('aria-label="Page 3"'));
+  assert(markup.includes('Academic Unit'));
   assert(!markup.includes('Open final review'));
   const queue=render(pages.Final_Review,{resource:{data:{...listing,items:[records[0]]}}});
   assert(queue.includes('Stored energy manuscript'));
@@ -132,12 +132,12 @@ test('private repository cards navigate to authenticated research details and sh
   const markup=render(pages.Repository,{resource:{data:{...listing,items:[records[1]]}}});
   assert(markup.includes('Stored education manuscript'));
   assert(markup.includes('href="/head/repository/102"'));
-  assert(markup.includes('Institutional'));
-  assert(markup.includes('Showing research from your department.'));
+  assert(markup.includes('institutional sign-in'));
+  assert(markup.includes('Browse approved and archived department research.'));
   assert(!markup.includes('Department only'));
   assert(markup.includes('2026'));
   assert(markup.includes('Approved'));
-  assert(markup.includes('View Research'));
+  assert(markup.includes('>View<'));
   assert(!markup.includes('href="/explore/'));
 });
 test('notifications preserve real read states and expose supported idempotent read controls',()=>{
@@ -239,7 +239,7 @@ test('generated report previews retain real rows, concise metadata and both expo
     detailTable:{title:'Supporting manuscripts',columns:[{key:'title',label:'Manuscript title'},{key:'authors',label:'Authors'}],rows:[{id:1,cells:['Recorded research title','Recorded Author']}]},secondaryTables:[]};
   const props={report:preview,stale:false,busy:false,exporting:'',onExport(){},onPage(){}};
   const markup=render(HeadReportPreview,props);
-  for(const text of ['Eastern Visayas State University','Ormoc Campus','Recorded Department','2026-01-01 to 2026-12-31','Recorded research title','Recorded Author','Export PDF','Export Excel','Page 1 of 2'])assert(markup.includes(text),text);
+  for(const text of ['Eastern Visayas State University','Ormoc Campus','Recorded Department','2026-01-01 to 2026-12-31','Recorded research title','Recorded Author','Export PDF','Export Excel','aria-label="Page 2"'])assert(markup.includes(text),text);
   const stale=render(HeadReportPreview,{...props,stale:true});assert(stale.includes('The preview does not match the selected filters'));assert(markup.includes('Program: All department programs'));assert(markup.includes('<details class="head-report-secondary"')||!preview.secondaryTables.length);
   const updating=render(HeadReportPreview,{...props,stale:true,busy:true});assert(updating.includes('Updating report for the selected filters'));
   assert.match(stale,/disabled=""[^>]*>Export PDF/);assert.match(stale,/disabled=""[^>]*>Export Excel/);assert.match(stale,/<fieldset[^>]*disabled=""/);

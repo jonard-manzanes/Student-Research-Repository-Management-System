@@ -3,9 +3,13 @@ import { StudentEmptyState, StudentPage } from "../student/StudentUI";
 import { Button, Card, ErrorState, LoadingState } from "../ui";
 import type { HeadPagination, HeadResource } from "../../types/headWorkspace";
 import "../../pages/department_head/head-pages.css";
+import '../admin/admin-pages.css';
+import '../admin/admin-modal-layout.css';
+import './head-admin-pages.css';
+import { AdminListPagination } from '../admin/AdminListControls';
 
 export function HeadPage(props: ComponentProps<typeof StudentPage>) {
-  return <div className="head-page"><StudentPage {...props} /></div>;
+  return <div className="head-page admin-page head-admin-page"><StudentPage {...props} /></div>;
 }
 
 export function HeadContentState<T>({ resource, unavailable, children }: {
@@ -30,13 +34,8 @@ export function HeadSummary({ items }: { items: { label: string; value?: number 
   </Card>)}</div>;
 }
 
-export function HeadPaginationControls({ pagination, onPage }: { pagination: HeadPagination; onPage: (page: number) => void }) {
-  if (pagination.totalPages <= 1) return null;
-  return <nav className="head-pagination" aria-label="Results pagination">
-    <Button disabled={pagination.page <= 1} onClick={() => onPage(pagination.page - 1)}>Previous</Button>
-    <span>Page {pagination.page} of {pagination.totalPages}</span>
-    <Button disabled={pagination.page >= pagination.totalPages} onClick={() => onPage(pagination.page + 1)}>Next</Button>
-  </nav>;
+export function HeadPaginationControls({ pagination, onPage, onPageSize, noun = 'records', id = 'head' }: { pagination: HeadPagination; onPage: (page: number) => void; onPageSize?: (size: number) => void; noun?: string; id?: string }) {
+  return <AdminListPagination id={id} noun={noun} pagination={pagination} onPage={onPage} onPageSize={onPageSize} />;
 }
 
 export function HeadEmptyState({ children }: { children: ReactNode }) {

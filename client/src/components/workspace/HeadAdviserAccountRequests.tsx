@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { UserCheck } from 'lucide-react';
 import { Button, Modal } from '../ui';
 import { showNotification } from '../../services/notificationService';
 import { formatManuscriptDate } from '../../utils/studentManuscript';
@@ -48,9 +49,9 @@ export function HeadAdviserAccountRequests({ department, onChanged }: { departme
 
   return <>
     <Button disabled={busy} type="button" variant="primary" size="sm" onClick={() => setOpen(true)}>
-      Pending adviser accounts <span className="head-adviser-request-count">{pending.length}</span>
+      <UserCheck size={16} aria-hidden="true" />Pending adviser accounts <span className="head-adviser-request-count">{pending.length}</span>
     </Button>
-    <Modal title="Pending adviser accounts" open={open} onClose={close} className="head-adviser-requests-modal">
+    <Modal closeIcon title="Pending adviser accounts" open={open} onClose={close} className="admin-modal admin-modal-wide head-adviser-requests-modal">
       <p className="submit-field-hint">Advisers who registered under {department.name}. Approve them so they can sign in.</p>
       {loading && <p role="status">Loading requests...</p>}
       {error && <p role="alert">{error} <button type="button" disabled={busy} onClick={() => void load()}>Retry</button></p>}

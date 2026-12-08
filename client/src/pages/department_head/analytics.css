@@ -1,4 +1,17 @@
-.department-analytics .department-analytics-section, .department-analytics .head-summary-card { padding: 16px; }
+.department-analytics { width:100%; min-width:0; max-width:100%; }
+.department-analytics .department-analytics-section, .department-analytics .head-summary-card { padding: 16px; min-width:0; max-width:100%; }
+.department-analytics :is(.head-analytics-grid, .analytics-columns, .analytics-stacked, .analytics-domain-editor, .analytics-usage-content, .head-chart, .head-chart li) { min-width:0; max-width:100%; }
+.department-analytics .head-chart-label > span { min-width:0; overflow-wrap:anywhere; }
+.department-analytics .head-chart-label > strong { flex-shrink:0; }
+.department-analytics :is(.head-field input, .head-field select, .analytics-domain-editor input, .analytics-domain-editor select) { width:100%; min-width:0; max-width:100%; }
+/* Keep expanded filters in the card instead of a floating panel outside it. */
+.department-analytics .analytics-filter-panel .head-more-filters { flex:1 1 100%; width:100%; min-width:0; }
+.department-analytics .analytics-filter-panel .head-more-filters > summary { width:fit-content; }
+.department-analytics .analytics-filter-panel .head-more-filters > .head-controls { position:static; width:100%; min-width:0; margin:10px 0 0; padding:0; border:0; box-shadow:none; background:transparent; }
+.department-analytics .admin-table { table-layout:fixed; width:100%; }
+.department-analytics .admin-table :is(th,td) { min-width:0; max-width:none; overflow-wrap:anywhere; white-space:normal; }
+.department-analytics .admin-table .admin-cell-title { width:25%; min-width:0; }
+.department-analytics .analytics-legend li > span { min-width:0; overflow-wrap:anywhere; }
 .department-analytics .student-page { gap: 12px; }
 .department-analytics .head-summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .department-analytics .student-summary-value { margin: 4px 0 0; }
@@ -21,6 +34,7 @@
 .analytics-columns-readout strong { display: inline-flex; align-items: center; gap: 6px; font-size: 20px; font-weight: 600; }
 .analytics-columns-readout small { font-size: 12px; font-weight: 400; color: var(--muted); }
 .analytics-columns-plot { display: flex; height: 160px; border-bottom: 1px solid var(--line); }
+.department-analytics .analytics-columns-plot button { padding:0; }
 .analytics-columns-plot button { flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; justify-content: center; gap: 2px; padding: 0 2px; border: 0; border-radius: 4px 4px 0 0; background: transparent; cursor: pointer; }
 .analytics-columns-plot button.is-selected { background: var(--primary-soft); }
 .analytics-columns-plot button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
@@ -64,9 +78,17 @@
   .department-analytics .head-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 767px) {
+  .department-analytics .admin-table .admin-cell-title { width:auto; }
   .department-analytics .department-analytics-section, .department-analytics .head-summary-card { padding: 12px; }
   .analytics-usage-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }
 @media (max-width: 420px) {
   .department-analytics .head-summary-grid { grid-template-columns: minmax(0, 1fr); }
 }
+.analytics-export-modal { width:min(560px,calc(100vw - 32px)); }
+.analytics-export-options { display:grid; gap:10px; min-width:0; margin:16px 0; padding:14px; border:1px solid var(--line); border-radius:6px; }
+.analytics-export-options legend { padding:0 6px; font-size:13px; font-weight:600; }
+.analytics-export-options label { display:flex; align-items:center; gap:10px; font-size:13px; cursor:pointer; }
+.analytics-export-options input { flex:0 0 auto; width:16px; height:16px; accent-color:var(--primary); }
+.analytics-export-options label:first-of-type { padding-bottom:10px; border-bottom:1px solid var(--line); font-weight:600; }
+.department-analytics .student-page-actions > .button, .analytics-export-modal .modal-footer .button { display:inline-flex; align-items:center; justify-content:center; gap:6px; }

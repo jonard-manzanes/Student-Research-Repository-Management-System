@@ -8,7 +8,7 @@ export function useHeadQuery() {
     search: params.get("search") ?? params.get("q") ?? "", status: params.get("status") ?? "all",
     programId: params.get("programId") ?? "", year: params.get("year") ?? "", academicYear: params.get("academicYear") ?? "",
     from: params.get("from") ?? "", to: params.get("to") ?? "", type: params.get("type") ?? "all",
-    page: Math.max(1, Number(params.get("page")) || 1), pageSize: 10,
+    page: Math.max(1, Number(params.get("page")) || 1), pageSize: [5,7,10,25,50].includes(Number(params.get('pageSize'))) ? Number(params.get('pageSize')) : 7,
   }), [params]);
   const [search, setSearch] = useState(query.search);
   useEffect(() => { const timer = window.setTimeout(() => setSearch(query.search), 350); return () => window.clearTimeout(timer); }, [query.search]);

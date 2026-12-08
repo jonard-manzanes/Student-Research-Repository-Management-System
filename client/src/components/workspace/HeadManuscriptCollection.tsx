@@ -1,71 +1,42 @@
-import { Link, useNavigate } from "react-router";
-import { Button, Card } from "../ui";
-import { StudentSection } from "../student/StudentUI";
-import { HeadContentState, HeadPaginationControls, HeadEmptyState } from "./HeadUI";
-import type { HeadManuscriptList, HeadQuery, HeadResource } from "../../types/headWorkspace";
-import { formatManuscriptDate, manuscriptStatusLabels, manuscriptStatusTone } from "../../utils/studentManuscript";
+import { Eye, ClipboardCheck } from 'lucide-react';
+import { Link, useNavigate } from 'react-router';
+import { Button } from '../ui';
+import { StudentSection } from '../student/StudentUI';
+import { AdminSearch, AdminSelect, AdminTable, type AdminColumn } from '../admin/AdminUI';
+import { HeadContentState, HeadPaginationControls } from './HeadUI';
+import type { HeadManuscript, HeadManuscriptList, HeadQuery, HeadResource } from '../../types/headWorkspace';
+import { formatManuscriptDate, manuscriptStatusTone } from '../../utils/studentManuscript';
+import { repositoryStatusLabel } from '../../utils/adminRepository';
 
-export function HeadManuscriptCollection({ resource, query, update, clear, finalReviewsOnly = false, separateSections = false }: {
+type Row = Omit<HeadManuscript,'id'> & {id:string};
+export function HeadManuscriptCollection({ resource, query, update, clear, finalReviewsOnly = false, separateSections = false, repository = false }: {
   resource: HeadResource<HeadManuscriptList>; query: HeadQuery;
-  update: (key: keyof HeadQuery, value: string | number) => void; clear: () => void; finalReviewsOnly?: boolean;
-  separateSections?: boolean;
+  update: (key: keyof HeadQuery, value: string | number) => void; clear: () => void; finalReviewsOnly?: boolean; separateSections?: boolean; repository?: boolean;
 }) {
   const navigate = useNavigate();
-  const prefix = finalReviewsOnly ? "head-approvals" : "head-manuscripts";
+  const prefix = repository ? 'head-research' : finalReviewsOnly ? 'head-approvals' : 'head-manuscripts';
   const records = resource.data?.items ?? [];
   const filters = resource.data?.filters;
-  const controls = (
-    <form className="head-controls" role="search" onSubmit={event => event.preventDefault()}>
-      <div className="submit-field head-field head-search-field"><label htmlFor={prefix + "-search"}>Search manuscripts</label>
-        <input id={prefix + "-search"} type="search" placeholder="Manuscript title" value={query.search ?? ""} onChange={event => update("search", event.target.value)} />
-      </div>
-      {!finalReviewsOnly && <div className="submit-field head-field"><label htmlFor={prefix + "-status"}>Status</label>
-        <select id={prefix + "-status"} value={query.status ?? "all"} onChange={event => update("status", event.target.value)}>
-          <option value="all">All statuses</option>
-          {filters?.statuses.map(value => <option key={value} value={value}>{manuscriptStatusLabels[value]}</option>)}
-        </select>
-      </div>}
-      <div className="submit-field head-field"><label htmlFor={prefix + "-program"}>Program</label>
-        <select id={prefix + "-program"} value={query.programId ?? ""} onChange={event => update("programId", event.target.value)}>
-          <option value="">All programs</option>{filters?.programs.map(program => <option key={program.id} value={program.id}>{program.name}</option>)}
-        </select>
-      </div>
-      {(query.search || query.programId || (!finalReviewsOnly && query.status !== "all")) && <Button variant="quiet" className={separateSections ? "head-clear-filters-gold" : undefined} onClick={clear}>Clear filters</Button>}
-    </form>
-  );
-  const content = (
-    <HeadContentState resource={resource} unavailable="Department manuscript records are unavailable.">
-      <div className="result-count-group">
-{records.length > 0 && <p className="head-result-count" role="status">{resource.data?.pagination.total ?? 0} manuscripts</p>}
-      {!records.length ? <HeadEmptyState>{query.search || query.programId || (!finalReviewsOnly && query.status !== "all") ? "No manuscripts match your search or filters." : finalReviewsOnly ? "No manuscripts are awaiting final review." : "No department manuscripts are available yet."}</HeadEmptyState> : <div className="head-table-scroll">
-        <table className="head-manuscript-table">
-          <caption className="sr-only">{finalReviewsOnly ? "Manuscripts awaiting department head review" : "Department manuscripts"}</caption>
-          <thead><tr>{["Title", "Authors", "Program", "Submitted", "Status", "Action"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
-          <tbody>{records.map(manuscript => <tr key={manuscript.id} className="head-clickable-row" tabIndex={0}
-            onClick={event => {
-              if ((event.target as HTMLElement).closest('a, button, input, select, textarea')) return;
-              navigate('/head/manuscripts/' + manuscript.id);
-            }}
-            onKeyDown={event => {
-              if (event.target !== event.currentTarget || !['Enter', ' '].includes(event.key)) return;
-              event.preventDefault();
-              navigate('/head/manuscripts/' + manuscript.id);
-            }}>
-            <td data-label="Title" className="head-manuscript-title"><span className="head-title-clamp">{manuscript.title}</span></td>
-            <td data-label="Authors">{manuscript.members.map(member => [member.first_name, member.last_name].filter(Boolean).join(" ")).join(", ") || "Authors not recorded"}</td>
-            <td data-label="Program">{manuscript.program_name?.trim() || "Not recorded"}</td>
-            <td data-label="Submitted">{formatManuscriptDate(manuscript.submitted_at)}</td>
-            <td data-label="Status"><span className={"status-badge status-" + manuscriptStatusTone(manuscript.status)}>{manuscriptStatusLabels[manuscript.status]}</span></td>
-            <td className="head-table-action"><Link className="student-text-link" to={"/head/manuscripts/" + manuscript.id} aria-label={(manuscript.permissions.canReview ? "Review: " : "View details: ") + manuscript.title}>{manuscript.permissions.canReview ? "Review" : "View Details"}</Link></td>
-          </tr>)}</tbody>
-        </table>
-      </div>}
-      </div>
-{resource.data && <HeadPaginationControls pagination={resource.data.pagination} onPage={page => update("page", page)} />}
-    </HeadContentState>
-  );
-  return separateSections ? <>
-    <Card className="student-section">{controls}</Card>
-    <StudentSection title="Manuscripts">{content}</StudentSection>
-  </> : <>{controls}{content}</>;
+  const destination = (id:string) => (repository ? '/head/repository/' : '/head/manuscripts/')+id;
+  const filtered = query.search || query.programId || query.year || query.academicYear || (!finalReviewsOnly && query.status !== 'all');
+  const columns: AdminColumn<Row>[] = [
+    {key:'title',header:'Research Title',className:'admin-cell-title',render:item=><div><span className="head-record-title">{item.title}</span><span className="admin-subtext head-record-authors">{item.members.map(member=>[member.first_name,member.last_name].filter(Boolean).join(' ')).join(', ') || '—'} · {item.research_year || item.approved_at?.slice(0,4) || '—'}</span></div>},
+    {key:'unit',header:'Academic Unit',className:'head-record-unit',render:item=><div>{item.department_name || '—'}<span className="admin-subtext">{item.program_name || '—'}</span></div>},
+    {key:'status',header:'Status',render:item=><span className={'status-badge status-'+manuscriptStatusTone(item.status)}>{repositoryStatusLabel(item.status)}</span>},
+    {key:'date',header:repository ? 'Date Added' : 'Submitted',render:item=>formatManuscriptDate(repository ? item.approved_at || item.archived_at || item.submitted_at : item.submitted_at)},
+    {key:'actions',header:'Actions',className:'admin-cell-actions',render:item=><Link className="button button-quiet button-sm head-table-icon-action" title={item.permissions.canReview && !repository ? 'Review manuscript' : 'View details'} to={destination(item.id)} aria-label={(item.permissions.canReview && !repository ? 'Review: ' : 'View details: ')+item.title}>{item.permissions.canReview && !repository ? <ClipboardCheck size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}</Link>},
+  ];
+  const controls = <form className="head-controls" role="search" onSubmit={event=>event.preventDefault()}>
+    <AdminSearch id={prefix+'-search'} label={repository ? 'Search research' : 'Search manuscripts'} placeholder={repository ? 'Search department research' : 'Manuscript title'} value={query.search ?? ''} onChange={value=>update('search',value)} />
+    {!finalReviewsOnly && <AdminSelect id={prefix+'-status'} label="Status" allLabel="All statuses" value={query.status==='all' ? '' : query.status ?? ''} onChange={value=>update('status',value || 'all')} options={(filters?.statuses ?? []).map(value=>({value,label:repositoryStatusLabel(value)}))} />}
+    <AdminSelect id={prefix+'-program'} label="Program" allLabel="All programs" value={query.programId ?? ''} onChange={value=>update('programId',value)} options={(filters?.programs ?? []).map(program=>({value:String(program.id),label:program.name}))} />
+    {repository && <AdminSelect id={prefix+'-year'} label="Research year" allLabel="All years" value={query.year ?? ''} onChange={value=>update('year',value)} options={(filters?.years ?? []).map(year=>({value:String(year),label:String(year)}))} />}
+    {repository && <details className="head-more-filters"><summary>More Filters</summary><div className="head-controls"><AdminSelect id={prefix+'-academic-year'} label="Academic year" allLabel="All academic years" value={query.academicYear ?? ''} onChange={value=>update('academicYear',value)} options={(filters?.academicYears ?? []).map(value=>({value,label:value}))} /></div></details>}
+    {filtered && <Button variant="quiet" onClick={clear}>Clear filters</Button>}
+  </form>;
+  const content = <HeadContentState resource={resource} unavailable="Department manuscript records are unavailable.">
+    <AdminTable caption={repository ? 'Department research records' : finalReviewsOnly ? 'Manuscripts awaiting department head review' : 'Department manuscripts'} columns={columns} rows={records.map(item=>({...item,id:String(item.id)}))} onRowClick={item=>navigate(destination(item.id))} empty={filtered ? 'No manuscripts match your search or filters.' : finalReviewsOnly ? 'No manuscripts are awaiting final review.' : repository ? 'No approved research records yet.' : 'No department manuscripts are available yet.'} />
+    {resource.data && <HeadPaginationControls id={prefix} noun={repository ? 'research records' : 'manuscripts'} pagination={resource.data.pagination} onPage={page=>update('page',page)} onPageSize={size=>update('pageSize',size)} />}
+  </HeadContentState>;
+  return separateSections ? <StudentSection title={repository ? 'Research List' : 'Manuscript List'} className="admin-compact-list">{controls}{content}</StudentSection> : <div className="admin-compact-list">{controls}{content}</div>;
 }

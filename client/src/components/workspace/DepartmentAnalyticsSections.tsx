@@ -1,3 +1,4 @@
+import { AdminSelect, AdminTable } from '../admin/AdminUI';
 import { useState } from 'react';
 import type { DepartmentAnalyticsData } from '../../types/departmentAnalytics';
 import { setHeadResearchDomain } from '../../services/headWorkspaceService';
@@ -8,17 +9,21 @@ import type { AdviserSort } from '../../utils/departmentAnalytics';
 export function AdviserAnalyticsTable({ rows }: { rows: DepartmentAnalyticsData['adviserWorkload'] }) {
   const [sort, setSort] = useState<AdviserSort>('name');
   const [ascending, setAscending] = useState(true);
-  function changeSort(key: typeof sort) { setSort(key); setAscending(key === sort ? !ascending : key === 'name'); }
   const ordered = sortAdviserWorkload(rows, sort, ascending);
-  if (!rows.length) return <p className="head-note">No advisers are associated with this department.</p>;
-  return <div className="head-table-scroll" tabIndex={0} role="region" aria-label="Adviser workload table">
-    <table className="analytics-workload-table"><thead><tr>
-      {([['name', 'Adviser name'], ['totalManuscripts', 'Assigned manuscripts'], ['pendingReviews', 'Pending reviews']] as const).map(([key, label]) =>
-        <th key={key} scope="col" aria-sort={key === sort ? ascending ? 'ascending' : 'descending' : 'none'}><button type="button" onClick={() => changeSort(key)}>{label}{key === sort ? ascending ? ' ↑' : ' ↓' : ''}</button></th>)}
-      <th scope="col">Completed reviews</th><th scope="col">Revision requests</th><th scope="col">Average turnaround</th>
-    </tr></thead><tbody>{ordered.map(row => <tr key={row.id}><th scope="row">{row.name}</th><td>{row.totalManuscripts}</td><td>{row.pendingReviews}</td>
-      <td>{row.completedReviews}</td><td>{row.revisionRequests}</td><td>{formatReviewTurnaround(row.averageReviewHours)}</td></tr>)}</tbody></table>
-  </div>;
+  return <>
+    <div className="head-controls">
+      <AdminSelect id="analytics-workload-sort" label="Sort by" value={sort} onChange={value=>setSort(value as AdviserSort)} options={[{value:'name',label:'Adviser name'},{value:'totalManuscripts',label:'Assigned manuscripts'},{value:'pendingReviews',label:'Pending reviews'}]} />
+      <AdminSelect id="analytics-workload-order" label="Order" value={ascending ? 'asc' : 'desc'} onChange={value=>setAscending(value === 'asc')} options={[{value:'asc',label:'Ascending'},{value:'desc',label:'Descending'}]} />
+    </div>
+    <AdminTable caption="Adviser workload" rows={ordered.map(row=>({...row,id:String(row.id)}))} empty="No advisers are associated with this department." columns={[
+      {key:'name',header:'Adviser',className:'admin-cell-title',render:row=><strong>{row.name}</strong>},
+      {key:'assigned',header:'Assigned Manuscripts',render:row=>row.totalManuscripts},
+      {key:'pending',header:'Pending Reviews',render:row=>row.pendingReviews},
+      {key:'completed',header:'Completed Reviews',render:row=>row.completedReviews},
+      {key:'revision',header:'Revision Requests',render:row=>row.revisionRequests},
+      {key:'turnaround',header:'Average Turnaround',render:row=>formatReviewTurnaround(row.averageReviewHours)},
+    ]} />
+  </>;
 }
 
 export function ResearchDomainEditor({ token, records, onSaved }: { token: string | null; records: DepartmentAnalyticsData['unclassified']; onSaved: () => void }) {

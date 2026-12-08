@@ -10,3 +10,5 @@
 .enrollment-error { white-space:pre-wrap; }
 .enrollment-form input[type="checkbox"] { width:auto; min-height:0; margin-right:6px; }
 @media(max-width:600px) { .enrollment-form-grid { grid-template-columns:1fr; } }
+.head-admin-page .admin-table .enrollment-actions { justify-content:center; }
+.head-admin-page .enrollment-filters > .head-field { min-width:160px; }

@@ -1,0 +1,79 @@
+.head-admin-page .head-summary-grid { grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
+.head-admin-page .head-summary-card { padding:18px; border:1px solid var(--line); border-radius:6px; background:var(--paper); }
+.head-admin-page .head-summary-card .student-summary-label { font-size:13px; font-weight:500; }
+.head-admin-page .head-summary-card .student-summary-value { margin-top:8px; font-size:28px; line-height:1.2; color:var(--primary); }
+.head-admin-page .head-summary-card .student-summary-helper { display:none; }
+.head-admin-page .head-controls { margin-bottom:16px; }
+.head-admin-page .admin-compact-list .admin-cell-title { width:38%; }
+.head-admin-page .admin-table .head-record-unit { width:24%; }
+.head-admin-page .head-record-title { display:block; line-height:1.55; overflow-wrap:anywhere; }
+.head-admin-page .head-record-authors { margin-top:5px; }
+.head-admin-page .head-adviser-list .admin-cell-title { width:30%; }
+.head-admin-page .head-adviser-list .admin-cell-actions { width:150px; }
+.head-admin-page .head-adviser-list .admin-cell-actions .button { flex:0 0 auto; }
+.head-admin-page .head-dashboard-section { padding:16px; }
+.head-admin-page .head-detail-grid :is(dd,p) { overflow-wrap:anywhere; }
+.head-admin-page .modal-panel { display:flex; flex-direction:column; max-height:calc(100dvh - 40px); min-width:0; overflow:hidden; }
+.head-admin-page .modal-panel :is(.modal-header,.modal-footer) { flex-shrink:0; }
+.head-admin-page .modal-panel .modal-content { min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+.head-admin-page .head-adviser-requests-modal .assignment-request { flex-wrap:wrap; gap:12px; }
+.head-admin-page .head-adviser-requests-modal .assignment-request > div { min-width:0; overflow-wrap:anywhere; }
+.head-admin-page .head-empty-state { padding:28px 16px; border:1px dashed var(--line); border-radius:6px; }
+.head-admin-page :is(details > summary) { cursor:pointer; }
+.head-admin-page :is(.head-analytics-grid,.head-chart-grid) { gap:16px; }
+@media(max-width:767px) {
+ .head-admin-page .head-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .head-admin-page .admin-compact-list .admin-cell-title { width:auto; }
+ .head-admin-page .head-adviser-list .admin-cell-title { width:auto; }
+ .head-admin-page .admin-table .head-record-unit { width:auto; }
+ .head-admin-page .head-adviser-list .admin-cell-actions { width:auto; }
+}
+.head-admin-page .head-more-filters { position:relative; align-self:end; font-size:13px; }
+.head-admin-page .head-more-filters > summary { padding:10px 14px; border:1px solid var(--line); border-radius:6px; color:var(--primary); background:var(--paper); }
+.head-admin-page .head-more-filters > .head-controls { position:absolute; right:0; top:100%; z-index:5; width:min(500px,80vw); padding:16px; margin-top:6px; background:var(--paper); border:1px solid var(--line); border-radius:6px; box-shadow:0 8px 24px #00000014; }
+.head-admin-page .analytics-filter-panel .head-controls { margin-bottom:0; }
+.head-admin-page .enrollment-actions { align-items:center; }
+.head-admin-page .enrollment-actions .button { display:inline-flex; align-items:center; gap:6px; }
+.head-admin-page .enrollment-filters { margin-top:0; }
+.head-admin-page .enrollment-detail { overflow-wrap:anywhere; }
+@media(max-width:767px) {
+ .head-admin-page .head-more-filters { width:100%; }
+ .head-admin-page .head-more-filters > .head-controls { position:static; width:auto; box-shadow:none; }
+ .head-admin-page .enrollment-actions .button { flex:1 1 auto; }
+}
+.head-admin-page .admin-table :is(th,td).admin-cell-actions { text-align:center; vertical-align:middle; }
+.head-admin-page .admin-table .head-table-icon-action { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; min-width:36px; padding:0; flex:0 0 36px; }
+.head-admin-page .admin-table .head-table-icon-action svg { flex-shrink:0; }
+.head-admin-page .admin-table .enrollment-actions { justify-content:center; }
+.head-admin-page .head-attention-row { align-items:flex-start; text-decoration:none; }
+.head-admin-page .head-attention-info { flex:1 1 300px; min-width:0; }
+.head-admin-page .head-attention-title { display:block; font-size:14px; line-height:1.55; overflow-wrap:anywhere; }
+.head-admin-page .head-attention-authors { margin:5px 0 0; font-size:12px; color:var(--muted); line-height:1.6; }
+.head-admin-page .head-attention-authors > span { font-weight:600; }
+.head-admin-page .head-attention-metadata { display:flex; justify-content:space-between; gap:6px 20px; margin:8px 0 0; color:var(--muted); font-size:12px; }
+.head-admin-page .head-attention-metadata > div:last-child { flex-shrink:0; text-align:right; margin-left:auto; }
+.head-admin-page .head-attention-metadata > div { min-width:0; }
+.head-admin-page .head-attention-metadata dt { display:inline; font-weight:600; }
+.head-admin-page .head-attention-metadata dt::after { content:': '; }
+.head-admin-page .head-attention-metadata dd { display:inline; margin:0; overflow-wrap:anywhere; }
+.head-admin-page .head-attention-row > .status-badge { flex:0 1 auto; margin-top:3px; }
+@media(max-width:600px) {
+ .head-admin-page .head-attention-info { flex-basis:100%; }
+ .head-admin-page .head-attention-metadata { gap:4px 12px; }
+}
+/* Keep submission dates at the card edge, below the workflow badge. */
+.head-admin-page .head-attention-row { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:20px; row-gap:0; align-items:start; }
+.head-admin-page .head-attention-info { display:contents; }
+.head-admin-page .head-attention-title { grid-column:1; grid-row:1; }
+.head-admin-page .head-attention-authors { grid-column:1 / -1; grid-row:2; }
+.head-admin-page .head-attention-metadata { grid-column:1; grid-row:3; margin-top:8px; }
+.head-admin-page .head-attention-metadata > div:last-child { margin-left:0; text-align:left; flex-shrink:1; }
+.head-admin-page .head-attention-row > .status-badge { grid-column:2; grid-row:1; justify-self:end; text-align:right; }
+.head-admin-page .head-attention-submitted { grid-column:2; grid-row:3; justify-self:end; margin:8px 0 0; color:var(--muted); font-size:12px; line-height:1.5; text-align:right; }
+.head-admin-page .head-attention-submitted > span { font-weight:600; }
+@media(max-width:600px) {
+ .head-admin-page .head-attention-row { column-gap:12px; grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+ .head-admin-page .head-attention-title { grid-column:1 / -1; }
+ .head-admin-page .head-attention-row > .status-badge { grid-row:2; }
+ .head-admin-page .head-attention-authors { grid-column:1; }
+}

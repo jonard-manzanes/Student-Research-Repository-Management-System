@@ -1,8 +1,10 @@
 import { useCallback, useState } from 'react';
+import { AnalyticsExport } from '../../components/workspace/AnalyticsExport';
 import { HeadContentState, HeadPage, HeadSummary } from '../../components/workspace/HeadUI';
 import { HeadAnalyticsChart } from '../../components/workspace/HeadAnalyticsChart';
 import { AnalyticsColumnChart, AnalyticsRankedList, AnalyticsStackedBar } from '../../components/workspace/AnalyticsCharts';
-import { HeadReportFilters } from '../../components/workspace/HeadReportFilters';
+import { AdminSelect } from '../../components/admin/AdminUI';
+import { Button } from '../../components/ui';
 import { AdviserAnalyticsTable, ResearchDomainEditor } from '../../components/workspace/DepartmentAnalyticsSections';
 import { StudentSection } from '../../components/student/StudentUI';
 import { useAuth } from '../../hooks/useAuth';
@@ -46,10 +48,18 @@ export default function Analytics({ resource: supplied }: { resource?: HeadResou
   const statusRows = [...statuses, ...extraStatuses];
   const years = yearSeries(data?.byYear ?? []);
   const hasDomains =data?.byDomain.some(row => row.count > 0 && row.label.trim().toLowerCase() !== 'not recorded');
-  return <div className="department-analytics"><HeadPage title="Department analytics" description="Research output, review workload and repository usage in your department.">
-    <Card className="department-analytics-section">
-      <HeadReportFilters className="head-analytics-filters" showStatus={false} advancedDates filters={resource.data?.filters} query={query} update={update} clear={clear} />
-    </Card>
+  return <div className="department-analytics"><HeadPage title="Department analytics" description="Research output, review workload and repository usage in your department." action={<AnalyticsExport data={data} query={requestQuery} />}>
+    <StudentSection title="Analytics Filters" className="department-analytics-section analytics-filter-panel">
+      <form className="head-controls" onSubmit={event=>event.preventDefault()}>
+        <AdminSelect id="analytics-program" label="Program" allLabel="All programs" value={query.programId ?? ''} onChange={value=>update('programId',value)} options={(resource.data?.filters.programs ?? []).map(p=>({value:String(p.id),label:p.name}))} />
+        <AdminSelect id="analytics-year" label="Academic year" allLabel="All recorded years" value={query.academicYear ?? ''} onChange={value=>update('academicYear',value)} options={(resource.data?.filters.academicYears ?? []).map(value=>({value,label:value}))} />
+        <details className="head-more-filters"><summary>More Filters{(query.from || query.to) ? ' ? Date range active' : ''}</summary><div className="head-controls">
+          <div className="submit-field head-field"><label htmlFor="analytics-from">Submitted from</label><input id="analytics-from" type="date" value={query.from ?? ''} onChange={e=>update('from',e.target.value)} /></div>
+          <div className="submit-field head-field"><label htmlFor="analytics-to">Submitted through</label><input id="analytics-to" type="date" value={query.to ?? ''} onChange={e=>update('to',e.target.value)} /></div>
+        </div></details>
+        {(query.programId || query.academicYear || query.from || query.to) && <Button variant="quiet" onClick={clear}>Clear filters</Button>}
+      </form>
+    </StudentSection>
     <HeadContentState resource={resource} unavailable="Department analytics are unavailable.">
       {data && <>
         <HeadSummary items={[

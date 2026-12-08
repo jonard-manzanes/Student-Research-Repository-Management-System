@@ -1,3 +1,4 @@
+import { ManuscriptDetailTabs } from '../../components/workspace/ManuscriptDetailTabs';
 import { GrammarChecker } from '../../components/GrammarChecker';
 import { SimilarityReport } from '../../components/SimilarityReport';
 import { AiInsights } from "../../components/workspace/AiInsights";
@@ -28,7 +29,8 @@ import { useHeadResource } from "../../hooks/useHeadResource";
 import { getHeadManuscript, applyHeadDecision, summarizeHeadAbstract } from "../../services/headWorkspaceService";
 import type { HeadResource, HeadManuscriptDetail } from "../../types/headWorkspace";
 import { getVersionReviewOutcome, isFinalApproved } from "../../utils/manuscriptDetail";
-import { formatManuscriptDate, manuscriptStatusLabels, manuscriptStatusTone } from "../../utils/studentManuscript";
+import { formatManuscriptDate, manuscriptStatusTone } from "../../utils/studentManuscript";
+import { repositoryStatusLabel } from "../../utils/adminRepository";
 
 export default function HeadManuscriptDetail({ resource: supplied, repository = false }: { resource?: HeadResource<HeadManuscriptDetail>; repository?: boolean }) {
   const { id } = useParams();
@@ -80,36 +82,29 @@ export default function HeadManuscriptDetail({ resource: supplied, repository = 
   </>;
 
   if (!repository) {
+    const titleWords = manuscript?.title.trim().split(/\s+/) ?? [];
+    const lastTitleWord = titleWords.at(-1);
     const canReview = Boolean(manuscript?.permissions.canReview && !(completedDecision?.id === manuscript.id && completedDecision.version === manuscript.current_version));
     return <div className="head-page role-page adviser-review-page head-manuscript-review">
       <Breadcrumbs items={[{ label: "Department manuscripts", to: parent }, { label: "Manuscript Details" }]} />
       <header className="head-manuscript-header">
-        <h1 title={manuscript?.title}>{manuscript?.title ?? "Manuscript Details"}</h1>
+        <h1 title={manuscript?.title}>{manuscript ? <>{titleWords.slice(0, -1).join(' ')}{titleWords.length > 1 && ' '}<span className="head-title-ending">{lastTitleWord}{'\u00a0'}<span className={"head-title-status status-badge status-" + manuscriptStatusTone(manuscript.status)}>{repositoryStatusLabel(manuscript.status)}</span></span></> : "Manuscript Details"}</h1>
         {manuscript && <div className="head-manuscript-header-meta">
-          <span className={"status-badge status-" + manuscriptStatusTone(manuscript.status)}>{manuscriptStatusLabels[manuscript.status]}</span>
           <span className="head-header-version">Version {manuscript.current_version}</span>
         </div>}
       </header>
       {notifications}
       <HeadContentState resource={resource} unavailable="This manuscript is unavailable.">
-        {manuscript && <div className={"review-detail-grid" + (canReview ? " head-review-can-act" : "")}>
-          <div className="review-document-column">
+        {manuscript && <ManuscriptDetailTabs key={`${manuscript.id}:${manuscript.current_version}`} overview={<div className="review-document-column">
             <Card className="review-section review-pdf-card">
               <HeadManuscriptPdf key={manuscript.id} manuscript={manuscript} token={token} />
             </Card>
         <StudentSection title="Analysis & Insights" className="review-section review-insights-card">
           <AiInsights token={token} manuscriptId={manuscript.id} version={manuscript.current_version} abstract={manuscript.abstract} keywords={manuscript.keywords} summarize={summarizeHeadAbstract} />
-          {!isFinalApproved(manuscript.status) && <>
-            <div className="review-insights-section">
-              <SimilarityReport token={token} manuscriptId={manuscript.id} version={manuscript.current_version} />
-            </div>
-            <div className="review-insights-section">
-              <GrammarChecker key={`grammar:${manuscript.id}:${manuscript.current_version}`} token={token} manuscriptId={manuscript.id} version={manuscript.current_version} />
-            </div>
-          </>}
+
         </StudentSection>
-          </div>
-          <aside className="review-detail-aside">
+          </div>}
+          aside={<aside className="review-detail-aside">
             {manuscript.activeRevision && <StudentSection title="Revision deadline" className="review-section review-actions-card compact-review-actions">
               <RevisionDeadlineExtension key={manuscript.activeRevision.id} manuscriptId={manuscript.id} currentVersion={manuscript.current_version} role="department_head" revision={manuscript.activeRevision} onExtended={() => resource.onRetry?.()} />
             </StudentSection>}
@@ -128,7 +123,7 @@ export default function HeadManuscriptDetail({ resource: supplied, repository = 
                 <Button type="submit" variant="primary" disabled={busy || !remarks.trim()}>{busy ? "Saving…" : "Send request"}</Button>
               </div>
             </form>}
-            <Modal open={approveOpen} title="Approve manuscript?" onClose={() => { if (!busy) setApproveOpen(false); }}
+            <Modal closeIcon className="admin-modal" open={approveOpen} title="Approve manuscript?" onClose={() => { if (!busy) setApproveOpen(false); }}
               footer={<>
                 <Button type="button" disabled={busy} onClick={() => setApproveOpen(false)}>Cancel</Button>
                 <Button type="button" variant="primary" disabled={busy} onClick={() => void decide(false)}>{busy ? "Approving…" : "Confirm approval"}</Button>
@@ -179,8 +174,13 @@ export default function HeadManuscriptDetail({ resource: supplied, repository = 
                   ))}
                 </ol>}
             </Card>
-          </aside>
-        </div>}
+          </aside>}
+          similarity={<StudentSection title="Internal Repository Similarity" className="review-section">
+            {isFinalApproved(manuscript.status) ? <p className="head-note">Similarity checking is unavailable for finalized manuscripts.</p> : <SimilarityReport token={token} manuscriptId={manuscript.id} version={manuscript.current_version} />}
+          </StudentSection>}
+          grammar={<StudentSection title="Grammar Check" className="review-section">
+            {isFinalApproved(manuscript.status) ? <p className="head-note">Grammar checking is unavailable for finalized manuscripts.</p> : <GrammarChecker key={`grammar:${manuscript.id}:${manuscript.current_version}`} token={token} manuscriptId={manuscript.id} version={manuscript.current_version} />}
+          </StudentSection>} />}
       </HeadContentState>
     </div>;
   }

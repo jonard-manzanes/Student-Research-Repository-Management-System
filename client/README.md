@@ -249,3 +249,21 @@ All four admin record lists now use the same compact pagination footer with one 
 Activity Logs retains the rows-per-page dropdown and record range, with Previous/numbered/Next navigation hidden as requested. Other admin lists keep their navigation buttons.
 
 Primary administrator actions use leading Lucide icons: Users for Manage Users, UserPlus for Add User, and FileUp for Import Existing Manuscript. Icons are hidden from assistive technology while visible text names the action.
+
+Department-head web pages reuse the administrator spacing, table controls, centered actions and compact dialog styling. Manuscripts and departmental repository records use a five-column list (Research Title with authors/year, Academic Unit, Status, Submitted/Date Added, Actions). Head list requests keep server-side filtering/pagination, default to 7 rows, and offer 5/7/10/25/50; filter or size changes reset page 1. Approved records retain their approval status. Advisers use a searchable, sortable compact table with presence filtering and preserved detail/removal dialogs. Dashboard, Analytics, Notifications, Enrollment and Profile share the head/admin presentation shell; review permissions and enrollment actions remain intact.
+
+Reports was removed from the department-head navigation menu. Its existing route, exports and API remain available. Regression coverage for the shared UI and navigation is in tests/headAdminPresentation.test.cjs.
+
+Head Enrollment Management now uses admin search/select controls, responsive labelled tables and the shared pagination footer (its existing API supports 5, 10 and 20 rows). Research Repository includes primary program/status/research-year filters and an academic-year More Filters disclosure. Analytics uses the same filter controls and responsive admin workload table while retaining charts, domain editing and server-derived metrics.
+
+Head table actions use compact icon buttons with accessible names and native hover titles, centered beneath the Actions header on desktop and grouped centrally on mobile.
+
+Analytics constrains chart and workload content to its cards; expanded date filters stay in the filter card's normal flow to avoid page-level horizontal overflow.
+
+Dashboard scrolling regression: after building, run `node --test tests/dashboardScroll.browser.cjs` with Chrome available (or CHROME_PATH set). It checks desktop, tablet and phone widths for a single content scrollbar and reachable table rows. The shared content panel contains absolutely positioned accessible table captions.
+
+Head Dashboard attention items show authors, adviser, submission date and a concise workflow badge alongside the manuscript title, using existing API metadata and preserving the details link.
+
+Head manuscript review details use Overview, Similarity Check and Grammar Check tabs. Analysis tools load on first opening their tab and retain mounted results while switching. Tabs reset for a different manuscript/version and support arrow keys, Home and End. The review actions, manuscript information, review history and version history stay visible alongside every tab. Existing finalized-manuscript restrictions and approval actions remain intact.
+
+Department Analytics includes a header Export Data action and a section-selection modal. It downloads a UTF-8 CSV of selected overview, yearly/program/domain/status totals, adviser workload and repository usage from the currently loaded authenticated response. Exports include department/filter scope and generation time, preserve unavailable metrics as blanks, and escape spreadsheet formulas in text. No additional API or database changes are required.
