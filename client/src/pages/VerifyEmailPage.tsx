@@ -72,7 +72,7 @@ export default function VerifyEmailPage() {
     {resendMessage ? <p className="forgot-password-guidance" role="status" aria-live="polite">{resendMessage}</p>
       : <form className="login-form" onSubmit={handleResend}>
         <label htmlFor="verify-email">Email address</label>
-        <input id="verify-email" type="email" autoComplete="email" placeholder="you@example.com" maxLength={254} required
+        <input id="verify-email" type="email" autoComplete="email" placeholder="juan.delacruz@evsu.edu.ph" maxLength={254} required
           value={email} aria-invalid={Boolean(resendError)} aria-describedby={resendError ? 'verify-email-error' : undefined}
           onChange={event => { setEmail(event.target.value); setResendError(''); }} />
         {resendError && <p id="verify-email-error" className="forgot-password-error" role="alert">{resendError}</p>}

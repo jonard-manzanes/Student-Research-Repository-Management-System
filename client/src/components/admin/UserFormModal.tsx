@@ -51,7 +51,7 @@ export function UserFormModal({ user, users, departments, programs, onSave, onCl
       <div className="submit-field user-name-last"><label htmlFor="user-last">Last name</label>
         <input id="user-last" value={form.lastName} onChange={event => update("lastName", event.target.value)} /></div>
       <div className="submit-field submit-field-full"><label htmlFor="user-email">Email</label>
-        <input id="user-email" type="email" placeholder="name@example.com" value={form.email} onChange={event => update("email", event.target.value)} /></div>
+        <input id="user-email" type="email" placeholder="juan.delacruz@evsu.edu.ph" value={form.email} onChange={event => update("email", event.target.value)} /></div>
       </fieldset>
       <fieldset className="admin-form-section" disabled={saving}><legend>Account access</legend>
       <div className="submit-field submit-field-full"><label htmlFor="user-password">{user ? "New password (leave blank to keep current)" : "Initial password"}</label>

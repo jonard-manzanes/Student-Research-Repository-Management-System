@@ -142,7 +142,7 @@ function RegisterPage() {
               id="register-email"
               type="email"
               autoComplete="email"
-              placeholder="you@example.com"
+              placeholder="juan.delacruz@evsu.edu.ph"
               maxLength={254}
               value={email}
               onChange={(event) => setEmail(event.target.value)}

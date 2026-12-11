@@ -44,7 +44,7 @@ export default function ForgotPasswordPage() {
         <Link className="forgot-confirmation-back" to="/login">Back to sign in</Link>
       </div>
     </div> : <form className="login-form" onSubmit={handleSubmit}>
-      <input id="recovery-email" type="email" aria-label="Email address" autoComplete="email" placeholder="you@example.com" maxLength={254} required
+      <input id="recovery-email" type="email" aria-label="Email address" autoComplete="email" placeholder="juan.delacruz@evsu.edu.ph" maxLength={254} required
         value={email} aria-invalid={Boolean(error)} aria-describedby={error ? 'recovery-email-error' : undefined}
         onChange={event => { setEmail(event.target.value); setError(''); }} />
       {error && <p id="recovery-email-error" className="forgot-password-error" role="alert">{error}</p>}

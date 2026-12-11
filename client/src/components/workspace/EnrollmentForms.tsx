@@ -45,7 +45,7 @@ export function EnrollmentStudentForm({ record, batches, busy, save }: { record?
     <label>First name<input name="first_name" required maxLength={100} defaultValue={record?.first_name} /></label>
     <label>Middle name (optional)<input name="middle_name" maxLength={100} defaultValue={record?.middle_name || ''} /></label>
     <label>Last name<input name="last_name" required maxLength={100} defaultValue={record?.last_name} /></label>
-    <label>Institutional email address<input name="email" type="email" required maxLength={254} defaultValue={record?.email} /></label>
+    <label>Institutional email address<input name="email" type="email" placeholder="juan.delacruz@evsu.edu.ph" required maxLength={254} defaultValue={record?.email} /></label>
     {record?.id && <><label><span><input type="checkbox" checked={inherit} onChange={e => setInherit(e.target.checked)} /> Use batch dates (remove individual exceptions)</span></label>{!inherit && <EnrollmentPeriod start={start} end={end} onStart={setStart} onEnd={setEnd} />}<p>Dates saved here are individual exceptions to batch validity.</p></>}
     <Button type="submit" variant="primary" disabled={busy}>{busy ? 'Saving…' : 'Save student'}</Button>
   </form>;
