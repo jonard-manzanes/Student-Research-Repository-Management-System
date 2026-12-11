@@ -8,6 +8,7 @@ export interface PdfExtractionResult {
   abstractConfidence: number;
   extractionMethod: { title: string | null; abstract: string | null };
   warnings: string[];
+  authors?: string[];
   /** Present on Submit Manuscript extraction: how the returned title/abstract were formatted. */
   formatting?: { title: 'title-case' | 'unchanged' | null; abstract: 'deterministic' | 'ai-assisted' | null };
 }

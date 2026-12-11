@@ -12,6 +12,31 @@ function institution(text) {
     !/\b(?:system|analysis|study|assessment|evaluation|development|design|impact|effect|implementation|management)\b/i.test(text);
 }
 
+function authorCandidates(pages) {
+  const excluded = /^(?:abstract|table of contents|contents|keywords?|chapter|submitted|presented|a thesis|a dissertation|research paper|eastern visayas state|republic of|province of|city of|department of|college of|school of|university|faculty|adviser|advisor|in partial|in fulfillment|for the degree|date|year)$/i;
+  const names = [];
+  for (const [, lines] of [...pages].slice(0, 3)) {
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const label = /^(?:by|author(?:s)?|researchers?|submitted by|presented by)\s*:?\s*(.*)$/i.exec(line.text);
+      if (label) {
+        if (label[1].trim()) names.push(label[1].trim());
+        for (let j = i + 1; j < Math.min(lines.length, i + 8); j++) {
+          const candidate = lines[j].text.replace(/^[•·,\s]+|[,\s]+$/gu, '').trim();
+          if (!candidate || excluded.test(candidate) || sectionName.test(candidate) || candidate.length > 100) continue;
+          if (/^[A-Z][A-Za-z' -]*(?:[A-Z]\.)?(?:\s+[A-Z][A-Za-z' -]*){1,4}$/.test(candidate) ||
+            /^[A-Z][a-z]+(?:\s+[A-Z][a-z.'-]+){1,4}$/.test(candidate)) names.push(candidate);
+          if (/^(?:adviser|advisor|in partial|submitted|presented|school year|academic year)\b/i.test(candidate)) break;
+        }
+      }
+    }
+  }
+  return [...new Set(names.map(normalize).filter(name =>
+    name.split(/\s+/).length >= 2 && name.length <= 100 &&
+    !institution(name) && !excluded.test(name) && !/^(?:mr|ms|mrs)\s/i.test(name) ||
+    false))].slice(0, 20);
+}
+
 // Group PDF text fragments by baseline; keep evidence and typography together.
 function layout(content, width, height, fonts = new Map()) {
   const rows = [];
@@ -179,11 +204,14 @@ async function analyzeDocument(document) {
   if (!title) warnings.push('No reliable research title found. Enter the title manually.');
   if (!abstract) warnings.push('No reliable original abstract found. Enter the abstract manually.');
   if (!textFound) warnings.push('No extractable text found. This may be a scanned PDF; enter metadata manually. OCR is not supported.');
+  const authors = authorCandidates(pages);
+  const coverText = [...pages].slice(0, 3).map(([, lines]) => lines.map(line => line.text).join('\n')).join('\n');
   return { status: !textFound ? 'no_text' : title && abstract ? 'complete' : title || abstract ? 'partial' : 'not_found',
     title: title?.text || null, abstract: abstract?.text || null, titlePage: title?.page || null,
     abstractPage: abstract?.page || null, titleConfidence: title?.score || 0,
     abstractConfidence: abstract?.confidence || 0,
-    extractionMethod: { title: title ? 'font-layout' : null, abstract: abstract?.method || null }, warnings };
+    extractionMethod: { title: title ? 'font-layout' : null, abstract: abstract?.method || null, authors: authors.length ? 'cover-layout' : null },
+    warnings, authors, coverText };
 }
 
 async function extractPdfMetadata(buffer) {
@@ -201,8 +229,8 @@ async function extractPdfMetadata(buffer) {
     return structuredClone(result);
   } catch {
     return { status: 'invalid_pdf', title: null, abstract: null, titlePage: null, abstractPage: null,
-      titleConfidence: 0, abstractConfidence: 0, extractionMethod: { title: null, abstract: null },
-      warnings: ['The PDF could not be read. Upload a valid, unencrypted PDF or enter metadata manually.'] };
+      titleConfidence: 0, abstractConfidence: 0, extractionMethod: { title: null, abstract: null, authors: null },
+      warnings: ['The PDF could not be read. Upload a valid, unencrypted PDF or enter metadata manually.'], authors: [], coverText: null };
   }
 }
 module.exports = { extractPdfMetadata, analyzeDocument, layout, normalize };

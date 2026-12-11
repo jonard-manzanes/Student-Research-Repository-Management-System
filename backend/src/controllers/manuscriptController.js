@@ -2,6 +2,7 @@ const manuscriptModel = require("../models/manuscriptModel");
 const { uploadPdf, deletePdf } = require("../services/r2Service");
 const { hashPdf, normalizeTitle } = require("../utils/manuscriptDuplicates");
 const { randomUUID } = require("node:crypto");
+const { formatPersonName } = require("../utils/personName");
 
 const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024;
 
@@ -57,6 +58,25 @@ function parseId(rawValue) {
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
+function parseAuthors(rawValue) {
+  if (!rawValue) return [];
+  let parsed = rawValue;
+  if (typeof rawValue === 'string') {
+    try { parsed = JSON.parse(rawValue); } catch { return []; }
+  }
+  if (!Array.isArray(parsed)) return [];
+  const authors = [];
+  for (const entry of parsed) {
+    if (!entry || typeof entry !== 'object' || typeof entry.name !== 'string') continue;
+    const name = formatPersonName(entry.name);
+    if (!name || name.length > 255) continue;
+    const userId = entry.userId == null ? null : parseId(entry.userId);
+    if (entry.userId != null && !userId) continue;
+    authors.push({ name, userId });
+  }
+  return authors;
+}
+
 async function getSubmissionOptions(req, res) {
   if (!req.user || !req.user.id) {
     return res.status(401).json({ success: false, message: "Authentication required" });
@@ -99,6 +119,7 @@ async function saveManuscript(req, res, status) {
   const abstract = String(req.body.abstract || "").trim();
   const keywords = parseKeywords(req.body.keywords);
   const authorIds = parseIdList(req.body.authorIds);
+  const authors = parseAuthors(req.body.authors);
   const programId = parseId(req.body.programId);
   const departmentId = parseId(req.body.departmentId);
   const adviserId = parseId(req.body.adviserId);
@@ -162,6 +183,7 @@ async function saveManuscript(req, res, status) {
       departmentId,
       adviserId,
       authorIds,
+      authors,
       fileName,
       fileUrl,
       manuscriptId,

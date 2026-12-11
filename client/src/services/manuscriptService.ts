@@ -151,6 +151,7 @@ async function saveManuscript(
   }
 
   formData.append("authorIds", JSON.stringify(input.authorIds ?? []));
+  if (input.authors) formData.append("authors", JSON.stringify(input.authors));
   if (input.programId) formData.append("programId", String(input.programId));
   if (input.departmentId) formData.append("departmentId", String(input.departmentId));
   if (input.adviserId) formData.append("adviserId", String(input.adviserId));

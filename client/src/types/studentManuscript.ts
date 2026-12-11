@@ -51,7 +51,7 @@ export type StudentManuscriptDetail = StudentManuscript & {
   keywords: string | null;
   approved_at: string | null;
   archived_at: string | null;
-  members: { id: number; first_name: string; last_name: string; is_lead: number }[];
+  members: { id: number | null; first_name: string; middle_initial?: string | null; last_name: string; author_name?: string | null; is_lead: number }[];
   versions: { id: number; version_number: number; file_name: string; status: string; change_summary: string | null; created_at: string | null }[];
   reviews: { id: number; reviewer_id?: number; reviewer_role: "adviser" | "department_head"; reviewer_name: string; decision: string; remarks: string | null; reviewed_at: string | null; created_at: string | null; version_number: number }[];
   revisions: StudentRevision[];

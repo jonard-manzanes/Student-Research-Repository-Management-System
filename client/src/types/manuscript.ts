@@ -9,6 +9,7 @@ export type ManuscriptSubmissionInput = {
   abstract?: string;
   keywords?: string[];
   authorIds?: number[];
+  authors?: Array<{ name: string; userId?: number }>;
   programId?: number;
   departmentId?: number;
   adviserId?: number;
@@ -27,6 +28,7 @@ export type DuplicateSubmissionFeedback = {
 export type StudentOption = {
   id: number;
   first_name: string;
+  middle_initial?: string | null;
   last_name: string;
 };
 

@@ -78,6 +78,26 @@ export function capitalizeName(name: string) {
     .replace(/\b(Ii|Iii|Iv|Vi|Vii|Viii)\b/g, numeral => numeral.toUpperCase());
 }
 
+export function formatPersonName(name: string) {
+  const parts = capitalizeName(name).replace(/[,_]/g, " ").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  if (parts.length < 2) return parts[0] || "";
+  const suffixes = new Set(["Jr.", "Sr.", "II", "III", "IV", "V"]);
+  let suffix = "";
+  if (suffixes.has(parts.at(-1) || "")) suffix = parts.pop() || "";
+  const particles = new Set(["Da", "De", "Del", "Dela", "Der", "Di", "Dos", "Das", "La", "Las", "Le", "Mc", "Mac", "San", "St", "Van", "Von"]);
+  let surnameStart = parts.length - 1;
+  if (surnameStart > 1 && particles.has(parts[surnameStart - 1])) surnameStart--;
+  const middle = parts.slice(1, surnameStart);
+  const initialIndexes = middle
+    .map((part, index) => (/^[A-Za-z]\.?$/.test(part) ? index : -1))
+    .filter(index => index >= 0);
+  const firstNames = [parts[0], ...(initialIndexes.length ? middle.slice(0, initialIndexes[0]) : middle)];
+  const middleInitials = initialIndexes.map(index =>
+    `${middle[index].replace(".", "").toUpperCase()}.`
+  );
+  return [...firstNames, ...middleInitials, ...parts.slice(surnameStart), suffix].filter(Boolean).join(" ");
+}
+
 const SURNAME_PARTICLES = new Set(["da", "de", "del", "dela", "della", "delos", "der", "di", "du", "la", "las", "los", "san", "santa", "van", "von"]);
 
 /** APA "Surname, F. M." from a full display name, e.g. "Juan Dela Cruz Jr." → "Dela Cruz, J., Jr.". */
@@ -102,7 +122,7 @@ export function sentenceCaseTitle(title: string) {
   }).join(" ");
 }
 
-type RepositoryAuthor = string | { first_name: string; last_name: string };
+type RepositoryAuthor = string | { first_name: string; last_name: string; author_name?: string | null };
 
 /** APA 7 reference for an undergraduate thesis in the EVSU repository, linking its public record page. */
 export function generateRepositoryCitation(record: { id: string; title: string | null; year?: number | null; authors: RepositoryAuthor[] },
@@ -110,7 +130,9 @@ export function generateRepositoryCitation(record: { id: string; title: string |
   const notes: string[] = [];
   const names = [...new Set(record.authors.map(author => typeof author === "string"
     ? apaAuthorFromFullName(capitalizeName(author))
-    : formatApaAuthor(capitalizeName(author.first_name), capitalizeName(author.last_name))))]
+    : author.author_name
+      ? apaAuthorFromFullName(capitalizeName(author.author_name))
+      : formatApaAuthor(capitalizeName(author.first_name), capitalizeName(author.last_name))))]
     .filter((name): name is string => Boolean(name));
   if (!names.length) notes.push("Author names are unavailable; the title appears first.");
   const year = Number.isInteger(record.year) && Number(record.year) > 0 ? String(record.year) : "n.d.";

@@ -32,7 +32,7 @@ export function showNotification(kind: NotificationKind, message: string, onDism
   if (!existing) {
     notifications = [...notifications, { id, kind, message: text }];
     emit();
-    timers.set(id, setTimeout(() => dismissNotification(id), duration));
+    if (duration > 0) timers.set(id, setTimeout(() => dismissNotification(id), duration));
   }
   if (onDismiss) {
     const callbacks = dismissCallbacks.get(id) ?? new Set<() => void>();

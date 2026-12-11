@@ -1,6 +1,7 @@
 const db = require("../db/database");
 const duplicates = require("../services/manuscriptDuplicateService");
 const assignmentModel = require("./adviserAssignmentModel");
+const { formatPersonName } = require("../utils/personName");
 
 async function getSubmissionOptions(studentId) {
   const [studentRows] = await db.execute(
@@ -11,7 +12,7 @@ async function getSubmissionOptions(studentId) {
   if (!studentRows[0]) return null;
   const [[students], [departments], [programs], [advisers]] = await Promise.all([
     db.execute(
-      `SELECT id, first_name, last_name
+      `SELECT id, first_name, middle_initial, last_name
        FROM users
        WHERE role = 'student' AND is_active = 1
        ORDER BY last_name, first_name`,
@@ -54,6 +55,7 @@ async function saveManuscript({
   departmentId,
   adviserId,
   authorIds,
+  authors,
   fileName,
   fileUrl,
   manuscriptId,
@@ -144,7 +146,8 @@ async function saveManuscript({
       }
     }
 
-    const uniqueAuthorIds = [...new Set([studentId, ...(authorIds || [])])];
+    const registeredAuthorIds = (authors || []).map(author => author.userId).filter(Boolean);
+    const uniqueAuthorIds = [...new Set([studentId, ...(authorIds || []), ...registeredAuthorIds])];
     const placeholders = uniqueAuthorIds.map(() => "?").join(", ");
     const [authorRows] = await connection.execute(
       `SELECT id
@@ -219,12 +222,31 @@ async function saveManuscript({
       `DELETE FROM manuscript_members WHERE manuscript_id = ?`,
       [savedManuscriptId],
     );
-    const memberValues = uniqueAuthorIds
-      .map((authorId) => [savedManuscriptId, authorId, authorId === studentId ? 1 : 0])
-      .flat();
-    const memberPlaceholders = uniqueAuthorIds.map(() => "(?, ?, ?)").join(", ");
+    const memberEntries = new Map();
+    memberEntries.set(studentId, { studentId, name: null, isLead: 1 });
+    for (const authorId of uniqueAuthorIds.filter(id => id !== studentId)) {
+      memberEntries.set(authorId, { studentId: authorId, name: null, isLead: 0 });
+    }
+    for (const author of authors || []) {
+      if (!author || typeof author.name !== 'string') continue;
+      const name = formatPersonName(author.name);
+      if (!name) continue;
+      if (author.userId && memberEntries.has(author.userId)) {
+        memberEntries.get(author.userId).name = name;
+      } else if (author.userId) {
+        memberEntries.set(author.userId, { studentId: author.userId, name, isLead: 0 });
+      } else {
+        const duplicate = [...memberEntries.values()].some(entry =>
+          entry.studentId == null && entry.name?.toLocaleLowerCase() === name.toLocaleLowerCase());
+        if (!duplicate) memberEntries.set(`name:${name.toLocaleLowerCase()}`, { studentId: null, name, isLead: 0 });
+      }
+    }
+    const memberRows = [...memberEntries.values()];
+    const memberPlaceholders = memberRows.map(() => "(?, ?, ?, ?)").join(", ");
+    const memberValues = memberRows
+      .flatMap(entry => [savedManuscriptId, entry.studentId, entry.isLead, entry.name]);
     await connection.execute(
-      `INSERT INTO manuscript_members (manuscript_id, student_id, is_lead)
+      `INSERT INTO manuscript_members (manuscript_id, student_id, is_lead, author_name)
        VALUES ${memberPlaceholders}`,
       memberValues,
     );

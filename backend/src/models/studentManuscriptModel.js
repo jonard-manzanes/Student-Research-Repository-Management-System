@@ -90,8 +90,8 @@ async function detail(studentId, manuscriptId, connection = db, { includeUploade
   const [rows] = await connection.execute('SELECT ' + FIELDS + ', m.abstract, m.keywords, m.approved_at, m.archived_at ' + JOINS + ' WHERE m.id = ? AND ' + ACCESS + ' LIMIT 1', [manuscriptId, studentId, studentId]);
   if (!rows.length) return null;
   const [members] = await connection.execute(
-    `SELECT u.id, u.first_name, u.last_name, mm.is_lead FROM manuscript_members mm
-     INNER JOIN users u ON u.id = mm.student_id WHERE mm.manuscript_id = ? ORDER BY mm.is_lead DESC, ${storedMemberOrder ? "mm.id" : "u.last_name, u.id"}`, [manuscriptId]);
+    `SELECT u.id, u.first_name, u.middle_initial, u.last_name, mm.author_name, mm.is_lead FROM manuscript_members mm
+     LEFT JOIN users u ON u.id = mm.student_id WHERE mm.manuscript_id = ? ORDER BY mm.is_lead DESC, ${storedMemberOrder ? "mm.id" : "COALESCE(u.last_name, mm.author_name), u.id"}`, [manuscriptId]);
   const [versions] = await connection.execute(
     'SELECT v.id, v.version_number, v.file_name, v.status, v.change_summary, v.created_at' +
     (includeUploaders ? ", CONCAT(u.first_name, ' ', u.last_name) AS uploaded_by_name" : '') +

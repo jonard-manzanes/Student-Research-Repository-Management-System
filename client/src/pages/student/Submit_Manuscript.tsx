@@ -20,10 +20,14 @@ import "./submit-manuscript.css";
 import { KeywordSuggestions } from '../../components/student/KeywordSuggestions';
 import { DuplicateManuscriptModal } from '../../components/student/DuplicateManuscriptModal';
 import { mergeResearchKeywords } from '../../utils/researchKeywords';
+import { formatPersonName } from '../../utils/researchCitation';
+import { dismissNotification, showNotification } from '../../services/notificationService';
 
 type Author = {
   id: number;
   userId: string;
+  name: string;
+  unregistered?: boolean;
 };
 
 type FormErrors = Partial<
@@ -51,7 +55,7 @@ export default function Submit_Manuscript() {
   const [loadedDraftId, setLoadedDraftId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [authors, setAuthors] = useState<Author[]>(user ? [{ id: 1, userId: String(user.id) }] : []);
+  const [authors, setAuthors] = useState<Author[]>(user ? [{ id: 1, userId: String(user.id), name: formatPersonName([user.first_name, user.middle_initial, user.last_name].filter(Boolean).join(' ') || 'You') }] : []);
   const [nextAuthorId, setNextAuthorId] = useState(2);
   const [title, setTitle] = useState("");
   const [submissionOptions, setSubmissionOptions] = useState<SubmissionOptions | null>(null);
@@ -75,6 +79,7 @@ export default function Submit_Manuscript() {
   const [draftId, setDraftId] = useState<number | null>(null);
   const [joinOpen, setJoinOpen] = useState(false);
   const [keywordContext, setKeywordContext] = useState(0);
+  const extractionNotification = useRef<number | null>(null);
   const adviserResource = useAdviserAssignment();
   const assignmentStatus = adviserResource.data || submissionOptions?.adviserAssignment;
   const canSubmitAssignment = Boolean(assignmentStatus?.canSubmit && !adviserResource.error);
@@ -87,9 +92,9 @@ export default function Submit_Manuscript() {
   const academicProfileError = submissionOptions && (!studentProgram || !studentDepartment || studentProgram.department_id !== studentDepartment.id)
     ? "Your program or department is missing or incorrectly assigned. Contact the administrator to update your academic profile before submitting."
     : "";
-  const studentName = [user?.first_name, user?.last_name].filter(Boolean).join(" ").trim()
-    || submissionOptions?.students.filter(student => student.id === submissionOptions.student.id).map(student => `${student.first_name} ${student.last_name}`).join("")
-    || "Name not available";
+  const studentName = formatPersonName([user?.first_name, user?.middle_initial, user?.last_name].filter(Boolean).join(" ").trim()
+    || submissionOptions?.students.filter(student => student.id === submissionOptions.student.id).map(student => `${student.first_name} ${student.middle_initial || ''} ${student.last_name}`).join("")
+    || "Name not available");
 
   useEffect(() => {
     if (!file || !token) return;
@@ -99,19 +104,54 @@ export default function Submit_Manuscript() {
       if (!active) return;
       setIsExtracting(true);
       setExtractionMessage('');
+      extractionNotification.current = showNotification('info', 'Extracting title, abstract, and author names from the PDF…', undefined, 0);
       try {
         const result = await extractManuscriptMetadata(file, token, controller.signal);
         if (!active) return;
         const previous = previousExtraction.current;
         if (result.title && !metadataEdited.current.title) setTitle(current => !current || current === previous.title ? result.title! : current);
         if (result.abstract && !metadataEdited.current.abstract) setAbstractText(current => !current || current === previous.abstract ? result.abstract! : current);
+        if (submissionOptions && result.authors?.length) {
+          setAuthors((current) => {
+            const lead = current.find(author => author.id === 1) || current[0];
+            if (!lead) return current;
+            const next = [lead];
+            for (const extractedName of result.authors || []) {
+              const name = formatPersonName(extractedName);
+              if (!name) continue;
+              const normalized = name.toLowerCase();
+              if (normalized === lead.name.toLowerCase()) continue;
+              if (next.some(author => author.name.toLowerCase() === normalized)) continue;
+              const match = submissionOptions.students.find(student =>
+                `${student.first_name} ${student.last_name}`.trim().toLowerCase() === normalized);
+              next.push({
+                id: nextAuthorId + next.length,
+                userId: match ? String(match.id) : '',
+                name,
+                unregistered: !match,
+              });
+            }
+            setNextAuthorId(value => value + Math.max(0, next.length - 1));
+            return next;
+          });
+        }
         previousExtraction.current = { title: result.title || '', abstract: result.abstract || '' };
         const detected = [result.title ? `Title detected on PDF page ${result.titlePage}` : '',
           result.abstract ? `Original abstract detected on PDF page ${result.abstractPage}` : ''].filter(Boolean).join('. ');
         setExtractionMessage([detected, ...result.warnings, 'Review the fields before saving or submitting.'].filter(Boolean).join(' '));
+        if (extractionNotification.current !== null) dismissNotification(extractionNotification.current);
+        extractionNotification.current = null;
+        showNotification('success', 'PDF extraction completed. Review the extracted title, abstract, and authors.');
       } catch {
-        if (active) setExtractionMessage('PDF extraction is unavailable. Enter the title and original abstract manually.');
-      } finally { if (active) setIsExtracting(false); }
+        if (active) {
+          setExtractionMessage('PDF extraction is unavailable. Enter the title and original abstract manually.');
+          if (extractionNotification.current !== null) dismissNotification(extractionNotification.current);
+          extractionNotification.current = null;
+          showNotification('error', 'PDF extraction failed. Enter the manuscript details manually.');
+        }
+      } finally {
+        if (active) setIsExtracting(false);
+      }
     });
     return () => { active = false; controller.abort(); };
   }, [file, token]);
@@ -137,9 +177,21 @@ export default function Submit_Manuscript() {
         setSubmissionOptions(options);
         setKeywordContext(current => current + 1);
         setOptionsError("");
-        const authorIds = [...new Set([options.student.id, ...(draft?.members.map(member => member.id) ?? [])])];
-        setAuthors(authorIds.map((id, index) => ({ id: index + 1, userId: String(id) })));
-        setNextAuthorId(authorIds.length + 1);
+        const leadName = formatPersonName([user?.first_name, user?.middle_initial, user?.last_name].filter(Boolean).join(' ') || 'You');
+        const draftAuthors = draft?.members?.length
+          ? draft.members.map((member, index) => ({
+              id: index + 1,
+              userId: member.id ? String(member.id) : '',
+              name: member.id
+                ? formatPersonName(`${member.first_name || ''} ${member.middle_initial || ''} ${member.last_name || ''}`)
+                : formatPersonName(member.author_name || ''),
+              unregistered: !member.id,
+            }))
+          : [{ id: 1, userId: String(options.student.id), name: leadName }];
+        const orderedAuthors = [draftAuthors.find(author => author.userId === String(options.student.id)) || draftAuthors[0] || { id: 1, userId: String(options.student.id), name: leadName }]
+          .concat(draftAuthors.filter(author => author.userId !== String(options.student.id)).map((author, index) => ({ ...author, id: index + 2 })));
+        setAuthors(orderedAuthors);
+        setNextAuthorId(orderedAuthors.length + 1);
         setDraftId(draft?.id ?? null);
         setTitle(draft?.title ?? "");
         setAbstractText(draft?.abstract ?? "");
@@ -168,7 +220,7 @@ export default function Submit_Manuscript() {
     if (requestedDraftId) setSearchParams({}, { replace: true });
     setFile(null);
     setAuthors(
-      submissionOptions ? [{ id: 1, userId: String(submissionOptions.student.id) }] : [],
+      submissionOptions ? [{ id: 1, userId: String(submissionOptions.student.id), name: formatPersonName([user?.first_name, user?.middle_initial, user?.last_name].filter(Boolean).join(' ') || 'You') }] : [],
     );
     setNextAuthorId(2);
     setTitle("");
@@ -218,15 +270,22 @@ export default function Submit_Manuscript() {
   }
 
   function addAuthor() {
-    setAuthors((current) => [...current, { id: nextAuthorId, userId: "" }]);
+    setAuthors((current) => [...current, { id: nextAuthorId, userId: "", name: "" }]);
     setNextAuthorId((current) => current + 1);
     setErrors((current) => ({ ...current, authors: undefined }));
   }
 
   function updateAuthor(id: number, userId: string) {
+    if (userId === '__manual_unregistered') {
+      setAuthors(current => current.map(author => author.id === id
+        ? { ...author, userId: '', name: '', unregistered: true }
+        : author));
+      return;
+    }
     if (id === authors[0]?.id || (userId && authors.some(author => author.id !== id && author.userId === userId))) return;
+    const student = submissionOptions?.students.find(option => String(option.id) === userId);
     setAuthors((current) =>
-      current.map((author) => (author.id === id ? { ...author, userId } : author)),
+      current.map((author) => (author.id === id ? { ...author, userId, name: student ? formatPersonName(`${student.first_name} ${student.middle_initial || ''} ${student.last_name}`) : '' } : author)),
     );
     setErrors((current) => ({ ...current, authors: undefined }));
     setNotice(null);
@@ -249,8 +308,12 @@ export default function Submit_Manuscript() {
     if (!title.trim()) nextErrors.title = "Enter a title for your manuscript.";
     if (!abstractText.trim()) nextErrors.abstract = "Enter the manuscript abstract before submitting.";
     if (!keywords.some(keyword => keyword.trim())) nextErrors.keywords = "Add at least one keyword before submitting.";
-    if (authors.length === 0 || authors.some((author) => !author.userId)) {
+    if (authors.length === 0 || authors.some((author, index) => index === 0 ? !author.userId : (!author.userId && !author.name.trim()))) {
       nextErrors.authors = "Select at least one author for the manuscript.";
+    }
+    const names = authors.slice(1).map(author => author.name.trim().toLowerCase()).filter(Boolean);
+    if (names.some((name, index) => names.indexOf(name) !== index)) {
+      nextErrors.authors = "Each author may be added only once.";
     }
     if (academicProfileError) nextErrors.options = academicProfileError;
     if (!canSubmitAssignment) nextErrors.adviser = 'An approved research adviser assignment is required before submission.';
@@ -298,6 +361,7 @@ export default function Submit_Manuscript() {
           authorIds: authors
             .map((author) => Number(author.userId))
             .filter((id) => Number.isSafeInteger(id) && id > 0),
+          authors: authors.map(author => ({ name: formatPersonName(author.name), ...(author.userId ? { userId: Number(author.userId) } : {}) })).filter(author => author.name),
           programId: program ? Number(program) : undefined,
           departmentId: department ? Number(department) : undefined,
           adviserId: adviser ? Number(adviser) : undefined,
@@ -339,6 +403,7 @@ export default function Submit_Manuscript() {
           abstract: abstractText,
           keywords,
           authorIds: authors.map((author) => Number(author.userId)),
+          authors: authors.map(author => ({ name: formatPersonName(author.name), ...(author.userId ? { userId: Number(author.userId) } : {}) })).filter(author => author.name),
           programId: Number(program),
           departmentId: Number(department),
           adviserId: Number(adviser),
@@ -540,7 +605,15 @@ export default function Submit_Manuscript() {
                     <label className="author-role" htmlFor={`author-${author.id}`}>
                       {`Author ${index + 1}`}
                     </label>
-                    {index === 0 ? <input id={`author-${author.id}`} value={studentName} readOnly /> : <select
+                    {index === 0 ? <input id={`author-${author.id}`} value={studentName} readOnly /> : author.unregistered ? <div>
+                      <input
+                        id={`author-${author.id}`}
+                        value={author.name}
+                        onChange={(event) => setAuthors(current => current.map(item => item.id === author.id ? { ...item, name: formatPersonName(event.target.value) } : item))}
+                        aria-invalid={Boolean(errors.authors && !author.name.trim())}
+                      />
+                      <p className="submit-field-hint" style={{ color: '#b45309' }}>Not registered in the system.</p>
+                    </div> : <select
                       id={`author-${author.id}`}
                       value={author.userId}
                       aria-invalid={Boolean(errors.authors && !author.userId)}
@@ -550,6 +623,7 @@ export default function Submit_Manuscript() {
                       onChange={(event) => updateAuthor(author.id, event.target.value)}
                     >
                       <option value="">Select student author</option>
+                      <option value="__manual_unregistered">Enter an author not registered</option>
                       {submissionOptions?.students.map((student) => {
                         const alreadySelected = authors.some(
                           (selected) => selected.id !== author.id && selected.userId === String(student.id),
@@ -642,7 +716,7 @@ export default function Submit_Manuscript() {
           <div className="submit-fields-grid">
             <div className="submit-keyword-row submit-field-full">
             <div className="submit-field submit-keywords-field">
-              <KeywordSuggestions required key={`${keywordContext}:${title}:${abstractText}`} token={token} title={title} abstract={abstractText} pdf={file ?? undefined} manuscriptId={savedFileName ? draftId ?? undefined : undefined}
+              <KeywordSuggestions required key={keywordContext} token={token} title={title} abstract={abstractText} pdf={file ?? undefined} manuscriptId={savedFileName ? draftId ?? undefined : undefined} autoApply
                 keywords={keywords} disabled={isSaving || isSubmitting || isLoadingOptions || submitted}
                 onNotice={setNotice} onApply={values => {
                   setKeywords(current => mergeResearchKeywords(current, values));

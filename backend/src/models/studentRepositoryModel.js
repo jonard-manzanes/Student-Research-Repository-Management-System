@@ -34,19 +34,24 @@ function scope(options = {}) {
 }
 async function present(rows, connection) {
   if (!rows.length) return [];
-  const [members] = await connection.execute(`SELECT mm.manuscript_id,u.id,u.first_name,u.last_name,mm.is_lead
-    FROM manuscript_members mm INNER JOIN users u ON u.id=mm.student_id
+  const [members] = await connection.execute(`SELECT mm.manuscript_id,u.id,u.first_name,u.last_name,mm.author_name,mm.is_lead
+    FROM manuscript_members mm LEFT JOIN users u ON u.id=mm.student_id
     WHERE mm.manuscript_id IN (${rows.map(() => '?').join(',')}) ORDER BY mm.is_lead DESC,u.last_name,u.first_name,u.id`, rows.map(row => row.id));
   return rows.map(row => {
     const people = new Map();
     if (row.student_id) people.set(row.student_id, { id: row.student_id, first_name: row.first_name, last_name: row.last_name, is_lead: 1 });
     for (const member of members.filter(member => member.manuscript_id === row.id)) {
       const { manuscript_id, ...person } = member;
-      if (!people.has(person.id)) people.set(person.id, person);
+      if (person.id == null) {
+        const name = person.author_name || '';
+        if (name) people.set(`name:${name.toLowerCase()}`, { ...person, id: null, first_name: '', last_name: '', author_name: name });
+      } else if (!people.has(person.id)) people.set(person.id, person);
     }
     const { student_id, first_name, last_name, ...record } = row;
     return { ...record, id: String(row.id), status: 'Restricted', domain: null,
-      members: [...people.values()], authors: row.source_type === 'historical_import' ? (Array.isArray(row.historical_authors) ? row.historical_authors : JSON.parse(row.historical_authors)) : [...people.values()].map(person => (person.first_name + ' ' + person.last_name).trim()),
+      members: [...people.values()], authors: row.source_type === 'historical_import'
+        ? (Array.isArray(row.historical_authors) ? row.historical_authors : JSON.parse(row.historical_authors))
+        : [...people.values()].map(person => person.author_name || (person.first_name + ' ' + person.last_name).trim()),
       keywords: parseKeywords(row.keywords) };
   });
 }

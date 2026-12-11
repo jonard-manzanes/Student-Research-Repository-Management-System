@@ -117,7 +117,8 @@ DROP TABLE IF EXISTS `adviser_join_requests`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `adviser_join_requests` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
-  `student_id` int unsigned NOT NULL,
+  `student_id` int unsigned NULL,
+  `author_name` varchar(255) DEFAULT NULL,
   `adviser_id` int unsigned NOT NULL,
   `status` enum('pending','approved','rejected','cancelled') NOT NULL DEFAULT 'pending',
   `reviewed_at` datetime DEFAULT NULL,
