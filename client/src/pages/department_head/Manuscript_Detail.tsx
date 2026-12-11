@@ -200,7 +200,7 @@ export default function HeadManuscriptDetail({ resource: supplied, repository = 
       <HeadContentState resource={resource} unavailable="This manuscript is unavailable.">
         {manuscript && <RepositoryRecordContent key={manuscript.id} abstract={manuscript.abstract} keywords={manuscript.keywords}
           citation={generateRepositoryCitation({ id:String(manuscript.id), title:manuscript.title, year:repositoryYear, authors:manuscript.members })}
-          document={<RepositoryPdfPreview token={token} manuscriptId={manuscript.id} fileName={repositoryVersion?.file_name ?? manuscript.file_name} version={repositoryVersion?.id} loadFile={getHeadRepositoryPdf} />}
+          document={<RepositoryPdfPreview token={token} manuscriptId={manuscript.id} fileName={repositoryVersion?.file_name ?? manuscript.file_name} version={repositoryVersion?.id} loadFile={getHeadRepositoryPdf} showFlipbook />}
           additional={<details className="repository-record-history"><summary>Review and version history</summary>{feedback}{versions}</details>} />}
       </HeadContentState>
     </HeadPage>

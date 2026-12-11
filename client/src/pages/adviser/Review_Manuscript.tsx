@@ -27,6 +27,7 @@ import {
   requestManuscriptRevision,
 } from "../../services/adviserReviewService";
 import type { AdviserReviewDetail } from "../../types/adviserReview";
+import { FlipbookViewer } from "../../components/workspace/FlipbookViewer";
 
 function formatDate(value: string | null) {
   if (!value) return "—";
@@ -199,7 +200,6 @@ export default function Review_Manuscript() {
             <div className="review-section-heading" style={{ flexDirection: "row", alignItems: "flex-start" }}>
               <div className="min-w-0 flex-1">
                 <h2>PDF manuscript</h2>
-                <p>{detail.file_name || "Current version PDF"}</p>
               </div>
               {pdfUrl && (
                 <a className="button button-secondary button-sm shrink-0" href={pdfUrl} download={detail.file_name || "manuscript.pdf"}>
@@ -210,11 +210,7 @@ export default function Review_Manuscript() {
             {pdfError ? (
               <><NotificationMessage kind="error" message={pdfError} /><p className="review-muted">PDF preview unavailable. Reload this page to retry.</p></>
             ) : pdfUrl ? (
-              <iframe
-                className="review-pdf-frame"
-                src={`${pdfUrl}#toolbar=0&navpanes=0&view=FitH`}
-                title={`PDF preview: ${detail.title}`}
-              />
+              <FlipbookViewer file={pdfUrl} title={detail.title} filename={detail.file_name || "manuscript.pdf"} />
             ) : (
               <LoadingState label="Loading PDF preview" />
             )}

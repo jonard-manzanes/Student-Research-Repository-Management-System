@@ -84,12 +84,6 @@ export default function Manuscript_Detail() {
           {deadlineExpired && <p className="manuscript-revision-error" role="status">{REVISION_DEADLINE_PASSED}</p>}
           {submissionMessage && submissionMessage.id === data?.id && <NotificationMessage kind="success" message={submissionMessage.text} onDismiss={() => setSubmissionMessage(null)} />}
           {showLoading ? <Card><LoadingState label="Loading manuscript details" /></Card> : error ? <Card><ErrorState title="Could not load manuscript details" description={error} /><Button onClick={refresh}>Try again</Button></Card> : data ? <>
-              {needsRevision && <div className="manuscript-revision-notice">
-                <div><p>Review the requested changes before uploading your revised manuscript.</p>
-                  {deadline ? <p className={"manuscript-detail-note manuscript-deadline-" + deadline.tone}><time dateTime={deadline.date}>{deadline.label}</time> · {deadline.remaining}</p> : needsRevision && <p className="manuscript-detail-note">No deadline recorded.</p>}
-                </div>
-                {canResubmit && <Button onClick={() => navigate({ pathname: location.pathname, search: location.search, hash: "#resubmit-manuscript" })}>Resubmit Manuscript</Button>}
-              </div>}
             <div className="manuscript-tabs" role="tablist" aria-label="Manuscript details">
               {manuscriptDetailTabs.map((tab, index) => <button key={tab.key} type="button" role="tab"
                 id={"manuscript-tab-" + tab.key} aria-controls={tab.panelId} aria-selected={activeTab === tab.key}
@@ -100,7 +94,10 @@ export default function Manuscript_Detail() {
             <section id="manuscript-overview" role="tabpanel" aria-labelledby="manuscript-tab-overview" tabIndex={0}
               hidden={activeTab !== "overview"} className="manuscript-tab-panel manuscript-overview-compact">
 
-              <RepositoryPdfPreview key={data.id+':'+data.current_version} token={token} manuscriptId={data.id} fileName={data.file_name?.trim() || null} version={data.current_version} loadFile={getStudentManuscriptPdf} showFileName />
+              <RepositoryPdfPreview key={data.id+':'+data.current_version} token={token} manuscriptId={data.id} fileName={data.file_name?.trim() || null} version={data.current_version} loadFile={getStudentManuscriptPdf} showFlipbook />
+              <StudentSection title="Research information" className="manuscript-research-card">
+                <ManuscriptResearch key={data.id + ":" + data.abstract} abstract={data.abstract} keywords={data.keywords} clampAbstract />
+              </StudentSection>
             </section>
             <section id="manuscript-grammar" role="tabpanel" aria-labelledby="manuscript-tab-grammar" tabIndex={0}
               hidden={activeTab !== "grammar"} className="manuscript-tab-panel">
@@ -129,6 +126,12 @@ export default function Manuscript_Detail() {
                   </li>)}
                 </ol>
               </StudentSection>
+              {needsRevision && <div className="manuscript-revision-notice">
+                <div><p>Review the requested changes before uploading your revised manuscript.</p>
+                  {deadline ? <p className={"manuscript-detail-note manuscript-deadline-" + deadline.tone}><time dateTime={deadline.date}>{deadline.label}</time> · {deadline.remaining}</p> : <p className="manuscript-detail-note">No deadline recorded.</p>}
+                </div>
+                {canResubmit && <Button onClick={() => navigate({ pathname: location.pathname, search: location.search, hash: "#resubmit-manuscript" })}>Resubmit Manuscript</Button>}
+              </div>}
               <StudentSection title="Manuscript information">
                 <dl className="manuscript-detail-grid">
                   <div className="manuscript-detail-authors"><dt>Authors</dt><dd>{authors.length ? authors.join(", ") : "No author records available"}</dd></div>
@@ -141,9 +144,6 @@ export default function Manuscript_Detail() {
                 {data.status === "draft" && data.permissions.canEditDraft && <div className="student-page-actions manuscript-draft-action">
                   <Link className="button button-primary" to={"/student/submit?draft=" + data.id}>Edit and submit draft</Link>
                 </div>}
-              </StudentSection>
-              <StudentSection title="Research information">
-                <ManuscriptResearch key={data.id + ":" + data.abstract} abstract={data.abstract} keywords={data.keywords} clampAbstract />
               </StudentSection>
               <StudentSection title="Version history">
                 {versions.length > 0 && <p className="manuscript-detail-note manuscript-version-availability">Submitter names and later submission dates are not recorded. Later dates reflect file uploads.</p>}

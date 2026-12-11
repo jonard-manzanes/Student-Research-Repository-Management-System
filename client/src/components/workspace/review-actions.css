@@ -1,10 +1,14 @@
 /* Only the two manuscript Review Actions cards use these compact controls. */
 .adviser-review-page .review-actions-card.review-decision-card { order: -1; }
+.adviser-review-page .review-detail-aside > .review-actions-card:has(.revision-deadline-extension) { order: -1; }
 :is(.adviser-review-page, .head-page) .compact-review-actions {
   padding: 18px;
   gap: 12px;
   min-width: 0;
 }
+
+:is(.adviser-review-page, .head-manuscript-review) .revision-deadline-extension { gap: 12px; }
+:is(.adviser-review-page, .head-manuscript-review) .revision-deadline-extension form { gap: 14px; }
 
 .compact-review-actions :is(h2, h3) { margin: 0; }
 .compact-review-actions .student-section-heading { margin: 0 0 12px; gap: 8px; }

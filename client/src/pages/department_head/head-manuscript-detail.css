@@ -89,6 +89,7 @@
 }
 /* Keep the decision buttons first whenever the head can review, at every width. */
 .head-manuscript-review .review-actions-card.head-review-actions-card { order: -1; }
+.head-manuscript-review .review-detail-aside > .review-actions-card:has(.revision-deadline-extension) { order: -1; }
 .head-detail-tabs { display:grid; gap:16px; min-width:0; }
 .head-detail-tablist { display:flex; flex-wrap:wrap; gap:4px; border-bottom:1px solid var(--line); }
 .head-detail-tablist > button { min-height:44px; padding:10px 16px; border:0; border-bottom:3px solid transparent; background:transparent; color:var(--muted); font:inherit; font-weight:600; font-size:13px; cursor:pointer; }
@@ -101,5 +102,13 @@
  .head-detail-tablist > button { flex:1 1 auto; padding:10px; font-size:12px; }
 }
 .head-detail-tabcontent { min-width:0; }
-.head-manuscript-header .head-title-ending { display:inline-block; max-width:100%; }
+.head-manuscript-header .head-title-ending { display:inline-flex; flex-wrap:wrap; align-items:center; vertical-align:middle; max-width:100%; }
 .head-manuscript-header h1 .head-title-status { display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; max-width:100%; margin-left:0; padding:5px 10px; font-size:12px; line-height:1.4; font-weight:600; text-align:center; white-space:normal; }
+.head-manuscript-review .review-actions-card.compact-review-actions { gap:12px; padding:18px; }
+.head-manuscript-review .compact-review-actions .student-section-heading,
+.head-manuscript-review .compact-review-actions .student-section-heading > div { display:contents; }
+.head-manuscript-review .compact-review-actions .student-section-heading h2 { font-size:16px; line-height:1.5; }
+.head-manuscript-review .compact-review-actions .head-review-form { margin-top:0; }
+@media (max-width:767px) {
+ .head-manuscript-review .review-actions-card.compact-review-actions { padding:16px; }
+}
