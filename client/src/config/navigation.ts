@@ -45,6 +45,7 @@ export const navigationConfig: Record<string, NavigationConfig> = {
       { label: "Repository Management", to: "/admin/repository", group: "Workspace" },
       { label: "QR Verification Management", to: "/admin/qr-verification", group: "Workspace" },
       { label: "Activity Logs", to: "/admin/activity-logs", group: "Insights" },
+      { label: "Analytics & Reports", to: "/admin/analytics-reports", group: "Insights" },
     ],
   },
 };

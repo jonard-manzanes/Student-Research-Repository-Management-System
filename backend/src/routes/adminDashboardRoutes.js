@@ -1,6 +1,10 @@
 const router = require('express').Router();
 router.use(require('../middleware/authMiddleware'), require('../middleware/roleMiddleware')('administrator', 'admin'));
 router.get('/dashboard', require('../controllers/adminDashboardController').dashboard);
+const analytics = require('../controllers/adminAnalyticsController');
+router.get('/analytics', analytics.analytics);
+router.post('/reports', analytics.generate);
+router.get('/reports/:id/export/:format', analytics.export);
 router.get('/activity-logs', require('../controllers/adminActivityLogController').list);
 const preservation=require('../controllers/digitalPreservationController');
 router.get('/preservation',preservation.list);

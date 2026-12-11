@@ -1264,3 +1264,53 @@ node --test tests/emailService.test.js tests/passwordReset.test.js tests/emailVe
 These tests mock providers and do not send email. Live inbox delivery must be checked separately with deployment credentials.
 
 Administrator user deletion: `DELETE /api/admin/users/:id` requires a Bearer JWT and an active `admin`/`administrator` account. `id` must be a positive safe integer; no body or query parameters. Returns 200 with `{success:true,data:{id:"12"}}`. Errors: 400 invalid ID, 401 missing/invalid token, 403 unauthorized/inactive administrator, 404 missing account, 409 self-deletion or linked research/administrative records, 500 unexpected database failure. Self-deletion is blocked, ensuring an active administrator remains. Research memberships are explicitly protected; other restrictive foreign keys preserve linked records. Successful deletion and its `user_deleted` audit entry commit together. No schema changes.
+
+## Administrator Analytics & Reports API
+
+The web Administrator page uses the following additive endpoints. Existing `/api/admin/dashboard`, Department Head analytics/reports and mobile consumers retain their contracts. All three routes use the existing Bearer authentication and administrator role middleware; the data layer additionally requires a currently active database account with role `admin` or `administrator`. Accounts must meet the existing verification/approval/session requirements. All responses use `Cache-Control: no-store`.
+
+| Method | Endpoint | Purpose | Authorization |
+|---|---|---|---|
+| GET | `/api/admin/analytics` | Filtered summary, department/program aggregates, chart series and filter options | Active Administrator |
+| POST | `/api/admin/reports` | Generate a private report snapshot for preview | Active Administrator |
+| GET | `/api/admin/reports/:id/export/:format` | Export the exact generated snapshot | Same active Administrator who generated it |
+
+### Filters and aggregation
+
+GET analytics accepts optional query strings `departmentId`, `programId` (positive safe integers), `academicYear` (an existing recorded year), `semester` (an existing enrollment semester), `status` (a non-draft manuscript status), `from`, `to` (real `YYYY-MM-DD` dates, start <= end). Program ownership and academic-year/semester combinations are validated. End dates are inclusive using an exclusive next-day SQL boundary. Invalid values return 400; no body or path parameters are used.
+
+A repeatable-read transaction provides a consistent snapshot. Manuscripts are grouped once using only one-to-one lead-author and historical-import joins, with parameterized predicates. Memberships, versions and reviews are never joined into counts. Enrollment uses indexed `EXISTS` predicates, so multiple authors and overlapping enrollment batches cannot multiply a manuscript or account. Departments/programs come from the academic structure before aggregates are applied, preserving zeros. Search, table sorting and pagination are local to the web's bounded department summary collection; they do not alter institution totals or report rows.
+
+Drafts are excluded. `approved` and `archived` count as approved; `revision_required` and `department_head_revision_required` count as returned; `submitted`, `under_adviser_review`, `adviser_approved`, `under_department_head_review` and `pending_verification` count as pending. `rejected` and `repository_verified` remain separate distribution categories; historical repository verification does not establish academic approval. Approval rate uses all matching non-draft manuscripts as denominator, and is 0% for no submissions. Grouped counts are converted to numbers, with full precision retained until presentation.
+
+Lead authors' current department/program relationships attribute student submissions. Historical imports use their stored department/program. Historical entries are included once, but missing submission dates/academic years are not fabricated: trends include Not recorded; date/semester/year filters exclude entries without corresponding evidence. Missing department/program counts remain visible in `unassigned` and institution-wide totals.
+
+There is no manuscript semester column. A selected semester requires a matching lead-author enrollment email, department, manuscript academic year and effective batch/record dates at the submission timestamp. Historical enrollment evidence is used regardless of today's revocation state, rather than claiming current eligibility proves historical eligibility. Academic-period filters restrict registered-student counts by matching enrollment records. Account date filters apply to `users.created_at`; status affects manuscripts only. Staff counts remain department-scoped (including when a program implies a department), since the schema has no staff-program relationship. Registered counts include inactive accounts, and no status/activation flags are rewritten.
+
+Success: 200 `{success:true,data:{summary,departments,programs,charts,academicPeriods,unassigned,options,appliedFilters,generatedAt,notes}}`. Summary includes `departments`, `programs`, `students`, `advisers`, `heads`, `submitted`, `approved`, `pending`, `returned`. Department/program rows contain numeric counts and `approvalRate`; chart rows are `{label,count}`. Trends fill missing intermediate months/years with zero and retain unknown dates separately. Options contain departments, programs, recorded academic years and enrollment semester/year pairs.
+
+### Report generation and exports
+
+POST accepts JSON with the same string filter fields plus `type`: `institution`, `department`, `program`, `people`, `status` or `period`. It has no query/path parameters. Each type selects relevant detailed tables; all carry the same scope, summary, EVSU institutional header and generation date. Example:
+
+```json
+{"type":"department","departmentId":"1","academicYear":"2026-2027","semester":"First semester","from":"2026-08-01","to":"2026-12-31"}
+```
+
+Success: 201 `{success:true,data:{id,type,reportTitle,generatedAt,expiresAt,filters,summary,sections,notes}}`. `id` is a random 32-character hexadecimal identifier. Each section has `title`, `columns`, and `rows`; the same presentation model feeds accessible web preview tables, PDF and CSV. The server takes a new consistent database snapshot at generation; later exports never query new statistics.
+
+Export path parameters: `id` is the returned identifier; `format` is `pdf` or `csv`. No body/query parameters. Returns 200 `application/pdf` or UTF-8 `text/csv` with a safe filename and `nosniff`. The PDF uses the existing PDFKit dependency, landscape A4, wrapped cells, repeated institutional/table headings and page numbers. CSV quotes all values, preserves Unicode with a UTF-8 BOM, and neutralizes formula-like cells. The browser offers embedded PDF preview, PDF printing and PDF/CSV downloads without leaving analytics.
+
+Snapshots are private to the generating administrator, expire after 10 minutes and are bounded to 100 in-process entries. Another administrator, an expired/evicted ID or a restart returns 404; regenerate instead of silently obtaining different figures. For multiple API instances, use sticky routing for the generating/export requests or replace the in-process snapshot store with a shared store before horizontal rollout. Snapshots contain aggregated statistics, never password hashes or manuscript files.
+
+Errors for these endpoints use `{success:false,message}`: 400 malformed filters/type/identifier/format or inconsistent academic scope; 401 missing/invalid/expired session; 403 wrong role, inactive/unverified/unapproved account or database role mismatch; 404 unavailable/private/expired report; 500 unexpected database/export failures. Normal authentication error codes remain unchanged. The APIs do not write, delete, migrate or reset any research/user records.
+
+### Deployment and verification
+
+No new packages, environment variables, schema changes or data backfills. Deploy backend and web build together and restart the API. Existing academic tables, historical-import migration and enrollment migration must already be installed (as required by the existing repository/enrollment modules); ensure the database role can read them. Semester analysis depends on accurate historical enrollment dates/year labels; missing evidence is excluded explicitly. Standard browser PDF support is needed for embedded preview/printing; Open PDF preview and accessible tables are also provided.
+
+```sh
+node --test tests/adminAnalytics.test.js tests/adminAnalyticsHttp.test.js tests/adminAnalytics.integration.cjs
+```
+
+The integration suite uses connection-local MySQL TEMPORARY tables with seeded data; it never changes or deletes application records and needs `CREATE TEMPORARY TABLES` permission. Tests cover overlapping batches, multiple-author independence, academic/program/department/status/date filters, historical imports, zeros, rates, authorization, snapshot ownership/expiry, exports and PDF pagination. Web tests and browser fixture instructions are in `client/README.md`.

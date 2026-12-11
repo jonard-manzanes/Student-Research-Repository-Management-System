@@ -289,3 +289,25 @@ Repository preview checks: `node --test tests/repositoryPreview.test.cjs tests/h
 Student manuscript details now reuse the automatic embedded private PDF preview in Overview, displaying the filename and Download PDF like the adviser view. The loader remains the authenticated student manuscript endpoint and keeps existing version/cache handling; repository filename display remains hidden.
 
 Student profiles display identity fields as read-only and omit Edit information. Profile-photo editing and password/security controls remain available; faculty account editing is unchanged. Check with `node --test tests/studentProfilePermissions.test.cjs`.
+
+## Administrator Analytics & Reports
+
+`/admin/analytics-reports` is one Administrator-only page and sidebar entry. It combines institution-wide statistics, department/program output, status distribution, monthly/yearly submission trends, department approval comparisons and report generation. No mobile interface or existing mobile endpoint is changed.
+
+The page uses `adminAnalyticsService`, shared types in `types/adminAnalytics.ts`, and the `AnalyticsFilters`, `AnalyticsChart`, `DepartmentPerformanceTable` and `AdminReportModal` components. The existing administrator page, summary, section, modal and pagination components provide consistent styling. Filters update one abortable aggregate API request; stale requests are cancelled. Department search, numeric/string sorting, pagination and configurable page sizes operate on the aggregate department rows. Chart hover, focus and touch expose exact values; department chart selection opens program details. Loading skeletons, zero-output departments, error/retry states and responsive desktop/tablet layouts are supported.
+
+Filters: department, program, recorded academic year, enrollment semester, manuscript status and inclusive submission date range. Program choices depend on department, and semesters depend on academic year. Reset clears the analytical filters. Account dates refer to account creation; academic periods restrict students by recorded enrollment. Staff counts remain departmental because the schema has no staff-to-program relationship. Status restricts manuscript metrics only. The page's Data definitions and scope disclosure explains these rules and missing metadata.
+
+Generate Report opens an in-page dialog initialized from the current filters. Six report types offer PDF or CSV: institution, department, program, student/adviser statistics, status and academic period. The server generates a private, administrator-owned snapshot. PDF preview, accessible tables, print and download use that same snapshot, with an EVSU header, generation timestamp, selected filters, summary and detailed tables. Changing report filters invalidates the preview. Snapshots expire after 10 minutes; regenerate after expiry. No report files are persisted or publicly exposed.
+
+Checks:
+
+```sh
+npm run build
+npm run lint
+node --test tests/adminAnalytics.test.cjs tests/adminListPages.test.cjs tests/headAdminPresentation.test.cjs
+```
+
+For browser interaction and responsive QA, build first, set `PLAYWRIGHT_MODULE` to an installed `@playwright/test` package (or have it on the Node module path), and run `node --test tests/adminAnalytics.browser.cjs`. It uses an isolated API fixture, installed Chrome, and viewports of 1440, 1024 and 768 pixels; screenshots and report exports go to ignored `client/coverage/admin-analytics-qa/`. Backend MySQL tests verify the query results separately. No new production dependencies, environment variables or frontend migrations are required; deploy the client build together with the backend API changes.
+
+The Administrator Analytics & Reports layout follows the other administrator pages: four primary manuscript summary cards, a compact institutional totals row, common filters with semester/date controls under More Filters, research activity charts, a searchable department performance section, and a grouped comparison row. All nine metrics, chart interactions, department details and report actions remain available. The report dialog continues to display its full filter grid.

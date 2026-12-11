@@ -16,6 +16,7 @@ import RegisterPage from "../pages/RegisterPage";
 import AdviserRegisterPage from "../pages/AdviserRegisterPage";
 import AdminActivityLogs from "../pages/administrator/Activity_Logs";
 import AdminDashboard from "../pages/administrator/Dashboard";
+import AdminAnalyticsReports from "../pages/administrator/Analytics_Reports";
 import AdminProfile from "../pages/administrator/Profile";
 import AdminRepositoryManagement from "../pages/administrator/Repository_Management";
 import AdminUserManagement from "../pages/administrator/User_Management";
@@ -88,6 +89,7 @@ export default function AppRoutes() {
           <Route path="repository" element={<AdminRepositoryManagement />} />
           <Route path="qr-verification" element={<AdminQrVerification />} />
           <Route path="activity-logs" element={<AdminActivityLogs />} />
+          <Route path="analytics-reports" element={<AdminAnalyticsReports />} />
           <Route path="settings" element={<Navigate to="/admin" replace />} />
           <Route path="profile" element={<AdminProfile />} />
         </Route>
