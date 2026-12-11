@@ -84,6 +84,15 @@
 .manuscript-card .manuscript-deadline-warning { color: var(--warning); font-weight: 600; }
 .manuscript-card .manuscript-deadline-danger { color: var(--danger); font-weight: 600; }
 .manuscript-deadline-error { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 8px; }
+.student-manuscript-status { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.student-manuscript-status .manuscript-deadline { color: var(--muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.student-manuscript-status .manuscript-deadline-error { justify-content: center; }
+@media (min-width: 768px) {
+  .student-admin-interface .student-manuscript-list .admin-table { width: 100%; table-layout: fixed; }
+  .student-admin-interface .student-manuscript-list .admin-table .admin-cell-title { width: 40%; min-width: 0; max-width: none; }
+  .student-admin-interface .student-manuscript-list .admin-table :is(.student-manuscript-adviser, .student-manuscript-status-column, .student-manuscript-date) { width: 16%; min-width: 0; max-width: none; text-align: center; }
+  .student-admin-interface .student-manuscript-list .admin-table .student-manuscript-actions { width: 12%; min-width: 0; max-width: none; white-space: normal; }
+}
 /* The native title link covers the card; the deadline retry stays independently clickable. */
 .manuscript-card-link { color: inherit; text-decoration: none; }
 .manuscript-card-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }

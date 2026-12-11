@@ -30,10 +30,10 @@ export default function My_Manuscript({view='manuscripts'}:{view?:'manuscripts'|
  const filtered=Boolean(search || (view!=='revisions' && query.status!=='all') || query.sort!=='updated');
  const columns:AdminColumn<Row>[]=[
   {key:'title',header:'Research Title',className:'admin-cell-title',render:row=><div><strong>{row.title}</strong><span className="admin-subtext">Version {row.current_version}</span></div>},
-  {key:'adviser',header:'Adviser',render:row=>row.adviser_name || '—'},
-  {key:'status',header:'Status',render:row=><div><span className={'status-badge status-'+manuscriptStatusTone(row.status)}>{repositoryStatusLabel(row.status)}</span>{['revision_required','department_head_revision_required'].includes(row.status) && <RevisionDeadline manuscript={original(row)} />}</div>},
-  {key:'date',header:'Date Added',render:row=>formatManuscriptDate(row.submitted_at || row.created_at)},
-  {key:'actions',header:'Actions',className:'admin-cell-actions',render:row=><>
+  {key:'adviser',header:'Adviser',className:'student-manuscript-adviser',render:row=>row.adviser_name || '—'},
+  {key:'status',header:'Status',className:'student-manuscript-status-column',render:row=><div className="student-manuscript-status"><span className={'status-badge status-'+manuscriptStatusTone(row.status)}>{repositoryStatusLabel(row.status)}</span>{['revision_required','department_head_revision_required'].includes(row.status) && <RevisionDeadline manuscript={original(row)} />}</div>},
+  {key:'date',header:'Date Added',className:'student-manuscript-date',render:row=>formatManuscriptDate(row.submitted_at || row.created_at)},
+  {key:'actions',header:'Actions',className:'admin-cell-actions student-manuscript-actions',render:row=><>
    <Link className="button button-quiet button-sm student-icon-action" title={view==='versions'?'View version history':'View manuscript'} aria-label={'View manuscript: '+row.title} to={details(row)}>{view==='versions'?<History size={17} aria-hidden="true"/>:<Eye size={17} aria-hidden="true"/>}</Link>
    {row.permissions.canEditDraft && <Link className="button button-quiet button-sm student-icon-action" title="Edit draft" aria-label={'Edit draft: '+row.title} to={'/student/submit?draft='+row.id}><Pencil size={17} aria-hidden="true"/></Link>}
    {['revision_required','department_head_revision_required'].includes(row.status) && <Link className="button button-quiet button-sm student-icon-action" title="Review requested changes" aria-label={'Review requested changes: '+row.title} to={'/student/manuscripts/'+row.id+'#revision-requests'}><MessageSquare size={17} aria-hidden="true"/></Link>}
