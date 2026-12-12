@@ -19,7 +19,11 @@ import { repositoryAddedDate, repositoryDisplayStatus, repositoryStatusLabel, re
 const emptyFilters = { search: '', department: '', status: '', year: '', qr: '' };
 type Row = Omit<RepositoryAdminRecord, 'id'> & { id: string };
 const asRecord = (row: Row): RepositoryAdminRecord => ({...row,id:Number(row.id)});
-export default function Repository_Management() {
+export default function Repository_Management({
+  mode = "admin",
+}: {
+  mode?: "admin" | "digital" | "import";
+} = {}) {
   const { token } = useAuth();
   const load = useCallback((signal: AbortSignal) => getAdminRepository(token, signal), [token]);
   const resource = useStudentResource(load, true);
@@ -56,11 +60,11 @@ export default function Repository_Management() {
     { key:'added',header:'Date Added',render:item=>repositoryAddedDate(asRecord(item)) ? formatAdminDate(repositoryAddedDate(asRecord(item))) : '—' },
     { key:'actions',header:'Actions',className:'admin-cell-actions',render:item=><Button size="sm" variant="quiet" onClick={()=>setSelected(Number(item.id))} aria-label={'View details: '+item.title}>View</Button> },
   ];
-  if (!data || resource.error) return <AdminPage title="Repository management" description="Manuscript records, approval progress, and repository publication status.">
+  if (!data || resource.error) return <AdminPage title={mode === "import" ? "Import past repository" : mode === "digital" ? "Digital repository" : "Repository management"} description="Manuscript records, approval progress, and repository publication status.">
     {resource.isLoading ? <LoadingState label="Loading repository records" /> : <><ErrorState title="Could not load repository" description={resource.error || 'Records unavailable.'} /><Button onClick={resource.refresh}>Try again</Button></>}
   </AdminPage>;
-  return <AdminPage title="Repository management" description="Manuscript records, approval progress, and repository publication status."
-    action={<Button variant="primary" onClick={()=>setEditing('new')}><FileUp size={16} aria-hidden="true" />Import Existing Manuscript</Button>}>
+  return <AdminPage title={mode === "import" ? "Import past repository" : mode === "digital" ? "Digital repository" : "Repository management"} description="Manuscript records, approval progress, and repository publication status."
+    action={mode !== "digital" ? <Button variant="primary" onClick={()=>setEditing('new')}><FileUp size={16} aria-hidden="true" />Import Past Repository</Button> : undefined}>
     <div className="repo-summary" aria-label="Filter manuscripts by category">
       {[
         {key:'all',label:'Total Manuscripts',count:records.length},

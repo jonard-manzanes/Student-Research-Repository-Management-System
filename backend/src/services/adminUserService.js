@@ -39,7 +39,7 @@ function validate(input, creating) {
   if (input.middleInitial != null && (typeof input.middleInitial !== 'string' || input.middleInitial.trim().length > 10)) fail('Middle initial must be 10 characters or fewer.');
   const emailError = validateEmail(input.email);
   if (emailError) fail(emailError);
-  if (!['student','adviser','department_head','administrator'].includes(input.role)) fail('Select a valid role.');
+  if (!['student','adviser','department_head','administrator','library_staff'].includes(input.role)) fail('Select a valid role.');
   if (!['Active','Inactive'].includes(input.status)) fail('Select a valid account status.');
   if (creating || input.password) {
     const passwordError = validatePasswordStrength(input.password);
@@ -78,9 +78,9 @@ async function save(adminId, id, input) {
         if (!Number(counts.total)) fail('At least one active administrator is required.', 409);
       }
     }
-    const departmentId = input.role === 'administrator' ? null : input.departmentId;
+    const departmentId = ['administrator','library_staff'].includes(input.role) ? null : input.departmentId;
     const programId = input.role === 'student' ? input.programId : null;
-    if (input.role !== 'administrator') {
+    if (!['administrator','library_staff'].includes(input.role)) {
       const [departments] = await connection.execute('SELECT id FROM departments WHERE id=?', [departmentId || null]);
       if (!departments.length) fail('Select a valid department.');
     }

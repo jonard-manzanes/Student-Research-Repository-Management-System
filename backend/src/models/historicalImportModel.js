@@ -5,8 +5,8 @@ async function transaction(adminId, operation) {
   const connection = await db.getConnection();
   try {
     await connection.beginTransaction();
-    const [admins] = await connection.execute("SELECT id FROM users WHERE id=? AND role IN ('admin','administrator') AND is_active=1 FOR SHARE", [adminId]);
-    if (!admins.length) fail('An active administrator is required.', 403);
+    const [authorized] = await connection.execute("SELECT id FROM users WHERE id=? AND role IN ('admin','administrator','library_staff') AND is_active=1 FOR SHARE", [adminId]);
+    if (!authorized.length) fail('An active administrator or library staff account is required.', 403);
     const result = await operation(connection);
     await connection.commit();
     return result;

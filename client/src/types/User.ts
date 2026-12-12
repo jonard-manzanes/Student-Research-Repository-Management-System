@@ -1,4 +1,4 @@
-export type UserRole = "student" | "adviser" | "department_head" | "administrator";
+export type UserRole = "student" | "adviser" | "department_head" | "administrator" | "library_staff";
 
 export interface AuthUser {
   id: number;

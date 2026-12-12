@@ -5,7 +5,7 @@ import { manuscriptStatusTone } from "./studentManuscript";
 // Every Administrator figure is derived from the records here, never stored separately.
 
 export const adminRoleLabels: Record<UserRole | "system", string> = {
-  student: "Student", adviser: "Adviser", department_head: "Department Head", administrator: "Administrator", system: "System",
+  student: "Student", adviser: "Adviser", department_head: "Department Head", administrator: "Administrator", library_staff: "Library Staff", system: "System",
 };
 
 export const adminManuscriptStatusLabels: Record<AdminManuscriptStatus, string> = {

@@ -7,6 +7,7 @@ const accounts = [
   { email: "leyven.delima@evsu.edu.ph", firstName: "Leyven", lastName: "Delima", password: "Leyven@18", role: "admin" },
   { email: "angelica.butad@evsu.edu.ph", firstName: "Angelica", lastName: "Butad", password: "Angelica@18", role: "department_head" },
   { email: "aira.cabase@evsu.edu.ph", firstName: "Aira", lastName: "Cabase", password: "AiraCabase@18", role: "adviser" },
+  { email: "library.staff@evsu.edu.ph", firstName: "Library", lastName: "Staff", password: "LibraryStaff@18", role: "library_staff" },
 ];
 
 async function seedUsers(connection, hashPassword = (password) => bcrypt.hash(password, 12)) {
@@ -21,7 +22,7 @@ async function seedUsers(connection, hashPassword = (password) => bcrypt.hash(pa
       }
       const passwordHash = await hashPassword(account.password);
       await connection.execute(
-        "INSERT INTO users (first_name, last_name, email, password_hash, role, is_active) VALUES (?, ?, ?, ?, ?, 1)",
+        "INSERT INTO users (first_name, last_name, email, password_hash, role, is_active, email_verified_at, account_status) VALUES (?, ?, ?, ?, ?, 1, NOW(), 'approved')",
         [account.firstName, account.lastName, account.email, passwordHash, account.role],
       );
       results.push({ email: account.email, role: account.role, status: "created" });

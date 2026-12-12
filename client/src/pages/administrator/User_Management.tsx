@@ -14,7 +14,7 @@ import type { AdminUser } from "../../types/admin";
 import type { UserRole } from "../../types/User";
 import { adminRoleLabels, formatAdminDate, formatAdminDateTime, lookupNames, matchesSearch } from "../../utils/adminStats";
 
-const roleOrder: UserRole[] = ["student", "adviser", "department_head", "administrator"];
+const roleOrder: UserRole[] = ["student", "adviser", "department_head", "administrator", "library_staff"];
 const emptyFilters = { search: "", role: "", department: "", status: "" };
 
 export default function User_Management() {
@@ -48,7 +48,7 @@ export default function User_Management() {
   const columns: AdminColumn<AdminUser>[] = [
     { key: "name", header: "Full name", className: "head-manuscript-title admin-cell-title", render: user => <>{user.firstName} {user.middleInitial ? `${user.middleInitial} ` : ""}{user.lastName}<span className="admin-subtext">{user.email}</span></> },
     { key: "role", header: "Role", className: "admin-cell-nowrap", render: user => adminRoleLabels[user.role] },
-    { key: "academic", header: "Academic Unit", className: "admin-user-secondary", render: user => <div>{user.role === "administrator" ? "Administration" : names.department(user.departmentId).replace("Department of ", "")}<span className="admin-subtext">{user.programId ? names.programCode(user.programId) : '—'}</span></div> },
+    { key: "academic", header: "Academic Unit", className: "admin-user-secondary", render: user => <div>{user.role === "administrator" ? "Administration" : user.role === "library_staff" ? "Library" : names.department(user.departmentId).replace("Department of ", "")}<span className="admin-subtext">{user.programId ? names.programCode(user.programId) : '—'}</span></div> },
     { key: "status", header: "Status", render: user => <><AdminBadge status={user.status} />{user.accountStatus && user.accountStatus !== "approved" && <span className="admin-subtext" title={user.rejectionReason || undefined}>{user.accountStatus === "pending" ? "Awaiting head approval" : "Rejected"}</span>}</> },
     { key: "created", header: "Date Added", className: "admin-user-secondary", render: user => <div>{formatAdminDate(user.createdAt)}<span className="admin-subtext">Last seen: {user.lastSeenAt ? formatAdminDateTime(user.lastSeenAt) : '—'}</span></div> },
     { key: "actions", header: "Actions", className: "head-table-action admin-cell-actions admin-user-actions", render: user => <>

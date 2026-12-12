@@ -48,4 +48,12 @@ export const navigationConfig: Record<string, NavigationConfig> = {
       { label: "Analytics & Reports", to: "/admin/analytics-reports", group: "Insights" },
     ],
   },
+  library_staff: {
+    title: "Library Staff",
+    items: [
+      { label: "Dashboard", to: "/library", end: true, group: "Workspace" },
+      { label: "Digital Repository", to: "/library/repository", group: "Workspace" },
+      { label: "Import Past Repository", to: "/library/import", group: "Workspace" },
+    ],
+  },
 };

@@ -13,6 +13,9 @@ export function getUserRole(role: string | null | undefined): UserRole | null {
   if (normalizedRole === "department head" || normalizedRole === "head") {
     return "department_head";
   }
+  if (normalizedRole === "library staff" || normalizedRole === "librarian") {
+    return "library_staff";
+  }
 
   return null;
 }
@@ -23,5 +26,6 @@ export function getRoleHomePath(role: string | null | undefined): string {
   if (userRole === "adviser") return "/adviser";
   if (userRole === "department_head") return "/head";
   if (userRole === "administrator") return "/admin";
+  if (userRole === "library_staff") return "/library";
   return "/login";
 }

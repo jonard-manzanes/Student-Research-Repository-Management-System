@@ -1,5 +1,5 @@
 const router = require('express').Router();
-router.use(require('../middleware/authMiddleware'), require('../middleware/roleMiddleware')('administrator', 'admin'));
+router.use(require('../middleware/authMiddleware'), require('../middleware/roleMiddleware')('administrator', 'admin', 'library_staff'));
 router.get('/dashboard', require('../controllers/adminDashboardController').dashboard);
 const analytics = require('../controllers/adminAnalyticsController');
 router.get('/analytics', analytics.analytics);

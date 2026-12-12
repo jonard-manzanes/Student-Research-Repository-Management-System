@@ -2,7 +2,7 @@ const { readSnapshot } = require('./studentManuscriptModel');
 
 async function dashboard(adminId, snapshot = readSnapshot) {
   return snapshot(async connection => {
-    const [accounts] = await connection.execute("SELECT id FROM users WHERE id=? AND role IN ('admin','administrator') AND is_active=1", [adminId]);
+    const [accounts] = await connection.execute("SELECT id FROM users WHERE id=? AND role IN ('admin','administrator','library_staff') AND is_active=1", [adminId]);
     if (!accounts.length) {
       const error = new Error('An active administrator account is required.');
       error.statusCode = 403;

@@ -8,7 +8,7 @@ import type { AdminUserSaveInput as AdminUserInput } from "../../services/adminU
 import { adminRoleLabels } from "../../utils/adminStats";
 import { validateUserInput } from "../../utils/adminForms";
 
-const roles: UserRole[] = ["student", "adviser", "department_head", "administrator"];
+const roles: UserRole[] = ["student", "adviser", "department_head", "administrator", "library_staff"];
 const emptyUser: AdminUserInput = { firstName: "", middleInitial: "", lastName: "", email: "", role: "student", departmentId: null, programId: null, status: "Active" };
 
 /** Add/Edit account form. Mount it with a `key` per user so the form starts from that record. */
@@ -22,7 +22,7 @@ export function UserFormModal({ user, users, departments, programs, onSave, onCl
   const [error, setError] = useState<string | null>(null);
   const update = <K extends keyof AdminUserInput>(key: K, value: AdminUserInput[K]) => setForm(current => {
     const next = { ...current, [key]: value };
-    if (key === "role" && value === "administrator") next.departmentId = null;
+    if (key === "role" && (value === "administrator" || value === "library_staff")) next.departmentId = null;
     if ((key === "role" && value !== "student") || key === "departmentId") next.programId = null;
     return next;
   });
@@ -72,8 +72,8 @@ export function UserFormModal({ user, users, departments, programs, onSave, onCl
       </fieldset>
       <fieldset className="admin-form-section" disabled={saving}><legend>Academic unit</legend>
       <div className="submit-field"><label htmlFor="user-department">Department</label>
-        <select id="user-department" value={form.departmentId ?? ""} disabled={form.role === "administrator"} onChange={event => update("departmentId", event.target.value || null)}>
-          <option value="">{form.role === "administrator" ? "Not applicable" : "Select department"}</option>
+        <select id="user-department" value={form.departmentId ?? ""} disabled={form.role === "administrator" || form.role === "library_staff"} onChange={event => update("departmentId", event.target.value || null)}>
+          <option value="">{form.role === "administrator" || form.role === "library_staff" ? "Not applicable" : "Select department"}</option>
           {departments.map(department => <option key={department.id} value={department.id}>{department.name}</option>)}
         </select></div>
       <div className="submit-field"><label htmlFor="user-program">Program</label>

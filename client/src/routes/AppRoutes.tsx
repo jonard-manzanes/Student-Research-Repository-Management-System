@@ -18,7 +18,6 @@ import AdminActivityLogs from "../pages/administrator/Activity_Logs";
 import AdminDashboard from "../pages/administrator/Dashboard";
 import AdminAnalyticsReports from "../pages/administrator/Analytics_Reports";
 import AdminProfile from "../pages/administrator/Profile";
-import AdminRepositoryManagement from "../pages/administrator/Repository_Management";
 import AdminUserManagement from "../pages/administrator/User_Management";
 import AdminQrVerification from "../pages/administrator/QR_Verification";
 import AdviserDashboard from "../pages/adviser/Dashboard";
@@ -55,6 +54,9 @@ import StudentRepositoryDetail from "../pages/student/Repository_Detail";
 import RevisionRequest from "../pages/student/Revision_Request";
 import SubmitManuscript from "../pages/student/Submit_Manuscript";
 import StudentVersions from "../pages/student/Versions";
+import LibraryStaffLayout from "../layouts/LibraryStaffLayout";
+import LibraryStaffDashboard from "../pages/library_staff/Dashboard";
+import AdminRepositoryManagement from "../pages/administrator/Repository_Management";
 
 export default function AppRoutes() {
   const { isAuthenticated, role } = useAuth();
@@ -94,6 +96,14 @@ export default function AppRoutes() {
           <Route path="profile" element={<AdminProfile />} />
         </Route>
         <Route path="/administrator" element={<Navigate to="/admin" replace />} />
+      </Route>
+
+      <Route element={<ProtectedRoute allowedRoles={["library_staff"]} />}>
+        <Route path="/library" element={<LibraryStaffLayout />}>
+          <Route index element={<LibraryStaffDashboard />} />
+          <Route path="repository" element={<AdminRepositoryManagement mode="digital" />} />
+          <Route path="import" element={<AdminRepositoryManagement mode="import" />} />
+        </Route>
       </Route>
 
       <Route element={<ProtectedRoute allowedRoles={["student"]} />}>
