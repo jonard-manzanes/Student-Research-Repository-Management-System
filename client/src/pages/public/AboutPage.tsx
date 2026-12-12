@@ -21,7 +21,6 @@ export default function AboutPage() {
           <li><strong>Research discovery.</strong> Readers can <Link to="/explore">browse research</Link> by department and year, or use <Link to="/search">Advanced Search</Link> to search titles, authors, keywords, and abstracts.</li>
           <li><strong>Institutional knowledge preservation.</strong> Approved manuscripts and historical research from the campus archive are kept together so earlier work remains findable.</li>
           <li><strong>Access to approved research.</strong> Public records include research with final approval and historical imports authorized for public metadata access.</li>
-          <li><strong>Verification of repository records.</strong> Authorized historical records have a repository identifier that can be checked on the <Link to="/verify">Verify</Link> page.</li>
         </ul>
       </section>
 

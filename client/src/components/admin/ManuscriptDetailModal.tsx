@@ -16,7 +16,6 @@ export function ManuscriptDetailModal({ manuscript, department, program, onClose
       { label: "Program", value: program },
       { label: "Approval status", value: <span className={"status-badge status-" + adminManuscriptTone(manuscript.status)}>{adminManuscriptStatusLabels[manuscript.status]}</span> },
       { label: "Repository record", value: <AdminBadge status={manuscript.repositoryStatus} /> },
-      { label: "QR verification", value: <><AdminBadge status={manuscript.qrStatus} />{manuscript.qrId && <span className="admin-subtext admin-mono">{manuscript.qrId} (demo identifier)</span>}</> },
       { label: "Submitted", value: formatAdminDate(manuscript.submittedAt) },
     ]} />
     <section className="admin-detail-section"><h3>Abstract</h3><p>{manuscript.abstract}</p></section>

@@ -19,7 +19,6 @@ import AdminDashboard from "../pages/administrator/Dashboard";
 import AdminAnalyticsReports from "../pages/administrator/Analytics_Reports";
 import AdminProfile from "../pages/administrator/Profile";
 import AdminUserManagement from "../pages/administrator/User_Management";
-import AdminQrVerification from "../pages/administrator/QR_Verification";
 import AdviserDashboard from "../pages/adviser/Dashboard";
 import AdviserNotifications from "../pages/adviser/Notifications";
 import ManuscriptReviews from "../pages/adviser/Manuscript_Reviews";
@@ -42,7 +41,6 @@ import PublicAboutPage from "../pages/public/AboutPage";
 import PublicAdvancedSearchPage from "../pages/public/AdvancedSearchPage";
 import PublicExplorePage from "../pages/public/ExploreResearchPage";
 import PublicHomePage from "../pages/public/HomePage";
-import PublicQrVerificationPage from "../pages/public/QrVerificationPage";
 import PublicResearchDetailsPage from "../pages/public/ResearchDetailsPage";
 import StudentDashboard from "../pages/student/Dashboard";
 import StudentManuscriptDetail from "../pages/student/Manuscript_Detail";
@@ -69,7 +67,6 @@ export default function AppRoutes() {
         <Route path="explore" element={<PublicExplorePage />} />
         <Route path="explore/:id" element={<PublicResearchDetailsPage />} />
         <Route path="search" element={<PublicAdvancedSearchPage />} />
-        <Route path="verify" element={<PublicQrVerificationPage />} />
         <Route path="about" element={<PublicAboutPage />} />
       </Route>
       <Route
@@ -89,7 +86,6 @@ export default function AppRoutes() {
           <Route index element={<AdminDashboard />} />
           <Route path="users" element={<AdminUserManagement />} />
           <Route path="repository" element={<AdminRepositoryManagement />} />
-          <Route path="qr-verification" element={<AdminQrVerification />} />
           <Route path="activity-logs" element={<AdminActivityLogs />} />
           <Route path="analytics-reports" element={<AdminAnalyticsReports />} />
           <Route path="settings" element={<Navigate to="/admin" replace />} />

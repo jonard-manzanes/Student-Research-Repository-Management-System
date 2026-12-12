@@ -130,7 +130,7 @@ export default function HeadManuscriptDetail({ resource: supplied, repository = 
                 <Button type="button" disabled={busy} onClick={() => setApproveOpen(false)}>Cancel</Button>
                 <Button type="button" variant="primary" disabled={busy} onClick={() => void decide(false)}>{busy ? "Approving…" : "Confirm approval"}</Button>
               </>}>
-              <p>This is the final review. Version {manuscript.current_version} will be approved and archived in the department repository, and a verification QR code will be generated for it. This cannot be undone.</p>
+              <p>This is the final review. Version {manuscript.current_version} will be approved and archived in the department repository. This cannot be undone.</p>
               <div className="submit-field head-field"><label htmlFor="head-approval-remarks">Remarks (optional)</label>
                 <textarea id="head-approval-remarks" maxLength={10000} rows={4} value={approvalRemarks} disabled={busy} placeholder="Add feedback to accompany your approval."
                   onChange={event => setApprovalRemarks(event.target.value)} />

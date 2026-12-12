@@ -9,7 +9,7 @@ function publicCard(record) {
     year: record.year, department: record.department, program: record.program,
     abstract: record.abstract, keywords: record.keywords,
     ...(record.source_type === 'historical_import' ? {
-      headName: record.head_name || null, verificationCode: record.verification_id,
+      headName: record.head_name || null,
       publicPdf: false, archiveStatus: 'Archived',
     } : {}),
     historical: record.source_type === 'historical_import',

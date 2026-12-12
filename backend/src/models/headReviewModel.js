@@ -1,7 +1,6 @@
 const db=require("../db/database");
 const { notifyStudents } = require('./manuscriptNotificationModel');
 const model=require("./headWorkspaceModel");
-const verification=require("../services/manuscriptVerificationService");
 async function canReview(head,manuscript,connection){
   if(manuscript.department_head_id!==head.id || manuscript.status!=="under_department_head_review")return false;
   const [rows]=await connection.execute("SELECT r.id FROM reviews r INNER JOIN manuscript_versions v ON v.id=r.manuscript_version_id "+
@@ -33,7 +32,6 @@ async function apply(headId,id,input,revision,approvalJobId=null){
     await connection.execute("UPDATE manuscripts SET status=?,approved_at="+(revision?"approved_at":"NOW()")+",updated_at=NOW() WHERE id=?",
       [revision?"department_head_revision_required":"approved",id]);
     await connection.execute("UPDATE manuscript_versions SET status=? WHERE id=?",[decision,version.id]);
-    const qrVerification = revision ? null : await verification.generateForApprovedVersion(connection, version.id);
     if(!revision)await connection.execute("UPDATE revision_requests SET status='resolved',resolved_at=NOW() WHERE manuscript_id=? AND manuscript_version_id=? AND status IN ('pending','overdue')",[id,version.id]);
     const title=revision?"Department head revision requested":"Manuscript approved";
     const approvalRemarks=input.remarks?"\n\nRemarks: "+input.remarks:"";
@@ -48,7 +46,7 @@ async function apply(headId,id,input,revision,approvalJobId=null){
       [head.id,id,revision?"department_head_revision_requested":"department_head_approved",revision?input.remarks:"Approved version "+manuscript.current_version+"."]);
     if(approvalJobId)await connection.execute("UPDATE manuscript_approval_jobs SET status='completed',error_message=NULL WHERE id=?",[approvalJobId]);
     await connection.commit();
-    return {manuscriptId:id,current_version:manuscript.current_version,status:revision?"department_head_revision_required":"approved",...(!revision ? {verification:qrVerification} : {})};
+    return {manuscriptId:id,current_version:manuscript.current_version,status:revision?"department_head_revision_required":"approved"};
   }catch(error){await connection.rollback();throw error;}finally{connection.release();}
 }
 exports.canReview=canReview;exports.apply=apply;

@@ -78,33 +78,19 @@ async function archive(connection, adminId, id) {
   const [versions] = await connection.execute('SELECT id FROM manuscript_versions WHERE manuscript_id=? AND version_number=1', [id]);
   if (!versions.length) validation.fail('Upload the original manuscript PDF before completing the import.', 409);
   await model.checkDuplicate(connection, record.title, id);
-  const verificationId = record.verification_id || randomUUID();
-  const origin = process.env.PUBLIC_APP_ORIGIN;
-  if (!origin || !/^https?:\/\//.test(origin)) validation.fail('Configure PUBLIC_APP_ORIGIN before archiving repository records.', 503);
-  const url = new URL('/verify', origin); url.searchParams.set('code', verificationId);
-  const svg = await require('qrcode').toString(url.href, { type: 'svg', errorCorrectionLevel: 'M', margin: 4 });
-  await connection.execute("UPDATE historical_imports SET verification_id=?,qr_svg=?,published_at=IF(publication_authorized=1,NOW(),NULL) WHERE manuscript_id=?", [verificationId, svg, id]);
+  await connection.execute("UPDATE historical_imports SET published_at=IF(publication_authorized=1,NOW(),NULL) WHERE manuscript_id=?", [id]);
   await connection.execute("UPDATE manuscripts SET status='archived',archived_at=COALESCE(archived_at,NOW()) WHERE id=? AND source_type='historical_import'", [id]);
-  await model.audit(connection, adminId, id, 'historical_import_archived', { verificationId, accessLevel: 'public_metadata', publicationAuthorized: Boolean(record.publication_authorized) });
+  await model.audit(connection, adminId, id, 'historical_import_archived', { accessLevel: 'public_metadata', publicationAuthorized: Boolean(record.publication_authorized) });
   return model.detail(connection, id);
 }
 async function complete(adminId, id) {
   return model.transaction(adminId, connection => archive(connection, adminId, id));
 }
-async function publicVerification(code) {
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(code)) validation.fail('Verification record not found.', 404);
-  const [rows] = await db.execute(`SELECT m.title,d.name AS department,p.name AS program,h.adviser_name,h.research_year,h.verification_id,h.verified_at,h.imported_at,m.archived_at,h.access_level
-    FROM historical_imports h JOIN manuscripts m ON m.id=h.manuscript_id
-    LEFT JOIN departments d ON d.id=h.department_id LEFT JOIN programs p ON p.id=h.program_id
-    WHERE h.verification_id=? AND (m.status='archived' OR (m.status='repository_verified' AND h.verification_status='verified'))`, [code]);
-  if (!rows[0]) validation.fail('Verification record not found.', 404);
-  return { ...rows[0], access_level: 'public_metadata', source_type: 'historical_import', archive_status: 'Archived', verification_scope: 'Archived historical record imported by an administrator. Not approved through the current Student, Adviser and Department Head review workflow.' };
-}
 async function publicRecords() {
   const [rows] = await db.execute(`SELECT m.id,m.title,m.abstract,m.keywords,h.authors,h.adviser_name,h.research_year AS year,
-    d.name AS department,p.name AS program,h.verification_id AS verificationCode,'Historical research' AS category
+    d.name AS department,p.name AS program,'Historical research' AS category
     FROM historical_imports h JOIN manuscripts m ON m.id=h.manuscript_id JOIN departments d ON d.id=h.department_id JOIN programs p ON p.id=h.program_id
     WHERE h.publication_authorized=1 AND h.published_at IS NOT NULL AND m.status IN ('archived','repository_verified')`);
   return rows.map(row => ({ ...row, id: `historical-${row.id}`, authors: model.parseList(row.authors), keywords: model.parseList(row.keywords), source_type: 'historical_import', access: 'Restricted', pages: null }));
 }
-module.exports = { create, correct, upload, complete, publicVerification, publicRecords };
+module.exports = { create, correct, upload, complete, publicRecords };

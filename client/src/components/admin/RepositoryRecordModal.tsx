@@ -1,12 +1,12 @@
 import { useCallback, useState } from 'react';
 import { Modal, Button, ErrorState, LoadingState } from '../ui';
-import { AdminBadge, AdminDetailList } from './AdminUI';
+import { AdminDetailList } from './AdminUI';
 import { useAuth } from '../../hooks/useAuth';
 import { useStudentResource } from '../../hooks/useStudentResource';
 import { downloadHistoricalFile, getAdminRepositoryDetail } from '../../services/historicalImportService';
 import type { RepositoryAdminRecord } from '../../types/historicalImport';
 import { formatAdminDateTime } from '../../utils/adminStats';
-import { repositoryAddedDate, repositoryDisplayStatus, repositoryStatusTone, repositoryQr, repositoryStatusLabel, repositoryYear } from '../../utils/adminRepository';
+import { repositoryAddedDate, repositoryDisplayStatus, repositoryStatusTone, repositoryStatusLabel, repositoryYear } from '../../utils/adminRepository';
 import './repository-record-modal.css';
 
 export function RepositoryRecordModal({ id, onClose, onEdit }: {
@@ -19,7 +19,7 @@ export function RepositoryRecordModal({ id, onClose, onEdit }: {
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const historical = record?.source_type === 'historical_import';
-  async function download(kind: 'original'|'evidence'|'qr') {
+  async function download(kind: 'original'|'evidence') {
     setBusy(true);setError('');
     try { await downloadHistoricalFile(token,id,kind); }
     catch (failure) { setError(failure instanceof Error ? failure.message : 'Unable to download file.'); }
@@ -40,17 +40,15 @@ export function RepositoryRecordModal({ id, onClose, onEdit }: {
           {label:'Date added',value:date(repositoryAddedDate(record))},
           {label:historical ? 'Original adviser' : 'Adviser',value:record.adviser_name || '—'},
           ...(historical ? [{label:'Original department head',value:record.head_name || '—'}] : []),
-          {label:'QR verification',value:<AdminBadge status={repositoryQr(record)}/>},
         ]}/>
       </section>
       <section className="manuscript-detail-section" aria-labelledby="manuscript-abstract-heading"><h3 id="manuscript-abstract-heading">Abstract</h3><p className="manuscript-detail-abstract">{record.abstract || '—'}</p></section>
       <section className="manuscript-detail-section" aria-labelledby="manuscript-keywords-heading"><h3 id="manuscript-keywords-heading">Keywords</h3>{record.keywords.length ? <ul className="admin-keywords">{record.keywords.map((keyword,index)=><li key={index}>{keyword}</li>)}</ul> : <p>—</p>}</section>
-      {historical && <section className="manuscript-detail-section" aria-labelledby="manuscript-files-heading"><h3 id="manuscript-files-heading">Files and QR code</h3>
+      {historical && <section className="manuscript-detail-section" aria-labelledby="manuscript-files-heading"><h3 id="manuscript-files-heading">Files</h3>
         <div className="manuscript-detail-files">
           {record.file_name && <div><span>{record.file_name}</span><Button disabled={busy} size="sm" onClick={()=>download('original')}>Download original PDF</Button></div>}
           {record.evidence_file_name && <div><span>{record.evidence_file_name}</span><Button disabled={busy} size="sm" onClick={()=>download('evidence')}>Download evidence</Button></div>}
-          {repositoryQr(record)==='Valid' && <div><span>Verification QR code</span><Button disabled={busy} size="sm" onClick={()=>download('qr')}>Download QR</Button></div>}
-          {!record.file_name && !record.evidence_file_name && repositoryQr(record)!=='Valid' && <p>No files available.</p>}
+          {!record.file_name && !record.evidence_file_name && <p>No files available.</p>}
         </div>
       </section>}
       {historical && <details className="manuscript-detail-disclosure"><summary>Historical provenance</summary>

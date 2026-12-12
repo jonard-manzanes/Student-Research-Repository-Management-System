@@ -41,7 +41,6 @@ export default function ResearchDetailsPage() {
         {record.adviser && <span>{`Adviser: ${record.adviser}`}</span>}
         {record.headName && <span className="public-record-head">{`Department Head: ${record.headName}`}</span>}
       </p>}
-      {record.historical && record.verificationCode && <Link className="public-text-link" to={`/verify?code=${encodeURIComponent(record.verificationCode)}`}>Verify archived record</Link>}
     </PublicPageHeader>
 
     <div className="public-detail-grid">

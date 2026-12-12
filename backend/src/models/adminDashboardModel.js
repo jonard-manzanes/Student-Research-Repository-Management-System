@@ -27,11 +27,7 @@ async function dashboard(adminId, snapshot = readSnapshot) {
       COALESCE(CONCAT(u.first_name,' ',u.last_name),'System') AS userName,
       CASE WHEN u.role='admin' THEN 'administrator' ELSE COALESCE(u.role,'system') END AS role
       FROM activity_logs l LEFT JOIN users u ON u.id=l.user_id ORDER BY l.created_at DESC,l.id DESC LIMIT 7`);
-    const [[issues]] = await connection.execute(`SELECT COUNT(*) AS pendingIssues FROM manuscripts m
-      WHERE m.source_type='student_submission' AND m.status IN ('approved','archived','repository_verified')
-      AND NOT EXISTS (SELECT 1 FROM manuscript_versions v JOIN manuscript_verifications q ON q.manuscript_version_id=v.id
-        WHERE v.manuscript_id=m.id AND v.version_number=m.current_version AND LENGTH(q.qr_svg)>0)`);
-    const stats = Object.fromEntries(Object.entries({ ...users, ...manuscripts, ...issues }).map(([key, value]) => [key, Number(value)]));
+    const stats = Object.fromEntries(Object.entries({ ...users, ...manuscripts, pendingIssues: 0 }).map(([key, value]) => [key, Number(value)]));
     return { stats, byDepartment, byYear, logs };
   });
 }

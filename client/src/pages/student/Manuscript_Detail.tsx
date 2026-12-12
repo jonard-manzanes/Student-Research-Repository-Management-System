@@ -8,7 +8,6 @@ import { ManuscriptFeedback } from "../../components/student/ManuscriptFeedback"
 import { ManuscriptResubmission } from "../../components/student/ManuscriptResubmission";
 import { ManuscriptResearch } from "../../components/student/ManuscriptResearch";
 import { GrammarChecker } from '../../components/GrammarChecker';
-import { StudentManuscriptQr } from "../../components/student/StudentManuscriptQr";
 import { RepositoryPdfPreview } from "../../components/student/RepositoryPdfPreview";
 import { useAuth } from "../../hooks/useAuth";
 import { useStudentResource } from "../../hooks/useStudentResource";
@@ -140,7 +139,6 @@ export default function Manuscript_Detail() {
                   <div><dt>Department</dt><dd>{data.department_name?.trim() || '\u2014'}</dd></div>
                   <div><dt>Original submission</dt><dd>{formatManuscriptDate(data.submitted_at)}</dd></div>
                 </dl>
-                {(data.status === "approved" || data.status === "archived") && <StudentManuscriptQr key={data.id + ":" + data.current_version} token={token} manuscriptId={data.id} currentVersion={data.current_version} />}
                 {data.status === "draft" && data.permissions.canEditDraft && <div className="student-page-actions manuscript-draft-action">
                   <Link className="button button-primary" to={"/student/submit?draft=" + data.id}>Edit and submit draft</Link>
                 </div>}

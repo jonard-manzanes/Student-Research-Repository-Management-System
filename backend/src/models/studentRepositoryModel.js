@@ -8,7 +8,7 @@ const FROM = `FROM manuscripts m LEFT JOIN users student ON student.id=m.student
 const YEAR = 'COALESCE(historical.research_year,YEAR(COALESCE(m.approved_at,m.archived_at)))';
 const FIELDS = `m.id,m.student_id,m.title,m.abstract,m.keywords,m.status AS manuscript_status,m.current_version,
   m.approved_at,m.archived_at,${YEAR} AS year,program.name AS program,department.name AS department,
-  m.source_type,historical.authors AS historical_authors,historical.verification_id,historical.verified_at,historical.head_name,
+  m.source_type,historical.authors AS historical_authors,historical.verified_at,historical.head_name,
   historical.access_level,historical.imported_at,
   COALESCE(historical.adviser_name,CONCAT(adviser.first_name,' ',adviser.last_name)) AS adviser,
   student.first_name,student.last_name,version.file_name,version.created_at AS version_created_at`;

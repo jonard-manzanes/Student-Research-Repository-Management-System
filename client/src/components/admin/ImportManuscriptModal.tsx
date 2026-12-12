@@ -124,7 +124,7 @@ export function ImportManuscriptModal({ data, record, onSaved, onClose }: {
           <div className="historical-review-wide"><dt>Original PDF</dt><dd>{pdf?.name || record?.file_name || 'Not uploaded'}</dd></div>
           <div className="historical-review-wide"><dt>Keywords</dt><dd>{form.keywords.join(', ')}</dd></div>
         </dl><details><summary>Read abstract</summary><p>{form.abstract}</p></details>
-        <p className="submit-field-hint">Importing archives the record and generates its QR code without entering the student review workflow.</p></div>
+        <p className="submit-field-hint">Importing archives the record without entering the student review workflow.</p></div>
       </>}
       {error && <p role="alert" className="admin-form-error submit-field-full">{error}</p>}
     </form>

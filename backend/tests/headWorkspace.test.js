@@ -70,7 +70,6 @@ before(async()=>{
   require('../src/services/grammarService').scheduleUpload = () => {};
   require('../src/services/similarityService').scheduleUpload = () => {};
   const app=express();app.use(express.json());
-  app.get('/api/repository/verify/:code',require('../src/controllers/publicVerificationController').verify);
   app.use("/api/auth",require("../src/routes/authRoutes"));
   app.use("/api/head",require("../src/routes/headWorkspaceRoutes"));
   app.use("/api/notifications",require("../src/routes/notificationRoutes"));

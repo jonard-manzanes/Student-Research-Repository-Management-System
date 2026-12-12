@@ -31,14 +31,7 @@ const FROM = `FROM manuscripts m LEFT JOIN users student ON student.id=m.student
   LEFT JOIN departments d ON d.id=COALESCE(h.department_id,student.department_id)
   LEFT JOIN users adviser ON adviser.id=m.adviser_id`;
 const FIELDS = `m.id,m.title,m.abstract,m.keywords,m.status,m.source_type,m.created_at,m.submitted_at,m.approved_at,m.academic_year,
-  (CASE WHEN LENGTH(h.qr_svg)>0 THEN 1 ELSE 0 END) AS historical_qr_available,
-  (m.approved_at IS NOT NULL AND EXISTS (SELECT 1 FROM manuscript_versions v
-    JOIN reviews r ON r.manuscript_version_id=v.id WHERE v.manuscript_id=m.id
-    AND v.version_number=m.current_version AND v.status='approved' AND r.reviewer_role='department_head'
-    AND r.reviewer_id=m.department_head_id AND r.decision='approved' AND r.reviewed_at IS NOT NULL)) AS student_qr_eligible,
   (${require('./repositoryEligibility')}) AS repository_eligible,
-  (SELECT q.verification_id FROM manuscript_versions v JOIN manuscript_verifications q ON q.manuscript_version_id=v.id
-    WHERE v.manuscript_id=m.id AND v.version_number=m.current_version AND LENGTH(q.qr_svg)>0) AS student_verification_id,
   h.authors,h.adviser_name,h.head_name,h.research_year,h.source_information,h.approval_evidence,
   h.evidence_file_name,h.publication_authorized,h.access_level,h.imported_by,h.imported_at,
   h.verification_status,h.verified_by,h.verified_at,h.verification_notes,h.published_at,h.verification_id,h.metadata_revision,

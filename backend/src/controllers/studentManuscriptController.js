@@ -48,11 +48,4 @@ async function file(req, res, next) {
     return object.Body.pipe(res);
   } catch (error) { return handleError(error, res, next); }
 }
-async function verification(req, res, next) {
-  res.setHeader('Cache-Control', 'private, no-store');
-  try {
-    const id = positiveInteger(req.params.id, 'manuscript identifier');
-    return res.json({ success: true, data: await service.verification(req.user.id, id) });
-  } catch (error) { return handleError(error, res, next); }
-}
-module.exports = { list, dashboard, detail, file, verification };
+module.exports = { list, dashboard, detail, file };
