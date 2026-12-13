@@ -1,7 +1,7 @@
 import { ManuscriptDetailTabs } from '../../components/workspace/ManuscriptDetailTabs';
 import { GrammarChecker } from '../../components/GrammarChecker';
 import { SimilarityReport } from '../../components/SimilarityReport';
-import { AiInsights } from "../../components/workspace/AiInsights";
+import { AiManuscriptAnalysis } from "../../components/workspace/AiManuscriptAnalysis";
 import { ExpandableAbstract } from "../../components/ExpandableAbstract";
 import { getManuscriptKeywords } from "../../utils/manuscriptDetail";
 import "../../components/student/repository-details.css";
@@ -28,7 +28,7 @@ import { ManuscriptFeedback } from "../../components/student/ManuscriptFeedback"
 import { Button, Card, Modal } from "../../components/ui";
 import { useAuth } from "../../hooks/useAuth";
 import { useHeadResource } from "../../hooks/useHeadResource";
-import { getHeadManuscript, getHeadRepositoryPdf, applyHeadDecision, summarizeHeadAbstract } from "../../services/headWorkspaceService";
+import { getHeadManuscript, getHeadRepositoryPdf, applyHeadDecision, getHeadManuscriptAnalysis, startHeadManuscriptAnalysis } from "../../services/headWorkspaceService";
 import type { HeadResource, HeadManuscriptDetail } from "../../types/headWorkspace";
 import { getVersionReviewOutcome, isFinalApproved } from "../../utils/manuscriptDetail";
 import { formatManuscriptDate, manuscriptStatusTone } from "../../utils/studentManuscript";
@@ -101,8 +101,8 @@ export default function HeadManuscriptDetail({ resource: supplied, repository = 
             <Card className="review-section review-pdf-card">
               <HeadManuscriptPdf key={manuscript.id} manuscript={manuscript} token={token} />
             </Card>
-        <StudentSection title="Analysis & Insights" className="review-section review-insights-card">
-          <AiInsights token={token} manuscriptId={manuscript.id} version={manuscript.current_version} abstract={manuscript.abstract} keywords={manuscript.keywords} summarize={summarizeHeadAbstract} />
+        <StudentSection title="AI Manuscript Analysis" className="review-section review-insights-card">
+          <AiManuscriptAnalysis token={token} manuscriptId={manuscript.id} version={manuscript.current_version} getStatus={getHeadManuscriptAnalysis} start={startHeadManuscriptAnalysis} />
 
         </StudentSection>
           </div>}

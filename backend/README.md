@@ -139,28 +139,15 @@ node --test tests/grammarPreprocessing.test.js tests/grammarFindings.test.js tes
 
 Fixtures cover genuine errors, justified/double-spaced and multiline prose, inline bold/italic, page-spanning paragraphs, bordered/borderless/multipage tables, images/captions, selectable diagram/chart labels, equations, code, references/inline citations, multicolumn prose, prose beside figures/tables, 400 pages, cache/version isolation, authorization, offline/retry behavior, duplicates and missing replacements. Transport tests mock LanguageTool; they do not claim linguistic accuracy from a live server. For a live smoke test, start the existing LanguageTool server, configure the environment, start Node, save/submit a PDF containing â€œThis are a clear grammar error in a complete research sentence,â€ then click Check grammar in student Manuscript Details or adviser review. Verify its page and suggestion; stop LanguageTool and use a different PDF version to verify nonblocking failure (an unchanged cached version intentionally does not call the server).
 
-## Adviser: AI summary of the saved abstract
+## AI Manuscript Analysis
 
-| Method | Endpoint | Authentication |
-|---|---|---|
-| POST | /api/adviser/manuscripts/:id/abstract-summary | Bearer token; adviser assigned to the reviewable manuscript |
+Adviser and department-head review pages expose role-protected `GET /api/{adviser|head}/manuscripts/:id/analysis` and `POST` on the same path. GET returns saved progress and analysis without calling the AI provider. POST queues analysis for the current PDF version or returns the existing job. The durable `manuscript_analyses` table is created during server startup; standalone installs can run `npm run migrate:manuscript-analysis`.
 
-No request body or query parameters. `id` is a positive safe integer. The existing adviser review model enforces assignment and `under_adviser_review`/`revision_required` status before any AI call or cached result. The service reads the saved abstract only (maximum 20,000 characters); it never sends PDF content, title, authors or reviewer information to AI and never modifies manuscript metadata or review decisions.
+The worker downloads and hashes the complete current PDF, extracts selectable text page by page, detects chapter headings, analyzes chapter chunks, and synthesizes cross-chapter results. Progress, token usage and completed chapter/chunk summaries are stored in MySQL so failed jobs can resume. Jobs are deduplicated by manuscript version. Existing `OPENAI_API_KEY` and `OPENAI_MODEL` settings are used. Optional budgets are `MANUSCRIPT_ANALYSIS_CHUNK_CHARS` (8500), `MANUSCRIPT_ANALYSIS_STRUCTURE_TOKENS` (900), `MANUSCRIPT_ANALYSIS_CHAPTER_TOKENS` (1700), `MANUSCRIPT_ANALYSIS_CONSISTENCY_TOKENS` (1500), and `MANUSCRIPT_ANALYSIS_SYNTHESIS_TOKENS` (2600). Processing concurrency is one job per backend process. The existing private PDF cache and a private page-text cache reuse unchanged manuscript extraction; text cache TTL defaults to 24 hours (`MANUSCRIPT_ANALYSIS_TEXT_CACHE_TTL_SECONDS`) and can be moved with `MANUSCRIPT_ANALYSIS_TEXT_CACHE_DIR`. No OCR provider is configured; scanned pages are reported, and analysis with too little selectable text fails clearly. Failed analysis can be retried from the review page; completed analysis loads from the database without an AI call. A completion notification is sent to the user who queued the analysis.
 
-HTTP 200: `{ "success": true, "data": { "summary": "Concise AI-generated summary of the saved abstract." } }`. The prompt requests 2â€“4 sentences, normally 40â€“100 words, at most 120 words and no more words than the input. Missing methods/findings must not be invented. Output is validated as nonempty plain text with bounded length. Errors use `{ "success": false, "message": "..." }`: 400 invalid identifier; 401 invalid/missing token; 403 wrong role; 404 manuscript not assigned/reviewable; 422 missing/oversized abstract; 429 local/provider throttling; 502 invalid AI response; 503 missing configuration or provider failure/timeout; 500 unexpected database failure.
+Deployment: configure the existing AI/R2 environment, deploy the backend, and let startup create the additive analysis table. Alternatively, run `npm run migrate:manuscript-analysis` from `backend/` before deployment. No frontend environment variable or mobile update is needed.
 
-Uses the existing backend `OPENAI_API_KEY`, `OPENAI_MODEL` and `openaiSuggestionService` transport (30-second timeout, strict JSON schema, up to 500 completion tokens). Successful results are cached for ten minutes, at most 100 entries per process, scoped by adviser/manuscript/version/abstract hash. Authorization is checked on every request. An independent limiter permits five requests per adviser per ten minutes and one concurrent request; local 429 responses include `Retry-After`. No dependencies, environment variables or migrations are added.
-
-### Department head: AI summary of the saved abstract
-
-| Method | Endpoint | Authentication |
-|---|---|---|
-| POST | /api/head/manuscripts/:id/abstract-summary | Bearer token; active department head with an assigned department, assigned to the manuscript |
-
-Same request, prompt, validation, response and error format as the adviser endpoint above, using the same service. Access mirrors the grammar check for heads: the manuscript must be a non-draft manuscript in the head's department (404 otherwise) and `department_head_id` must be the requesting head (403 otherwise). Any manuscript status is allowed, so the summary stays available after final approval. Results share the ten-minute cache, scoped by head/manuscript/version/abstract hash, and use an independent "head abstract summary" limiter (five requests per head per ten minutes).
-
-Run `node --test tests/adviserAbstractSummary.test.js` for role/assignment checks, saved-abstract-only AI input, result validation, cache invalidation, rate limiting and provider/configuration/database errors. Tests mock AI responses and database access; no live AI request is required.
-
+Focused tests: `node --test tests/manuscriptAnalysis.test.js` covers extraction across all pages with cache reuse, Roman/Arabic chapter numbering, seven-chapter documents, table-of-contents filtering, and bounded page-referenced chunks. Live AI and database integration require the configured services and are not part of this fixture suite.
 ## Phase 1: Original PDF metadata extraction
 
 | Method | Endpoint | Authentication |
@@ -677,7 +664,7 @@ The registered /api/head routes use the existing JWT and role middleware. Every 
 | GET | /api/head/manuscripts | Paginated departmental manuscript records |
 | GET | /api/head/manuscripts/:id | Members, metadata, versions, feedback, revisions, similarity metadata and review permission |
 | GET | /api/head/manuscripts/:id/file | Current or exact historical version PDF |
-| POST | /api/head/manuscripts/:id/abstract-summary | AI summary of the saved abstract (assigned head) |
+| GET, POST | /api/head/manuscripts/:id/analysis | Read progress or queue version-bound full manuscript analysis (assigned head) |
 | POST | /api/head/manuscripts/:id/approve | Record final approval of the current version |
 | POST | /api/head/manuscripts/:id/request-revision | Record head feedback/deadline and return to the student |
 | GET | /api/head/repository | Private approved/archived research with completed approval evidence |

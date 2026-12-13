@@ -36,6 +36,23 @@ async function extractPdfText(buffer, { purpose = 'keywords' } = {}) {
   }
   try {
     if (record.numPages === null) await loadDocument();
+    if (purpose === 'manuscript_analysis') {
+      const extracted = [];
+      for (let page = 1; page <= record.numPages; page++) {
+        if (!record.pages.has(page) || typeof record.pages.get(page).full !== 'string') {
+          const content = await (await (await loadDocument()).getPage(page)).getTextContent();
+          const pageText = content.items.map(item => (item.str || '') + (item.hasEOL ? '\n' : ' ')).join('').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+          record.pages.set(page, { opening: pageText.slice(0, 16000), excerpt: pageExcerpt(pageText, 16000), full: pageText });
+        }
+        extracted.push({ page: page, text: record.pages.get(page).full ?? record.pages.get(page).excerpt });
+      }
+      if (!cache.has(key) && cache.size >= 10) cache.delete(cache.keys().next().value);
+      record.texts.set(purpose, extracted);
+      cache.set(key, record);
+      if (extracted.every(page => !page.text)) throw failure('No selectable text was found in this PDF. Scanned pages require OCR, which is not configured for this manuscript.', 422);
+      return extracted;
+    }
+
     let text = '';
     const pages = purpose === 'summary' ? summaryPages(record.numPages) : Array.from({ length: Math.min(record.numPages, 20) }, (_, index) => index + 1);
     for (const page of pages) {
@@ -54,7 +71,8 @@ async function extractPdfText(buffer, { purpose = 'keywords' } = {}) {
     record.texts.set(purpose, text);
     cache.set(key, record);
     return text;
-  } catch {
+  } catch (error) {
+    if (error.statusCode) throw error;
     throw failure('The PDF could not be read. Upload an unencrypted, valid manuscript PDF.');
   } finally { await task?.destroy(); }
 }

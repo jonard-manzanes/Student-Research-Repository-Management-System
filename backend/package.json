@@ -23,7 +23,8 @@
     "test": "node --test tests/*.test.js",
     "migrate:adviser-accounts": "node scripts/migrateAdviserAccounts.js",
     "migrate:manuscript-authors": "node scripts/migrateManuscriptAuthors.js",
-    "migrate:approval-jobs": "node scripts/migrateApprovalJobs.js"
+    "migrate:approval-jobs": "node scripts/migrateApprovalJobs.js",
+    "migrate:manuscript-analysis": "node scripts/migrateManuscriptAnalysis.js"
   },
   "keywords": [],
   "author": "",

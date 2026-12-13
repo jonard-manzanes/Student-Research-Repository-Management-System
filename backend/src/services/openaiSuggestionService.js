@@ -1,7 +1,7 @@
 const { failure } = require('./pdfTextService');
 
 // Shared transport for manuscript suggestions and grammar validation. Never log manuscript text or provider payloads.
-async function generateJson({ name, schema, instructions, content, unavailableMessage, maxTokens = 1200, timeoutMs = 30000 }, fetchApi = fetch) {
+async function generateJson({ name, schema, instructions, content, unavailableMessage, maxTokens = 1200, timeoutMs = 30000, includeUsage = false }, fetchApi = fetch) {
   if (!process.env.OPENAI_API_KEY || !process.env.OPENAI_MODEL) {
     throw failure('AI suggestions are not configured. You can still enter manuscript metadata manually.', 503);
   }
@@ -22,7 +22,8 @@ async function generateJson({ name, schema, instructions, content, unavailableMe
     const payload = await response.json();
     const choice = payload.choices?.[0];
     if (choice?.finish_reason !== 'stop' || choice.message?.refusal) throw new Error('Incomplete response');
-    return JSON.parse(choice.message.content);
+    const value = JSON.parse(choice.message.content);
+    return includeUsage ? { value, usage: { inputTokens: Number(payload.usage?.prompt_tokens || 0), outputTokens: Number(payload.usage?.completion_tokens || 0) } } : value;
   } catch { throw failure('AI returned an unreadable or incomplete suggestion. Please try again.', 502); }
 }
 

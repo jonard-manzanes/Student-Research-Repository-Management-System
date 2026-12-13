@@ -1,4 +1,25 @@
 /* Presentation for Admin, Adviser, and Department Head; Student UI is unaffected. */
+.ai-manuscript-analysis { display: grid; gap: 12px; min-width: 0; }
+.ai-analysis-heading, .ai-analysis-controls, .ai-analysis-expand-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.ai-analysis-heading h2 { margin: 0; }
+.ai-analysis-heading p, .ai-analysis-disclaimer { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.ai-analysis-status { border: 1px solid var(--line); border-radius: 3px; padding: 4px 8px; background: var(--surface-subtle); font-size: 12px; font-weight: 650; }
+.ai-analysis-controls > span { color: var(--muted); font-size: 12px; }
+.ai-analysis-progress, .ai-analysis-alert { display: flex; flex-wrap: wrap; gap: 12px; border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; background: var(--surface-subtle); font-size: 13px; }
+.ai-analysis-alert { display: block; border-color: var(--warning, #9a6b00); }
+.ai-analysis-disclaimer { border-left: 3px solid var(--line); padding: 8px 10px; background: var(--surface-subtle); }
+.ai-manuscript-analysis details { min-width: 0; border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; }
+.ai-manuscript-analysis details > summary { cursor: pointer; font-weight: 650; }
+.ai-manuscript-analysis details > p, .ai-analysis-chapter p { line-height: 1.65; white-space: pre-wrap; }
+.ai-analysis-chapter { margin-top: 8px; }
+.ai-analysis-chapter > summary span, .ai-analysis-chapter small { color: var(--muted); font-size: 12px; font-weight: 400; }
+.ai-analysis-facts { display: grid; grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); gap: 8px 14px; }
+.ai-analysis-facts > div { border-bottom: 1px solid var(--line); padding: 6px 0; }
+.ai-analysis-table-wrap { max-width: 100%; overflow-x: auto; }
+.ai-analysis-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ai-analysis-table th, .ai-analysis-table td { border: 1px solid var(--line); padding: 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.ai-analysis-table pre { max-width: 100%; overflow-x: auto; white-space: pre-wrap; font: inherit; }
+@media (max-width: 600px) { .ai-analysis-heading { align-items: flex-start; } .ai-analysis-controls { align-items: flex-start; justify-content: flex-start; } }
 .role-page { display: flex; width: 100%; min-width: 0; flex-direction: column; gap: 12px; margin: 0 auto; }
 .role-page :is(h1, h2, h3, p, dd, li) { overflow-wrap: anywhere; }
 .role-page-header p, .role-page .review-page-header p { margin: 4px 0 0; max-width: 75ch; color: var(--muted); font-size: 13px; line-height: 1.6; }

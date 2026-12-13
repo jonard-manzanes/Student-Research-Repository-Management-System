@@ -43,8 +43,10 @@ export const setHeadResearchDomain = (token: string | null, id: number, research
 export const getHeadReports = (token: string | null, query: HeadQuery, signal?: AbortSignal) => json<HeadReportData>("/reports" + queryString(query), token, { signal });
 export const generateHeadReport = (token: string | null, query: ResearchReportQuery, signal?: AbortSignal) => json<ResearchReportData>('/reports' + queryString(query), token, { signal });
 export const getHeadNotifications = (token: string | null, state: string, page: number, signal?: AbortSignal) => json<HeadNotificationList>("/notifications" + queryString({ state, page, pageSize: 10 }), token, { signal });
-export const summarizeHeadAbstract = (token: string, id: number, signal?: AbortSignal) =>
-  json<{ summary: string }>("/manuscripts/" + id + "/abstract-summary", token, { method: "POST", signal });
+export const getHeadManuscriptAnalysis = (token: string | null, id: number, signal?: AbortSignal) =>
+  json<import('../types/manuscriptAnalysis').ManuscriptAnalysisStatus>(`/manuscripts/${id}/analysis`, token, { signal });
+export const startHeadManuscriptAnalysis = (token: string | null, id: number) =>
+  json<import('../types/manuscriptAnalysis').ManuscriptAnalysisStatus>(`/manuscripts/${id}/analysis`, token, { method: 'POST' });
 // Approval remarks are optional; revision requests require remarks and a due date.
 export async function applyHeadDecision(token: string | null, id: number, currentVersion: number, decision: { revision: true; remarks: string; dueDate: string } | { revision: false; remarks?: string }) {
   const { revision, ...body } = decision;

@@ -1,0 +1,5 @@
+export type AnalysisEntry = { item: string; details: string };
+export type AnalysisWarning = { section: string; issue: string; evidence: string; severity: string };
+export type ManuscriptChapterAnalysis = { number: string; title: string; startPage: number; endPage: number; summary: string; subsections: { title: string; summary: string; pages: string }[]; keyInformation: string[]; findings: string[]; tables: { title: string; data: string; page: number }[] };
+export type ManuscriptAnalysisContent = { manuscriptInformation: Record<string, string | number | null>; chapters: ManuscriptChapterAnalysis[]; overallSummary: string; researchInformation: AnalysisEntry[]; findings: string[]; warnings: AnalysisWarning[]; keyInformation: AnalysisEntry[] };
+export type ManuscriptAnalysisStatus = { id?: number; status: 'not_analyzed' | 'queued' | 'analyzing' | 'completed' | 'partially_completed' | 'failed' | 'outdated'; stage: string; content: ManuscriptAnalysisContent | null; totalPages: number; processedPages: number; totalChapters: number; completedChapters: number; errorMessage?: string | null; createdAt?: string | null; completedAt?: string | null };

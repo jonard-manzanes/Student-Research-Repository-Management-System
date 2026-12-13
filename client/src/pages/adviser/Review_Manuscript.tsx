@@ -10,7 +10,7 @@ import { SimilarityReport } from '../../components/SimilarityReport';
 import { isFinalApproved } from '../../utils/manuscriptDetail';
 import { retainPdfUrl } from '../../services/privatePdfCache';
 import { RevisionDeadlineExtension } from "../../components/workspace/RevisionDeadlineExtension";
-import { AiInsights } from "../../components/workspace/AiInsights";
+import { AiManuscriptAnalysis } from "../../components/workspace/AiManuscriptAnalysis";
 import { ExpandableAbstract } from "../../components/ExpandableAbstract";
 import { manilaDate } from "../../utils/manuscriptRevision";
 import { NotificationMessage } from "../../components/Notifications";
@@ -24,6 +24,8 @@ import {
   approveManuscript,
   getManuscriptPdf,
   getReviewableManuscript,
+  getAdviserManuscriptAnalysis,
+  startAdviserManuscriptAnalysis,
   requestManuscriptRevision,
 } from "../../services/adviserReviewService";
 import type { AdviserReviewDetail } from "../../types/adviserReview";
@@ -217,7 +219,7 @@ export default function Review_Manuscript() {
           </Card>
 
           <Card className="review-section review-insights-card">
-            <AiInsights token={token} manuscriptId={detail.id} version={detail.current_version} abstract={detail.abstract} keywords={detail.keywords} />
+            <AiManuscriptAnalysis token={token} manuscriptId={detail.id} version={detail.current_version} getStatus={getAdviserManuscriptAnalysis} start={startAdviserManuscriptAnalysis} />
 
 
           </Card>

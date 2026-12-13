@@ -87,7 +87,7 @@ const PORT = process.env.PORT || 5000;
 
 // Repository queries depend on this additive migration. Never serve requests
 // against a partially initialized schema on an existing installation.
-require('../scripts/migratePresence')().then(() => require('../scripts/migrateAdviserAccounts')()).then(() => require('../scripts/migrateStudentNumber')()).then(() => require('../scripts/migrateMiddleInitial')()).then(() => require('../scripts/migrateAdviserAssignments')()).then(() => require('../scripts/migrateLibraryStaff')()).then(() => require('../scripts/migrateHistoricalImports')()).then(() => require('../scripts/migrateApprovalJobs')()).then(() => require('../scripts/migrateDuplicateManuscripts')()).then(() => require('../scripts/migrateManuscriptAuthors')()).then(() => require('../scripts/migratePushNotifications')()).then(() => require('../scripts/migrateDigitalPreservation')()).then(() => require('../scripts/migrateGrammarIgnores')()).then(() => require('../scripts/migrateGrammarCache')()).then(() => require('../scripts/migrateSimilarity')()).then(() => require('../scripts/migratePasswordResets')()).then(() => require('../scripts/migrateEmailVerification')()).then(() => require('../scripts/migrateLoginCodes')()).then(() => require('../scripts/migrateEnrollment')()).then(() => {
+require('../scripts/migratePresence')().then(() => require('../scripts/migrateAdviserAccounts')()).then(() => require('../scripts/migrateStudentNumber')()).then(() => require('../scripts/migrateMiddleInitial')()).then(() => require('../scripts/migrateAdviserAssignments')()).then(() => require('../scripts/migrateHistoricalImports')()).then(() => require('../scripts/migrateApprovalJobs')()).then(() => require('../scripts/migrateDuplicateManuscripts')()).then(() => require('../scripts/migrateManuscriptAuthors')()).then(() => require('../scripts/migratePushNotifications')()).then(() => require('../scripts/migrateDigitalPreservation')()).then(() => require('../scripts/migrateGrammarIgnores')()).then(() => require('../scripts/migrateGrammarCache')()).then(() => require('../scripts/migrateSimilarity')()).then(() => require('../scripts/migratePasswordResets')()).then(() => require('../scripts/migrateEmailVerification')()).then(() => require('../scripts/migrateLoginCodes')()).then(() => require('../scripts/migrateEnrollment')()).then(() => require('../scripts/migrateManuscriptAnalysis')()).then(() => {
   app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
   // Delivers new notifications to signed-in phones (mobile app push).
   require('./services/pushNotificationService').start();
@@ -95,6 +95,7 @@ require('../scripts/migratePresence')().then(() => require('../scripts/migrateAd
   require('./services/enrollmentNotificationService').start();
   require('./services/similarityService').startWorker();
   require('./services/approvalJobService').start();
+  require('./services/manuscriptAnalysisService').start();
 }).catch(error => {
   console.error('Application schema initialization failed:', error.code || error.message);
   process.exitCode = 1;
