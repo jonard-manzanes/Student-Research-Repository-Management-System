@@ -129,7 +129,7 @@ async function saveManuscript(req, res, status) {
     return res.status(400).json({ success: false, message: "Enter a manuscript title with letters or numbers, up to 500 characters." });
   }
 
-  if (!authorIds || (status === "submitted" && authorIds.length === 0)) {
+  if (!authorIds || authorIds.length === 0) {
     return res.status(400).json({ success: false, message: "Select at least one student author." });
   }
   if (authorIds.length && authorIds[0] !== Number(req.user.id)) {

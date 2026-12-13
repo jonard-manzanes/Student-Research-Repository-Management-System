@@ -90,7 +90,12 @@ async function saveManuscript({
       error.statusCode = 403;
       throw error;
     }
-    if ((authorIds?.length && authorIds[0] !== studentId) || (status === "submitted" && !authorIds?.length)) {
+    if (!authorIds?.length) {
+      const error = new Error("Select at least one student author.");
+      error.statusCode = 400;
+      throw error;
+    }
+    if (authorIds[0] !== studentId) {
       const error = new Error("Author 1 must be the authenticated student.");
       error.statusCode = 400;
       throw error;

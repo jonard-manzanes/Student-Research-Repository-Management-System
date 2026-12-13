@@ -308,8 +308,14 @@ export default function Submit_Manuscript() {
     if (!title.trim()) nextErrors.title = "Enter a title for your manuscript.";
     if (!abstractText.trim()) nextErrors.abstract = "Enter the manuscript abstract before submitting.";
     if (!keywords.some(keyword => keyword.trim())) nextErrors.keywords = "Add at least one keyword before submitting.";
-    if (authors.length === 0 || authors.some((author, index) => index === 0 ? !author.userId : (!author.userId && !author.name.trim()))) {
-      nextErrors.authors = "Select at least one author for the manuscript.";
+    const studentAuthorIds = authors
+      .map((author) => Number(author.userId))
+      .filter((id) => Number.isSafeInteger(id) && id > 0);
+    if (studentAuthorIds.length === 0) {
+      nextErrors.authors = "Select at least one student author.";
+    }
+    if (authors.some((author, index) => index === 0 ? !author.userId : (!author.userId && !author.name.trim()))) {
+      if (!nextErrors.authors) nextErrors.authors = "Select at least one student author.";
     }
     const names = authors.slice(1).map(author => author.name.trim().toLowerCase()).filter(Boolean);
     if (names.some((name, index) => names.indexOf(name) !== index)) {
@@ -402,7 +408,9 @@ export default function Submit_Manuscript() {
           title,
           abstract: abstractText,
           keywords,
-          authorIds: authors.map((author) => Number(author.userId)),
+          authorIds: authors
+            .map((author) => Number(author.userId))
+            .filter((id) => Number.isSafeInteger(id) && id > 0),
           authors: authors.map(author => ({ name: formatPersonName(author.name), ...(author.userId ? { userId: Number(author.userId) } : {}) })).filter(author => author.name),
           programId: Number(program),
           departmentId: Number(department),
