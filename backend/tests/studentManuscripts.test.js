@@ -661,6 +661,9 @@ test('submission advisers are department-scoped and author identity/order is enf
   assert(!options.advisers.some(adviser => [802,803,804].includes(adviser.id)));
   const input = { title: 'Department-scoped author selection', authorIds: [1,3,2], programId: 1, departmentId: 1, adviserId: 801 };
   const save = body => request('/api/manuscripts/drafts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const missingAuthors = await save({ ...input, authorIds: [] });
+  assert.equal(missingAuthors.response.status, 400);
+  assert.equal(missingAuthors.body.message, 'Select at least one student author.');
   for (const invalid of [{ ...input, authorIds: [2,1] }, { ...input, authorIds: [1,2,2] }, { ...input, authorIds: [1,801] },
     { ...input, programId: 801 },
     { ...input, departmentId: 801, programId: 802, adviserId: 802 }]) {
